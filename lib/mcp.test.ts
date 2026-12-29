@@ -137,7 +137,8 @@ test('the cost tool exposes purpose rows without charging their counts or replay
     { day: sql`(now() at time zone 'Europe/Athens')::date` as never, key: 'used:letters:again', n: 40 },
   ]);
   const result = await good('get_costs', { days: 1 }), line = result.purposes.claude.find((p: Got) => p.what === 'line'), again = result.purposes.voice.find((p: Got) => p.what === 'again');
-  assert.deepEqual([line.asked, line.cost_euros, result.purposes.voice.find((p: Got) => p.what === 'answer').letters, again.letters], [2, 1 / 1.07, 80, 40]);
+  assert.match(result.purpose_since, /^\d{4}-\d{2}-\d{2}$/);
+  assert.deepEqual([result.subscription_included, line.asked, line.cost_euros, result.purposes.voice.find((p: Got) => p.what === 'answer').letters, again.letters], [false, 2, 1 / 1.07, 80, 40]);
   await d.execute(sql`delete from usage where key like 'used:%'`);
 });
 test('the pages that only show something', async () => {

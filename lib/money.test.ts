@@ -41,10 +41,11 @@ test('purpose costs convert Claude micro-dollars and keep replayed letters free'
     { day: sql`(now() at time zone 'Europe/Athens')::date` as never, key: 'used:asked:line', n: 3 },
     { day: sql`(now() at time zone 'Europe/Athens')::date` as never, key: 'used:letters:answer', n: 10 },
     { day: sql`(now() at time zone 'Europe/Athens')::date` as never, key: 'used:letters:again', n: 900 },
+    { day: sql`(now() at time zone 'Europe/Athens')::date - 2` as never, key: 'used:for:old', n: 1_000_000 },
   ]);
-  const result = await purposes(1), p = result.claude.find((r) => r.what === 'line')!, answer = result.voice.find((r) => r.what === 'answer')!, again = result.voice.find((r) => r.what === 'again')!;
+  const result = await purposes(1), p = result.claude.find((r) => r.what === 'line')!, answer = result.voice.find((r) => r.what === 'answer')!, again = result.voice.find((r) => r.what === 'again')!, { rows: [{ since }] } = await d.execute(sql`select to_char((now() at time zone 'Europe/Athens')::date - 2, 'YYYY-MM-DD') as since`) as unknown as { rows: { since: string }[] };
   near(p.cost_euros, 1 / RATE);
-  assert.deepEqual([p.asked, answer.letters, again.letters], [3, 10, 900]);
+  assert.deepEqual([result.since, result.claude.some((r) => r.what === 'old'), p.asked, answer.letters, again.letters], [since, false, 3, 10, 900]);
   await d.execute(sql`delete from usage where key like 'used:%'`);
 });
 test('the plan at ElevenLabs is the least that a day of voice costs, and is not added to what was used', () => {
