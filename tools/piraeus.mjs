@@ -4,7 +4,6 @@
 // This file and more.mjs need each other: only more.mjs may be imported first.
 import { ARCHES, GLASS, LOUVRE, MARBLE, PUNCHED, ROUGH, SLABS, SLOTS, WHITE, circle, grow, range, rect } from './site.mjs';
 import { balcony, crown, gable } from './centre.mjs';
-import { theatre } from './open-air.mjs';
 import { dome, hoop, light, mid } from './more.mjs';
 
 const IRON = 0x33363a, DARK = 0x23282d, WOOD = 0x5a3e2b, TILE = 0xa8583a, LEAD = 0x8d9298, PLINTH = 0xb8ae9b, ROOF = 0xb4aca0, SKY = 0x3d6f9e;
@@ -582,11 +581,51 @@ export const based = (name, corners, recipe, most) => (S, found) => {
   const fall = S.y - S.low;
   if (fall > 2.4) for (const b of found) S.prism(grow(b.rings[0], 0.95), -fall, 0, PLINTH, { pat: [ROUGH, 1, 0.5], roof: 0xd2cbbb });
 };
-/** Name, where, the outlines it takes the place of, how many corners the first of those has, recipe, and from how far one sees it. */
-/** The open side of the bowl faces southeast towards the sea (OSM way 392385664).
- * The rows are grouped, as at the Κατράκειο. The stage and lights are estimates. */
-function veakeio(S) {
-  theatre(S, { c: [-6895.5, 4070], r0: 6.8, r1: 28.4, a0: 2.45, a1: 5.55, rise: 7.5, rows: 14, wide: 22, text: 'ΒΕΑΚΕΙΟ ΘΕΑΤΡΟ' });
+/** Βεάκειο, OSM way 392385664. The long wall on Ηρακλείου faces the sea.
+ * The banks of pale seats, side stairs and glazed frontage follow an oblique view from the sea. Heights are estimates. */
+function veakeio(S, [b]) {
+  const R = b.rings[0], F = S.face(R[25], R[20], R[0]), m = F.L / 2, cream = 0xe7d9bd, glass = 0x384854, rail = 0x818b93;
+  const floor = S.H(...F.at(m, -23)) + 0.35 - S.y, centre = F.at(m, -15.5);
+  const at = (r, a) => F.at(m + r * Math.sin(a), -15.5 - r * Math.cos(a));
+  const arc = (r) => Array.from({ length: 33 }, (_, i) => at(r, (i - 16) * 0.11));
+  const band = (r, end) => [...arc(r), ...arc(end).reverse()];
+  S.flood = 0.5;
+  F.box(0.3, F.L - 0.3, -15.5, -3.9, -2, floor - 0.1, 0xddd8cc);
+  S.prism(circle(...centre, 8.6, 40), -2, floor, WHITE);
+  F.box(m - 6, m + 6, -15, -3, -2, floor + 0.15, 0xcbced0);
+  // The six wedges share a continuous riser. Narrow grey steps run up the five aisles.
+  for (let k = 0; k < 18; k++) {
+    const r = 8.5 + k, h = floor + 0.4 * (k + 1);
+    S.prism(band(r, r + 1), -2, h, 0xb9bec1, { roof: WHITE });
+    for (let i = -2; i <= 2; i++) {
+      const a = i * 0.55, d = 0.34 / r;
+      S.prism([at(r, a - d), at(r, a + d), at(r + 1, a + d), at(r + 1, a - d)], h - 0.04, h + 0.025, 0xb1b1aa);
+    }
+  }
+  S.prism(band(26.5, 28.4), -2, floor + 7.25, cream, { roof: 0xdcd9d1 });
+  S.prism(band(28, 28.5), -2, floor + 8.4, WHITE);
+  // Backstage rooms, the projecting central bay and two staircases, mirrored about the stage.
+  F.box(0, F.L, -4, 0, -2, floor + 1.65, cream);
+  F.box(m - 5.8, m + 5.8, -4, 1.35, -2, floor + 1.8, cream);
+  F.box(m - 5.5, m + 5.5, 1.35, 1.5, floor - 0.45, floor + 1.55, glass, { pat: [GLASS, 1.35, 2], lit: 0 });
+  F.box(m - 6, m + 6, 1.35, 1.7, floor - 0.65, floor - 0.45, WHITE);
+  F.box(m - 5.8, m + 5.8, 1.5, 1.65, floor + 0.15, floor + 0.24, rail);
+  F.box(m - 5.8, m + 5.8, 1.5, 1.65, floor + 1.42, floor + 1.51, rail);
+  F.box(1.1, 2.5, 0, 0.1, 0, 3.2, 0x83796b);
+  F.box(0.9, 2.7, 0, 0.35, 3.2, 3.36, WHITE);
+  for (const side of [-1, 1]) {
+    const box = (u, w, ...args) => F.box(m + side * u - w / 2, m + side * u + w / 2, ...args);
+    box(15.6, 19.2, 0, 0.15, floor - 0.6, floor + 1.7, WHITE);
+    for (let i = 0; i < 5; i++) box(7.5 + 2 * i, 1.8, 0.15, 0.25, floor - 0.45, floor + 1.45, glass);
+    for (let i = 0; i < 4; i++) box(23, 3.8, 0.15, 0.3, floor - 0.3 + i * 0.48, floor - 0.09 + i * 0.48, rail);
+    box(15.6, 19.4, -4, 0.4, floor + 1.7, floor + 1.9, WHITE);
+    box(15.5, 2, -4, -0.5, floor + 1.9, floor + 2.08, rail);
+    for (let i = 0; i < 10; i++) box(0.72 + 1.42 * i, 1.33, -2.25, -0.65, floor + 1.75, floor + 2, glass);
+    box(15.5, 2, -9, -3.8, -2, floor + 1.95, cream, { roof: rail });
+    box(21.5, 7.4, -5, -4, -2, floor + 2.8, cream);
+    box(21.5, 7.4, -5, -3.9, floor + 2.8, floor + 4.3, rail, { pat: [GLASS, 1, 1.5], lit: 0 });
+    for (let i = 0; i < 10; i++) box(17 + i * 0.85, 0.85, -10, -5, -2, floor + 0.28 * (i + 1), cream);
+  }
 }
 
 /** Two uprights and two crossbars above the rocks (Commons: Πειραϊκή σταυρός.jpg, OSM node 7821175367). */
@@ -629,6 +668,7 @@ function papanikolis(S) {
   for (const u of [4, 6, 8]) F.box(u - 0.09, u + 0.09, -0.09, 0.09, 3.6, u === 6 ? 6.2 : 5, steel);
 }
 
+/** Name, where, the outlines it takes the place of, how many corners the first of those has, recipe, and from how far one sees it. */
 const CHURCHES = [
   ['Άγιος Κωνσταντίνος και Ελένη Πειραιά', [-7580, 3622], ['w158221153'], 20, konstantinos, 1200],
   ['Άγιος Σπυρίδωνας Πειραιά', [-7943, 3619], ['w223289635'], 24, spyridon, 1500],
