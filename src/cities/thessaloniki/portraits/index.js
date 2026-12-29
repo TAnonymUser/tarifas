@@ -133,5 +133,11 @@ export const CORNERS = {
   'egnatia-svoronou-sofou-s': [['19_24'], () => import('./egnatia-svoronou-sofou-s.js')],
   'egnatia-svoronou-sofou-b-n': [['20_23', '20_24'], () => import('./egnatia-svoronou-sofou-b-n.js')],
   'egnatia-svoronou-sofou-b-s': [['20_24'], () => import('./egnatia-svoronou-sofou-b-s.js')],
+  'nikis-venizelou-dimosthenous-n': [['20_26'], () => import('./nikis-venizelou-dimosthenous-n.js')],
+  'nikis-dimosthenous-ntil-n': [['21_27'], () => import('./nikis-dimosthenous-ntil-n.js')],
+  'nikis-ntil-vogatsikou-n': [['21_27'], () => import('./nikis-ntil-vogatsikou-n.js')],
+  'nikis-ntil-vogatsikou-b-n': [['21_27'], () => import('./nikis-ntil-vogatsikou-b-n.js')],
+  'nikis-vogatsikou-iosif-n': [['22_28'], () => import('./nikis-vogatsikou-iosif-n.js')],
+  'nikis-iosif-morgentaou-n': [['22_28'], () => import('./nikis-iosif-morgentaou-n.js')],
 };
 export const portraitsOf = portraits(CORNERS, MOVED);
