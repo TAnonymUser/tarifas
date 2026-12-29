@@ -383,7 +383,7 @@ test('a new city is closed, then for those with a pass alone, then for everybody
   const is = async () => [(await good('get_city', { city: 'thessaloniki' })).cities[1].open_to, (await settled()).open, (await settled('thessaloniki')).members, (await settled()).members];
   await bad('change_settings', { city: 'thessaloniki', open_to: 'pass_holders' }, /δεν απαντάει/); // nobody would get in: it has no server yet
   town = true;
-  assert.deepEqual(await is(), ['nobody', [], false, false]);
+  assert.deepEqual(await is(), ['nobody', [], true, false]); // also a server that runs already gives no free licence
   assert.deepEqual((await good('get_city', { city: 'thessaloniki' })).wireless_channels[1], { channel: 2, for: 'chat', closed: true });
   assert.equal((await to('pass_holders')).now.open_to, 'pass_holders');
   assert.deepEqual(await is(), ['pass_holders', ['thessaloniki'], true, false]); // the first city is as it was
@@ -407,7 +407,7 @@ test('a player is one in all cities, and every city has a taxi 7', async () => {
   assert.deepEqual([p.driving_now.city, p.shifts, p.shifts_by_city], ['thessaloniki', 3, { thessaloniki: 2, athens: 1 }]);
   assert.deepEqual(await byCity(), { columns: ['city', 'players', 'minutes', 'paid_rides'], rows: [['athens', 2, 31, 3], ['thessaloniki', 1, 3, 0]], players_in_more_than_one: 1 });
   const all = await towns(), now = { free: 1, paid: 0, licences: 5, waiting: 2 };
-  assert.deepEqual([all.players, all.both, all.list.map(({ rides, ...t }) => t)], [2, 1, [{ id: 'athens', is: 'Αθήνα', doors: 'all', now, players: 2 }, { id: 'thessaloniki', is: 'Θεσσαλονίκη', doors: 'off', now, players: 1 }, { id: 'patra', is: 'Πάτρα', doors: 'off', now: null, players: 0 }, { id: 'athens2', is: 'Δεύτερη Αθήνα', doors: 'off', now: null, players: 0 }, { id: 'thessaloniki2', is: 'Δεύτερη Θεσσαλονίκη', doors: 'off', now: null, players: 0 }]]);
+  assert.deepEqual([all.players, all.both, all.list.map(({ rides, ...t }) => t)], [2, 1, [{ id: 'athens', is: 'Αθήνα', doors: 'all', now, players: 2 }, { id: 'thessaloniki', is: 'Θεσσαλονίκη', doors: 'off', now, players: 1 }, { id: 'patra', is: 'Πάτρα', doors: 'off', now: null, players: 0 }, { id: 'athens2', is: 'Δεύτερη Αθήνα', doors: 'off', now: null, players: 0 }, { id: 'thessaloniki2', is: 'Δεύτερη Θεσσαλονίκη', doors: 'off', now: null, players: 0 }, { id: 'larissa', is: 'Λάρισα', doors: 'off', now: null, players: 0 }]]);
   town = false;
   assert.equal((await towns()).list[1].now, null); // no server yet: it is there all the same
 });
