@@ -43,7 +43,7 @@ import { GAVE_UP, TOO_MUCH } from './ui/graphics.js';
 import { Atlas, KINDS } from './ui/atlas.js';
 import { Hud, PaperMap } from './ui/hud.js';
 import { Door } from './ui/door.js';
-import { APPLE, BELOW, choose, chosen, earn, FEW, FILMS, found, goesOn, half, HANDS, holds, LEAN, LEVEL, LEVELS, LIGHT, lower, meant, noFilm, PROVED, REAL_CARS, restart, restarted, shed, SMALL, spent, TRIAL, without, yields } from './level.js';
+import { APPLE, BELOW, choose, chosen, earn, FEW, FILMS, found, goesOn, half, HANDS, holds, LEAN, LEVEL, LEVELS, LIGHT, lower, meant, noFilm, PROVED, REAL_CARS, restart, restarted, shed, SIXTY, SMALL, spent, TRIAL, without, yields } from './level.js';
 import { joined } from './cab/joined.js';
 import { lighter } from './world/lean.js';
 import { TOUCH, Touch, hold } from './ui/touch.js';
@@ -341,6 +341,7 @@ view.onThin = () => {
   if (about === 'light') void lighter(cabin.scene, FEWER).then(() => (oneCab(), view.hole?.again(view))); // the levels below have the same cab
 };
 view.onLevel = (to, why) => record.note('level', { to, why });
+view.onTired = (secs) => record.note('sixty', { secs }); // so long it was at 60 a second before it went back to 30
 /** A phone that is slow on the lowest level finds out what its time goes into and tells us, each thing once: picture/costs.js. */
 const costs = !SMALL ? null : (view.costs = new Costs({
   known: APPLE ? [...told(), ...BEFORE] : told(), // an iPhone is never that far behind
@@ -965,6 +966,7 @@ function begin(again) {
     aid = on ? new Aid(car, record) : null;
     record.note('brakes', { on });
   }
+  if (SMALL) record.note('sixty', { on: SIXTY });
   playing = true;
   if (!touch) void sound.relay?.load(); // the indicators have keys only
   if (again && was.spot) goOn();
