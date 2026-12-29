@@ -9,7 +9,7 @@ import { inArray, type SQL, sql } from 'drizzle-orm';
 import { BASE } from '../src/game/wire.js';
 import { both } from './bans';
 import { rows } from './db';
-import { CHANNELS, type Channel } from '../server/turns';
+import { CHANNELS, type Channel, ROOM } from '../server/turns';
 import { holds } from './find';
 import { owe } from './owed';
 import { GOOD, hold, settled } from './settings';
@@ -192,8 +192,8 @@ export class Moderator {
     if (press !== null) press = `${PRESSED} ${press}`.trim(), wooing === 'on' && r.verdict === 'none' && (r = { ...r, verdict: 'attack', why: press, press: true });
     const ever = extreme !== null && guard === 'on', kind: Kind | null = ever ? 'extreme' : r.verdict === 'none' ? null : r.verdict, had = kind && !ever ? await strikes(id) : [], quiet = kind ? (await settled()).quiet[id] : 0, fresh = !kind || (ever ? !(quiet >= EXTREME) : !(quiet > at)); // what they said before they were cut off for the last one is still the same outburst
     const same = kind === 'contact' && fresh && (this.warned.get(id) ?? 0) > at, warn = kind === 'contact' && fresh && !same && guard === 'on' && child === null && (await this.warns(line, again).catch((e) => (console.warn('[wireless] swap:', why(e)), false))), counts = fresh && !same && !warn;
-    const role = kind ? null : r.role, told = !kind && !line.scorn && !!text && channel !== 2 && thanks === 'on' && !!this.o.report?.({ id, licence, at, channel }, text); // whoever attacks somebody is not thanked for the traffic report that came with it. News of the street belong on the first channel, where the work is, or on the third, among those who know the streets: on the second, for chatter, they bring nothing and mark nothing
-    const good = told ? { outcome: 'told' as const, first: false } : role !== null && role >= ENOUGH && !line.scorn && !line.lewd ? await due(id, at) : null;
+    const role = kind ? null : r.role, told = !kind && !line.scorn && !!text && channel !== 2 && channel < ROOM && thanks === 'on' && !!this.o.report?.({ id, licence, at, channel }, text); // whoever attacks somebody is not thanked for the traffic report that came with it. News of the street belong on the first channel, where the work is, or on the third, among those who know the streets: on the second, for chatter, they bring nothing and mark nothing, and neither do they among friends in a room of their own, where good words bring no star either: nobody else hears them
+    const good = told ? { outcome: 'told' as const, first: false } : role !== null && role >= ENOUGH && channel < ROOM && !line.scorn && !line.lewd ? await due(id, at) : null;
     const [kept] = await rows<{ id: string }>(sql`
       insert into talks (city, channel, player_id, licence, at, secs, text, strike, why, counts, trouble, role, thanks, back) select ${city}, ${channel}::int, id, ${licence}::int, ${then}, ${secs}::real, ${text}, ${kind ?? (child !== null && guard === 'on' ? 'young' : null)}, ${ever ? extreme : kind ? `${warn ? `${WARNED} ` : ''}${r.why}` : noted(child === null && extreme === null ? wooing : guard, child ?? extreme ?? press)}, ${kind || child === null ? counts : false}, ${trouble}, ${role}::real, ${good && good.outcome}, ${warn ? new Date(at).toISOString() : null}::timestamptz
       from players where id = ${id} returning id`); // whoever has had everything about them deleted is not there any more
