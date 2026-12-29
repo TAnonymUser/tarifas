@@ -98,6 +98,14 @@ test('a list of those nearby says nothing about the others, a whole one does', (
   o.hear({ now: 1200, cabs: [close] });
   assert.deepEqual(there(), [2]);
 });
+test('a list of all those nearby says who of them has gone, and nothing about whoever is further away', () => {
+  const o = new Others(new Clock(() => 0, 1000), { len: 4.6 }), cab = (n, x) => [n, x, 0, 0, 0, 0, 0], there = () => (o.update(0.4, US), o.update(0.4, US), [...o.all.keys()]);
+  o.hear({ now: 1000, cabs: [cab(2, 50), cab(3, 600), cab(4, 750), cab(5, 3000)] });
+  o.hear({ now: 1100, near: true, cabs: [] }, US);
+  assert.deepEqual(there(), [2, 3, 4, 5]);
+  o.hear({ now: 1200, near: true, every: true, cabs: [cab(2, 50)] }, US);
+  assert.deepEqual(there(), [2, 4, 5]); // the one at 750 metres may have been further away when the city said so
+});
 test('every page has the same hour and the same weather, and it rains now and then', () => {
   assert.equal(hourAt(Date.UTC(2026, 11, 22, 17)), 17); // seven in the evening in Athens
   assert.equal(hourAt(Date.UTC(2026, 11, 22, 17, 5)), 23); // five minutes later it is night

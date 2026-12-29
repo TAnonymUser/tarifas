@@ -24,6 +24,7 @@ import { drove, isFor, recent } from '../lib/updates';
 import { veterans } from '../lib/veterans';
 import { why } from '../lib/why';
 import { Adverts } from './adverts';
+import { Cabs } from './cabs';
 import { EVERY as LOOKS, Jams, type SavedJams } from './jams';
 import { type Bought, City, type Saved, type ToPlayer, telling } from './city';
 import { lately, out, spent, tells, timed } from './parts';
@@ -51,8 +52,9 @@ process.env.DB_POOL ||= '4'; // connections to the database, and one more that l
 
 if (!secret()) throw new Error('SESSION_SECRET is not set: the city could not tell who anybody is');
 const nap = (ms: number) => new Promise((ok) => setTimeout(ok, ms));
-type Line = { ws: WebSocket; player: string; joined: boolean; tokens: number; heard: boolean; near?: boolean; still?: boolean; channel?: Channel }; // near: the page knows that a list of cabs may be only those nearby. still: see `watch` below. channel: of the radio, for one of the `ears` who has chosen another than the first
+type Line = { ws: WebSocket; player: string; joined: boolean; tokens: number; heard: boolean; near?: boolean; k?: number; still?: boolean; channel?: Channel }; // near: the page knows that a list of cabs may be only those nearby. k: and their short form (server/cabs.ts), and says at which beat this one hears of all of them. still: see `watch` below. channel: of the radio, for one of the `ears` who has chosen another than the first
 let open = false, closing = false; // open: this is the city. There is never more than one: a new one waits until it has taken over from the one before
+let calls = 0; // since we began: whoever calls first hears first of all the cabs, and so on
 const lines = new Map<WebSocket, Line>(), here = new Map<string, Line>(); // every connection, and the one each player is in the city with
 const ears = new Set<Line>(); // who only listens to the radio: no place in the queue, no licence, and nobody in the city knows of them
 let apps: Awaited<ReturnType<typeof newest>> = {}; // the lowest version of each of our own apps that gets in, among other things
@@ -313,11 +315,12 @@ function connected(ws: WebSocket, id: string, ip: string) {
       m = JSON.parse(String(data));
     } catch {}
     if (Array.isArray(m)) return void (here.get(id) === l && city.at(id, m)); // where the cab is: the only thing that comes often
-    const { t, ticket, paid, first, near, stands, top, mates, voice, on, two, licence, car, n, mean, back, at, way, three, force, seen: saw, from, to, name, rules, garage, fit, rooms, make, code, app } = (m || {}) as Record<'ticket' | 'paid' | 'first' | 'near' | 'stands' | 'top' | 'mates' | 'voice' | 'on' | 'two' | 'licence' | 'car' | 'n' | 'mean' | 'back' | 'at' | 'way' | 'three' | 'force' | 'seen' | 'from' | 'to' | 'name' | 'rules' | 'rooms' | 'make' | 'code' | 'garage' | 'fit' | 'app', unknown> & { t?: string };
+    const { t, ticket, paid, first, near, cabs, stands, top, mates, voice, on, two, licence, car, n, mean, back, at, way, three, force, seen: saw, from, to, name, rules, garage, fit, rooms, make, code, app } = (m || {}) as Record<'ticket' | 'paid' | 'first' | 'near' | 'cabs' | 'stands' | 'top' | 'mates' | 'voice' | 'on' | 'two' | 'licence' | 'car' | 'n' | 'mean' | 'back' | 'at' | 'way' | 'three' | 'force' | 'seen' | 'from' | 'to' | 'name' | 'rules' | 'rooms' | 'make' | 'code' | 'garage' | 'fit' | 'app', unknown> & { t?: string };
     if (t === 'join' && !l.joined) {
       const other = here.get(id);
       l.joined = true;
       l.near = near === true;
+      if (cabs === 1) l.k = calls++;
       here.set(id, l);
       if (MAP) post(l, JSON.stringify({ t: 'map', streets: MAP } satisfies ToPlayer));
       traffic.forget(id);
@@ -391,6 +394,7 @@ const go = steps((now) => traffic.tick(now, city.wheels()), () => {
   }
   spent('told', from);
 });
+const places = new Cabs();
 let beat = 0, away = 0; // away: until when most of those who drive may still be on their way here from the city before
 beats(STEP, () => {
   if (!open) return;
@@ -398,11 +402,14 @@ beats(STEP, () => {
   if (many < 2) health.step();
   for (const l of lines.values()) l.tokens = Math.min(BURST, l.tokens + RATE / 10);
   // first the cabs: they are never late because there are many cars
-  const from = performance.now(), now = Date.now(), cabs = city.cabs(), trams = traffic.trams(now), text = JSON.stringify({ t: 'cabs', now, cabs, trams }), on = [...here].filter(([, l]) => l.ws.readyState === 1 && l.ws.bufferedAmount <= SLOW);
-  const few = beat % 10 ? telling({ t: 'cabs', now, near: true, trams }, cabs) : null;
+  const from = performance.now(), now = Date.now(), cabs = city.cabs(), trams = traffic.trams(now), on = [...here].filter(([, l]) => l.ws.readyState === 1 && l.ws.bufferedAmount <= SLOW);
+  // a page from before 30 Dec 2026, or an app, hears it in words. There are fewer of them from day to day, and with none left nothing is written for them
+  let all = '', some: ReturnType<typeof telling> | null = null;
+  const text = () => (all ||= JSON.stringify({ t: 'cabs', now, cabs, trams })), few = (id: string) => (some ??= telling({ t: 'cabs', now, near: true, trams }, cabs))(city.nearby(id, cabs));
+  if (on.some(([, l]) => l.k !== undefined)) places.set(beat, now, cabs, trams);
   for (const [id, l] of on) {
-    const said = !few ? text : city.people.get(id)?.state === 'drive' ? (l.near ? few(city.nearby(id, cabs)) : text) : '';
-    if (said) post(l, said), out('cabs', said.length);
+    const p = city.people.get(id), drives = p?.state === 'drive', said = l.k !== undefined ? places.tell(drives ? p.at : null, l.k, drives) : beat % 10 === 0 ? text() : drives ? (l.near ? few(id) : text()) : '';
+    if (said) l.ws.send(said), out('cabs', said.length);
   }
   spent('cabs', from);
   const then = performance.now();

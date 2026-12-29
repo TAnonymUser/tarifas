@@ -9,6 +9,7 @@ const FADE = 0.6; // seconds
 const FAR = 30; // metres at once: put back on the road, not driven
 const SOFT = 5, LOCKED = 3, APART = 6; // seconds after starting, seconds of pushing each other, metres until they are solid again
 const NEAR = 650; // metres: beyond that nobody sees them
+const SURE = 700; // the city names all within 800 metres of where our cab was a moment ago, and it has driven on since
 
 export class Others {
   /** looks: { len, paint } of the car they all drive. */
@@ -53,8 +54,8 @@ export class Others {
     const c = this.all.get(licence);
     if (c) c.muted = on;
   }
-  /** What the city has just said about everybody, or only about those nearby: then whoever is not in it may just be far away. */
-  hear({ now, cabs, near }) {
+  /** What the city has just said about everybody, or only about those nearby: then whoever is not in it may just be far away. me: our own cab. */
+  hear({ now, cabs, near = false, every = false }, me = { x: 0, z: 0 }) {
     const here = new Set();
     for (const [licence, x, z, h, v, flags, age] of cabs) {
       if (licence === this.mine) continue;
@@ -83,7 +84,8 @@ export class Others {
       }
       heard(c, place, this.clock.frame - c.lag);
     }
-    if (!near) for (const c of this.all.values()) if (!here.has(c.licence)) c.gone ||= 1e-6;
+    // every: these are all that are nearby, so whoever should be among them and is not has gone. All of the city comes more seldom, and in a full one not every second
+    if (!near || every) for (const c of this.all.values()) if (!here.has(c.licence) && (!near || Math.hypot(c.x - me.x, c.z - me.z) < SURE)) c.gone ||= 1e-6;
   }
   /** away: nobody is at our own wheel, so nobody should be stuck behind us. */
   update(dt, car, away = false) {
