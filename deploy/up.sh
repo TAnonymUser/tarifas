@@ -326,6 +326,15 @@ outpost() { # <city>
   gate=$(cat "$SRV/front") near=$(near) old=$(cat "$SRV/colour" 2> /dev/null || true)
   door=$gate; [ "$id" = athens ] || door=$gate/$id
   export NEAR=$near CITY_ID=$id
+  # The city's own door for pages, where $SRV/door has its name. Before anything else, and whatever happens below: it only passes people on, to whichever one here is the city
+  if [ -s "$SRV/door" ]; then
+    export DOOR_HOST DOOR_PATH=/city
+    DOOR_HOST=$(cat "$SRV/door"); [ "$id" = athens ] || DOOR_PATH=/city/$id
+    if [ "$(docker inspect -f '{{.State.Running}}' "${PROJECT:-tarifas}-door-1" 2> /dev/null)" != true ]; then
+      systemctl disable --now hello 2> /dev/null || true # the page of the first hour has port 80
+      oc --profile door up -d --no-deps door > /dev/null && say "the door of $id is open at $DOOR_HOST"
+    else oc --profile door exec -T door caddy reload --config /etc/caddy/Caddyfile > /dev/null 2>&1 || say "the door of $id could not read its file again: it goes on with the one it has"; fi
+  fi
   if [ -f "$SRV/retired" ]; then say "$id has gone to another machine. To bring it back here: rm $SRV/retired"; return 0; fi
   # Ours is no longer the city, and somebody else's is: it has moved. Without this the next release would take it back
   if [ -n "$old" ] && [ "$(obox "$old" State.Running)" = true ] && ! is_city "$near:$(port "$old")" && curl -fsS -m 5 -o /dev/null "$door/city/open"; then
