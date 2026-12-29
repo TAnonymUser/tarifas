@@ -22,6 +22,7 @@ import { veterans } from '../lib/veterans';
 import { why } from '../lib/why';
 import { Adverts } from './adverts';
 import { type Bought, City, type Saved, type ToPlayer, telling } from './city';
+import { lately, spent, timed } from './parts';
 import { books, fares, minute, remember, returned, shifts } from './past';
 import { beats, Quarters, quarters, steps, threads } from './quarters';
 import { says } from './top';
@@ -280,7 +281,7 @@ function connected(ws: WebSocket, id: string, ip: string) {
     adverts.dial(id, false);
     city.lost(id);
   });
-  ws.on('message', (data, binary) => {
+  ws.on('message', timed('words', (data, binary) => {
     l.heard = true;
     if (closing) return;
     if (l.tokens-- < 1) return ws.close(1008, 'too much');
@@ -353,19 +354,21 @@ function connected(ws: WebSocket, id: string, ip: string) {
     else if (t === 'heard') adverts.heard(id, at as number);
     else if (t === 'opened') adverts.opened(id, at as number);
     else if (t === 'tail') Number.isFinite(back) && Number.isFinite(n) ? traffic.tail(id, n as number, back as number) : traffic.dismiss(id);
-  });
+  }));
 }
 
 // ten times a second to those who drive, once a second to those who wait. Who drives hears of the cabs far away once a second as well: they are only on the map
-const STEP = 100, health = pulse(STEP);
+const STEP = 100, health = pulse(STEP, undefined, undefined, lately);
 // the threads have to be done with a step before the pages hear of it
 const go = steps((now) => traffic.tick(now, city.wheels()), () => {
   if (!open) return;
   if (many > 1) health.step();
+  const from = performance.now();
   for (const [id, l] of here) {
     const cars = l.ws.readyState === 1 && l.ws.bufferedAmount <= SLOW && traffic.frame(id);
     if (cars) l.ws.send(cars);
   }
+  spent('told', from);
 });
 let beat = 0, away = 0; // away: until when most of those who drive may still be on their way here from the city before
 beats(STEP, () => {
@@ -374,18 +377,21 @@ beats(STEP, () => {
   if (many < 2) health.step();
   for (const l of lines.values()) l.tokens = Math.min(BURST, l.tokens + RATE / 10);
   // first the cabs: they are never late because there are many cars
-  const now = Date.now(), cabs = city.cabs(), trams = traffic.trams(now), text = JSON.stringify({ t: 'cabs', now, cabs, trams }), on = [...here].filter(([, l]) => l.ws.readyState === 1 && l.ws.bufferedAmount <= SLOW);
+  const from = performance.now(), now = Date.now(), cabs = city.cabs(), trams = traffic.trams(now), text = JSON.stringify({ t: 'cabs', now, cabs, trams }), on = [...here].filter(([, l]) => l.ws.readyState === 1 && l.ws.bufferedAmount <= SLOW);
   const few = beat % 10 ? telling({ t: 'cabs', now, near: true, trams }, cabs) : null;
   for (const [id, l] of on) {
     if (!few) post(l, text);
     else if (city.people.get(id)?.state === 'drive') post(l, l.near ? few(city.nearby(id, cabs)) : text);
   }
+  spent('cabs', from);
+  const then = performance.now();
   city.turns();
   if (beat % 5 === 0 && (now >= away || city.together)) city.queues();
+  spent('queue', then);
   if (now < away && !city.together) return;
   go(now);
 });
-setInterval(() => open && (city.tick(), adverts.tick()), 1000);
+setInterval(timed('second', () => { if (open) city.tick(), adverts.tick(); }), 1000);
 setInterval(() => { // a word now and then, so that they know the line is good, and whether there still is a radio
   for (const l of ears) if (l.channel && l.channel !== tuned(l)) (l.channel = 1), onto(l); // it has closed. When there is one again they are not taken there without having asked
   for (const l of ears) if (post(l, JSON.stringify(city.set(undefined, tuned(l)))), !city.settings.radio) ears.delete(l), l.ws.close(1000);
@@ -410,15 +416,17 @@ if (key('DATABASE_URL')) {
   const meet = () => {
     if (closing || meeting) return;
     meeting = true;
-    void circle([...city.people.keys()]).then((c) => closing || city.mates(c)).catch((e) => console.warn('[city] friends:', why(e))).finally(() => (meeting = false));
+    void circle([...city.people.keys()]).then(timed('friends', (c) => { if (!closing) city.mates(c); })).catch((e) => console.warn('[city] friends:', why(e))).finally(() => (meeting = false));
   };
   const look = () => (next ??= last = last.then(async () => {
     next = null;
     const of = await books(new Map([...city.people.values()].flatMap((p) => (p.paid ? [[p.id, p.paid] as const] : [])))), back = await returned(), now = await settled(CITY.id), news = await recent();
     const been = await drove([...city.people.keys()], [...new Set(news.flatMap((n) => (n.city && (n.past || n.city !== CITY.id) ? [n.city] : [])))]);
+    const from = performance.now();
     if (!closing) city.books(back, of), city.change(now), city.tell(news, (id, n) => isFor(n, been.get(id), CITY.id)); // who has handed over changes nothing any more
     if (silent && !closing) for (const [id, until] of Object.entries(now.quiet)) if (until > Date.now() && until > (silent[id] || 0)) city.silenced(id, until);
     silent = now.quiet;
+    spent('news', from);
     meet();
     await plan(now.breaks);
     doors = await shut();
@@ -449,8 +457,8 @@ if (key('DATABASE_URL')) {
     if (!open || closing || ranking) return;
     ranking = true;
     const young = city.younger;
-    if (young.length) void veterans(young).then((those) => open && city.veterans(those)).catch((e) => console.warn('[city] veterans:', why(e)));
-    void fares(city.playing.map((p) => p.id)).then((all) => open && city.rank(all)).catch((e) => console.warn('[city] top:', why(e))).finally(() => (ranking = false));
+    if (young.length) void veterans(young).then(timed('veterans', (those) => { if (open) city.veterans(those); })).catch((e) => console.warn('[city] veterans:', why(e)));
+    void fares(city.playing.map((p) => p.id)).then(timed('ranks', (all) => { if (open) city.rank(all); })).catch((e) => console.warn('[city] top:', why(e))).finally(() => (ranking = false));
   }, TOP);
   postgres(key('DATABASE_URL'), { max: 1 }).listen('city', look, look).catch((e) => console.warn('[city] listen:', why(e)));
 }
