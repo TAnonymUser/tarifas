@@ -444,7 +444,7 @@ test('what drivers said on the radio, and what came of it', async () => {
   const [other] = await d.insert(s.talks).values({ ...said, playerId: ME, at: ago(0.2), text: 'στο δύο', channel: 2 }).returning(), heard = async (channel: number) => (await good('search_wireless', { channel })).from_players.map((t: Got) => [t.said, t.channel]);
   assert.deepEqual([(await heard(1)).length, await heard(2), (await good('read_wireless')).cities[0].channels.map((c: Got) => c.in_the_last_hour)], [3, [['στο δύο', 2]], [1, 1, 0]]);
   await d.delete(s.talks).where(eq(s.talks.id, other.id));
-  for (const [tool, i] of [['read_wireless', {}], ['search_wireless', { text: 'κεντρο' }]] as const) { const [{ at: _, ...first }] = (await good(tool, i)).from_players; assert.deepEqual(first, { speaker: 'admin', seconds: 3, said: 'εδώ κέντρο' }); }
+  for (const [tool, i] of [['read_wireless', {}], ['search_wireless', { text: 'κεντρο' }]] as const) { const [{ at: _, link, ...first }] = (await good(tool, i)).from_players; assert.equal(link, `${HOME}/admin/wireless/said?at=${+base.at}&on=${base.id}&city=athens&channel=1#here`); assert.deepEqual(first, { speaker: 'admin', seconds: 3, said: 'εδώ κέντρο' }); }
   await d.delete(s.talks).where(eq(s.talks.id, base.id));
   const { by_day, last_24_hours } = (await good('get_stats', { days: 7 })).wireless.strikes;
   assert.deepEqual([by_day.rows[0].slice(1), last_24_hours.rows.map((r: unknown[]) => r.slice(1))], [[1, 1, 1, 0, 0, 0, 0, 0, 0], [[1, 1]]]);
@@ -453,6 +453,8 @@ test('what drivers said on the radio, and what came of it', async () => {
   assert.deepEqual([await look({ text: 'ΚΑΚΟ' }), await look({ driver: '00000000' }), await look({ only: 'strikes' }), await look({ around: one.id }), await look({ at: one.at }), await look({ text: 'τίποτα' })], [['κάτι κακό'], [LINE], ['κάτι κακό'], ['κάτι κακό', LINE], ['κάτι κακό', LINE], []]);
   assert.deepEqual([await look({ minutes: 90 }), await look({ minutes: 150 }), await look({ minutes: 90, text: 'κακό' })], [[LINE], [LINE, 'κάτι κακό'], []]);
   assert.equal((await good('search_wireless', { around: one.id })).from_players[0].this_is_the_strike, true);
+  const [bad1] = (await good('search_wireless', { around: one.id })).from_players, to = new URL(bad1.link);
+  assert.deepEqual([one.link, to.origin + to.pathname, to.searchParams.get('on'), to.searchParams.get('channel'), to.hash], [bad1.link, `${HOME}/admin/wireless/said`, one.id, '1', '#here'], 'a link to the line and to what was said around it');
   await bad('search_wireless', { at: '2020-01-01 10:00' }, /σβηστεί/), await bad('search_wireless', { at: 'χθες' }, /Η ώρα/), await bad('search_wireless', { around: ME }, /Δεν υπάρχει/);
   await good('forgive_strike', { id: one.id });
   await bad('forgive_strike', { id: one.id }, /δεν μετράει/);
