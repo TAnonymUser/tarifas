@@ -186,28 +186,32 @@ test('a recording that has just been made is as loud as the others, without the 
   }
   assert.equal(even(new Float32Array(rate), rate), null);
 });
-test('on a phone without a pass the button stands there with every passenger, and gives way to the price', () => {
+test('without a pass the button says for a few seconds that one can talk, and then a phone keeps a small one, which gives way to the price', () => {
   const { t } = set(), seen = [], ride = { ...rider('anna'), person: {} }, see = (secs) => (t.update(secs, 900), seen.at(-1));
   Object.assign(t.g, { touch: true, first: { on: true }, hud: { ...t.g.hud, mic: (is) => seen.push(is), offers: (price, asked) => seen.push(price && [price, !!asked]), thirst() {}, advice() {} } });
   t.mic = { open() {} }, t.f.tape = { stop() {} };
   t.f.ride = ride;
   assert.equal(see(1), undefined, 'nothing for sale, or an app that gives no microphone');
   t.can.passes = [{ cents: 120 }];
-  assert.equal(see(1), 'unpaid', 'also on the first ride');
+  assert.equal(see(1), 'small', 'whoever has read it often enough');
+  t.g.tips = { shows: (R) => !R.old };
+  assert.deepEqual([see(1), see(6), see(2), see(60)], ['unpaid', 'unpaid', 'small', 'small'], 'also on the first ride');
   t.offers(9);
   assert.deepEqual(see(5), ['1,20\u00a0€', false]);
-  assert.equal(see(5), 'unpaid', 'and it is back');
+  assert.equal(see(5), 'small', 'and it is back');
   t.offers(9), t.leave();
   t.f.ride = null;
   assert.equal(see(1), null, 'nobody is in the cab');
-  t.f.ride = ride;
+  t.f.ride = { ...rider('anna'), person: {} };
   assert.equal(see(1), 'unpaid', 'the next one has it at once');
+  t.offers(9);
+  assert.deepEqual([see(5), see(5)].at(-1), 'small', 'the price has said it: not once more in words');
+  t.f.ride = { ...rider('anna'), person: {}, old: true }, t.leave();
+  assert.equal(see(1), 'small');
   t.g.touch = false, t.leave();
   assert.equal(see(1), null, 'with a keyboard there is the space bar');
-  t.g.tips = { shows: (R) => R === ride }, t.leave();
-  assert.equal(see(1), 'unpaid', 'and the button too, as long as they are new to it');
-  t.f.ride = { ...ride }, t.leave();
-  assert.equal(see(1), null);
+  t.f.ride = { ...rider('anna'), person: {} }, t.leave();
+  assert.deepEqual([see(1), see(8)], ['unpaid', 'small'], 'and the button too, as long as they are new to it');
 });
 test('whoever has never talked to a passenger reads whom the button is for, and that one of them waits for an answer', () => {
   const { t } = set({ think: true }), seen = [], R = { ...rider('anna'), person: {}, turns: 0 }, see = () => (t.update(0.1, 100), seen.at(-1));
