@@ -20,6 +20,7 @@ import { PORT } from './port.mjs';
 import { SMYRNI } from './smyrni.mjs';
 import { CORNERS } from './cities/athens-corners.mjs';
 import { DYTIKA as WESTERN } from './egaleo.mjs';
+import { warMuseumYard } from './war-museum.mjs';
 import { archway, balcony, crown, flag, gable, hoods } from './centre.mjs';
 
 const IRON = 0x33363a, COPPER = 0x7fae9c;
@@ -811,6 +812,7 @@ export const MORE = [
   ['Ωδείο Αθηνών', [802, 224], ['r1231214'], conservatoire, 1000],
   ['Θέατρο Λυκαβηττού', [1078, -947], ['r3003516'], lycabettus, 2200],
   ['Γεννάδειος Βιβλιοθήκη', [1174, -525], ['w5471', 'w5434', 'w5440', 'w5462', 'w5460', 'w5466', 'w5468', 'w5455', 'w5453', 'w5465'], gennadius, 700],
+  ['Αυλή Πολεμικού Μουσείου', [905, 12], [], warMuseumYard, 360],
   ...METRO,
   ...CORNERS,
   ...OAKA,
