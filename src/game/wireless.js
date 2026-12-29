@@ -100,7 +100,7 @@ body:not(.touch) .playing:has(> .air .ways:not([hidden])) > .toast { bottom: 132
 .touch .air .key { padding-block: 5px; }
 .touch .air p { flex-direction: column; gap: 1px; align-items: flex-start; line-height: 1.15; } /* one below the other: beside it is the brake */
 .touch .air small { font-size: 13px; }
-.touch .air[data-now=theirs] .key span { max-width: 9.5em; } /* the brake is beside it */
+.touch .air[data-now=theirs] .key span { max-width: 8.2em; } /* no wider than it is while nobody speaks: the brake is beside it */
 .touch .air[data-now=lit] small { font-size: 16px; }
 .touch .air[data-now=lit] .key { padding-block: 3px; } /* no higher than before: above it is the button for the passenger */
 .door[data-look=choice] > div { display: flex; flex-wrap: wrap; align-items: center; gap: 0 10px; }
