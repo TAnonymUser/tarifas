@@ -147,8 +147,8 @@ export async function closed(paid: Paid | null): Promise<'you' | 'dry' | 'off' |
   return empty(r.dry) || 'off';
 }
 const empty = (since: number | null) => (Date.now() / 60e3 - (since || 0) < REST ? 'dry' : null);
-/** Too much from one address in a day to be people: shifts, new players on their way to the city, letters of notes, visits to the till, tills opened there, codes that do not exist, stories that we pass on to be written down, copies of all that we have about somebody, programs that want to be let into /admin or register for it (lib/connect.ts), likes, looks at «Η καριέρα σας», and requests to be friends. */
-const CROWD = { start: 3000, join: 3000, log: 8e6, keys: 60, pay: 3000, till: 150, code: 150, hear: 3000, connect: 200, register: 30, copy: 60, like: 3000, career: 3000, mates: 600 };
+/** Too much from one address in a day to be people: shifts, new players on their way to the city, letters of notes, visits to the till, tills opened there, codes that do not exist, stories that we pass on to be written down, copies of all that we have about somebody, programs that want to be let into /admin or register for it (lib/connect.ts), likes, looks at «Η καριέρα σας», requests to be friends, and codes sent to another email address. */
+const CROWD = { start: 3000, join: 3000, log: 8e6, keys: 60, pay: 3000, till: 150, code: 150, hear: 3000, connect: 200, register: 30, copy: 60, like: 3000, career: 3000, mates: 600, letter: 10 };
 export async function crowded(headers: Headers, what: keyof typeof CROWD = 'start', n = 1) {
   const [r] = await rows<{ n: number }>(sql`insert into usage (day, key, n) values (${today}, ${`ip:${where(headers)}:${what}`}, ${n}) on conflict (day, key) do update set n = usage.n + excluded.n returning n`);
   return r.n > CROWD[what];

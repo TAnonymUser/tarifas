@@ -244,11 +244,21 @@ button.chrome { width: 100%; border: 0; text-align: left; cursor: pointer; } /* 
 .pass .secret { margin-top: 11px; padding-top: 10px; border-top: 2px dashed; }
 .pass .secret strong { font-size: 23px; }
 @media (max-width: 720px) and (min-height: 521px) { :is(.pass, .till) .secret { grid-template-columns: 1fr; row-gap: 5px; } .pass .secret strong { font-size: 27px; } :is(.pass, .till) .secret button { flex: 1; } } /* the buttons under it: beside it there is no room for both */
+.another { font-size: 13px; line-height: 1.35; font-weight: 600; }
+.another summary { width: max-content; padding: 7px 0; list-style: none; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+.another summary::-webkit-details-marker { display: none; }
+.another form { display: grid; grid-template-columns: minmax(0, 1fr) auto; margin: 2px 0 4px; }
+.another input { min-width: 0; height: 46px; padding: 0 12px; border: 2px solid; border-right: 0; border-radius: 0; background: #fffdf4; color: #16150f; font: 700 16px var(--text); } /* smaller than 16 and an iPhone zooms in */
+.another button { height: 46px; padding: 0 16px; border: 2px solid; background: none; color: inherit; font: 800 14.5px var(--text); cursor: pointer; }
+.another button:disabled { opacity: .6; }
+.another p { grid-column: 1 / -1; margin: 6px 0 0; }
+.another p:empty { display: none; }
 .pass button:hover { background: var(--ink); color: var(--paper); }
 .pass.fine { position: relative; padding-block: 18px 17px; background: linear-gradient(115deg, #17165a, #2a41a4 60%, #17165a); color: #f3e9d2; }
 .pass.fine::before { content: ''; position: absolute; inset: 5px 0; border: 3px double #e3c07a; border-width: 3px 0; pointer-events: none; }
 .pass.fine :is(b, strong) { color: #f6dda3; }
 .pass.fine .secret { border-color: #e3c07a; }
+.pass.fine .another input { border-color: #e3c07a; }
 .pass.fine button { border-color: #e3c07a; color: #f6dda3; }
 .pass.fine button:hover { background: #f6dda3; color: #17165a; }
 
