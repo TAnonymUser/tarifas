@@ -757,6 +757,8 @@ export class PaperMap {
     if (!this.open || now - this.cabsAt < 300) return;
     this.cabsAt = now;
     this.cabs = cabs;
+    const some = !!this.mates?.().length;
+    if (some !== this.some) (this.some = some), this.atlas?.list(), this.draw(); // the first friend is here, or the last one has gone, and their button with them
     const { ring } = this;
     if (this.turned !== this.nav.shut.turn || this.led !== this.guide?.routes || (this.where() && this.ring !== ring)) this.draw(); // a street has closed or opened meanwhile, the GPS has another way, or the cab has rolled out of its circle
     this.over();
@@ -769,9 +771,9 @@ export class PaperMap {
     g.textBaseline = 'middle';
     for (const m of this.marks || []) if (m.what !== 'closed') this.tells(m, (m.x - x) * k + W / 2, (m.z - z) * k + H / 2); // a closed street is on it already
     g.font = `800 13px ${FONT}`;
-    for (const c of this.cabs?.values() || []) {
-      const a = (c.x - x) * k + W / 2, b = (c.z - z) * k + H / 2;
-      const pal = this.pals?.has(c.licence); // a friend (game/mates.js)
+    const all = [...(this.cabs?.values() || [])], at = (c) => [(c.x - x) * k + W / 2, (c.z - z) * k + H / 2];
+    const plate = (c, pal) => {
+      const [a, b] = at(c);
       g.fillStyle = pal ? '#16150f' : PLATE.cab;
       g.strokeStyle = pal ? PLATE.cab : '#16150f';
       g.lineWidth = 2;
@@ -781,7 +783,15 @@ export class PaperMap {
       g.stroke();
       g.fillStyle = pal ? PLATE.cab : PLATE.ink;
       g.fillText(c.licence, a, b + 1);
+    };
+    const pals = all.filter((c) => this.pals?.has(c.licence)); // friends (game/mates.js), over the others
+    if (this.atlas?.only !== 'mate') for (const c of all) if (!pals.includes(c)) plate(c);
+    for (const c of pals) { // what we call them, under every number
+      const says = this.names?.get(c.licence), [a, b] = at(c);
+      if (says) this.label(g, says, a, b + 25, '#16150f');
     }
+    g.font = `800 13px ${FONT}`;
+    for (const c of pals) plate(c, true);
     if (this.guide && !this.here) cab(g, (this.car.x - x) * k + W / 2, (this.car.z - z) * k + H / 2, this.car.h, 0.7); // it knows where it is
   }
   /** What the GPS has in mind, in pen: the way, and the pin that the driver has put there. */
