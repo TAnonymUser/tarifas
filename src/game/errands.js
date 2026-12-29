@@ -83,13 +83,13 @@ export class Trail {
 
 /** «Παλιατζής»: now and then, by day, one passes near a cab. */
 export class Round {
-  constructor(flow, wait = 25) {
+  constructor(flow, wait = 60) {
     Object.assign(this, { flow, wait });
   }
   update(dt, car, hour, drivers) {
     const { flow } = this, { nav } = flow;
     if (this.truck) {
-      if (!flow.cars.includes(this.truck)) (this.truck = null), (this.wait = 60 + Math.random() * 90);
+      if (!flow.cars.includes(this.truck)) (this.truck = null), (this.wait = 120 + Math.random() * 150);
       return;
     }
     if ((this.wait -= dt) > 0 || hour < 8 || hour > 20) return;
