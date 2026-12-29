@@ -4,6 +4,7 @@
 // This file and more.mjs need each other: only more.mjs may be imported first.
 import { ARCHES, GLASS, LOUVRE, MARBLE, PUNCHED, ROUGH, SLABS, SLOTS, WHITE, circle, grow, range, rect } from './site.mjs';
 import { balcony, crown, gable } from './centre.mjs';
+import { theatre } from './open-air.mjs';
 import { dome, hoop, light, mid } from './more.mjs';
 
 const IRON = 0x33363a, DARK = 0x23282d, WOOD = 0x5a3e2b, TILE = 0xa8583a, LEAD = 0x8d9298, PLINTH = 0xb8ae9b, ROOF = 0xb4aca0, SKY = 0x3d6f9e;
@@ -582,6 +583,52 @@ export const based = (name, corners, recipe, most) => (S, found) => {
   if (fall > 2.4) for (const b of found) S.prism(grow(b.rings[0], 0.95), -fall, 0, PLINTH, { pat: [ROUGH, 1, 0.5], roof: 0xd2cbbb });
 };
 /** Name, where, the outlines it takes the place of, how many corners the first of those has, recipe, and from how far one sees it. */
+/** The open side of the bowl faces southeast towards the sea (OSM way 392385664).
+ * The rows are grouped, as at the Κατράκειο. The stage and lights are estimates. */
+function veakeio(S) {
+  theatre(S, { c: [-6895.5, 4070], r0: 6.8, r1: 28.4, a0: 2.45, a1: 5.55, rise: 7.5, rows: 14, wide: 22, text: 'ΒΕΑΚΕΙΟ ΘΕΑΤΡΟ' });
+}
+
+/** Two uprights and two crossbars above the rocks (Commons: Πειραϊκή σταυρός.jpg, OSM node 7821175367). */
+function sailors(S) {
+  const F = S.face([-9255.6, 5232.3], [-9248.4, 5237.7], [-9250, 5233]);
+  const base = F.quad(2.6, 6.4, -1.5, 1.5);
+  S.block(base);
+  S.prism(base, -1, 0.6, PLINTH);
+  F.box(3.1, 5.9, -1, 1, 0.6, 1.2, WHITE);
+  for (const u of [4, 5]) F.box(u - 0.21, u + 0.21, -0.21, 0.21, 1.2, 15, WHITE);
+  for (const h of [11.1, 11.9]) F.box(1.2, 7.8, -0.24, 0.24, h, h + 0.36, WHITE);
+  for (const h of [4, 8]) F.box(4.2, 4.8, -0.12, 0.12, h, h + 0.18, IRON);
+}
+
+/** Surviving stretches on either side of the cross, following OSM ways 438290000 and 438289999.
+ * The lengths of individual courses and their heights above the rocks are estimates. */
+function konon(S) {
+  for (const line of [[[-9318, 5186], [-9276, 5210], [-9259, 5219]], [[-9245, 5217], [-9234, 5202], [-9226, 5190], [-9215, 5174]]]) {
+    for (let k = 1; k < line.length; k++) {
+      const F = S.face(line[k - 1], line[k], [-9240, 5170]), n = Math.ceil(F.L / 4);
+      for (let i = 0; i < n; i++) {
+        const u = F.L * i / n, end = F.L * (i + 1) / n, floor = S.H(...F.at((u + end) / 2, 0)) - S.y;
+        F.box(u, end, -1.1, 1.1, floor - 1, floor + (i % 3 ? 1.2 : 0.8), 0xb5a387, { pat: [ROUGH, 1.4, 0.4] });
+      }
+    }
+    S.block(line, false);
+  }
+}
+
+/** The conning tower in the museum garden, not the whole submarine (OSM node 2153973086,
+ * Commons: Hellenic Maritime Museum frontyard.jpg). */
+function papanikolis(S) {
+  const F = S.face([-7810, 4767.5], [-7808, 4778.5], [-7820, 4773]), steel = 0x41494b;
+  const hull = (a, b, w) => [F.at(a, 0), F.at(a + 1.4, -w), F.at(b - 1, -w), F.at(b, -0.55 * w), F.at(b, 0.55 * w), F.at(b - 1, w), F.at(a + 1.4, w)];
+  const base = hull(0, F.L, 1.5);
+  S.block(base);
+  S.prism(base, -0.5, 0.5, PLINTH);
+  S.prism(hull(0.3, F.L - 0.3, 1.2), 0.5, 2.9, steel);
+  S.prism(hull(2, F.L - 0.5, 1.05), 2.9, 3.6, IRON);
+  for (const u of [4, 6, 8]) F.box(u - 0.09, u + 0.09, -0.09, 0.09, 3.6, u === 6 ? 6.2 : 5, steel);
+}
+
 const CHURCHES = [
   ['Άγιος Κωνσταντίνος και Ελένη Πειραιά', [-7580, 3622], ['w158221153'], 20, konstantinos, 1200],
   ['Άγιος Σπυρίδωνας Πειραιά', [-7943, 3619], ['w223289635'], 24, spyridon, 1500],
@@ -606,6 +653,10 @@ const CHURCHES = [
   ['Ιερός Ναός Παναγίας Μυρτιδιώτισσας', [-6336, 3559], ['w273746031'], 22, myrtidiotissa, 900],
 ];
 const HOUSES = [
+  ['Βεάκειο Θέατρο', [-6896, 4070], ['w392385664'], 46, veakeio, 1200],
+  ['Σταυρός Πειραϊκής', [-9252, 5235], [], 0, sailors, 1100],
+  ['Κονώνεια Τείχη στον όρμο της Αφροδίτης', [-9250, 5200], [], 0, konon, 600],
+  ['Πύργος υποβρυχίου Παπανικολής', [-7809, 4773], [], 0, papanikolis, 450],
   ['Σταθμός Ηλεκτρικού Πειραιά', [-8064, 3048], ['w393031770'], 17, terminus, 1500],
   ['Ναυτικό Απομαχικό Ταμείο', [-7920, 3420], ['w204025403'], 12, nat, 1200],
   ['Δημοτική Πινακοθήκη Πειραιά', [-7712, 3361], ['r3585199'], 26, gallery, 700],

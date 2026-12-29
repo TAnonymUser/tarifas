@@ -7,7 +7,7 @@ import { GLASS, ROUGH, SLABS } from './site.mjs';
 const STONE = 0xb9a98c, PALE = 0xd8d0bf, SEAT = 0xc9bfa9, FLOOR = 0x9a8f7f, DARK = 0x3b3d40, STEEL = 0x8b95a0, WHITE = 0xf2f1ec;
 
 /** A theatre: rows in a bend round c from angle a0 to a1, r0 to r1 metres from it, up to `rise` over its floor, and a stage across the open side. text: what stands over the stage, and on the wall behind the seats. */
-function theatre(S, { c, r0, r1, a0, a1, rise, rows, wide, text }) {
+export function theatre(S, { c, r0, r1, a0, a1, rise, rows, wide, text }) {
   const at = (r, a) => [c[0] + r * Math.cos(a), c[1] + r * Math.sin(a)], low = Math.max(...[0, 1, 2, 3, 4, 5, 6, 7].map((k) => S.H(...at(r0, k * 0.785)))) + 0.25 - S.y, N = 6, wedge = (a1 - a0) / N, aisle = 0.9;
   /** Between two distances from the middle, from one angle to another. */
   const arc = (p, q, a, b, n = 3) => [...Array.from({ length: n + 1 }, (_, k) => at(p, a + ((b - a) * k) / n)), ...Array.from({ length: n + 1 }, (_, k) => at(q, b - ((b - a) * k) / n))];
