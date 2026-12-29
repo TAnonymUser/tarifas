@@ -13,6 +13,12 @@ test('Κορίνθου has two lanes, and cars along its left-hand kerb only', (
   for (const e of lined) assert.ok(e.fwd.length === 2 && !e.kerbside, `street ${e.i}: ${e.fwd.length} lanes`);
 });
 
+test('Παλαιών Πατρών Γερμανού is as wide as its houses let it be: `both`, and tools/widen.mjs after a new map', () => {
+  const l = nav.edges.filter((e) => nav.names[e.name]?.[0] === 'Παλαιών Πατρών Γερμανού' && e.cls === 2 && !e.one && e.len > 50);
+  assert.ok(l.length > 6, `${l.length} blocks`);
+  for (const e of l) assert.ok(2 * e.hw >= 5.4, `street ${e.i}: ${2 * e.hw} m`);
+});
+
 test('a road through a hill does not climb over it: CITY_ID=patra node tools/tunnels.mjs', () => {
   const list = bores(nav);
   assert.equal(list.length, 12);
