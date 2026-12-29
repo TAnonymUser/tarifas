@@ -150,9 +150,11 @@ export class Atlas {
   reach() {
     const { map: { view, c }, only } = this, w = c.clientWidth / 2 - 30, h = c.clientHeight / 2 - 90, all = this.of(only);
     if (only === 'garage') {
-      const top = 90, low = (this.box.offsetHeight || 0) + 60, [[l, r], [t, b]] = ['x', 'z'].map((n) => [Math.min(...all.map((p) => p[n])), Math.max(...all.map((p) => p[n]))]); // between the button that closes the map and these
-      this.map.zoom(Math.min((2 * w) / (r - l || 1), (c.clientHeight - top - low) / (b - t || 1)) / view.k);
-      return Object.assign(view, { x: (l + r) / 2, z: (t + b) / 2 + (low - top) / 2 / view.k });
+      const W = c.clientWidth, H = c.clientHeight, { offsetWidth: wide = 0, offsetHeight: high = 0 } = this.box, [[l, r], [t, b]] = ['x', 'z'].map((n) => [Math.min(...all.map((p) => p[n])), Math.max(...all.map((p) => p[n]))]);
+      // the paper that is free: over these buttons, or beside them, where a phone on its side has more of it. [left, top, right, bottom]
+      const [k, u, v] = [[30, 90, W - 30, H - high - 60], [30, 60, W - wide - 40, H - 25]].map(([x0, y0, x1, y1]) => [Math.min((x1 - x0) / (r - l || 1), (y1 - y0) / (b - t || 1)), (x0 + x1 - W) / 2, (y0 + y1 - H) / 2]).sort((p, q) => q[0] - p[0])[0];
+      this.map.zoom(k / view.k);
+      return Object.assign(view, { x: (l + r) / 2 - u / view.k, z: (t + b) / 2 - v / view.k });
     }
     const k = all.reduce((most, p) => Math.max(most, Math.min(w / Math.abs(p.x - view.x), h / Math.abs(p.z - view.z))), 0);
     if (k < view.k) this.map.zoom(k / view.k);
