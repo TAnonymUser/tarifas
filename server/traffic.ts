@@ -4,7 +4,7 @@ import { CITY } from '#here';
 import { blame } from '../src/game/blame.js';
 import { hourAt, skyAt } from '../src/game/clock.js';
 import { apart, toBits } from '../src/game/decks.js';
-import { Round, Trail } from '../src/game/errands.js';
+import { Round, Rubbish, Trail } from '../src/game/errands.js';
 import { BOTH, Flow, USUAL } from '../src/game/flow.js';
 import { Nav } from '../src/game/nav.js';
 import { both, SHEETS } from '../src/game/sheets.js';
@@ -12,6 +12,7 @@ import { Squares } from '../src/game/squares.js';
 import type { Fault, Step } from './city';
 import { names, unload } from './handover';
 import type { Thing } from './reports';
+import { Sets } from '../src/game/rubbish.js';
 import { Walls } from '../src/game/walls.js';
 import { DECK, LIT, pack, REACH } from '../src/game/wire.js';
 
@@ -43,8 +44,8 @@ export function streets() {
   const read = (f: string, of: string) => JSON.parse(readFileSync(new URL(`../public/${CITY.files}${of}/${f}.json`, import.meta.url), 'utf8'));
   // the whole of it: somebody is always somewhere
   const { graph, places, stops } = both(...SHEETS.map((of) => ({ graph: read('graph', of), places: read('places', of), stops: read('stops', of) })) as Parameters<typeof both>);
-  const walls = new URL(`../public/${CITY.files}pieces/walls.bin`, import.meta.url); // cut when the site is built
-  return Object.assign(new Nav().read(graph, places).serve(stops), existsSync(walls) && { walls: new Walls(readFileSync(walls)) });
+  const [walls, bins] = ['walls', 'rounds'].map((f) => new URL(`../public/${CITY.files}pieces/${f}.bin`, import.meta.url)); // cut when the site is built
+  return Object.assign(new Nav().read(graph, places).serve(stops), existsSync(walls) && { walls: new Walls(readFileSync(walls)) }, existsSync(bins) && { bins: new Sets(new Int32Array(new Uint8Array(readFileSync(bins)).buffer)) });
 }
 
 /** The numbers that the pages know the cars by. */
@@ -149,6 +150,7 @@ export class Streets {
   pages = new Map<string, Page>();
   protected last = 0;
   private beat = 0;
+  private rubbish: Rubbish;
   protected ids = new Numbers();
   private telling = new Telling();
   private spent = 0;
@@ -158,6 +160,7 @@ export class Streets {
   constructor(protected nav: Nav, protected say: (id: string, m: object) => void = () => {}) {
     this.flow = new Flow(nav, USUAL);
     this.flow.thrift = true;
+    this.rubbish = new Rubbish(this.flow);
     this.flow.rush = RUSH;
     this.flow.onHonk = (c: Car) => (c.honk = this.last);
   }
@@ -198,6 +201,7 @@ export class Streets {
       if (this.beat % 3 === 0) p.trail.update(p), this.report(p);
       if (flow.home(p)) p.round.update(dt, p, hour, all);
     }
+    this.rubbish.update(hour, all);
     this.number(flow.cars as Car[]);
     this.spent += performance.now() - from;
   }
