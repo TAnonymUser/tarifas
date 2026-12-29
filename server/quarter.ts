@@ -67,6 +67,10 @@ export class Part {
   close(z: number) {
     return z >= this.from - 60 && z < this.to + 60;
   }
+  /** Is no street of ours near enough for this driver to see a car there, or to have one put there for them? */
+  away(p: { z: number }) {
+    return p.z < this.from - WIDE || p.z > this.to + WIDE;
+  }
   mark(p: { z: number }) {
     const near = (b: number) => (Math.abs(p.z - b) < WIDE ? Math.round(b / MARK) : p.z < b ? 1e6 : -1e6);
     return near(this.from) * 3e6 + near(this.to);
