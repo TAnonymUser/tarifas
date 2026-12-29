@@ -46,7 +46,7 @@ export function hold(id) {
 }
 
 export class Towns {
-  /** over(free): goes to another server of this city if that is better, and says whether it does. waiting(): whether they stand in the queue right now. on(to): there is another city to speak of than a moment ago, or none any more. streams(yes): whether somebody streams the game. */
+  /** over(free): goes to another server of this city if that is better, and says whether it does. waiting(): whether they stand in the queue right now. on(to): there is another city to speak of than a moment ago, or none any more. streams(n): how many stream the game. */
   constructor(waiting, on, over, streams) {
     Object.assign(this, { waiting, on, over, streams });
     this.to = null;
@@ -64,7 +64,7 @@ export class Towns {
   }
   async look() {
     const kept = place(), many = twins(at()).length > 1, free = kept && !many ? null : await fetch('/live/free').then((r) => (r.ok ? r.json() : null)).catch(() => null);
-    if (free) this.streams?.(!!free.streams);
+    if (free) this.streams?.(+free.streams || 0);
     if (this.waiting() && this.over?.(free)) return;
     this.say(kept || roomiest(free) || shortest(free));
   }
