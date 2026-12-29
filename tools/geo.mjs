@@ -50,6 +50,14 @@ export const central = (x, z) => {
   return z <= CENTRE.z0 + (CENTRE.nz - 1) * CELL && (west <= 0 || (z < SOUTH.z0 && ((west <= BRIM && !(WEST && z >= WEST.z0)) || west <= SOUTH.z0 - z)));
 };
 
+/** How high the ground is anywhere, from the heights of the sheets that are here: the centre always, the south and the western suburbs once a page has them (src/south.js).
+    One of them can be here without the other: then the ground goes on beyond it as high as it is at its edge. The edge of the centre lies 30 m lower there, and whoever crossed that line leaned over by half a right angle. */
+export const over = (here, south, west) => (x, z) =>
+  west && dytika(x, z) ? west(x, z)
+    : south ? (central(x, z) ? here : south)(x, z)
+    : !SOUTH || x >= CENTRE.x0 || z < SOUTH.z0 ? here(x, z)
+    : west && x < WEST.x0 ? west(x, SOUTH.z0) : here(x, SOUTH.z0 - 0.01);
+
 /** Piecewise-linear terrain height: every cell is split along its x+z diagonal. */
 export function makeHeight(grid, sheet = CENTRE) {
   const { x0, z0, nx, nz } = sheet, more = sheet === CENTRE && WEST && grid.length > nx * nz ? makeHeight(grid.slice(nx * nz), WEST) : null;

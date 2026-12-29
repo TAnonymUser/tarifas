@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { CITY } from '#here';
 import { LOOK } from '#look';
 import { beforeRings, casts, CLOSE, MIDDLE, WIDE } from './rings.js';
-import { X0, Z0, CHUNK, CELL, CENTRE, COAST, SOUTH, WEST, WHOLE, DYTIKA, central, dytika, makeHeight, Hash, behind, TINTS, yard } from '../../tools/geo.mjs';
+import { X0, Z0, CHUNK, CELL, CENTRE, COAST, SOUTH, WEST, WHOLE, DYTIKA, central, dytika, makeHeight, over, Hash, behind, TINTS, yard } from '../../tools/geo.mjs';
 import { treeKinds, lampGeometry, bracketGeometry, signalGeometry, distantScooter, tombGeometry } from './props.js';
 import { scooterGeometry } from './scooters.js';
 import { FRESH, U, lamplight } from './materials.js';
@@ -127,7 +127,9 @@ export class City {
     const [hb, index, cover] = await Promise.all([get('height.bin'), get('index.json', 'json'), get('cover.bin')]);
     this.grid = Float32Array.from(new Int16Array(hb), (h) => h / 10);
     const here = makeHeight(this.grid);
-    this.H = (x, z) => (this.dytika && dytika(x, z) ? this.dytika.H(x, z) : !this.south || central(x, z) ? here(x, z) : this.south.H(x, z));
+    this.lies = () => (this.ground = over(here, this.south?.H, this.dytika?.H)); // whenever a sheet comes or goes
+    this.lies();
+    this.H = (x, z) => this.ground(x, z);
     this.exists = new Map(index.map(([i, j]) => [i + '_' + j, 'map'])); // and which sheet has it
     this.first = { type: 'init', height: hb, look: NEW, squares: this.q.squares, sheet: this.q.sheet && [this.q.sheet, this.q.signs ?? 2 * this.q.sheet], fine: !SMALL, few: LIGHT, poor: this.q.detail <= 80, letters: true, summer: hot(this.moment) };
     this.workers = [];
@@ -170,6 +172,7 @@ export class City {
     const south = { grid, H: makeHeight(grid, SOUTH), meshes: [], was: [], message: { type: 'south', height } };
     for (const w of this.workers) w.say(south.message);
     this.south = south;
+    this.lies();
     for (const [i, j] of index) this.sheet(i + '_' + j, 'south', south);
     await breathe();
     const had = this.scene.children.length;
@@ -185,6 +188,7 @@ export class City {
     const { south } = this;
     if (!south) return;
     this.south = null;
+    this.lies();
     for (const w of this.workers) w.say({ type: 'south' });
     for (const [k, was] of south.was) this.sheet(k, was);
     for (const m of south.meshes) this.scene.remove(m), m.geometry.dispose();
@@ -200,6 +204,7 @@ export class City {
     const west = { grid, H: makeHeight(grid, DYTIKA), meshes: [], was: [], message: { type: 'dytika', height } };
     for (const w of this.workers) w.say(west.message);
     this.dytika = west;
+    this.lies();
     for (const [i, j] of index) this.sheet(i + '_' + j, 'dytika', west);
     await breathe();
     const had = this.scene.children.length;
@@ -213,6 +218,7 @@ export class City {
     const west = this.dytika;
     if (!west) return;
     this.dytika = null;
+    this.lies();
     for (const w of this.workers) w.say({ type: 'dytika' });
     for (const [k, was] of west.was) this.sheet(k, was);
     for (const m of west.meshes) this.scene.remove(m), m.geometry.dispose();
