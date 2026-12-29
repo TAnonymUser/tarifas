@@ -173,6 +173,23 @@ test('a lost connection keeps its place for a minute', () => {
   c.city.lost('c'), c.wait(62);
   assert.equal(c.state('b'), 'offer');
 });
+test('a page that says it loads once more keeps its cab for four minutes, and only that time', () => {
+  const c = open(1);
+  c.drive('a'), c.city.join('b');
+  c.city.again('a'), c.city.lost('a'), c.wait(230);
+  assert.deepEqual([c.state('a'), c.state('b')], ['drive', 'wait']);
+  c.city.join('a'), assert.equal(c.last('a', 'back')?.licence, 1);
+  c.city.lost('a'), c.wait(62);
+  assert.deepEqual([c.state('a'), c.state('b')], [undefined, 'offer'], 'the next time it is a lost line like any other');
+  const d = open(1);
+  d.drive('a'), d.city.join('b');
+  d.city.again('a'), d.city.lost('a'), d.wait(242);
+  assert.equal(d.state('b'), 'offer', 'nobody holds a cab for ever');
+  const e = open(1);
+  e.drive('a'), e.city.join('b');
+  e.city.again('a'), e.wait(20), e.city.lost('a'), e.wait(62);
+  assert.equal(e.state('b'), 'offer', 'it did not load after all');
+});
 test('a phone that sleeps keeps its place in the queue for ten minutes, and nobody waits for it', () => {
   const c = open(1);
   c.drive('a');
