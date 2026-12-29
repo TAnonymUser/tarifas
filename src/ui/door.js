@@ -160,6 +160,7 @@ export class Door {
       back: 'Βγαίνω από την ουρά',
     });
     this.air(extra);
+    if (!pass && place) document.title = `#${place} · ${this.title}`;
     this.town(pass ? null : to);
     this.buy(sale, !pass, pick, friends);
   }
