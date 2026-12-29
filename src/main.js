@@ -74,6 +74,7 @@ import { allowed } from './allow.js';
 import { Record } from './game/record.js';
 import { Moves } from './game/moves.js';
 import { Save } from './game/save.js';
+import { steering } from './game/steering.js';
 import { terse } from './picture/terse.js';
 import { OURS, Soon } from './picture/soon.js';
 import { Ahead, ENOUGH, MOST } from './picture/ahead.js';
@@ -874,6 +875,7 @@ function readInput(dt) {
   if (input.brake < 0.02) input.brake = 0;
   if (input.gas < 0.02) input.gas = 0;
   input.steer = steer;
+  input.soft = steering.soft;
   input.by = pad.holds ? 'wheel' : pad.steer || touch?.steer ? 'thumb' : 'keys';
   gears.foot(car, withClutch ? pad.clutch : null);
   if (gears.slidesIn(car)) sound.gear(true), record.use('gear');

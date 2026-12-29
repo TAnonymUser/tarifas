@@ -16,7 +16,7 @@ import { GOOD, hold, settled } from './settings';
 import { APART as QUIET, EVENING, type Guard, HARD, JOINS, MORE, READ, WITHIN, childish, courting, courts, crowded, deadly, extremist, hunters, lower, minor, refuses, youths } from './shield';
 import { behind, retire } from './strikes';
 import { KEEP, drop as dropTapes, sheet, silent, tape, wav, young } from './tapes';
-import { CHATS, type Heard, ROLE, type Ruling, chatting, second } from './talk/referee';
+import { CHATS, type Heard, ROLE, type Judged, type Ruling, chatting, second } from './talk/referee';
 import type { Services } from './talk/services';
 import { EVER, EXTREME, MINOR, child, sheltered } from './terms';
 import { ENOUGH, type Outcome, due, tally } from './thanks';
@@ -24,6 +24,7 @@ import { why } from './why';
 
 export const CUTS = [{ mins: 60, is: '1 ώρα' }, { mins: 12 * 60, is: '12 ώρες' }, { mins: 7 * 24 * 60, is: '1 εβδομάδα' }]; // how long a strike takes them off the air: the first one, the second, and the third and all after it ... Until 29 December 2026 it was 5 minutes, an hour and a day
 export const HASTY = { mins: 24 * 60, is: '1 μέρα' }; // and at least so long whoever gets the next one within SOON
+export const WORST = { mins: 24 * 60, is: '1 μέρα' }; // and at least so long, also the first time, for the worst: racist or homophobic abuse of another driver, a threat, their mother, and abuse of one who may be a child. Claude says so, and only when it is sure (since 30 December 2026)
 const BRIEF = { mins: 5, is: '5 λεπτά' }; // what the first one was until then: such strikes are on the page for a week
 export const SPAN = 7; // ... in so many days: after that one counts no more. It was two from 27 to 29 December 2026. Not more than KNOWN: then nobody knows of it any more
 export const KNOWN = 7; // and for so many days we know who got one, for /admin/wireless
@@ -54,8 +55,8 @@ export type Kind = Exclude<Ruling['verdict'], 'none'> | 'extreme';
 export type Mark = Kind | 'young';
 /** What somebody has just said, as it came from their page: a tenth of a second in each piece, all of them as the others heard it or all of them finer. licence: BASE if it was an admin. channel: on which one, the first if it does not say so, and 0 is all of them. agreed: it is recorded, and to these rules they have said yes. */
 export type Spoken = { id: string; licence: Heard['licence']; channel?: Channel | 0; at: number; pieces: Uint8Array[]; agreed?: number };
-/** secs: so long they are off the air. next: and so long the next time. soon: and so long if that comes within so many seconds (within) of when they are back, if it is longer still. again: this one did. twice: for a second insult, and not for what they have just said alone. pack: with others against one driver. press: they do not let go of one whom they court. */
-export type Strike = { secs: number; next: number; soon?: number; within?: number; again?: true; kind: Exclude<Kind, 'extreme'>; twice?: true; pack?: true; press?: true };
+/** secs: so long they are off the air. next: and so long the next time. soon: and so long if that comes within so many seconds (within) of when they are back, if it is longer still. again: this one did. twice: for a second insult, and not for what they have just said alone. pack: with others against one driver. press: they do not let go of one whom they court. worst: it is longer because it is one of the worst, and who is the short name with which they can write to us. */
+export type Strike = { secs: number; next: number; soon?: number; within?: number; again?: true; kind: Exclude<Kind, 'extreme'>; twice?: true; pack?: true; press?: true; worst?: true; who?: string };
 /** For good, because they have spoken for Golden Dawn, Kasidiaris or the Nazis. ai: for a page from before, which then says that it was the AI. */
 export type Extreme = { secs: number; extreme: true; ai: true; who: string };
 /** No strike: they have said that they are a child. */
@@ -69,7 +70,7 @@ type Line = Heard & { id: string | null; at: number; channel: Channel | 0; rude:
 /** city: whose channel it is. report: they have said this, which may be news of the street. True if that has brought them a star (server/reports.ts). held: they have held the key for so long, and whether there was nothing in it, neither a word nor a tune. Before anybody has judged it. two: whether there are two channels right now. roomy: they keep singing or chattering on the first, and there is room for that on the second. free: who of them could read that they and some others have room there, and company: these do. */
 type Outside = { city?: string; ears: Pick<Services, 'words' | 'doubt' | 'referee' | 'appeal' | 'doubted' | 'insults' | 'suspect' | 'ganging' | 'passed' | 'presses' | 'young' | 'extreme' | 'grim' | 'swaps' | 'pack' | 'idle' | 'company'>; told: (id: string, s: Strike | Young | Extreme | Warning, channel: Channel) => void; alarm?: (what: Alarm, at: number) => void; thank?: (id: string) => void; report?: (said: { id: string; licence: number; at: number; channel?: Channel | 0 }, text: string) => boolean; held?: (id: string, nothing: boolean, secs: number) => void; two?: () => boolean; roomy?: (id: string) => void; free?: (ids: string[]) => string[]; company?: (ids: string[]) => void; now?: () => number };
 
-type Ruled = Ruling & { role: number | null; twice?: true; press?: true };
+type Ruled = Judged & { role: number | null; twice?: true; press?: true };
 
 /** Whether Claude has to say the last word. doubt: the highest of Jev's, or null if it did not answer. small: what the small one thinks, who is not asked when Jev is as good as sure. */
 export const grave = (doubt: number | null, small: Ruling['verdict'] | null) => (doubt !== null && doubt >= SURE) || (small !== null && small !== 'none');
@@ -135,7 +136,7 @@ export class Moderator {
     if (doubt !== null && doubt < DOUBT && !young) return { ...none, role };
     if (grave(doubt, grave(doubt, null) ? null : (await ears.referee(said, heard, !!young)).verdict)) {
       const text = await again(), r = text ? await ears.appeal(said, text, heard, hunted, !!young) : none;
-      if (r.verdict !== 'none') return { ...r, role };
+      if (r.verdict !== 'none') return { ...r, worst: !!r.worst && !hunted && r.verdict !== 'contact', role }; // whoever shouts back at several who go for them is not off for a day
       if (text && grave(doubt, null)) void ears.doubted(said, heard, hunted, !!young).catch((e) => console.warn('[wireless] doubted:', why(e))); // only counted, and nobody waits for it
     }
     const insult = jev && jev.doubt.attack >= RUDE && !hunted ? await this.insulted(said, again) : null;
@@ -202,7 +203,7 @@ export class Moderator {
     if (role !== null || told) await tally(good && good.outcome, !!good?.first);
     Object.assign(line, { row: kept.id, role, loose: role !== null && role < LOOSE && text.split(' ').length > 2, ...(kind && { strike: kind }), ...(r.twice && !ever && { twice: true }) });
     if (kind === 'extreme') counts && (await this.bar(line));
-    else if (kind && counts) await this.off(line, had, { kind, ...(r.twice && { twice: true }), ...(r.press && { press: true }) });
+    else if (kind && counts) await this.off(line, had, { kind, ...(r.twice && { twice: true }), ...(r.press && { press: true }) }, r.worst);
     else if (warn) {
       this.warned.set(id, this.o.now?.() ?? Date.now());
       this.o.told(id, { swap: true, next: cut(had.length + 1).mins * 60 }, channel || 1);
@@ -212,14 +213,14 @@ export class Moderator {
     if (!kind && child === null) await this.idle(line).catch((e) => console.warn('[wireless] idle:', why(e)));
     if (!kind && child === null) await this.company(line).catch((e) => console.warn('[wireless] company:', why(e)));
   }
-  /** Takes them off the air for what they have said. had: the strikes that they had before, the last one first. */
-  private async off(said: Line, had: Had[], how: Pick<Strike, 'kind' | 'twice' | 'pack' | 'press'>) {
+  /** Takes them off the air for what they have said. had: the strikes that they had before, the last one first. worst: for WORST at least. */
+  private async off(said: Line, had: Had[], how: Pick<Strike, 'kind' | 'twice' | 'pack' | 'press'>, worst = false) {
     const id = said.id!, n = had.length + 1, ended = Math.max(0, ...had.map((h) => h.back ?? 0)), again = said.at >= ended && said.at - ended < SOON;
-    const mins = Math.max(cut(n).mins, again ? HASTY.mins : 0), next = cut(n + 1).mins, from = this.o.now?.() ?? Date.now(), until = from + mins * 60e3;
+    const mins = Math.max(cut(n).mins, again ? HASTY.mins : 0, worst ? WORST.mins : 0), next = cut(n + 1).mins, from = this.o.now?.() ?? Date.now(), until = from + mins * 60e3;
     this.cut.set(id, from);
     await quieten(id, until); // the city hears of it at once, and if they speak at this moment it ends there
     await rows(sql`update talks set back = ${new Date(until).toISOString()}::timestamptz where id = ${said.row} returning id`);
-    this.o.told(id, { secs: mins * 60, next: Math.max(mins, next) * 60, ...(Math.max(mins, next) < HASTY.mins && { soon: HASTY.mins * 60, within: SOON / 1000 }), ...(again && mins > cut(n).mins && { again: true }), ...how }, said.channel || 1);
+    this.o.told(id, { secs: mins * 60, next: Math.max(mins, next) * 60, ...(Math.max(mins, next) < HASTY.mins && { soon: HASTY.mins * 60, within: SOON / 1000 }), ...(again && mins > cut(n).mins ? { again: true } : worst && mins > cut(n).mins && { worst: true, who: id.slice(0, 8) }), ...how }, said.channel || 1);
   }
   /** Off the air for good, for having spoken for Golden Dawn, Kasidiaris or the Nazis. It is a strike like the others, also for a new browser at that address (lib/bans.ts), only without an end. */
   private async bar(said: Line) {
@@ -370,7 +371,7 @@ const having = async (passes: string[]) => new Map(passes.length ? (await rows<{
 /** When somebody is back on the air at the latest, if it was the nth strike that cut them off. Longer than that is the word of an admin. */
 const latest = (n: number, { at, back }: Had) => (back === null ? at + LATE + Math.min(cut(n).mins, HASTY.mins) * 60e3 : back + 1); // without an end it is from before that was written down, when a day was the most: a week is an admin's word. And a stamp in the table has no fractions of a millisecond
 /** For how long the nth strike took them off the air. It begins when it has been judged, some seconds after what they said. */
-const took = (n: number, { at, back }: Had) => (back === null ? cut(n) : [...CUTS, HASTY].sort((a, b) => b.mins - a.mins).find((c) => back - at >= c.mins * 60e3) ?? BRIEF);
+const took = (n: number, { at, back }: Had) => (back === null ? cut(n) : [...CUTS, HASTY, WORST].sort((a, b) => b.mins - a.mins).find((c) => back - at >= c.mins * 60e3) ?? BRIEF);
 /** An admin takes one strike back, and if they are off the air for that one they may speak again. False: there is none, or it does not count anyway. */
 export async function forgive(strike: string) {
   if (!/^[\da-f]{8}(-[\da-f]{4}){3}-[\da-f]{12}$/.test(strike)) return false;

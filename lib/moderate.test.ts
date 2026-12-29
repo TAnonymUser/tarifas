@@ -251,6 +251,28 @@ test('a strike takes somebody off the air at once, for longer each time, and the
   await say(A, 12, 786 + 10081, 'bad 5');
   assert.deepEqual([r.told.slice(3), await left(A)], [[[A, 10080, 10080, 'attack'], [A, 10080, 10080, 'attack']], 10080], 'whichever cab they drive');
 });
+test('one of the worst is a day the first time, and says so, and what is longer anyway or was shouted back stays as it was', async () => {
+  const signs: Strike[] = [];
+  let t = Date.now() - 80 * MIN, worst = true, verdict: 'attack' | 'contact' = 'attack';
+  const m = new Moderator({
+    now: () => t, told: (_, s) => void signs.push(s as Strike),
+    ears: {
+      async words() { return 'bad'; }, async doubt() { return { doubt: { attack: 0.95, hate: 0, filth: 0, contact: 0 }, role: null }; }, async referee() { throw new Error('nobody asks it'); }, async appeal() { return { verdict, why: '', worst }; },
+      async insults() { throw new Error('nobody asks it'); }, async suspect() { return true; }, async ganging() { return true; }, passed() {}, async doubted() {}, async presses() { throw new Error('nobody asks it'); }, async young() { throw new Error('nobody asks it'); }, async extreme() { throw new Error('nobody asks it'); }, async grim() { throw new Error('nobody asks it'); }, async swaps() { throw new Error('nobody asks it'); }, async pack() { return { target: 0, lines: [], why: '' }; }, async idle() { throw new Error('nobody asks it'); }, async company() { throw new Error('nobody asks it'); },
+    },
+  });
+  const say = (id: string) => m.heard({ id, licence: id === A ? 7 : 9, at: t, pieces: voice(1) });
+  await say(A);
+  assert.deepEqual(signs.splice(0), [{ secs: 86400, next: 86400, worst: true, who: A.slice(0, 8), kind: 'attack' }]);
+  worst = false, await say(B);
+  assert.deepEqual(signs.splice(0), [{ secs: 3600, next: 43200, soon: 86400, within: 120, kind: 'attack' }], 'any other is an hour');
+  const { strikes, off: silent } = await wireless();
+  assert.deepEqual([strikes.map((s) => `${s.licence}: ${s.nth}, ${s.off}`).sort(), silent.every((o) => o.ai)], [['7: 1, 1 μέρα', '9: 1, 1 ώρα'], true]);
+  const id = strikes.find((s) => s.licence === 7)!.id;
+  assert.deepEqual([await forgive(id), (await settled()).quiet[A] ?? 0], [true, 0], 'taken back they speak at once');
+  t = Date.now() - 10 * MIN, worst = true, verdict = 'contact', await say(A);
+  assert.equal(signs[0].secs, 3600, 'a contact is never one of the worst');
+});
 test('whoever does it again in the first two minutes after they are back is off the air for a day, also when the city has just started anew', async () => {
   const from = Date.now() - 80 * MIN, signs: Strike[] = [];
   let t = from;
