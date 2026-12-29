@@ -225,6 +225,23 @@ test('a step that was due while the one before was still at work begins as soon 
   assert.equal(told, 4);
 });
 
+test('a step that will be due while the pages are told begins before that, and there are as many steps as beats', () => {
+  /** Milliseconds from one step to the next, if a step takes so long and telling the pages of it so long, in which this thread hears of nothing. */
+  const pace = (step: number, tell: number) => {
+    let at = 0, ends: { at: number; ok: () => void } | null = null, beat = 0;
+    const began: number[] = [], tick = () => (began.push(at), { finally: (f: () => void) => ({ then: (g: (yes: boolean) => void) => void (ends = { at: at + step, ok: () => (f(), g(true)) }) }) }) as unknown as Promise<boolean>;
+    const go = steps(tick, () => (at += tell), () => at);
+    while (at < 60_000) {
+      const end = ends as { at: number; ok: () => void } | null;
+      if (end && end.at <= beat) (at = Math.max(at, end.at)), (ends = null), end.ok();
+      else (at = Math.max(at, beat)), (beat = Math.max(beat + 100, at)), go(at); // as `beats` does it
+    }
+    return Math.round((began.at(-1)! - began[100]) / (began.length - 101));
+  };
+  assert.deepEqual([[82, 30], [92, 35], [82, 10], [50, 30], [10, 60], [30, 0]].map(([step, tell]) => pace(step, tell)), [100, 100, 100, 100, 100, 100]);
+  assert.equal(pace(120, 30), 120); // what takes longer than a beat follows at once
+});
+
 test('the streets become emptier when a step as a whole no longer fits into a beat, and not as long as it does', () => {
   /** How full the streets are after five minutes, if the slowest quarter takes so long and this thread so long before it, after it, and for the pages. */
   const full = (quarter: number, before: number, after: number, told: number) => {
