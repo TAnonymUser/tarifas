@@ -100,7 +100,7 @@ export class Round {
     if (!hit) return;
     const e = hit.e, dir = e.one || Math.random() < 0.5 ? 1 : -1;
     const { n, lo } = flow.lanes(e, dir);
-    if (!n || !flow.mine(e, dir)) return;
+    if (!n || !flow.mine(e, dir) || !flow.leads(e, dir)) return; // at the end of a dead end it would stand across the street for good
     const L = flow.lane(e, dir, lo), [x, z] = L.at(L.len / 2, [0, 0, 0, 0]);
     if (!drivers.some((p) => flow.seen(x, z, p))) this.truck = place(flow, L, L.len / 2, { kind: TRUCK, look: Math.floor(Math.random() * 3), eager: 0.42 });
   }
