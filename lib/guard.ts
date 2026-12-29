@@ -117,8 +117,10 @@ export async function limited(kind: Kind, player: string, headers: Headers, { ow
 export const REST = 10; // minutes
 let dryAt = 0;
 export const dry = () => Date.now() - dryAt < REST * 60e3;
+/** Their lines of today and yesterday, by name: asked for by how they begin, all that was counted in those days was read, some fifty thousand lines, and that before every answer. */
+const ran = sql`day in (${today}, ${today} - 1) and key in ('dry:claude', 'dry:voice')`;
 /** Which of them had nothing left the last time, and in which minute since 1970 that was. */
-export const emptied = async (t?: Tx) => (await rows<{ account: 'claude' | 'voice'; n: number }>(sql`select substr(key, 5) as account, n from usage where day >= ${today} - 1 and key like 'dry:%' order by n desc limit 1`, t))[0];
+export const emptied = async (t?: Tx) => (await rows<{ account: 'claude' | 'voice'; n: number }>(sql`select substr(key, 5) as account, n from usage where ${ran} order by n desc limit 1`, t))[0];
 let told = 0;
 /** Once a minute, for the city, which tells those who drive (server/index.ts). True, once: the pause is over, for everybody who knew of it. */
 export async function reopened(now = Date.now()) {
@@ -142,7 +144,7 @@ export async function closed(paid: Paid | null): Promise<'you' | 'dry' | 'off' |
   paid = heard(paid);
   const pot = paid && (await purse(paid, 'turn'));
   const [r] = await rows<{ pass: number | null; dry: number | null }>(sql`
-    select (select n from usage where day = ${pot ? pot.day : sql`null`} and key = ${pot && pot.key}) as pass, (select max(n) from usage where day >= ${today} - 1 and key like 'dry:%') as dry`);
+    select (select n from usage where day = ${pot ? pot.day : sql`null`} and key = ${pot && pot.key}) as pass, (select max(n) from usage where ${ran}) as dry`);
   if (pot) return (r.pass || 0) >= pot.most ? 'you' : empty(r.dry);
   return empty(r.dry) || 'off';
 }
