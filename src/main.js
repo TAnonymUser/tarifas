@@ -1179,6 +1179,7 @@ function tick(dt, now, real = dt) {
   const movers = [...traffic.cars, ...others.solid, ...trams.solid, ...street.closed.solid, ...street.police.solid, ...street.onward.solid], does = aid && playing && fares.done < RIDES ? aid.drives(dt, input, weather.wet, movers) : input;
   car.update(dt, does, weather.wet, movers);
   if (playing) for (const h of car.hits) sound.crash(h.force), pad.shake(h.force / 9), record.hit(h, car, does), h.by && licence.ran(h);
+  if (playing) street.police.witness(car.hits);
   if (car.pulse) playing && (sound.abs(), pad.shake(0.12, 50)), (car.pulse = false);
   if (car.told) {
     if (playing) sound.stall(car.told === 'died'), car.told === 'died' && (pad.shake(0.4, 160), hud.toast('Έσβησε. Πατήστε τον συμπλέκτη και ξαναπαίρνει', 4));
