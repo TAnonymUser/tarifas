@@ -495,6 +495,8 @@ test('a strike says for how long, what it was for and what the next one brings',
   assert.match(signs[0], /Λόγος: πολλοί μαζί εναντίον ενός οδηγού\. Την/);
   signs.length = 0, w.hear({ t: 'quiet', secs: 300, next: 3600, kind: 'attack', press: true });
   assert.match(signs[0], /Λόγος: επίμονο φλερτ σε οδηγό που δεν το θέλει\. Την/);
+  signs.length = 0, w.hear({ t: 'quiet', secs: 86400, next: 86400, kind: 'hate', worst: true, who: 'ab12cd34' });
+  assert.match(signs[0], /^Για 24 ώρες .+ Λόγος: μίσος για ανθρώπους\. Για ρατσισμό, .+ μία μέρα από την πρώτη φορά\. Αν έγινε λάθος, .+ hello@tarifas\.cab με τον κωδικό ab12cd34\.$/);
   w.hear({ t: 'quiet', secs: 7 * 86400 }), w.hear({ t: 'quiet', secs: 86400 }), w.hear({ t: 'quiet', secs: 600 });
   assert.deepEqual(said.map((s) => s.match(/για ([^.]+)\./)[1]), ['7 μέρες', '24 ώρες', '10 λεπτά']);
   w.hear({ t: 'quiet', secs: 600, mutes: true });
