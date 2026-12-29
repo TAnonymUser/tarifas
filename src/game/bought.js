@@ -53,9 +53,10 @@ export class Bought {
     this.off = false; // whether the driver has switched the GPS off
     this.dim = false; // and the blue lights
     this.horn = ''; // which of HORNS is in the cab
+    this.charm = 0; // how many tips still count twice, after the coin of a vasilopita (pita.js)
     try {
-      const { has = [], away = [], nos = {}, called = {}, nuts = 0, bad = false, dirt = 0, cigars = 0, bites = 0, smell = 0, slices = 0, sugar = 0, inside, said = [], cups = 0, off = false, dim = false, horn = '', fuel = 1, begun = false, finer = 0 } = JSON.parse(localStorage.getItem(STORE)) || {};
-      Object.assign(this, { has: new Set(has.filter((id) => (PRICES[id] || GIFTS[id]) && (id !== 'nuts' || nuts > 0) && (id !== 'cigar' || cigars > 0) && (id !== 'souvlaki' || bites > 0) && (id !== 'bougatsa' || slices > 0))), nos, called, nuts, bad, cigars, bites, smell, slices, sugar, inside: INSIDE.includes(inside) ? inside : INSIDE[0], said, cups, off, dim, fuel: share(fuel, 1), begun: begun === true, horn: HORNS[horn] && has.includes(horn) ? horn : '', finer: Math.min(share(finer, 0), share(fuel, 1)), dirt: Math.min(1, Math.max(0, +dirt || 0)) });
+      const { has = [], away = [], nos = {}, called = {}, nuts = 0, bad = false, dirt = 0, cigars = 0, bites = 0, smell = 0, slices = 0, sugar = 0, inside, said = [], cups = 0, off = false, dim = false, horn = '', charm = 0, fuel = 1, begun = false, finer = 0 } = JSON.parse(localStorage.getItem(STORE)) || {};
+      Object.assign(this, { has: new Set(has.filter((id) => (PRICES[id] || GIFTS[id]) && (id !== 'nuts' || nuts > 0) && (id !== 'cigar' || cigars > 0) && (id !== 'souvlaki' || bites > 0) && (id !== 'bougatsa' || slices > 0))), nos, called, nuts, bad, cigars, bites, smell, slices, sugar, inside: INSIDE.includes(inside) ? inside : INSIDE[0], said, cups, off, dim, fuel: share(fuel, 1), begun: begun === true, charm: Number.isInteger(charm) && charm > 0 ? Math.min(charm, 9) : 0, horn: HORNS[horn] && has.includes(horn) ? horn : '', finer: Math.min(share(finer, 0), share(fuel, 1)), dirt: Math.min(1, Math.max(0, +dirt || 0)) });
       this.away = new Set(away.filter((id) => DECOR.includes(id) && this.has.has(id)));
     } catch {}
   }
@@ -107,6 +108,11 @@ export class Bought {
     if (id === 'lights') this.dim = false; // whoever puts them back wants to see them
     this.save();
     return true;
+  }
+  /** So many tips count twice from now on. */
+  luck(n) {
+    this.charm = n;
+    this.save();
   }
   /** These are from us (give() in lib/saves.ts). Says which of them are new here. Written down in any case: by that our server knows that they have arrived. */
   given(ids) {
@@ -198,13 +204,14 @@ export class Bought {
     (this.fuel = 1), (this.begun = true), (this.finer = 0);
     this.off = this.dim = false;
     this.horn = '';
+    this.charm = 0;
     try {
       localStorage.removeItem(STORE);
     } catch {}
   }
   save() {
     try {
-      localStorage.setItem(STORE, JSON.stringify({ has: [...this.has], away: [...this.away], nos: this.nos, called: this.called, nuts: this.nuts, bad: this.bad, cigars: this.cigars, bites: this.bites, smell: this.smell, slices: this.slices, sugar: this.sugar, inside: this.inside, said: this.said, cups: this.cups, off: this.off, dim: this.dim, horn: this.horn, fuel: round(this.fuel), begun: this.begun, finer: round(this.finer), dirt: Math.round(this.dirt * 100) / 100 }));
+      localStorage.setItem(STORE, JSON.stringify({ has: [...this.has], away: [...this.away], nos: this.nos, called: this.called, nuts: this.nuts, bad: this.bad, cigars: this.cigars, bites: this.bites, smell: this.smell, slices: this.slices, sugar: this.sugar, inside: this.inside, said: this.said, cups: this.cups, off: this.off, dim: this.dim, horn: this.horn, charm: this.charm, fuel: round(this.fuel), begun: this.begun, finer: round(this.finer), dirt: Math.round(this.dirt * 100) / 100 }));
     } catch {}
   }
 }

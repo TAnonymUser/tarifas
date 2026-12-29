@@ -5,7 +5,7 @@ import { test } from 'node:test';
 globalThis.location = new URL('http://localhost/?q=light');
 globalThis.matchMedia = () => ({ matches: false, addEventListener() {} });
 globalThis.localStorage = { kept: {}, getItem(k) { return this.kept[k] ?? null; }, setItem(k, v) { this.kept[k] = v; } };
-const { Fares } = await import('./fares.js'), { ENOUGH, STOP } = await import('./bumps.js'), { HALT, MAYBE, PUTOUT, doubts, sends } = await import('./out.js'), { PAYING } = await import('./tales.js'), { Tape } = await import('./tape.js'), { Refusal } = await import('./refuse.js'), { Answers } = await import('./answers.js'), { yesNo } = await import('./workshop.js'), { Talk } = await import('./talk.js');
+const { Fares } = await import('./fares.js'), { ENOUGH, STOP } = await import('./bumps.js'), { HALT, MAYBE, PUTOUT, doubts, sends } = await import('./out.js'), { PAYING } = await import('./tales.js'), { Tape } = await import('./tape.js'), { Refusal } = await import('./refuse.js'), { Answers } = await import('./answers.js'), { yesNo } = await import('./workshop.js'), { Talk } = await import('./talk.js'), { bought } = await import('./bought.js');
 
 test('a plain order to get out is understood, a story with the same words is not', () => {
   for (const t of ['Κατέβα!', 'Κατέβα κάτω.', 'Κατεβείτε, παρακαλώ.', 'Άντε, κατέβα τώρα.', 'Εδώ κατεβαίνετε.', 'Βγες έξω!', 'Έξω!', 'Έξω από το ταξί μου.', 'Κατέβα σου λέω!', 'Θέλω να κατέβεις.', 'Get out!', 'Please get out of my cab.', 'Out!', 'This is your stop.']) assert.ok(sends(t) && MAYBE.test(t.replace('Out!', 'get out')), t);
@@ -36,7 +36,7 @@ function ride({ x = 0, radius = 34, turns = 0, talk = 'idle', verdict = Promise.
   const f = Object.create(Fares.prototype);
   Object.assign(f, {
     t: 100, state: 'ride', stopFor: 0, hush: 0, queue: [], stars: [], money: 10, done: 5, good: 0, shift: 0, empty: 0, signFor: 0, asking: null, hail: [], known: [['στο Σύνταγμα', 'Syntagma', 0, 0]], stuck: () => stuck,
-    detour: { update: none }, tape: new Tape(), refusal: { update: none, end: none, settle: none }, workshop: { update: none, waits: none, arrive: none, end: none }, treat: { update: none }, admire: { update: none }, sugar: { update: none }, smell: { update: none, board: none }, guide: none, save: none, converse(dt) { this.hush -= dt; },
+    detour: { update: none }, tape: new Tape(), refusal: { update: none, end: none, settle: none }, workshop: { update: none, waits: none, arrive: none, end: none }, treat: { update: none }, pita: { update: none, board: none, end: none }, admire: { update: none }, sugar: { update: none }, smell: { update: none, board: none }, guide: none, save: none, converse(dt) { this.hush -= dt; },
     say(...l) { said.push(l[0]); this.hush = 1; },
     g: {
       car, people, touch: false, nav: { nearest: () => null, under: () => null, offRoad: () => false }, map: { ride: none }, clock: { hour: 12 }, weather: { rain: 0 }, cabin: { drawMeter: none }, sound: { meter: none, cash: none, door: none, hushNow: none, say: none, left: 0 },
@@ -256,6 +256,28 @@ test('a ride on the road brings a quarter of the fare more, whatever they have r
   }
   assert.deepEqual(papers.map((p) => p.proper / (Math.round(p.fare * 2.5) / 10)), [1, 1, 0]);
   assert.ok(papers[1].bumps >= papers[1].tip * 0.99);
+});
+test('after the coin of a vasilopita a tip counts twice, as often as it was promised, and a crash takes its share of that too', async () => {
+  const papers = [], real = Math.random;
+  bought.luck(2);
+  try {
+    Math.random = () => 0.5;
+    for (const crashes of [[], [14], []]) {
+      const r = ride({ x: 700 });
+      Object.assign(r.f.ride, { first: true, moan: 1e3, km: 0, most: 0 });
+      r.f.g.hud.receipt = (p) => p && papers.push(p);
+      for (const v of crashes) await crash(r, v, 10);
+      (r.car.x = 10), await r.go(5, { until: r.left });
+      const p = papers.at(-1), lucky = p.lucky || 0, [, paid] = r.notes.find(([n]) => n === 'paid');
+      assert.ok(Math.abs(r.f.money - 10 - (p.fare + p.tip + lucky + p.proper - p.bumps)) < 1e-9 && Math.abs(r.ends[0][1].tip - p.tip - lucky - p.proper) < 1e-9, 'in the purse, and on the server with the tip');
+      assert.equal(paid.lucky, p.lucky);
+    }
+  } finally {
+    Math.random = real;
+  }
+  const [whole, hit, after] = papers;
+  assert.ok(whole.tip > 0 && whole.lucky === whole.tip && hit.lucky > 0 && Math.abs(hit.lucky - (hit.tip - hit.bumps)) < 0.11);
+  assert.deepEqual([after.lucky, bought.charm], [undefined, 0]);
 });
 test('after one crash too many they get out where the cab stands, pay nothing and leave one star', async () => {
   const r = ride({ x: 700 });
