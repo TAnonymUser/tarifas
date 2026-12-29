@@ -4,6 +4,7 @@ import { U } from './materials.js';
 import { roads } from './roads.js';
 import { LOOK } from '#look';
 import { airAt, skyAt, SLUSH } from '../game/clock.js';
+import { Flakes } from './flakes.js';
 import { snow } from './snow.js';
 
 export class Weather {
@@ -68,6 +69,7 @@ export class Weather {
     this.splash.frustumCulled = false;
     this.splash.renderOrder = 4;
     scene.add(this.drops, this.splash);
+    this.flakes = snow.on ? new Flakes(scene, snow.felt) : null;
   }
 
   set(mode) {
@@ -99,6 +101,7 @@ export class Weather {
     sky.snow = this.snow, sky.lie = this.lie;
     snow.lie.value = this.lie;
     snow.felt.value += ((car.roofed ? 0 : this.snow) - snow.felt.value) * Math.min(1, dt * 6);
+    this.flakes?.update(car, sky, U.night.value);
     this.felt += ((car.roofed ? 0 : this.rain) - this.felt) * Math.min(1, dt * 6);
     U.rain.value = this.felt;
     U.wet.value = this.wet;
