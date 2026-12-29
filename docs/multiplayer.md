@@ -440,6 +440,12 @@ A token of the older kind is good for 60 days and is exchanged for a fresh one a
 
 An answer goes only to whoever has written to us, within 24 hours of their last message and with at most 1000 bytes, about 500 Greek letters. Meta has a way to answer for 7 days, but only for people who write themselves, so it is not used here: what is older is answered in the app.
 
+**Streams on Twitch** (`app/live/twitch.ts`, since 29 December 2026): while anybody streams the game, the first page and the queue have a link to [the category](https://www.twitch.tv/directory/category/tarifas). The web asks Twitch every two minutes at most, for all visitors together, and nobody waits for the answer. If Twitch says nothing there is no link. For a key:
+
+1. At dev.twitch.tv/console, with an account that has two-factor authentication, «Register Your Application»: any name, `https://www.tarifas.cab` as the redirect address (it is not used), «Website Integration», and «Confidential» if it asks for the type.
+2. Under «Manage», copy the Client ID, press «New Secret» and copy that too.
+3. On the server they are `TWITCH_CLIENT_ID` and `TWITCH_CLIENT_SECRET` in `/srv/env`. The next release reads them. The cities do not read them and do not change over for these two lines (`made` in `deploy/up.sh`).
+
 ## Off Vercel
 
 On 23 December 2026 `www.tarifas.cab` and `tarifas.cab` moved to the droplet. Vercel keeps only the DNS, with two A records. It deploys nothing that is pushed any more (`git.deploymentEnabled` in `vercel.json`), so its last copy of the game stays as it was on the 22nd.
