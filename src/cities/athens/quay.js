@@ -17,8 +17,15 @@ const near = (ox, oz) => ox < -8171 && ox + CHUNK > -8651 && oz < 3216 && oz + C
 /** Changes a piece of the map as it comes in: asphalt from the street to the water, lines where the kerbs were, and the cars that wait. */
 export function pave(c, ox, oz, fine) {
   for (const poly of YARDS) lay(c, ox, oz, PED, [GROUND], poly);
-  const T = c.s.trees, free = (k) => Math.hypot(ox + T[k] * Q - LION[0], oz + T[k + 1] * Q - LION[1]) > LION[2];
-  if (T && here(LION[0], LION[1], ox, oz)) c.s.trees = T.filter((_, k) => free(k - (k % 4)));
+  // The map also puts a tree inside the stone base of the Pasalimani clock.
+  for (const [x, z, r] of [LION, [-7552.6, 4034.8, 1]]) {
+    const T = c.s.trees;
+    if (!T || !here(x, z, ox, oz)) continue;
+    c.s.trees = T.filter((_, k) => {
+      const i = k - k % 4;
+      return hyp(ox + T[i] * Q - x, oz + T[i + 1] * Q - z) > r;
+    });
+  }
   if (!near(ox, oz)) return;
   for (const poly of APRON) lay(c, ox, oz, 0, [WALK, PED, GROUND], poly);
   for (const poly of PAVED) lay(c, ox, oz, PED, [GROUND], poly);

@@ -126,6 +126,14 @@ test('the light of a mast hangs where its lamps are', () => {
   assert.equal(all.length, MASTS.length);
   for (const m of all) assert.ok(m.length === 7 && Math.abs(height(m[3]) - MAST) < 1);
 });
+test('only the tree in the base of the Pasalimani clock is removed', () => {
+  const [i, j] = pieceOf(-7552.6, 4034.8), { ox, oz, s } = piece(i, j), kept = [];
+  for (let k = 0; k < s.trees.length; k += 4) {
+    if (Math.hypot(ox + s.trees[k] / 50 + 7552.6, oz + s.trees[k + 1] / 50 - 4034.8) > 1) kept.push(...s.trees.slice(k, k + 4));
+  }
+  assert.equal(kept.length, s.trees.length - 4);
+  assert.deepEqual([...paved(i, j).s.trees], kept);
+});
 test('no tree stands on the lion, and the other quays are paved without a hole', () => {
   const [x, z, r] = LION, [i, j] = pieceOf(x, z), trees = (c) => { const T = c.s.trees || []; let n = 0; for (let k = 0; k < T.length; k += 4) n += Math.hypot(c.ox + T[k] / 50 - x, c.oz + T[k + 1] / 50 - z) < r; return n; };
   assert.equal(trees(paved(i, j)), 0);

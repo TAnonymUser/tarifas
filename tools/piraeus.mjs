@@ -3,7 +3,7 @@
 // Walls are named by their number in the outline: the one from corner k to the next. The table at the end says how many corners each outline had then: when that changes, look at the building again.
 // This file and more.mjs need each other: only more.mjs may be imported first.
 import { ARCHES, GLASS, LOUVRE, MARBLE, PUNCHED, ROUGH, SLABS, SLOTS, WHITE, circle, grow, range, rect } from './site.mjs';
-import { balcony, crown, flag, gable } from './centre.mjs';
+import { balcony, crown, gable } from './centre.mjs';
 import { dome, hoop, light, mid } from './more.mjs';
 
 const IRON = 0x33363a, DARK = 0x23282d, WOOD = 0x5a3e2b, TILE = 0xa8583a, LEAD = 0x8d9298, PLINTH = 0xb8ae9b, ROOF = 0xb4aca0, SKY = 0x3d6f9e;
@@ -204,7 +204,14 @@ function makarezio(S, [b]) {
     if (f === 1) F.box(0.9, L - 0.9, -0.5, -0.2, ys[f] + 0.15, ys[f] + 1.15, trim, { pat: [ARCHES, 0.42, 1], lit: 0 });
     else balcony(F, pillars[1] - 0.3, pillars[2] + 0.3, ys[f] + 0.12, { out: 1, col: trim });
   }
-  crown(S, R, 14.9, { col: trim, out: 0.9 }), flag(F, L / 2, 0.9, 10.4, 'gr', 4);
+  crown(S, R, 14.9, { col: trim, out: 0.9 });
+  // Nine stripes, with the cross in a square five stripes high at the pole.
+  const pole = L / 2, x = pole + 0.04, top = 14.3, stripe = 0.16, end = x + 13.5 * stripe, o = { flood: 0.7 };
+  F.box(pole - 0.04, x, 0.86, 0.94, 10.4, 14.4, 0xd8d8d4);
+  F.box(x, end, 0.87, 0.93, top - 9 * stripe, top, 0x0d5eaf, o);
+  const white = (a, b, row, n = 1) => F.box(x + a * stripe, x + b * stripe, 0.85, 0.95, top - (row + n) * stripe, top - row * stripe, WHITE, o);
+  for (const row of [1, 3, 5, 7]) white(row < 5 ? 5 : 0, 13.5, row);
+  white(0, 5, 2), white(2, 3, 0, 2), white(2, 3, 3, 2);
 }
 /** ΠΙΚΠΑ. Commons: ΠΙΚΠΑ Πειραιά 2469.jpg */
 const pikpa = (S, [b]) => house(S, b.rings[0], { ys: [0, 4.8, 9.4, 14.2], on: { 5: 5, 1: 4 }, col: 0xecd6c1, w: 1.25, shut: 0x7d8a93, shelf: [2], base: 1.2, top: 'plain', eave: 0.9, quoins: false, balconies: [[5, 1, 1, 3], [5, 2, 1, 3], ...[0, 4].flatMap((u) => [[5, 1, u, u], [5, 2, u, u]])] });
@@ -359,7 +366,18 @@ function maritime(S, [b]) {
 function clock(S) {
   const q = [[-7553.3, 4034.1], [-7551.9, 4034.1], [-7551.9, 4035.5], [-7553.3, 4035.5]], stone = 0xcdb79c;
   S.flood = 0.6, S.prism(grow(q, 0.35), 0, 0.7, stone), S.prism(q, 0, 7.4, stone, { pat: [ROUGH, 0.7, 0.5] }), S.prism(grow(q, 0.35), 7.4, 7.8, stone), S.prism(grow(q, 0.55), 7.8, 10.2, 0x6e5a48), S.prism(grow(q, 0.75), 10.2, 10.7, TILE, { shape: 6, rh: 0.45 });
-  for (const F of S.faces(grow(q, 0.55))) { const m = F.L / 2; F.box(m - 0.98, m + 0.98, 0, 0.06, 8.05, 10, WHITE, { flood: 1 }), F.box(m - 0.05, m + 0.05, 0.06, 0.1, 9, 9.8, IRON), F.beam(m, 9, m + 0.5, 8.7, 0.09, 0.06, 0.1, IRON); }
+  for (const F of S.faces(grow(q, 0.55))) {
+    const m = F.L / 2, y = 9;
+    F.box(m - 0.98, m + 0.98, 0, 0.06, y - 0.98, y + 0.98, WHITE, { flood: 1 });
+    for (let k = 0; k < 12; k++) {
+      const a = k * Math.PI / 6, u = m + 0.84 * Math.sin(a), h = y + 0.84 * Math.cos(a), r = k % 3 ? 0.045 : 0.07;
+      F.box(u - r, u + r, 0.06, 0.09, h - r, h + r, IRON);
+    }
+    // 10:10. Along each face, u increases to the viewer's left.
+    F.beam(m, y - 0.06, m + 0.42, y + 0.23, 0.12, 0.06, 0.11, IRON);
+    F.beam(m, y - 0.04, m - 0.61, y + 0.31, 0.08, 0.06, 0.11, IRON);
+    F.box(m - 0.09, m + 0.09, 0.06, 0.14, y - 0.09, y + 0.09, DARK);
+  }
   S.block(grow(q, 0.3));
 }
 /** What is left of the pottery of Δηλαβέρης, in its park: three chimneys, where OpenStreetMap has them, and the kiln, whose exact place is a guess. Commons: Εργοστάσιο Δηλαβέρη 1067.jpg and 1074.jpg */
