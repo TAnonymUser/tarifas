@@ -365,6 +365,12 @@ outpost() { # <city>
   docker image inspect "tarifas-city:$tag" > /dev/null 2>&1 || docker tag "tarifas:$web" "tarifas-city:$tag"
   if [ -n "$old" ] && [ "$(obox "$old" Config.Image | cut -d: -f2)" = "$tag" ] && [ "$(obox "$old" State.Running)" = true ]; then say "still $tag"; return 0; fi
   new=blue; [ "$old" != blue ] || new=green
+  # The front changes the database, and this machine may be ready before it. Until then the city of before stays, and nobody notices: on 29 December 2026 two of them began without a new column, and could not read their settings
+  if ! TAG=$tag oc run --rm --no-deps -T "city-$new" sh -c '[ ! -f tools/settled.mjs ] || exec node tools/settled.mjs "$0"' "${SETTLE:-1200}"; then # an image from before 30 December 2026 has no such file
+    say "the front has not changed the database for $web yet: $id stays as it is, and tries again"
+    rm -f "$SRV/tried"
+    return 1
+  fi
   if [ -n "$old" ] && is_city "$near:$(port "$old")"; then from=http://city-$old:5181
   # Any answer will do, also that nobody is the city. None at all, and we would not know: one that began now might be the second, with the same database
   elif ! curl -sS -m 5 -o /dev/null "$door/city/open"; then say "the front's door at $gate does not answer: $id not started. It opens with \`deploy/up.sh far\` there"; return 1
