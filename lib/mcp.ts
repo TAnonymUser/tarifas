@@ -54,8 +54,7 @@ import { FEW, type Jam, LASTS, MANY as CROWD, SLOW as CRAWL, STUCK } from '../se
 import { ROOM, ROOMS } from '../server/turns';
 import { CUTS, DOUBT, HASTY, KEEP, KNOWN, GRAVE, ONLY, RUDE, SOON, SPAN, SURE, type Talk, WORST, chatter, forgive as takeBack, grave, quarrel, quarters, transcript, wireless } from './moderate';
 import { kept } from './minute';
-import { COPIES, type Day, EMAILS, FEE, MAKING, PLAN, RATE, SERVER, money, spent, total } from './money';
-import { LATELY, VAT, answer } from './money'; // a line of its own for now: the one above stands beside a line that another change touches
+import { COPIES, type Day, EMAILS, FEE, LATELY, MAKING, PLAN, RATE, SERVER, VAT, answer, money, purposes, spent, total } from './money';
 import { GONE, ban, breaks, change, dropQuestion, eraseRide, everyQuestion, fillPack, giveCodes, givePass, headlines, invent, license, newsroom, openCity, ownDoor, quickTraffic, playNow, poster, radioAd, savePack, saveQuestion, shares, silence, speaks, stories, turnQuestion, type Told } from './panel';
 import { allPacks, called as rider, dropPack, newKey, sponsored, typed } from './packs';
 import { results } from './results';
@@ -293,6 +292,14 @@ export const TOOLS: Record<string, Tool> = {
           rows: away.list.filter((a) => a.hours || a.rides).map((a) => [when(a.from), ...far(a)]), all_together: far(away.all),
         },
       };
+    },
+  }),
+  get_costs: tool({
+    title: 'Claude and voice costs', reads: true,
+    about: 'The cost and use of Claude and the voice service, by what each question was for, today (days: 1) or the last 7, 14, 30 or 90 days. cost_euros is Claude alone, converted from the recorded micro-dollars. asked is a count, and the voice list gives letter counts. Replayed letters come from the free cache and are never added to cost_euros.',
+    takes: z.strictObject({ days: z.union([z.literal(1), z.literal(7), z.literal(14), z.literal(30), z.literal(90)]).default(14).describe('How many recent Athens days to include. 1 is today') }),
+    async run({ days }) {
+      return { days, purposes: await purposes(days) };
     },
   }),
   get_economy: tool({
