@@ -183,9 +183,10 @@ export class Hud {
     this.fl.style.transform = `translate(${((k + 1) * 50).toFixed(2)}vw, ${((1 - j) * 50).toFixed(2)}vh)`;
   }
   /** The two things the driver could answer, or null: see game/answers.js. silent: which of them it is if they say nothing, 0 or 1, if either. */
-  choices(says, silent) {
+  choices(says, silent, big) {
     this.ch.classList.toggle('on', !!says);
     if (!says) return;
+    this.ch.classList.toggle('big', !!big);
     this.ch.innerHTML = '';
     this.runs(0);
     says.forEach((text, i) => {
