@@ -524,10 +524,10 @@ On the droplet, as root:
 
 ## Copies of the database
 
-Every hour, at seven minutes past, `deploy/backup.sh` sends a copy to a bucket at DigitalOcean Spaces, in another city than the droplet. The last 48 of those stay, so whatever breaks, no more than about an hour is lost. From five in the morning on it also makes the copy of the day: that one it fetches back, puts into an empty Postgres, and counts the rows of every table. Only then it counts. One that failed is tried again every hour. The last 30 stay. `get_server` says when the last one of either kind was, and both it and `get_city` speak up when that is more than 36 hours ago.
+Every hour, at seven minutes past, `deploy/backup.sh` sends a copy to a bucket at DigitalOcean Spaces, in another city than the droplet. The last 48 of those stay, so whatever breaks, no more than about an hour is lost. From five in the morning on it also makes the copy of the day: that one it fetches back, puts into an empty Postgres, and counts the rows of every table. Only then it counts. One that failed is tried again every hour. The last 30 stay. `get_server` says when the last ones were, and both it and `get_city` speak up when the last one of all is more than 4 hours old, or that of a night more than 36.
 
 - **It keeps out of the way:** in the first minutes of an hour the fewest cars drive. It never runs during a release: both take `/srv/.lock`, because `pg_dump` holds every table, and a change of the database gives up after five seconds. A release that comes meanwhile waits for the few seconds that it takes.
-- **An empty database pushes out nothing:** a copy of an hour that is less than half as big as the last one is not sent, and `journalctl -u tarifas-backup` says so. That is for a new droplet on which nobody has restored anything yet.
+- **An empty database pushes out nothing:** a copy of an hour that is less than half as big as the last one is not sent, and `get_server` says so. That is for a new droplet on which nobody has restored anything yet.
 
 - **Without** the diary of every visit (`logs`), the recordings of the passengers (`spoken`, which are made again by themselves, for some credits at ElevenLabs), `box`, and what drivers said on the radio (`talks`), which is deleted after 48 hours, with its recordings (`tapes`) and what is kept of both for the police (`held`, `held_lines`). What is left was 54 MB on 29 December 2026.
 - **The key to the bucket** is in `/srv/backup/env`, which only `backup.sh` reads. Web and city know nothing of it.
