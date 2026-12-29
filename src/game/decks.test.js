@@ -50,6 +50,15 @@ test('higher than the wire can say, a car is still on its bridge and not hidden 
   for (let x = 50; x < 2000; x += 50) { const late = { x, z: 0, h: 0 }; assert.ok(Math.abs(decks.follow(late, fromBits(toBits(liftAt(e, x)))) - liftAt(e, x)) < 0.7, `${late.deck} m at ${x} for one who has just come into sight`); }
 });
 
+test('deeper than the wire can say, a car is still in its tunnel and not in the rock over it', () => {
+  // as Σήραγγα Αγίας Βαρβάρας in Patra: down under the hill, 38 m at the most, and up again
+  const e = { pts: [[0, 0], [680, 0]], cum: [0, 680], len: 680, hw: 5, main: true, up: Array.from({ length: 69 }, (_, k) => -38 * (1 - Math.abs(k / 34 - 1) ** 2)) }, decks = new Decks({});
+  decks.add(e);
+  const o = { x: 0, z: 0, h: 0 };
+  for (let x = 0; x <= 680; x += 1) (o.x = x), assert.ok(Math.abs(decks.follow(o, fromBits(toBits(liftAt(e, x)))) - liftAt(e, x)) < 0.6, `${o.deck} m at ${x}`);
+  for (let x = 20; x < 680; x += 20) { const late = { x, z: 0, h: 0 }; assert.ok(Math.abs(decks.follow(late, fromBits(toBits(liftAt(e, x)))) - liftAt(e, x)) < 0.7, `${late.deck} m at ${x} for one who has just come into sight`); }
+});
+
 /** Drives a cab along a street by its middle line, 40 metres to either side of a place on it, and says how high the road was there. */
 function pass(e, at, movers = []) {
   const car = new Car(CITY, nav), from = Math.max(1, at - 40), dir = 1, [x, z, dx, dz] = nav.at(e, from, dir), seen = [];
