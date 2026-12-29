@@ -4,9 +4,11 @@ import { LOOK } from '#look';
 import { FIRST, SIGNS, cameFrom, depart, onwards, passed, way, where } from '../cities/signs.js';
 import { INSTAGRAM, PAGE } from '../game/follow.js';
 import { lasts } from '../game/lasts.js';
+import { tell, watch } from '../game/streams.js';
 import { fell, restarted } from '../level.js';
 import { sketch } from '../street/onward.js';
 import { anew } from './anew.js';
+import { another } from './another.js';
 import { CREST, bare, cap, el, esc, euro, keyList } from './bits.js';
 import { put } from './cabs.js';
 import { moving } from '../game/moves.js';
@@ -35,7 +37,7 @@ const HOW = `<div class="page"><h2>Πώς παίζεται</h2><ol>
   <li class="with-talk"><span class="for-keys">Κρατήστε το <kbd>Space</kbd></span><span class="for-pad">Κρατήστε το ${cap('lb')}</span><span class="for-touch">Πατήστε «Μιλήστε»</span> και πείτε του μια ιστορία. Όσο πιο τρελή, τόσο μεγαλύτερο το τιπ.</li>
   <li class="no-talk">Με πάσο του μιλάτε στο μικρόφωνο και σας απαντάει. Ο ασύρματος είναι για τους άλλους ταρίφες, δωρεάν.</li>
   <li>Τον πάτε εκεί που λέει, από τις ταμπέλες και από μνήμης. GPS δεν έχει.</li>
-  <li>Χαθήκατε; <span class="with-talk">Ρωτήστε τον, ή πατήστε</span><span class="no-talk">Πατήστε</span> <span class="for-keys"><kbd>T</kbd></span><span class="for-pad">${cap('up')}</span><span class="for-touch">«Βέλος προς τα εκεί»</span>, με μισή κούρσα. Το βέλος δείχνει πού είναι, όχι από ποιον δρόμο. Στην πρώτη είναι δωρεάν.</li></ol>
+  <li>Χαθήκατε; <span class="with-talk">Ρωτήστε τον, ή πατήστε</span><span class="no-talk">Πατήστε</span> <span class="for-keys"><kbd>T</kbd></span><span class="for-pad">${cap('up')}</span><span class="for-touch">«Πού στρίβω;»</span>, με μισή κούρσα, ως πέντε φορές τη μέρα. Από εκεί και πέρα βλέπετε κάθε στροφή. Στην πρώτη είναι δωρεάν.</li></ol>
   <p class="for-keys">Παίζεται και με χειριστήριο: το συνδέετε και πατάτε ένα κουμπί του.</p></div>`;
 const OWN = `<div class="page"><h2>Δικά σας κλειδιά</h2><form class="own" method="post" action="/talk/keys">
   <div class="enter"><p>Οι πελάτες σάς απαντούν με τα δικά σας credits. Θέλει λογαριασμό στην Anthropic και στην ElevenLabs. Πληρώνετε εκεί όσα λέτε: γύρω στο 1,5 σεντ η απάντηση, συν τη φωνή.</p>
@@ -83,6 +85,7 @@ function change() {
   return `<p class="change">Είστε ${where(CITY.id)}. ${open.length > 1 ? `Αλλαγή σε ${open.slice(0, -1).map((o) => link(o)).join(', ')} ή ${link(open.at(-1))}` : link(open[0], 'Αλλαγή σε ')}</p>`;
 }
 
+const HIGH = 110; // pixels over the name of the game that the way to the streams needs, with what stands at the top
 const READ = 1000; // milliseconds in which nobody has read why there is no microphone
 export class Menu {
   /** hud: what the game has given it to call, onAllow and the others. was: the shift to go back to, or null. start(again). */
@@ -93,7 +96,7 @@ export class Menu {
     const last = JSON.parse(document.documentElement.dataset.news || 'null'); // what is new in the game: app/(game)/layout.tsx
     const m = (this.e = el('div', 'menu', `
       <div class="panel">
-        <div class="about"><h1 aria-label="Ταρίφας"><span>ΤΑΡΙ</span><span>ΦΑΣ</span></h1>
+        <div class="about">${watch()}<h1 aria-label="Ταρίφας"><span>ΤΑΡΙ</span><span>ΦΑΣ</span></h1>
         <p class="lead"><span>Οδηγείτε ταξί στην αληθινή ${SIGNS[CITY.id].is}, χωρίς GPS.</span> <span>Τα άλλα ταξί τα οδηγούν παίκτες.</span></p>
         ${last?.fresh ? `<a class="fresh" href="/nea" data-page="news"><b>Νέο</b><span>${esc(last.title)}</span>${last.more ? ` <em><span>+ ${last.more} <i>${last.more > 1 ? 'αλλαγές' : 'αλλαγή'} </i>ακόμα<i> το τελευταίο 24ωρο</i></span></em>` : ''}</a>` : ''}</div>
         <div class="set">
@@ -108,9 +111,9 @@ export class Menu {
         <p class="nokeys">Η κουβέντα είναι κλειστή προς το παρόν. Μπορείτε όμως να οδηγήσετε.</p>
         <section class="offer"><div class="tickets two">${BLANK}${BLANK}</div></section>
         <nav class="more"><a href="/odigos" data-page="how">Πώς παίζεται</a>${last ? '<a href="/nea" data-page="news">Τα νέα</a>' : ''}<button data-page="code">Έχω κωδικό</button><button data-page="options">Ρυθμίσεις</button></nav>
-        <p class="foot"><a class="friends" href="/filoi" target="_blank">Φέρτε φίλους</a> <a class="insta" href="${PAGE}" target="_blank" rel="me noopener">Instagram</a> <a href="https://x.com/${TWITTER}" target="_blank" rel="me noopener">Twitter</a> <a href="/diafimistite" target="_blank">Διαφημιστείτε</a> <a href="/aporrito" target="_blank">Τι κρατάμε</a> <a href="/oroi" target="_blank">Όροι</a> <a href="mailto:${MAIL}">${MAIL}</a></p></div>
+        <p class="foot">${watch()} <a class="friends" href="/filoi" target="_blank">Φέρτε φίλους</a> <a class="insta" href="${PAGE}" target="_blank" rel="me noopener">Instagram</a> <a href="https://x.com/${TWITTER}" target="_blank" rel="me noopener">Twitter</a> <a href="/diafimistite" target="_blank">Διαφημιστείτε</a> <a href="/aporrito" target="_blank">Τι κρατάμε</a> <a href="/oroi" target="_blank">Όροι</a> <a href="mailto:${MAIL}">${MAIL}</a></p></div>
       </div>
-      <div class="city"><figure class="others" hidden><figcaption></figcaption><div class="athens"></div></figure></div>`));
+      <div class="city"><figure class="others" hidden><figcaption></figcaption><div class="athens"></div></figure>${watch()}</div>`));
     if (CITY.poster) m.classList.add('painted'), m.setAttribute('style', Object.entries(CITY.poster).map(([k, v]) => `--${k}: ${v}`).join('; '));
     this.links = [...m.querySelectorAll('.signs a')];
     [...this.links, ...m.querySelectorAll('.change a')].forEach((a) => (a.onclick = (e) => {
@@ -138,6 +141,8 @@ export class Menu {
       this.page(b.dataset.page, b);
     };
     this.at('.insta').onclick = () => hud.onFollow?.('foot');
+    this.streams = m.querySelectorAll('.tv'); // over the name, by the blue disc and at the foot: style.css shows one of them
+    for (const a of this.streams) a.onclick = () => hud.onUse?.('twitch menu');
     if (this.at('a.tow')) this.at('a.tow').onclick = () => hud.onFollow?.('load');
     this.was = was;
     this.progress(0);
@@ -256,6 +261,11 @@ export class Menu {
     this.at('.begin').after((this.held ??= el('p', 'held', 'Κάτι κρατάει τη φόρτωση. Αν δεν προχωρήσει, κλείστε VPN και ad blocker για αυτή τη σελίδα ή δοκιμάστε από άλλο δίκτυο, και ξαναφορτώστε την.')));
   }
 
+  /** On upright phones the way to the streams stands over the name of the game, if there is room between that and the top. Otherwise it is at the foot. */
+  high() {
+    this.e.classList.toggle('high', this.at('h1').getBoundingClientRect().top + this.e.scrollTop >= HIGH);
+  }
+
   // ---- what the server says
   /** The page that is open next to the picture of the street; a small screen has no room for both. */
   get shown() {
@@ -280,6 +290,7 @@ export class Menu {
     if (DEAF) this.at('.chrome').href = chrome();
     if (!this.need.classList.contains('no')) this.need.textContent = [fell && !paid && 'Το κινητό έκλεισε τη σελίδα πριν πληρώσετε. Αν ξαναδοκιμάσετε, ανοίγει κατευθείαν η σελίδα της Stripe.', { card: WORN, late: WORN, map: 'Ο χάρτης ανανεώθηκε.', update: 'Έχετε τη νέα έκδοση.', moved: MOVED, came: 'Ήρθαν όλα εδώ. Συνεχίζετε από εκεί που ήσασταν.' }[restarted], think && beforehand(!!paid || own)].filter(Boolean).join(' ');
     this.label();
+    this.high();
     this.letter(paid);
   }
   /** Somebody has opened the link in the letter with their code: the page for it, where one press brings the pass here. Not if it is here already. */
@@ -300,15 +311,18 @@ export class Menu {
   }
   /** What they have paid for, or were given: until when, and the code that brings it to another device. */
   pass(paid, think) {
-    const e = this.at('.pass');
+    const e = this.at('.pass'), typing = this.elsewhere?.contains(document.activeElement) && document.activeElement;
     e.hidden = !paid;
-    if (!paid) return;
-    const { name, code, until, fine, talk = until } = paid; // talk: until when the passengers answer, or 0
+    const is = JSON.stringify([paid, think && 1]);
+    if (!paid || is === this.has) return; // it is told again when the city is there, and somebody may be typing in it
+    this.has = is;
+    const { name, code, mail, until, fine, talk = until } = paid; // talk: until when the passengers answer, or 0
     e.classList.toggle('fine', !!name);
     e.innerHTML = `<p><b>${name ? CREST + esc(name) : think && talk ? 'Παίζετε με κουβέντα' : 'Παίζετε χωρίς ουρά'}</b><span>ως ${till(name ? fine : talk || until)}</span></p>
       ${name && talk - fine > 60e3 ? `<p class="then">Μετά συνεχίζετε με το απλό πάσο, ως ${till(talk)}.</p>` : ''}
       ${!talk ? '<p class="then">Δεν έχει κουβέντα: οι πελάτες δεν σας απαντούν.</p>' : until - talk > 60e3 ? `<p class="then">Μετά μπαίνετε χωρίς ουρά, αλλά χωρίς κουβέντα, ως ${till(until)}.</p>` : ''}`;
-    if (code) e.append(secret(code, 'Πάσο για άλλη συσκευή'));
+    if (code) e.append(secret(code, 'Πάσο για άλλη συσκευή'), ...(mail ? [(this.elsewhere ??= another())] : []));
+    if (mail) typing?.focus?.({ preventScroll: true });
   }
   /** What one can buy from here, as tickets. Each grows into the page about it, which is fetched only now, with the one for paying behind it: whoever has nothing to buy never hears of them. */
   offer({ passes, fine, paid }) {
@@ -381,9 +395,11 @@ export class Menu {
   /** Who else is driving, as long as the menu is there. The server keeps it to itself while they are only one or two. */
   async others() {
     if (!document.hidden) {
-      const { n, cabs, now } = await fetch(CITY.id === FIRST ? 'live' : `live?city=${CITY.id}`).then((r) => r.json()).catch(() => ({ n: 0, cabs: [] })), f = this.at('.others');
+      const { n, cabs, now, streams } = await fetch(CITY.id === FIRST ? 'live' : `live?city=${CITY.id}`).then((r) => r.json()).catch(() => ({ n: 0, cabs: [] })), f = this.at('.others');
       if (now) this.hud.onTime?.(now);
       f.hidden = !n;
+      for (const a of this.streams) tell(a, +streams || 0, a.parentElement.matches('.foot'));
+      this.high();
       f.firstChild.textContent = `Παίζουν τώρα ${n} ταρίφες`;
       put(f.lastChild, cabs, CITY.small);
     }

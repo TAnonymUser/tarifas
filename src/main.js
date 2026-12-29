@@ -26,7 +26,7 @@ import { Aid, RIDES } from './cab/aid.js';
 import { Turning } from './cab/turning.js';
 import { CELL, CENTRE, DYTIKA, SOUTH } from '../tools/geo.mjs';
 import { Dytika, heads, South } from './south.js';
-import { westward } from './game/south.js';
+import { away as southward, westward } from './game/south.js';
 import { Nav } from './game/nav.js';
 import { Pieces } from './game/pieces.js';
 import { PRICES, bought, called } from './game/bought.js';
@@ -146,7 +146,9 @@ hud.menu((again) => enter(again), was);
 if (goesOn) void hud.mn.press(true);
 let onWay = () => !!hud.mn?.going; // on the road or in the queue, or on the way there
 // what they have, of which our server keeps the copy that counts. If that is another one than here, the page has read the wrong one and starts over: hardly ever, and before anybody drives
-const save = new Save({ still: () => !!hud.mn, onTake: (why) => restart(why, onWay()), onMoved: () => restart('moved'), onGive: (ids) => { const fresh = bought.given(ids); garage.given(fresh); if (fresh.length) hud.toast(`Καινούργιο στο ταξί σας: ${fresh.map(called).join(', ')}`, 6); } });
+const save = new Save({ still: () => !!hud.mn, onTake: (why) => restart(why, onWay()), onMoved: () => restart('moved'), onGive: gives });
+/** Things for the cab, from us. */
+function gives(ids) { const fresh = bought.given(ids); garage.given(fresh); if (fresh.length) hud.toast(`Καινούργιο στο ταξί σας: ${fresh.map(called).join(', ')}`, 6); }
 void save.begin();
 hud.moves = new Moves(save);
 /** Somebody chooses the graphics, or leaves them to us again. What stands in the streets is made for one level: for another the page starts over, and they go on where they were. */
@@ -541,12 +543,13 @@ function asItWas({ x, z, h }) {
 /** One of the city's starting points, on the main road there. */
 const startAt = ([, x, z]) => onRoad(nav.nearest(x, z, 60, (q) => q.main && q.name && !nav.shut.off(q)) || nav.nearest(x, z, 300, (q) => q.main && !nav.shut.off(q)));
 const south = (game.south = new South(game, Q.further ?? Q.radius)), dytika = (game.dytika = new Dytika(game, Q.further ?? Q.radius));
+const BESIDE = 300; // metres: from here one sees into the next part of town, and without it the street ends at the line between the two
 /** What there is to see down there, for a cab that stands there or has a passenger for it. gone: whether nobody waits for it any more. */
 async function toSouth(spot, gone) {
   if (heads({ x: spot.x, z: spot.z })) await south.stand(gone);
-  else if (heads(spot)) await south.want();
+  else if (heads(spot) || southward(spot) < BESIDE) await south.want();
   if (heads({ x: spot.x, z: spot.z }, westward)) await dytika.stand(gone);
-  else if (heads(spot, westward)) await dytika.want();
+  else if (heads(spot, westward) || westward(spot) < BESIDE) await dytika.want();
 }
 if (was?.spot) await toSouth({ ...start, ride: was.spot.ride }); // where it will stand: a cab that had left the map comes back into the south, and was itself not in it
 if (was?.spot) asItWas(was.spot);
@@ -945,6 +948,7 @@ function begin(again) {
   const { done } = fares; // before that: what this browser knows of
   if (!again) fares.reset(), last.clear(), hud.stats(fares), freddo.fill();
   if (!again && was) known.forget();
+  if (fares.talk.things) gives(fares.talk.things), (fares.talk.things = null); // after that: a new game begins with an empty cab
   void record.start({ touch: !!TOUCH, fresh: !done, quality: LEVEL, hour: clock.hour, weather: weather.rain > 0.1 ? 'rain' : 'dry', loadMs: hud.readyAt || 0 }, car, again || !was, done); // with nothing to go back to there was nothing yet: they were still choosing their graphics, perhaps
   void record.ready.then(() => record.tutorial === 'on' && fares.talk.look(true)); // the answers of that passenger are counted apart
   if (touch && done < RIDES) {
