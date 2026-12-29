@@ -473,16 +473,20 @@ export class Fares {
   /** For a beginner: one of them that is near by road as well, and ahead. Between one-way streets the place round the corner may be two kilometres away, and whoever has to turn the cab round first gives up more often:
       of new players on phones 59 in 100 got there, and 71 where it was not behind them (28 Dec 2026). most: metres. */
   short(all, most, from = 0) {
-    const { nav, car } = this.g;
     let best, least = Infinity;
     for (const f of all) {
-      const [, en, x, z, i, px, pz] = f, e = nav.edges[i], hit = nav.nearest(x / 10, z / 10, 25, (q) => q === e);
-      const w = this.ways.plan(car, { x: x / 10, z: z / 10, px: px / 10, pz: pz / 10, e, s: hit ? hit.s : e.len / 2, en }), dx = x / 10 - car.x, dz = z / 10 - car.z;
-      const round = !w || w.back || w.turns[0]?.kind === 'back' || dx * Math.cos(car.h) + dz * Math.sin(car.h) < BEHIND * Math.hypot(dx, dz), long = (w?.dist ?? Infinity) + (round ? most : 0), d = long < from ? most + from - long : long; // one that is too near is no better than one as much too far
+      const d = this.strays(f, 2, most, from);
       if (d < most) return f;
       if (d < least || !best) (best = f), (least = d);
     }
     return best;
+  }
+  /** How far one of them is by road: less than `most` is right, and beyond that the more the worse. at: where in its row x, z and the street stand. */
+  strays(f, at, most, from = 0) {
+    const { nav, car } = this.g, [x, z, i, px, pz] = f.slice(at), e = nav.edges[i], hit = nav.nearest(x / 10, z / 10, 25, (q) => q === e);
+    const w = this.ways.plan(car, { x: x / 10, z: z / 10, px: (at === 2 ? px : x) / 10, pz: (at === 2 ? pz : z) / 10, e, s: hit ? hit.s : e.len / 2, en: at === 2 ? f[1] : '' }), dx = x / 10 - car.x, dz = z / 10 - car.z;
+    const round = !w || w.back || w.turns[0]?.kind === 'back' || dx * Math.cos(car.h) + dz * Math.sin(car.h) < BEHIND * Math.hypot(dx, dz), long = (w?.dist ?? Infinity) + (round ? most : 0);
+    return long < from ? most + from - long : long; // one that is too near is no better than one as much too far
   }
   /** Somebody goes from here to there. */
   leaves(to) {
@@ -603,14 +607,20 @@ export class Fares {
     const home = this.done > 0 && middle(car) > OUTSKIRTS && Math.random() < HOMEWARD[Math.min(this.outside, HOMEWARD.length - 1)];
     const long = ROADS.south && nav.towns && !here && r && Math.random() < SOUTHWARD;
     const out = Math.random() < outward.share;
-    for (const f of [...(host ? [] : [haunt]), ...(home ? [back] : []), ...(p?.rank && !this.second && Math.random() < VOYAGES ? [voyage] : []), ...(this.done >= SEASONED && !tourist && !p?.guest && Math.random() < ERRANDS ? [errand] : []), ...(long ? [over] : []), ...(out ? [outer] : []), ...(tourist ? [] : order), famous, ANY, back]) { // tourists go where everybody goes: their voice has nothing else recorded. The last one for whoever is where nothing is near
+    let best = null; // for that first passenger: the one that is least too far, if none is right
+    for (const f of [...(host ? [] : [haunt]), ...(home ? [back] : []), ...(p?.rank && !this.second && Math.random() < VOYAGES ? [voyage] : []), ...(this.done >= SEASONED && !tourist && !p?.guest && Math.random() < ERRANDS ? [errand] : []), ...(long ? [over] : []), ...(out ? [outer] : []), ...(tourist ? [] : order), ...(host ? [landmark, landmark, BIG, BIG, ANY, ANY] : []), famous, ANY, back]) { // tourists go where everybody goes: their voice has nothing else recorded. The last one for whoever is where nothing is near. Most shifts start where nothing well known is within reach, and the first passenger who shows how things are done goes to a place that fewer know, or to a number, rather than far (the evening of 29 Dec 2026: half of their rides were longer than 1400 metres)
       const [l, make, at] = (f > 0 ? address(far ? yield { doors: voice } : P.addresses, f) : f()) || [];
       if (!l?.length) continue;
       const some = !r && (f === famous || f === back) ? [...l].sort(() => Math.random() - 0.5).slice(0, TRIES) : [pick(l)];
       yield some.map((o) => ({ x: o[at] / 10, z: o[at + 1] / 10 }));
       const one = some.length > 1 ? this.short(some, ...(host ? HOSTS.road.toReversed() : [span[1] * 1.1])) : some[0];
-      if (open(one[at + 2])) return make(one);
+      if (!open(one[at + 2])) continue;
+      if (!host) return make(one);
+      const off = this.strays(one, at, ...HOSTS.road.toReversed());
+      if (off < HOSTS.road[1]) return make(one);
+      if (!(off >= best?.off)) best = { off, make: () => make(one) };
     }
+    return best?.make();
   }
   /** The shortest ride, in metres as the crow flies: close by at first. */
   get least() {
