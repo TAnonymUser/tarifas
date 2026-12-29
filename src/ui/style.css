@@ -631,6 +631,12 @@ body:not(.touch) .thumbs { display: none; }
 .new b { font: 600 14px/1.3 var(--text); white-space: nowrap; }
 .new i { font: 600 13px/1.3 var(--text); color: #a02c22; white-space: nowrap; }
 .new i:empty { display: none; }
+.new svg { flex: none; width: 20px; height: 20px; overflow: visible; }
+.new path { fill: var(--cab); stroke: var(--ink); stroke-width: 9; stroke-linejoin: round; }
+/* on a phone there is no key for it, so it has to look like a button: on 29 Dec 2026 several asked on the wireless how to get the arrow, with this line before their eyes */
+.touch .job .new { border-top: 0; background: var(--ink); color: #fff; }
+.touch .new i { color: var(--cab); }
+.touch .new path { stroke: none; }
 .new kbd { border-color: var(--ink); }
 .job .new[hidden] { display: none; }
 .job .kick { display: none; }
@@ -729,9 +735,16 @@ body:not(.gps) .with-gps { display: none !important; }
 .touch .menu { position: fixed; padding-left: max(24px, env(safe-area-inset-left)); }
 .pads > * { position: absolute; touch-action: none; }
 .wheel { left: 0; bottom: 0; width: 42%; height: 52%; pointer-events: auto; }
-.wheel b { position: absolute; left: 24px; bottom: 26px; width: 190px; height: 62px; border-radius: 31px; background: rgba(10,14,22,.42); box-shadow: inset 0 0 0 1.5px rgba(255,255,255,.4); }
+.wheel b { position: absolute; left: 24px; bottom: 14px; width: 190px; height: 62px; border-radius: 31px; background: rgba(10,14,22,.42); box-shadow: inset 0 0 0 1.5px rgba(255,255,255,.4); }
 .wheel i { position: absolute; left: calc(50% - 31px); top: 0; width: 62px; height: 62px; border-radius: 50%; background: rgba(255,255,255,.88); box-shadow: 0 2px 9px rgba(0,0,0,.45); }
 .wheel i::before { content: ''; position: absolute; inset: 19px 25px; border: solid var(--ink); border-width: 0 2px; }
+/* the indicators, over the wheel: only a tap is for them (touch.js), and a thumb that comes down there and stays has the wheel as before */
+.stalk { position: absolute; left: 24px; bottom: 82px; width: 190px; display: flex; justify-content: space-between; pointer-events: none; }
+.stalk button { width: 44px; height: 36px; padding: 0; border: 0; border-radius: 8px; background: rgba(10,14,22,.62); box-shadow: inset 0 0 0 1.5px rgba(255,255,255,.4); }
+.stalk svg { display: block; width: 22px; margin: auto; fill: #fff; }
+.stalk [aria-pressed="true"] { box-shadow: inset 0 0 0 1.5px #ffb000; }
+.stalk .lit { background: #ffb000; }
+.stalk .lit svg { fill: var(--ink); }
 .pedal { bottom: 18px; border: 0; border-radius: 10px; background: rgba(10,14,22,.62); box-shadow: inset 0 0 0 1.5px rgba(255,255,255,.5); color: #fff; font: 600 14px var(--text); }
 .pedal b { position: absolute; inset: auto 0 9px; text-align: center; font-weight: 600; }
 .pedal::before { content: ''; position: absolute; inset: 12px 16px 34px; background: repeating-linear-gradient(rgba(255,255,255,.6) 0 3px, transparent 3px 11px); }
@@ -910,7 +923,7 @@ body:not(.geared) .with-gears { display: none !important; }
   /* side by side with the pedals, never under them: whoever pressed on the right end of the wheel used to brake */
   .touch .talkbar { bottom: 168px; } /* above the button of the wireless, which reaches this far to the right */
   .touch .wheel { width: calc(100% - 192px); height: 220px; }
-  .touch .wheel b { left: 14px; width: min(190px, 100% - 22px); }
+  .touch .wheel :is(b, .stalk) { left: 14px; width: min(190px, 100% - 22px); }
   .touch .pedal.gas { right: 12px; width: 78px; }
   .touch :is(.pedal.brake, .park) { right: 100px; width: 84px; }
   .geared.touch .pedal.gas { width: 62px; }
