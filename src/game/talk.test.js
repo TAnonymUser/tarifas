@@ -6,7 +6,7 @@ import { CITIES } from '../cities/all.js';
 
 globalThis.location = new URL('http://localhost/');
 globalThis.localStorage = { kept: {}, getItem(k) { return this.kept[k] ?? null; }, setItem(k, v) { this.kept[k] = v; } };
-const { decode } = await import('./adpcm.js'), { Ear, Talk, status: ask } = await import('./talk.js'), { HEARD, HEAVY, LOUD, OPENERS, OPENERS_EN, REACT, nodding } = await import('./tales.js'), { even, key, voices } = await import('./cast.js');
+const { decode } = await import('./adpcm.js'), { Ear, Talk, cut, status: ask } = await import('./talk.js'), { HEARD, HEAVY, LOUD, OPENERS, OPENERS_EN, REACT, nodding } = await import('./tales.js'), { even, key, voices } = await import('./cast.js');
 const BOOK = JSON.parse(readFileSync(new URL('../../public/voices/voices.json', import.meta.url), 'utf8'));
 const shipped = Object.fromEntries(Object.entries(BOOK.secs).map(([who, sets]) => [who, new Set(Object.entries(sets).flatMap(([set, secs]) => secs.flatMap((s, i) => (s ? [key(BOOK.lines[set][i])] : []))))]));
 
@@ -70,7 +70,7 @@ test('they ask, tell, ask, and let it go. Near the end they come back to what th
 test('neither the way back to an old story nor something odd comes between a driver and the answer to what they were asked', () => {
   const { t } = set(), near = { turns: 5, run: 1, left: 300, dist: 3000 }, dull = { turns: 3, run: 3, left: 3000, dist: 3000, sane: 2 };
   t.f.state = 'ride';
-  assert.deepEqual([t.beat(near), t.beat(near, false, true), t.beat(near, true)], ['back', 'ask', 'ask']);
+  assert.deepEqual([t.beat(near), t.beat(near, false, true), t.beat(near, true)], ['back', 'ask', 'give']);
   assert.deepEqual([t.beat(dull), t.beat(dull, false, true)], ['odd', 'ask']);
 });
 test('what shows itself twice in the street is remarked on once', () => {
@@ -82,7 +82,7 @@ test('what shows itself twice in the street is remarked on once', () => {
 test('to one who gives sensible answers they say something odd, once, and not in place of an answer', () => {
   const { t } = set(), R = { turns: 3, run: 3, left: 3000, dist: 3000, sane: 2 };
   t.f.state = 'ride';
-  assert.deepEqual([t.beat(R, true), t.beat(R), t.beat({ ...R, baited: true }), t.beat({ ...R, sane: 1 })], ['ask', 'odd', 'ask', 'ask']);
+  assert.deepEqual([t.beat(R, true), t.beat(R), t.beat({ ...R, baited: true }), t.beat({ ...R, sane: 1 })], ['give', 'odd', 'ask', 'ask']);
 });
 test('a reaction is one that can be heard and has not been said yet, and else one that suits anything', () => {
   const { t } = set({ recorded: (text) => text !== 'Καλό αυτό.' }), R = { ...rider('anna'), used: new Set() };
@@ -128,6 +128,31 @@ test('one thing at a time: a word at once comes before the answer only to a wild
   assert.equal(sent.sells, undefined);
   sells = true; // they have taken the GPS: that is done at once, and nothing of what the passenger was about to say is heard
   assert.deepEqual([await of({ way: 'take', marks: sane }), said, sent.sells], [[1, 0, 0], ['dealer'], true]);
+});
+test('what was heard of a line is all of it, or whole words of it, or nothing', () => {
+  const line = 'Ελένη με λένε, εσάς πώς σας φωνάζουν;';
+  assert.deepEqual([-Infinity, 0, 0.2, 0.5, 1.02, 9].map((secs) => cut(line, secs)), ['', '', '', 'Ελένη…', 'Ελένη με λένε…', line]);
+});
+test('a passenger who is talked over knows what was heard of them, once, and nothing of what was not', async () => {
+  const { t } = set({ think: true, speak: true }), R = { ...rider('anna'), turns: 1, used: new Set(), talk: [{ who: 'd', text: 'Πώς σας λένε;' }] }, line = 'Ελένη με λένε, από τη γιαγιά μου.';
+  Object.assign(t, { log: [], tales: [], can: { think: true, speak: true, quick: true }, ride: () => '', mic: {} });
+  Object.assign(t.f, { ride: R, hush: 0, queue: [], tape: { put() {}, mark() {}, stop() {} }, refusal: { settle() {} }, workshop: { sells: () => false }, facts: () => '', shown: () => 0, show() {}, say() {} });
+  let ago = 0; // seconds for which the voice has been heard when the driver begins to talk
+  const stream = (rate, who, onstart) => (onstart(-ago), { push() {}, end() {}, done: new Promise(() => {}) });
+  t.g = { hud: { thirst() {}, advice() {} }, sound: { ...t.g.sound, ctx: {}, mute: false, deaf: false, say() {}, stream, clips: () => [] }, record: { ...t.g.record, session: 's', fault: (...e) => assert.fail(e.join()) } };
+  const of = async (secs, rows, go) => {
+    ago = secs, (R.talk.length = 1);
+    // it goes on for as long as the voice does, and ends when nobody wants it any more
+    globalThis.fetch = async (_, o) => new Response(new ReadableStream({ start(c) { for (const r of rows) c.enqueue(new TextEncoder().encode(JSON.stringify(r) + '\n')); o.signal.addEventListener('abort', () => c.error(o.signal.reason)); } }));
+    const over = go();
+    await new Promise((ok) => setTimeout(ok, 30));
+    t.stop();
+    await Promise.race([over, new Promise((ok) => setTimeout(ok, 30))]);
+    return R.talk.slice(1).map((l) => l.text);
+  };
+  const said = [{ t: 'quick', reply: true, marks: { absurd: 1, real: 5, taxi: 1 } }, { t: 'say', text: line }, { t: 'words', line, other: '' }, { t: 'pcm', a: '' }], answer = () => t.answer(R, 'give', {}), read = () => t.read([[line, line, 'name']]);
+  assert.deepEqual([await of(1, said, answer), await of(0, said, answer), await of(1, said.slice(0, 3), answer), await of(1, [...said, { t: 'end' }], answer)], [['Ελένη με λένε…'], [], [], [line]]);
+  assert.deepEqual([await of(1, said.slice(3), read), R.topic, await of(1, [], read)], [['Ελένη με λένε…'], 'name', []]);
 });
 test('what the passenger agrees to pay is kept for the receipt, and the server is told of the meter only when it is about paying', async (x) => {
   x.mock.method(Math, 'random', () => 0);
