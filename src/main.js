@@ -20,6 +20,7 @@ import { Trams } from './actors/trams.js';
 import { View } from './view.js';
 import { Handbrake, Pedal } from './cab/brakes.js';
 import { Cabin, EYE } from './cab/cabin.js';
+import { MELTS } from './cab/glass.js';
 import * as flesh from './cab/flesh.js';
 import { driver } from './game/driver.js';
 import { Car } from './cab/drive.js';
@@ -1116,7 +1117,7 @@ function look(dt, now, car, gaze) {
   if (now - sunAt > 90) (sunAt = now), (sunlit = car.checkSun(csm.lightDirection.clone().negate()));
   const lights = U.night.value > 0.2 || weather.rain > 0.1 || weather.snow > 0.1;
   cabin.update(dt, {
-    wheelAngle: car.steer * 5.2 * (1 + Math.abs(car.v) * 0.05), accel: car.accel, lateral: car.lateral, push: car.springs.push, rain: hall ? 0 : weather.felt, quat: car.quat,
+    wheelAngle: car.steer * 5.2 * (1 + Math.abs(car.v) * 0.05), accel: car.accel, lateral: car.lateral, push: car.springs.push, rain: hall ? 0 : Math.max(weather.felt, snow.felt.value * MELTS), quat: car.quat,
     sunlit: hall ? 0 : sunlit, flash: flash.lit && !film && !hall ? flash.side : 0, travel: car.travel, speed: Math.abs(car.v), film: !!film || !!hall, onWipe: () => playing && !film && sound.wipe(),
   }, hall?.sky ?? sky);
   if (now - dialAt > 50) {
