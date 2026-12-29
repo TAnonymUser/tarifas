@@ -26,7 +26,7 @@ import { Aid, RIDES } from './cab/aid.js';
 import { Turning } from './cab/turning.js';
 import { CELL, CENTRE, DYTIKA, SOUTH } from '../tools/geo.mjs';
 import { Dytika, heads, South } from './south.js';
-import { westward } from './game/south.js';
+import { away as southward, westward } from './game/south.js';
 import { Nav } from './game/nav.js';
 import { Pieces } from './game/pieces.js';
 import { PRICES, bought, called } from './game/bought.js';
@@ -541,12 +541,13 @@ function asItWas({ x, z, h }) {
 /** One of the city's starting points, on the main road there. */
 const startAt = ([, x, z]) => onRoad(nav.nearest(x, z, 60, (q) => q.main && q.name && !nav.shut.off(q)) || nav.nearest(x, z, 300, (q) => q.main && !nav.shut.off(q)));
 const south = (game.south = new South(game, Q.further ?? Q.radius)), dytika = (game.dytika = new Dytika(game, Q.further ?? Q.radius));
+const BESIDE = 300; // metres: from here one sees into the next part of town, and without it the street ends at the line between the two
 /** What there is to see down there, for a cab that stands there or has a passenger for it. gone: whether nobody waits for it any more. */
 async function toSouth(spot, gone) {
   if (heads({ x: spot.x, z: spot.z })) await south.stand(gone);
-  else if (heads(spot)) await south.want();
+  else if (heads(spot) || southward(spot) < BESIDE) await south.want();
   if (heads({ x: spot.x, z: spot.z }, westward)) await dytika.stand(gone);
-  else if (heads(spot, westward)) await dytika.want();
+  else if (heads(spot, westward) || westward(spot) < BESIDE) await dytika.want();
 }
 if (was?.spot) await toSouth({ ...start, ride: was.spot.ride }); // where it will stand: a cab that had left the map comes back into the south, and was itself not in it
 if (was?.spot) asItWas(was.spot);
