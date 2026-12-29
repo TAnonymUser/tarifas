@@ -21,7 +21,7 @@ import { came, cohorts, reach, week, type Crowd } from './back';
 import { ails, copied, elsewhere, filled, full, lately, lent, look, mark, meter, past, stood, ticks, used, weight, worries, type Lately } from './box';
 import { FIRST, mapOf } from '../src/cities/signs.js';
 import { IDS, type Id, built, count as heads, everywhere, onAir, putOut, room, streets } from './city';
-import { type Code, SPANS, allow as allowPass, drop as dropPass, everyCode, holders, link, shown } from './codes';
+import { type Code, SPANS, allow as allowPass, bring as bringThings, drop as dropPass, everyCode, holders, link, shown } from './codes';
 import { CLAUDE, HOME, connected, disconnect, holder, stranger, type Who } from './connect';
 import { counted, left, short } from './credits';
 import { RANGES, history, moment, type Range } from './crowd';
@@ -492,7 +492,7 @@ export const TOOLS: Record<string, Tool> = {
   }),
   list_codes: tool({
     title: 'Codes', reads: true,
-    about: 'The codes that let somebody into the city at once, given or paid for, 50 at a time: who each is for, who has it now (driver, for get_player), whether it is good and until when, how often it went to another browser because somebody typed it in there (changed_browser, since 27 Dec 2026: three times a day at most, and often three may mean that friends share it), how many answers it had, about what these cost and what is left of its price (cost_euros, profit_euros), and the same for all of a kind together, on all pages (all_together). Whoever sees a code can use it, so a reader does not get to see them, and an admin only the first two letters, to tell them apart: the whole one is in the panel, and give_codes says it once when it makes one.',
+    about: 'The codes that let somebody into the city at once, given or paid for, 50 at a time: who each is for, who has it now (driver, for get_player), whether it is good and until when, what it puts into the cab (things, see set_code_things), how often it went to another browser because somebody typed it in there (changed_browser, since 27 Dec 2026: three times a day at most, and often three may mean that friends share it), how many answers it had, about what these cost and what is left of its price (cost_euros, profit_euros), and the same for all of a kind together, on all pages (all_together). Whoever sees a code can use it, so a reader does not get to see them, and an admin only the first two letters, to tell them apart: the whole one is in the panel, and give_codes says it once when it makes one.',
     takes: z.strictObject({ kind: z.enum(['paid', 'friend', 'press', 'gift', 'prize', 'test', 'referral', 'rider']).optional().describe('referral: earned by bringing three friends, nobody gives it by hand. rider: left by the rare passenger Χρήστος at the end of a ride'), page: Page }),
     async run({ kind, page }, { who }) {
       const [all, each] = await Promise.all([everyCode(500, kind), answer()]), { list, ...rest } = part(all, page, 50);
@@ -503,7 +503,7 @@ export const TOOLS: Record<string, Tool> = {
           means: `Estimates. cost_euros: the answers of a code times euros_per_answer, which is what Claude and ElevenLabs took in the last ${LATELY} days at list prices, by all answers of those days; null: nobody was answered then, and nothing is counted as cost. profit_euros: the price without ${VAT * 100}% VAT and what Stripe keeps (${FEE.each} and ${FEE.part * 100}%), without that cost. A code that nobody paid for has only its cost; one whose money went back (euros_back: how much) has that and what Stripe keeps all the same. The server is not in it. all_together: of the codes on all pages`,
           euros_per_answer: n1(each, 4), all_together: kind ? sum(all) : { ...sum(all), by_kind: Object.fromEntries(Object.entries(Object.groupBy(all, (c) => c.kind)).map(([k, those]) => [k, sum(those!)])) },
         },
-        codes: list.map((c) => ({ ...(c.kind !== 'paid' && { id: c.id }), code: who.role === 'admin' ? c.code && masked(c.code) : HIDDEN, kind: c.kind, ...brief({ finer: c.fine, only_past_the_queue: c.skip, for: c.name, driver: c.player?.slice(0, 8) }), ...(c.kind === 'paid' && { euros: euro(c.cents), ...(c.back > 0 && { euros_back: euro(c.back) }) }), made: when(c.at), state: { new: `not used yet, good for ${c.hours} hours from the first time`, good: `good until ${when(c.until)}`, over: `over since ${when(c.until)}`, gone: c.kind === 'paid' ? 'the money went back' : 'taken back' }[c.is], ...(c.moved > 0 && { changed_browser: { times: c.moved, most_in_a_day: c.most } }), answers: c.said, cost_euros: n1(c.cost, 2), profit_euros: n1(c.profit, 2) })),
+        codes: list.map((c) => ({ ...(c.kind !== 'paid' && { id: c.id }), code: who.role === 'admin' ? c.code && masked(c.code) : HIDDEN, kind: c.kind, ...brief({ finer: c.fine, only_past_the_queue: c.skip, for: c.name, driver: c.player?.slice(0, 8), things: c.things.length ? c.things : undefined }), ...(c.kind === 'paid' && { euros: euro(c.cents), ...(c.back > 0 && { euros_back: euro(c.back) }) }), made: when(c.at), state: { new: `not used yet, good for ${c.hours} hours from the first time`, good: `good until ${when(c.until)}`, over: `over since ${when(c.until)}`, gone: c.kind === 'paid' ? 'the money went back' : 'taken back' }[c.is], ...(c.moved > 0 && { changed_browser: { times: c.moved, most_in_a_day: c.most } }), answers: c.said, cost_euros: n1(c.cost, 2), profit_euros: n1(c.profit, 2) })),
       };
     },
   }),
@@ -736,10 +736,20 @@ export const TOOLS: Record<string, Tool> = {
   give_codes: tool({
     title: 'Make codes', does: ['giveCodes'],
     about: `Makes codes that let somebody into the city at once and talk to the passengers, for nothing. The hours count from the first use. finer: ${FINER}, with the better cab. only_past_the_queue: they get in at once and no more than that; the passengers do not answer, so it costs nothing for AI and voices. Whoever types a code in reads what it gives and for how long. Everybody with a code that is good now, of either sort, has one of the licences, goes ahead of those who wait and counts for pass_holders_at_most, but codes can be made and used also beyond that number.`,
-    takes: z.strictObject({ for: z.string().min(1).max(60).describe('Who they are for. Only the panel shows it'), kind: z.enum(['friend', 'press', 'gift', 'prize', 'test']).optional().describe('Left out: friend, or prize with only_past_the_queue. prize: for a code that many will see. It stays with the first who types it in. All others also work on the next browser, and stop on the one before'), hours: z.union(Object.keys(SPANS).map((h) => z.literal(+h)) as [z.ZodLiteral<number>, z.ZodLiteral<number>]).default(24), finer: z.boolean().default(false), only_past_the_queue: z.boolean().default(false).describe('Not together with finer'), count: z.number().int().min(1).max(50).default(1) }),
-    async run({ for: name, only_past_the_queue: skip, kind = skip ? 'prize' : 'friend', hours, finer, count }) {
-      const made = (await giveCodes({ kind, name: clean(name), hours, fine: finer, skip, n: count }))!;
+    takes: z.strictObject({ for: z.string().min(1).max(60).describe('Who they are for. Only the panel shows it'), kind: z.enum(['friend', 'press', 'gift', 'prize', 'test']).optional().describe('Left out: friend, or prize with only_past_the_queue. prize: for a code that many will see. It stays with the first who types it in. All others also work on the next browser, and stop on the one before'), hours: z.union(Object.keys(SPANS).map((h) => z.literal(+h)) as [z.ZodLiteral<number>, z.ZodLiteral<number>]).default(24), finer: z.boolean().default(false), only_past_the_queue: z.boolean().default(false).describe('Not together with finer'), count: z.number().int().min(1).max(50).default(1), things: z.array(z.enum(GIVES as [string, ...string[]])).max(GIVES.length).default([]).describe('For the cab, as in give_things: whoever comes with the code gets them by themselves and keeps them when it is over. For instance what belongs to a streamer, for their viewers') }),
+    async run({ for: name, only_past_the_queue: skip, kind = skip ? 'prize' : 'friend', hours, finer, count, things }) {
+      const made = (await giveCodes({ kind, name: clean(name), hours, fine: finer, skip, n: count, things }))!;
       return made.codes ? { ...made, links: made.codes.map((c) => `${HOME}/?code=${c}`) } : made;
+    },
+  }),
+  set_code_things: tool({
+    title: 'What a code puts into the cab', does: ['codeThings'], ends: true,
+    about: 'Sets which things for the cab one or more codes bring that are there already, in place of what they brought. Whoever comes with one from now on gets them, and so does whoever has it now, if they do not have them: within two minutes, or as soon as they have finished their first ride. They keep them when the code is over, and what is in a cab is never taken out by this. Not for a code that was paid for. list_codes has the ids and what each brings.',
+    takes: z.strictObject({ ids: z.array(z.string().max(80)).min(1).max(100).describe('From list_codes'), things: z.array(z.enum(GIVES as [string, ...string[]])).max(GIVES.length).describe('As in give_things. An empty list: nothing any more') }),
+    async run({ ids, things }) {
+      const codes = await bringThings(ids, things);
+      if (!codes) throw new Refused('Δεν υπάρχει τέτοιος κωδικός, ή είναι πληρωμένος.');
+      return { codes, ok: things.length ? `Φέρνει στο ταξί: ${things.map(called).join(', ')}.` : 'Δεν φέρνει πια τίποτα στο ταξί.' };
     },
   }),
   change_settings: tool({
