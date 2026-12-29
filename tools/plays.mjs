@@ -7,6 +7,7 @@ import { execFileSync, spawn } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import { join } from 'node:path';
+import { PGlite } from '@electric-sql/pglite';
 import { SIGNS } from '../src/cities/signs.js';
 import { GIVES } from '../src/game/bought.js';
 
@@ -72,6 +73,10 @@ async function play({ secs, keys }) {
 
 const wait = (ms) => new Promise((ok) => setTimeout(ok, ms)), home = fs.mkdtempSync(join(os.tmpdir(), 'plays-')), env = { ...process.env, LOCAL_DB: join(home, 'db'), DATABASE_URL: '', DATABASE_URL_UNPOOLED: '' };
 execFileSync('node', ['tools/db.mjs'], { env, stdio: 'inherit' });
+// a closed city leads to Athens, and the rides there would pass for its own
+const db = new PGlite(env.LOCAL_DB);
+await db.query('insert into settings (key, value) values ($1, $2)', ['open', JSON.stringify(Object.keys(SIGNS))]);
+await db.close();
 const all = new Set(), runs = (what, args) => { const p = spawn(what, args, { env, stdio: 'ignore', detached: true }); return all.add(p), p; };
 const ends = (p) => { all.delete(p); try { process.kill(-p.pid, 'SIGKILL'); } catch { /* it is gone already */ } };
 for (const s of ['SIGINT', 'SIGTERM', 'SIGHUP']) process.on(s, () => { all.forEach(ends), process.exit(1); });
@@ -99,7 +104,7 @@ async function game(path, { name, q, date, keys, done = 0, all: owns }) {
   await ask('Page.navigate', { url: `http://localhost:${PORT}${path}?alone&q=${q}&date=${date}` });
   const end = Date.now() + LOADS;
   let there = false;
-  while (!there && Date.now() < end && !faults.size) await wait(1000), (there = await is(`!!window.dbg && (document.querySelector('.start:not(.going)')?.click(), !document.querySelector('#still:not(.off)') && dbg.city.pending < 4 && !document.querySelector('.menu:not(.off) .start'))`));
+  while (!there && Date.now() < end && !faults.size) await wait(1000), (there = await is(`location.pathname === '${path}' && !!window.dbg && (document.querySelector('.start:not(.going)')?.click(), !document.querySelector('#still:not(.off)') && dbg.city.pending < 4 && !document.querySelector('.menu:not(.off) .start'))`));
   const told = there ? await Promise.race([is(`(${play})(${JSON.stringify({ secs: +secs, keys })})`), wait(secs * 3e3 + 60e3)]) : null;
   const at = told ? '' : await Promise.race([wait(5000), is(`JSON.stringify([location.href, !!window.dbg, window.dbg?.city.pending, document.querySelector('.start')?.className, document.body.className, document.body.innerText.replace(/\\s+/g, ' ').slice(0, 300)])`)]);
   socket.close(), ends(its);
