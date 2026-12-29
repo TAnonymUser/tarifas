@@ -136,9 +136,10 @@ const mates = new Mates(record, (text, secs) => hud.toast(text, secs));
 record.onFriends = (news) => updates.tell(brought(news));
 hud.onRead = (ids) => updates.read(ids);
 hud.onUpdate = () => {
-  const { late } = updates.on || {};
+  const { late, sells } = updates.on || {};
   updates.open();
   if (late) last.keep(), restart('update'); // the shift goes on from the menu
+  if (sells) browse([hud.tk, 'gift']); // the line itself is gone by now
 };
 hud.onFollows = () => follow.seen('load');
 hud.onFollow = (at) => follow.open(at);
