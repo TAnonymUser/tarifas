@@ -757,6 +757,8 @@ export class PaperMap {
     if (!this.open || now - this.cabsAt < 300) return;
     this.cabsAt = now;
     this.cabs = cabs;
+    const some = !!this.mates?.().length;
+    if (some !== this.some) (this.some = some), this.atlas?.list(), this.draw(); // the first friend is here, or the last one has gone, and their button with them
     const { ring } = this;
     if (this.turned !== this.nav.shut.turn || this.led !== this.guide?.routes || (this.where() && this.ring !== ring)) this.draw(); // a street has closed or opened meanwhile, the GPS has another way, or the cab has rolled out of its circle
     this.over();
@@ -769,7 +771,9 @@ export class PaperMap {
     g.textBaseline = 'middle';
     for (const m of this.marks || []) if (m.what !== 'closed') this.tells(m, (m.x - x) * k + W / 2, (m.z - z) * k + H / 2); // a closed street is on it already
     g.font = `800 13px ${FONT}`;
-    for (const c of this.cabs?.values() || []) {
+    const alone = this.atlas?.only === 'mate', cabs = [...(this.cabs?.values() || [])].sort((p, q) => !!this.pals?.has(p.licence) - !!this.pals?.has(q.licence)); // friends over the others
+    for (const c of cabs) {
+      if (alone && !this.pals?.has(c.licence)) continue;
       const a = (c.x - x) * k + W / 2, b = (c.z - z) * k + H / 2;
       const pal = this.pals?.has(c.licence); // a friend (game/mates.js)
       g.fillStyle = pal ? '#16150f' : PLATE.cab;
@@ -781,6 +785,8 @@ export class PaperMap {
       g.stroke();
       g.fillStyle = pal ? PLATE.cab : PLATE.ink;
       g.fillText(c.licence, a, b + 1);
+      const says = pal && this.names?.get(c.licence); // what we call them
+      if (says) (g.lineWidth = 4), (g.lineJoin = 'round'), (g.strokeStyle = 'rgba(251,246,232,.95)'), g.strokeText(says, a, b + 20), (g.fillStyle = '#16150f'), g.fillText(says, a, b + 20);
     }
     if (this.guide && !this.here) cab(g, (this.car.x - x) * k + W / 2, (this.car.z - z) * k + H / 2, this.car.h, 0.7); // it knows where it is
   }

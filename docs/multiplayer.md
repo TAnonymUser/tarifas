@@ -271,8 +271,8 @@ What a driver has done so far, in the menu over the street (`src/ui/career.js`):
 - **Whoever is blocked is not heard on the wireless any more,** on any day, and comes with no request from another browser at the same address, unless many share it.
 - **One asks by the number on the roof.** The page offers who has just spoken and who is beside the cab. It says how long ago that was, and whoever has sat down in that taxi since then is not asked (`whom` in `server/city.ts`).
 - **A friend has the number by which one met them,** and the one they drive with now. The page never gets the number of another player, only that of the tie between the two.
-- **What they call a friend is for their own eyes** (`call`): taxi 27 is taxi 4 the next day. Up to 24 letters. The page asks for it when they have said yes. It stands before the number, here, in the street and on the button of the wireless while they speak, stays with a block and goes when they remove the friend.
-- **In the street it is one line in a quiet moment:** who drives now, who has said yes, and at most every ten minutes that somebody asks, all of them together. On the map a friend's cab has its colours the other way round.
+- **What they call a friend is for their own eyes** (`call`): taxi 27 is taxi 4 the next day. Up to 24 letters. The page asks for it when they have said yes. It stands before the number, here, in the street, on the map and on the button of the wireless while they speak, stays with a block and goes when they remove the friend.
+- **In the street it is one line in a quiet moment:** who drives now, who has said yes, and at most every ten minutes that somebody asks, all of them together. On the map a friend's cab has its colours the other way round and the name under it, and «Φίλοι» among the buttons below shows only them. That tells nothing new: every cab is on everybody's map with its number.
 - The city reads the books every three seconds with the settings. `friends_in_the_game` in `change_settings` switches all of it off; what there is stays.
 - **Not now:** a channel of the wireless for friends. It needs somebody to moderate it.
 
