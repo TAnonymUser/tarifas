@@ -3,7 +3,7 @@ import { after, test } from 'node:test';
 import { BLACK, MOTO } from '../src/game/flow.js';
 import { ready } from '../src/game/ready.js';
 import { unpack } from '../src/game/wire.js';
-import { Part } from './quarter';
+import { aims, Part } from './quarter';
 import { Quarters, quarters, steps, threads, together } from './quarters';
 import { type Driver, Streets, streets } from './traffic';
 
@@ -101,6 +101,33 @@ test('whoever stands with the tail in a junction when the border moves past it, 
   await go(30);
   const now = it();
   assert.ok(!now || (now.at === 1 && on().e?.i !== next) || now.z < 930, `it still stands in quarter ${now?.at}, because of ${now?.why}`);
+});
+
+test('no car comes out of nothing in a street that belongs to another quarter by now, however far away its end is', async () => {
+  // Μικρή Περιμετρική in Patra, 29 December: the border moved past the end of a very long street, and the quarter that had had it went on putting cars there, on top of those that it did not see
+  const aim = aims(nav), end = (e: any, dir: number) => aim[e.i * 2 + (dir > 0 ? 1 : 0)], middle = (e: any) => nav.at(e, e.len / 2);
+  const [e, dir] = (nav.edges as any[]).filter((e) => e.main && e.cls < 5 && e.len > 100).flatMap((e) => (e.one ? [[e, 1]] : [[e, 1], [e, -1]])).find(([e, dir]) => Math.abs(end(e, dir) - middle(e)[1]) > 1000)!;
+  const [x, z] = middle(e), { s, all, go } = city(2, [{ id: 'a', x, z, h: 0, v: 0, here: false }]), who = () => all.map((q) => (q.flow as any).survey(q.pages.get('a')).list.some((o: any) => o.e.i === e.i && o.dir === dir));
+  (s as any).balance = () => {};
+  let born = 0;
+  for (const q of all) {
+    const flow = q.flow as any, { spawn } = flow;
+    flow.spawn = (...a: unknown[]) => {
+      const came = spawn.apply(flow, a), P = came && flow.cars.at(-1).route[0];
+      if (came) born++, assert.ok(flow.mine(P.e, P.dir), `quarter ${q.at} has put a car into a street of the other`);
+      return came;
+    };
+  }
+  await go(0.1);
+  s.borders = [end(e, dir) - 20]; // it ends in the south
+  await go(5);
+  assert.deepEqual(who(), [false, true]);
+  s.borders = [end(e, dir) + 1]; // now in the north, by a metre
+  await go(20);
+  s.borders = [end(e, dir) + 40];
+  await go(20);
+  assert.deepEqual(who(), [true, false]);
+  assert.ok(born > 20, `${born} have come`);
 });
 
 test('what several quarters leave behind one can go on with, and the other way round', async () => {
