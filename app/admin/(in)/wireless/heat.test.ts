@@ -1,15 +1,15 @@
-// The colour of a channel on the board of the wireless: how it goes from grey over yellow to red and back, and which strikes give it one.
+// The colour of a channel on the board of the wireless: how it goes from yellow to red and back, and which strikes give it one.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { heat, recent, tint } from './heat';
+import { heat, recent, redness } from './heat';
 
-const NOW = 1e12, min = (m: number) => NOW - m * 60e3, ago = (...mins: number[]) => tint(heat(mins.map(min), NOW));
+const NOW = 1e12, min = (m: number) => NOW - m * 60e3, ago = (...mins: number[]) => redness(heat(mins.map(min), NOW));
 
-test('none without a strike, yellow with one, red with three, and it fades within five minutes', () => {
-  assert.deepEqual([ago(), ago(0), ago(0, 0, 0), ago(0, 0, 0, 0, 0)], [{ yellow: 0, red: 0 }, { yellow: 1, red: 0 }, { yellow: 1, red: 1 }, { yellow: 1, red: 1 }]);
-  assert.deepEqual([ago(2.5), ago(5), ago(60)], [{ yellow: 0.5, red: 0 }, { yellow: 0, red: 0 }, { yellow: 0, red: 0 }]);
-  assert.ok(ago(0, 1).red > ago(1, 2).red, 'newer ones count for more');
-  assert.deepEqual(ago(-1), ago(0), 'a clock that is a little behind makes nothing hotter');
+test('yellow without a strike, red with three, and it goes back within five minutes', () => {
+  assert.deepEqual([ago(), ago(0, 0, 0), ago(0, 0, 0, 0, 0), ago(5), ago(60)], [0, 1, 1, 0, 0]);
+  assert.ok(ago() < ago(0) && ago(0) < ago(0, 0) && ago(0, 0) < 1, 'more are redder');
+  assert.ok(ago(0, 1) > ago(1, 2), 'newer ones count for more');
+  assert.equal(ago(-1), ago(0), 'a clock that is a little behind makes nothing redder');
 });
 
 test('those of the last minutes that count, each on its own channel', () => {
