@@ -579,8 +579,8 @@ export class Talk {
   board(R, was) {
     this.leave();
     if (this.can.soon && performance.now() - this.looked > this.can.soon * 1000) void this.look(true); // by the end of this ride they may have driven long enough for it
-    let who = R.p.guest ? this.f.rare.person(R) : pick(({ gps: TALK.dealers, brakes: OWNERS }[R.repair?.part] || TALK.people).filter((p) => p.is === R.p.voice));
-    const next = !R.p.guest && !R.p.tourist && !R.repair && TALK.people.find((p) => p.name === this.g.record.next && p.is === R.p.voice); // somebody has something to tell
+    let who = R.p.guest ? this.f.rare.person(R) : R.p.pair ? this.f.pair.person(R) : pick(({ gps: TALK.dealers, brakes: OWNERS }[R.repair?.part] || TALK.people).filter((p) => p.is === R.p.voice));
+    const next = !R.p.guest && !R.p.pair && !R.p.tourist && !R.repair && TALK.people.find((p) => p.name === this.g.record.next && p.is === R.p.voice); // somebody has something to tell
     if (next) who = next;
     R.person = { ...who, woman: R.p.woman, facts: [...who.facts].sort(() => Math.random() - 0.5).slice(0, 2) };
     Object.assign(R, { talk: [], asked: [], used: new Set(), worth: 0, turns: 0, openAt: this.tales.length ? 14 + Math.random() * 7 : 11, still: 0, run: 0, shy: 0 });
@@ -663,12 +663,12 @@ export class Talk {
       R.openAt = R.t + (this.tales.length ? 50 + ++R.shy * 40 : ++R.shy * 20); // somebody new may not have known what to do
       this.g.hud.advice(null);
       if (this.can.speak && !R.tourist && R.shy < SHY) this.muse(R);
-    } else if (!R.p.guest && R.t > R.openAt && R.still > 6 && R.shy < SHY) this.open(R);
+    } else if (!R.p.guest && !R.p.pair && R.t > R.openAt && R.still > 6 && R.shy < SHY) this.open(R);
   }
   /** Something odd has just shown itself in the street, and the passenger saw it too. */
   saw(R, d) {
     const s = this.g.street?.sights.at(-1), age = s && (performance.now() - s.time) / 1000;
-    if (!s || s.said || R.p.guest || age > 8 || age > R.t || d < 90 || this.f.turning) return false;
+    if (!s || s.said || R.p.guest || R.p.pair || age > 8 || age > R.t || d < 90 || this.f.turning) return false;
     s.said = true;
     if (R.used.has(s.el)) return false; // the same thing again further on: they have said so
     R.used.add(s.el);

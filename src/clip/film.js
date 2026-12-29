@@ -54,7 +54,8 @@ export async function shoot(set, film, clip, { sizes, show, done, rest, signal }
     set.glints.update(time);
     people.update(dt, cab, weather.rain);
     people.setRider(clip.who, -cab.lateral, set.winter);
-    passenger.update(dt, { voice, heard: asked || talks?.who === 'd', mood: clip.mood, accel: cab.accel, lateral: cab.lateral, seat: cab.springs.seat });
+    const two = !!talks?.line.two;
+    people.rides(dt, { voice, heard: asked || talks?.who === 'd', mood: clip.mood, accel: cab.accel, lateral: cab.lateral, seat: cab.springs.seat }, clip.who.mate && [{ voice: two ? 0 : voice, beside: two }, { voice: two ? voice : 0, beside: !two && talks?.who === 'p' }]);
     weather.update(dt, cab, sky);
     sky.set(set.clock.hour, weather.cover);
     view.renderer.toneMappingExposure *= look.gain;
@@ -121,8 +122,8 @@ export async function shoot(set, film, clip, { sizes, show, done, rest, signal }
     for (const end = performance.now() + LOADS; performance.now() < end; await nap()) {
       check();
       city.update(cab.x, cab.z, 0.03, 3);
-      passenger.update(0, {});
-      if (!passenger.work && city.pending < 3 && stand) break;
+      people.rides(0, {}, clip.who.mate && [{}, {}]);
+      if (!passenger.work && !people.second?.work && city.pending < 3 && stand) break;
     }
     await size(way);
     check();

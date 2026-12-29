@@ -4,6 +4,7 @@
 
 /**
  * who: the first and the second. name: what the other calls them. about: as PEOPLE in tales.js. voice: in lib/talk/voices.ts, or one of CHILDREN. child: how tall, in metres. calls, vocative: what a child calls the first one, and is called.
+ * kin: they are of one blood, and look it.
  * hours: from and to when they are out, over midnight as well. days: only from Monday to Friday.
  * A turn is [who speaks, 0 or 1, what they say], and several of them are a talk.
  * enter: as they sit down, after they have said where to.
@@ -13,6 +14,7 @@
  */
 export const PAIRS = {
   mama: {
+    kin: true,
     who: [{ name: 'Κατερίνα', voice: 'anna', woman: true, old: false, about: 'a mother of about thirty-six who has her daughter of seven with her, tired and warm, and never quite sure what the child will say next' },
       { name: 'Μυρτώ', calls: 'μαμά', vocative: 'Μυρτώ', voice: 'girl', woman: true, old: false, child: 1.22, about: 'her daughter, seven years old' }],
     hours: [8, 21],
@@ -73,6 +75,7 @@ export const PAIRS = {
     bye: [[0, 'Ευχαριστούμε. Πώς τα πήγα;'], [1, 'Σε ακούω, Νίκο.']],
   },
   giagia: {
+    kin: true,
     who: [{ name: 'κυρία Σούλα', voice: 'chrysa', woman: true, old: true, about: 'a grandmother of seventy who has her grandson Panos, eight, with her, and meatballs in her bag, and thinks that nobody has eaten enough' },
       { name: 'Πάνος', calls: 'γιαγιά', vocative: 'Πάνο', voice: 'boy', woman: false, old: false, child: 1.28, about: 'her grandson, eight years old' }],
     hours: [9, 20.5],
@@ -133,6 +136,7 @@ export const PAIRS = {
     bye: [[1, 'Θέλουμε και μία απόδειξη.'], [0, 'Ευχηθείτε μας καλή τύχη.'], [1, 'Πρώτα την απόδειξη.']],
   },
   aderfia: {
+    kin: true,
     who: [{ name: 'Μαρία', voice: 'anna', woman: true, old: false, about: 'a woman of thirty-three on her way to lunch or dinner at her parents\', with her younger brother Kostas next to her, with whom she has been arguing about the window seat since they were small' },
       { name: 'Κώστας', voice: 'dimotis', woman: false, old: false, about: 'her brother, thirty' }],
     hours: [11, 21],
@@ -152,6 +156,7 @@ export const PAIRS = {
     bye: [[0, 'Ευχαριστούμε. Χαμογέλα, Κώστα.'], [1, 'Χτύπα εσύ το κουδούνι.']],
   },
   babas: {
+    kin: true,
     who: [{ name: 'Μιχάλης', voice: 'stavros', woman: false, old: false, about: 'a father of forty-five who has his daughter Ioanna, fifteen, with him, proud of her, full of old jokes, and embarrassing without knowing how' },
       { name: 'Ιωάννα', calls: 'μπαμπά', vocative: 'Ιωάννα', voice: 'teen', woman: true, old: false, child: 1.6, about: 'his daughter, fifteen, who would like him to be quiet and is fond of him' }],
     hours: [9, 22],
