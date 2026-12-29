@@ -10,6 +10,7 @@ import { City } from './world/city.js';
 import { ended } from './world/hills-shape.js';
 import { Headlights } from './world/headlights.js';
 import { Weather } from './world/weather.js';
+import { snow } from './world/snow.js';
 import { Signals } from './world/signals.js';
 import { Gleam } from './world/gleam.js';
 import { Glints } from './world/glints.js';
@@ -52,6 +53,7 @@ import * as gears from './cab/gears.js';
 import { Pad } from './ui/pad.js';
 import { buy } from './ui/pay.js';
 import { Clock } from './game/clock.js';
+import { snowy } from './game/season.js';
 import { HINT } from './game/coffee.js';
 import { Garages, WAY } from './game/garages.js';
 import { Petrol } from './game/petrol.js';
@@ -169,6 +171,7 @@ else void status().then((v) => v && hud.talks(v));
 
 const clock = new Clock(undefined, DATE); // the city's: the hour, the weather, the traffic lights and the date
 hud.onTime = (now) => DATE || clock.heard(now);
+snow.on = snowy(clock.now);
 
 /** How much of the start is behind us: what has come down, the streets nearby, and the graphics card. Each by about as long as it takes. */
 const share = () => 0.35 * arriving.share + 0.03 * Math.min(5, Object.keys(took).length) + 0.1 * nearby + 0.4 * steps.share;
@@ -1111,7 +1114,7 @@ function look(dt, now, car, gaze) {
   view.rearCabCam.quaternion.copy(back);
 
   if (now - sunAt > 90) (sunAt = now), (sunlit = car.checkSun(csm.lightDirection.clone().negate()));
-  const lights = U.night.value > 0.2 || weather.rain > 0.1;
+  const lights = U.night.value > 0.2 || weather.rain > 0.1 || weather.snow > 0.1;
   cabin.update(dt, {
     wheelAngle: car.steer * 5.2 * (1 + Math.abs(car.v) * 0.05), accel: car.accel, lateral: car.lateral, push: car.springs.push, rain: hall ? 0 : weather.felt, quat: car.quat,
     sunlit: hall ? 0 : sunlit, flash: flash.lit && !film && !hall ? flash.side : 0, travel: car.travel, speed: Math.abs(car.v), film: !!film || !!hall, onWipe: () => playing && !film && sound.wipe(),
@@ -1132,13 +1135,13 @@ function sunlight() {
   if (NEW && warm) ambient.update(camera.position.x, camera.position.z); // not while the card is busy with the shaders: the sun never stands still, so this never ends
 }
 let parked = false; // they are in the garage
-let dry = [0, 0];
+let dry = [0, 0, 0, 0];
 let hall = null; // the workshop, while one looks at it out of the cab
 /** The garage is another place: nothing of the street goes on or is heard until they come back. Its cars and people go by the city's own clock, and are where they have to be then. */
 function parks(on) {
   parked = on;
-  if (on) (dry = [U.rain.value, U.wet.value]), (U.rain.value = U.wet.value = 0);
-  else [U.rain.value, U.wet.value] = dry; // the shaders of the cab's own glass ask for it, and it does not rain in there
+  if (on) (dry = [U.rain.value, U.wet.value, snow.felt.value, snow.lie.value]), (U.rain.value = U.wet.value = snow.felt.value = snow.lie.value = 0);
+  else [U.rain.value, U.wet.value, snow.felt.value, snow.lie.value] = dry; // the shaders of the cab's own glass ask for it, and it does not rain in there
   sound.pause(on);
   shop.tunes(on);
   if (on) return void Object.assign(car, { v: 0, side: 0, yaw: 0 });

@@ -1,8 +1,10 @@
-// The day it snows: when and how hard, the same for page and server.
+// The day it snows: when and how hard, the same for page and server, and nothing at all in the shaders of any other day.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import * as THREE from 'three';
 import { skyAt, slick } from '../game/clock.js';
 import { LIFE, shells, snowAt, snowy } from '../game/season.js';
+import { settle, snow } from './snow.js';
 
 const at = (s) => Date.parse(s + '+02:00'), NEW_YEAR = at('2027-01-01T00:00:00'), MIN = 60e3, DAY = 24 * 60 * MIN;
 const day = (step = 10e3) => Array.from({ length: DAY / step }, (_, i) => NEW_YEAR + i * step);
@@ -47,4 +49,17 @@ test('it never rains that day, and the traffic of the server finds the streets a
 });
 test('a page is ready for it from the day before', () => {
   assert.ok(!snowy(NEW_YEAR - DAY - 1) && snowy(NEW_YEAR - DAY) && snowy(NEW_YEAR + DAY - 1) && !snowy(NEW_YEAR + DAY));
+  assert.equal(snow.on, false);
+});
+test('it goes into a shader once, before the light is worked out, and only where snow can lie', () => {
+  const { vertexShader, fragmentShader } = THREE.ShaderLib.standard, make = () => ({ uniforms: {}, vertexShader, fragmentShader });
+  for (const name of ['building', 'ground', 'car', 'leaf']) {
+    const s = make();
+    settle(name, s);
+    assert.equal(s.fragmentShader.split('float sCover = 0.;').length, 2), assert.equal(s.fragmentShader.split('uniform sampler2D tNoise').length, 2);
+    assert.ok(s.fragmentShader.indexOf('sCover = smoothstep') < s.fragmentShader.indexOf('#include <lights_physical_fragment>')), assert.equal(s.uniforms.uLie, snow.lie);
+  }
+  const people = make();
+  settle('people', people);
+  assert.equal(people.fragmentShader, fragmentShader);
 });
