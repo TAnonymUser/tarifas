@@ -7,7 +7,7 @@ import { hear, useHears } from '../hears';
 import { Who } from '../player';
 import { CHANNEL, CLOCK, ago, at, n1 } from '../say';
 import { type Turn, airOf, watch } from './air';
-import { WHILE, heat, tint } from './heat';
+import { WHILE, heat, redness } from './heat';
 import { Way } from './way';
 
 type Seen = { up: boolean; turns: Turn[]; more: string[]; from: number }; // more: the cities with a second or a third channel now, as «athens 2»
@@ -35,11 +35,6 @@ export type Side = { on: number | null; hour: number; last: number; full?: numbe
 /** drive: how many drive there now, and how many of them have paid, or null if the city does not say so. second: since when there is a second channel, or 0. third: whether whoever has driven for long has one. opens: how full the first has to be for that, 0 to 1, if it opens by itself. shut: why there is none, in a few words. */
 export type Town = { id: string; name: string; drive: { all: number; payers: number } | null; sides: Side[]; second: number; third: boolean; opens?: number; shut: string };
 const percent = (part: number) => `${Math.round(part * 100)}%`;
-/** The colour of a channel: yellow to red by its last strikes, and none without. That somebody speaks changes nothing about it, or it would flash all evening. */
-const warmth = (strikes: number[], now: number) => {
-  const { yellow, red } = tint(heat(strikes, now));
-  return { '--yellow': percent(yellow), '--red': percent(red) } as React.CSSProperties;
-};
 /** What is on the air: the cities, and in each its channels, also one that is closed now. A press on a channel plays it. struck: when the strikes of the last minutes were (recent in heat.ts). feet: what else belongs to a city, by its id. */
 export function Channels({ towns, struck, feet }: { towns: Town[]; struck: Record<string, number[]>; feet?: Record<string, ReactNode> }) {
   const { turns, up, more, from } = useContext(Now), plays = useHears(), now = useClock(from);
@@ -53,7 +48,7 @@ export function Channels({ towns, struck, feet }: { towns: Town[]; struck: Recor
             if (!open) return <div key={n} className="side" data-shut=""><Way n={n} /><b>{CHANNEL[n]}</b><p>Κλειστό τώρα</p><p className="is">{n === 2 ? shut : third ? 'Η πόλη δεν απαντάει' : 'Το έχετε κλείσει'}</p></div>;
             const those = turns.filter((t) => t.city === id && (t.channel === n || t.all)), turn = those.find((t) => t.secs === undefined) ?? those[0], speaks = turn && turn.secs === undefined, mine = plays(id, n), press = () => (mine ? hear('') : hear(id, n)), bad = strikes.filter((at) => now - at < WHILE).length;
             return (
-              <div key={n} className="side" data-on={mine ? '' : undefined} style={warmth(strikes, now)}>
+              <div key={n} className="side" data-air={speaks ? '' : undefined} data-on={mine ? '' : undefined} style={{ '--red': percent(redness(heat(strikes, now))) } as React.CSSProperties}>
                 <Way n={n} /><b>{CHANNEL[n]}{n === 2 && second > 0 && <i> από τις {at(second, CLOCK)}</i>}</b>
                 <p>{on !== null && <>{n1(on)} {on === 1 ? 'ακούει' : 'ακούν'}<i> · </i></>}<i>{n1(hour)} {hour === 1 ? 'γραμμή' : 'γραμμές'} την ώρα</i></p>
                 <div className="is">{speaks ? <><Plate of={turn} /><Wave of={turn.voice} last={36} /><span className="long">{long(turn)}</span></> : turn ? <><Plate of={turn} />μόλις μίλησε</> : !last ? 'Κανείς δεν έχει μιλήσει' : now - last < 60e3 ? 'Μόλις μίλησαν' : `Ησυχία εδώ και ${ago(now - last)}`}</div>

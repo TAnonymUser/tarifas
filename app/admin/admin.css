@@ -732,7 +732,8 @@ a.plate { text-decoration: none; }
 .airs { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); gap: 16px; }
 .airs > section { display: grid; align-content: start; gap: 8px; padding: 16px 16px 14px; background: #fff; border: 1px solid var(--rule); border-radius: 12px; }
 .airs > section > .sign { justify-self: start; margin: 0 0 4px 2px; font-size: 15px; }
-.side { position: relative; display: grid; grid-template-columns: 34px minmax(0, 1fr) minmax(0, 196px) 38px; gap: 3px 12px; align-items: center; min-height: 66px; padding: 9px 10px 9px 12px; border-radius: 9px; background: color-mix(in oklab, var(--wash), color-mix(in oklab, #f6d984, #ee9c8c var(--red, 0%)) var(--yellow, 0%)); transition: background-color 2s linear; --soft: color-mix(in oklab, #6a675f, var(--ink) var(--yellow, 0%)); } /* --yellow and --red: how many strikes there were just now (heat.ts). The small words get darker with it */
+.side { position: relative; display: grid; grid-template-columns: 34px minmax(0, 1fr) minmax(0, 196px) 38px; gap: 3px 12px; align-items: center; min-height: 66px; padding: 9px 10px 9px 12px; border-radius: 9px; background: var(--wash); transition: background-color .35s; }
+.side[data-air] { --soft: var(--ink); background: color-mix(in oklab, #f6e3a6, #ee9c8c var(--red, 0%)); } /* somebody speaks. --red: by the strikes of the last minutes (heat.ts) */
 .side .way { grid-row: 1 / 3; width: 34px; height: 34px; border-radius: 7px; font-size: 18px; }
 .side b { font-size: 16px; line-height: 1.2; } .side b i { font-weight: 400; font-size: 13px; color: var(--soft); }
 .side p { grid-area: 2 / 2; font-size: 13px; color: var(--soft); }
