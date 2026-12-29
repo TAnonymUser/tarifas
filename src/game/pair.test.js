@@ -7,7 +7,7 @@ globalThis.matchMedia = () => ({ matches: false, addEventListener() {} });
 globalThis.addEventListener ??= () => {};
 globalThis.document ??= { addEventListener() {} };
 globalThis.localStorage = { kept: {}, getItem(k) { return this.kept[k] ?? null; }, setItem(k, v) { this.kept[k] = String(v); }, removeItem(k) { delete this.kept[k]; } };
-const { Fares } = await import('./fares.js'), { Talk } = await import('./talk.js'), { Tape } = await import('./tape.js'), { Answers } = await import('./answers.js'), { Refusal } = await import('./refuse.js'), { Rare } = await import('./rare.js');
+const { Fares } = await import('./fares.js'), { Talk } = await import('./talk.js'), { Tape } = await import('./tape.js'), { Answers } = await import('./answers.js'), { Refusal } = await import('./refuse.js'), { Rare } = await import('./rare.js'), { NODS } = await import('./tales.js');
 const { FROM, OFTEN, Pair, SOLEMN } = await import('./pair.js'), { CHILDREN, NAMES, PAIRS, lines, voiceOf } = await import('./pairs.js'), { Last, revive } = await import('./last.js'), { plain } = await import('./out.js'), { means } = await import('./answers.js'), { atOnce } = await import('../breathe.js'), { NAMES: RARE } = await import('./guests.js');
 
 const none = () => {}, TUESDAY = Date.UTC(2026, 11, 29, 9), HOUR = 3600e3;
@@ -25,12 +25,12 @@ function cab({ done = 10, hour = 12, now = TUESDAY, recorded = true } = {}) {
       car, nav, people, touch: false, first: {}, map: { ride: none }, clock: { hour, now }, weather: { rain: 0 }, cabin: { drawMeter: none },
       sound: { cash: none, meter: none, door: () => said.push(['door']), hushNow: none, preload: none, left: 0, recorded: () => recorded, say(text, who) { said.push([who, text]); return 2; } },
       hud: { prompt: none, toast: none, receipt: (r) => r && (f.paper = r), job: none, stats: none, choices: none, runs: none, subtitle: (text, who) => subs.push([who || '', text]), promise: none, thirst: none },
-      record: { note: (n, m) => notes.push([n, m]), board: none, end: (R, how, paid) => ends.push([how, paid]) },
+      record: { fault: (at, e) => { throw e instanceof Error ? e : new Error(`${at}: ${e}`); }, note: (n, m) => notes.push([n, m]), board: none, end: (R, how, paid) => ends.push([how, paid]) },
     },
   });
   f.talk = Object.assign(Object.create(Talk.prototype), { f, g: f.g, can: { plain: true }, tales: [], state: 'idle', mic: { open: none }, leave: none, stop: none, update: none, weigh: () => null, bring: () => false, streets: async () => {}, tells: none });
   f.answers = new Answers(f), f.refusal = new Refusal(f), f.rare = new Rare(f), f.pair = new Pair(f), f.host = { board() {}, greets: () => false };
-  f.workshop = { board: () => said.push(['workshop']), update() {}, waits() {}, arrive() {}, end() {} }, f.smell = f.sugar = { board() {}, update() {} }, f.treat = f.admire = { update() {} };
+  f.workshop = { sells: () => false, board: () => said.push(['workshop']), update() {}, waits() {}, arrive() {}, end() {} }, f.smell = f.sugar = { board() {}, update() {} }, f.treat = f.admire = { update() {} };
   const go = (secs, v = 8) => { for (let i = 0; i < secs * 10 && f.ride; i++) (car.v = v), (car.x += v / 10), (car.travel += v / 10), (f.t += 0.1), (f.stopFor = v < 0.6 ? f.stopFor + 0.1 : 0), f.converse(0.1), f.ride && (f.state === 'paying' ? f.paying(0.1, v) : f.riding(0.1, v)), (car.hits = []); };
   const r = { f, car, said, subs, notes, ends, go, voices: () => said.filter(([, text]) => text), note: (what) => notes.filter(([n]) => n === what).map(([, m]) => m) };
   r.with = (id, was) => { const p = { x: 0, z: 0, h: 0, ...f.pair.two(id) }; f.board((f.p = p), was); f.refusal.settle?.(); return r; };
@@ -184,6 +184,75 @@ test('without the sound the mouth of the one whose line it is moves, and the oth
   let moved = [0, 0];
   for (let k = 0; k < 120; k++) { r.go(0.1); const [a, b] = f.pair.faces(0), V = f.pair.voice; if (!V || f.t >= V.until) continue; const both = [a, b]; moved[V.who] = Math.max(moved[V.who], both[V.who].voice); assert.deepEqual([both[1 - V.who].voice, both[1 - V.who].beside], [0, true]); }
   assert.ok(moved[0] > 0.3 && moved[1] > 0.3);
+});
+
+test('with a pass both answer the driver: the words, the look and the talk go to whoever speaks, and what they were at is let go', async () => {
+  const r = cab().with('mama'), { f } = r, { talk } = f, heard = [], put = [];
+  r.go(12), (f.queue.length = 0);
+  delete talk.stop;
+  Object.assign(talk, { can: { think: true, speak: true }, log: [], mic: {}, ear: null });
+  f.facts = () => '', f.closest = () => [0, ['', 'Syntagma']], f.ride.asked = [], f.tape.put = (l) => put.push(l);
+  f.g.sound.deaf = null, f.g.sound.ctx = {};
+  f.g.sound.stream = (rate, who, on) => {
+    const speaks = (w, starts) => (heard.push(w), starts(0));
+    speaks(who, on);
+    return { push: (a) => heard.push(a), next: (w, starts) => speaks(w, starts), dumb: (s) => heard.push(s > 1), end() {}, done: heardOut, lost: false };
+  };
+  const small = [], { say } = f.g.sound; // «μμμ», while the answer is on its way
+  f.g.sound.say = (text, who, how) => (how === 'soft' ? small.push([NODS.some(([el]) => el === text), who]) : say?.(text, who, how));
+  let sent, silent, written;
+  const slow = new Promise((ok) => (written = ok));
+  const heardOut = new Promise((ok) => (silent = ok));
+  const rows = [{ t: 'quick', reply: true }, { t: 'turn', n: 0, who: 0 }, { t: 'say', n: 0, who: 0, text: 'Και τι έκανε;' }, { t: 'pcm', a: 'x' }, { t: 'say', n: 1, who: 1, text: 'Έφυγε, μαμά.' }, { t: 'words', line: '' + 'Και τι έκανε;\nΜυρτώ: Έφυγε, μαμά.' }, { t: 'turn', n: 1, who: 1 }, { t: 'dumb', n: 1 }, { t: 'end' }];
+  globalThis.fetch = async (_, { body }) => ((sent = JSON.parse(body)), new Response(new ReadableStream({
+    async start(c) {
+      for (const m of rows) c.enqueue(new TextEncoder().encode(JSON.stringify(m) + '\n')), m.t === 'quick' && (await slow);
+      c.close();
+    },
+  })));
+  r.subs.length = 0, (f.ride.talk = []);
+  talk.note('d', 'Χθες είδα έναν πράκτορα.');
+  const over = talk.answer(f.ride, 'ask', { heard: 0, words: 0 });
+  await new Promise((ok) => setTimeout(ok, 20));
+  for (let t = 0; t < 4; t += 0.1) f.pair.ride(f.ride, 0.1); // an answer that takes four seconds
+  assert.deepEqual([small, r.subs, heard, talk.state], [[[true, 'anna']], [], [], 'thinking']);
+  written();
+  const faces = [];
+  while (f.pair.voice?.who !== 1 && faces.length < 3000) faces.push(1), await new Promise((ok) => setTimeout(ok, 1));
+  assert.deepEqual([f.pair.voice?.who, f.pair.faces(0.5)[0].voice], [1, 0]);
+  silent(), await over;
+  assert.deepEqual([sent.pair, sent.who], ['mama', 'anna']);
+  assert.deepEqual(heard, ['anna', 'x', 'girl', true]);
+  assert.deepEqual(r.subs, [['', 'Και τι έκανε;'], ['two', 'Έφυγε, μαμά.']]);
+  assert.deepEqual(f.ride.talk.map((l) => l.text), ['Χθες είδα έναν πράκτορα.', 'Και τι έκανε;', 'Μυρτώ: Έφυγε, μαμά.']);
+  assert.deepEqual([f.pair.voice, talk.state, put.map((l) => !!l.two)], [null, 'idle', [false, true]]);
+  f.pair.tells(f.ride, PAIRS.mama.talks[0].say), (talk.state = 'thinking');
+  f.pair.ride(f.ride, 9e3);
+  assert.equal(f.pair.talk, null);
+});
+test('two who are talked over know what was heard of each of them, once, and nothing of what was not', async () => {
+  const r = cab().with('mama'), { f } = r, { talk } = f, first = 'Και τι έκανε μετά;', second = 'Έφυγε με το τρένο, μαμά.';
+  r.go(12), (f.queue.length = 0);
+  delete talk.stop;
+  Object.assign(talk, { can: { think: true, speak: true }, log: [], mic: {}, ear: null });
+  f.facts = () => '', f.closest = () => [0, ['', 'Syntagma']], f.ride.asked = [], f.g.sound.deaf = null, f.g.sound.ctx = {};
+  let ago; // for how many seconds each of them has been heard when the driver begins to talk
+  f.g.sound.stream = (rate, who, on) => (on(-ago[0]), { push() {}, next: (w, on2) => on2(-ago[1]), dumb() {}, end() {}, done: new Promise(() => {}) });
+  const turn = (n, text) => [{ t: 'turn', n, who: n }, { t: 'say', n, who: n, text }, { t: 'pcm', a: '' }], rows = [{ t: 'quick', reply: true }, ...turn(0, first), ...turn(1, second), { t: 'words', line: `${first}\nΜυρτώ: ${second}` }];
+  const of = async (secs, all = rows) => {
+    ago = secs, (f.ride.talk = []), talk.note('d', 'Χθες είδα έναν πράκτορα.');
+    globalThis.fetch = async (_, o) => new Response(new ReadableStream({ start(c) { for (const m of all) c.enqueue(new TextEncoder().encode(JSON.stringify(m) + '\n')); o.signal.addEventListener('abort', () => c.error(o.signal.reason)); } }));
+    const over = talk.answer(f.ride, 'ask', { heard: 0, words: 0 });
+    await new Promise((ok) => setTimeout(ok, 30));
+    talk.stop();
+    await Promise.race([over, new Promise((ok) => setTimeout(ok, 30))]);
+    return f.ride.talk.slice(1).map((l) => l.text);
+  };
+  assert.deepEqual(await of([0.7, -5]), ['Και τι…'], 'the second had not begun');
+  assert.deepEqual(await of([3, 1]), [first, 'Μυρτώ: Έφυγε με το…']);
+  assert.deepEqual(await of([3, 0]), [first], 'not a word of the second');
+  assert.deepEqual(await of([0, -5]), []);
+  assert.deepEqual(await of([3, 1], [...rows, { t: 'end' }]), [first, `Μυρτώ: ${second}`], 'all of it was there already');
 });
 
 test('the ride goes on as it was once the page is opened again: both of them, and what they have said', () => {
