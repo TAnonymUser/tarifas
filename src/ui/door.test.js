@@ -10,7 +10,9 @@ test('the tab calls whoever looks at something else, for as long as it is their 
   t.mock.timers.enable({ apis: ['setInterval', 'setTimeout'] });
   const door = new Door(part()), wait = { place: 2, of: 5 }, titles = () => new Set(Array.from({ length: 4 }, () => (t.mock.timers.tick(900), document.title)));
   door.waiting(wait);
-  assert.deepEqual([...titles()], ['Ταρίφας']);
+  assert.deepEqual([...titles()], ['#2 · Ταρίφας']);
+  door.waiting({ ...wait, place: 1 });
+  assert.equal(document.title, '#1 · Ταρίφας');
   door.offer(7, 20, true), door.call(true);
   assert.deepEqual([...titles()].sort(), ['Η σειρά σας!', 'Ταρίφας']);
   door.choice({ head: 'Θέλετε ασύρματο;' }, () => {}); // the second page of the same offer
@@ -18,7 +20,10 @@ test('the tab calls whoever looks at something else, for as long as it is their 
   door.out('late'); // it has passed
   assert.deepEqual([...titles()], ['Ταρίφας']);
   door.calling(), door.waiting(wait); // and they stand in line again
-  assert.deepEqual([...titles()], ['Ταρίφας']);
+  assert.deepEqual([...titles()], ['#2 · Ταρίφας']);
+  door.close();
+  assert.equal(document.title, 'Ταρίφας');
+  door.waiting(wait);
   door.offer(7, 20, true), door.call(true), t.mock.timers.tick(900);
   door.close();
   assert.deepEqual([...titles()], ['Ταρίφας']);
