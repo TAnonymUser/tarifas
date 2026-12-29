@@ -35,7 +35,7 @@ import { named as rankOf, ranks } from './ranks';
 import { HEAVY, Refused, file, fit, loudness } from './files';
 import { bare } from './find';
 import { tryLink } from './trying';
-import { type Compared, type Firsts, LONG as AWHILE, firsts, hostedTalk, tried } from './firsttime';
+import { type Compared, type Firsts, type Tried, LONG as AWHILE, firsts, hostedTalk, tried } from './firsttime';
 import { HOURS as EARNED, NEED, STEPS, friendly, numbers as friendsBy } from './friends';
 import { allowed, keepPass, pending } from './refunds';
 import { ORDERS as BROUGHT, broughtBy, referrals, worth } from './referrals';
@@ -64,7 +64,7 @@ import { aired, daily, drop as dropAd, radioAdverts, turnOn } from './radio';
 import { address, moveTo } from './seller';
 import { riders } from './gift';
 import { LEAST, MODES, MONTHS, SECONDS, THIRDS, MOST, DAILY as REWARDS, STANDS, SONNETS, TASTES, GIFTS, HOLDERS, TUTORIALS, settled } from './settings';
-import { TRIALS } from './trials';
+import { ENDED, TRIALS } from './trials';
 import { LATE, written } from './writer';
 import { NAME } from './site';
 import { SLOW, smooth } from './smooth';
@@ -285,20 +285,26 @@ export const TOOLS: Record<string, Tool> = {
     about: 'How far those who came for the first time in the last 24 hours (days: 1) or the last 7, 14, 30 or 90 days got in their first 24 hours, on phones and computers and day by day. And the trial of the first passenger who says how the game goes: how its two halves differ since it began, with a verdict once there are enough, what each half has paid, how many heard each line of that passenger, and what they were asked. change_settings switches it (tutorial_passenger). try_it: a link, good for a week, that shows whoever opens it that first ride, on any device and as often as they like; it counts nowhere and leaves their own progress alone. For whoever runs the game, not for the public',
     takes: z.strictObject({ days: z.union([z.literal(1), z.literal(7), z.literal(14), z.literal(30), z.literal(90)]).default(7).describe('1: the last 24 hours up to this minute, by the hour. The trial is always counted from its first day') }),
     async run({ days }) {
-      const [f, t, h, s] = await Promise.all([firsts(days), tried(), hostedTalk(days), settled()]), percent = (v: number) => n1(v * 100);
+      const [f, t, last, h, s] = await Promise.all([firsts(days), tried(), tried(ENDED), hostedTalk(days), settled()]), percent = (v: number) => n1(v * 100);
       const so = (x: Firsts) => ({ new_players: x.people, had_a_passenger: x.boarded, were_paid: x.paid, took_a_second_passenger: x.again, were_paid_twice: x.twice, spoke_to_a_passenger: x.spoke, bought_a_pass: x.bought, [`drove_${AWHILE}_minutes`]: { n: x.long, of: x.ripe }, drove_the_next_day: { n: x.next, of: x.due }, minutes_at_the_wheel_median: n1(x.minutes), ...(x.wait !== null && { seconds_to_the_first_passenger_median: Math.round(x.wait) }) });
       const vs = (c: Compared) => ({ with_it: c.on, without: c.off, ...(c.few && { few: true }), ...(c.apart && { percent_with_it: percent(c.apart.on), percent_without: percent(c.apart.off), points_more: percent(c.apart.by), sure_to_be_between: [percent(c.apart.from), percent(c.apart.to)] }) });
+      const halves = (t: Tried) => ({
+        since: when(t.since), says: t.says, needed_in_each_half: t.per, more_a_day_in_the_smaller_half: t.pace, drawn_in_all: t.drawn, with_it: so(t.halves.on), without: so(t.halves.off),
+        [`drove_${AWHILE}_minutes_on_phones`]: vs(t.phone), [`drove_${AWHILE}_minutes_on_computers`]: vs(t.computer), compared: Object.fromEntries(t.compared.map((c) => [c.what, vs(c)])),
+        paid_since_they_were_drawn: { with_it: { ...t.till.on, cents: undefined, euros: euro(t.till.on.cents) }, without: { ...t.till.off, cents: undefined, euros: euro(t.till.off.cents) } },
+      });
       return {
         warning: PLAYERS, means: 'Everybody is counted for 24 hours from when they came. drove_the_next_day: only of those for whom that day is over. drove_30_minutes (long in the trial): at the wheel with the game in view for so long or more within these 24 hours, not in the queue; only of those with a passenger who came at least two hours ago.',
         days, new_players: so(f.all), on_phones: so(f.phone), on_computers: so(f.computer),
         by_day: { columns: ['day', 'new_players', 'had_a_passenger', 'were_paid', 'took_a_second_passenger'], rows: f.days.map((d) => [d.day, d.people, d.boarded, d.paid, d.again]) },
         tutorial_passenger: { is: s.tutorial, share: s.tutorialShare, answers_today: h.today, answers_a_day: s.tutorialAnswers, try_it: tryLink() },
+        about_the_trials: 'Decided by drove_30_minutes (long) alone, of those with a first passenger who were drawn at least two hours ago. says: early (fewer than needed_in_each_half), uneven (the halves differ too much in size, so something is wrong and nothing here counts), better, worse, or same (no difference that these numbers could show). sure_to_be_between: 95 in a hundred. The other numbers explain and do not decide: of so many, one is always far apart by chance. few: one half has fewer than 30, so say the percentages only together with how many they are of. more_a_day_in_the_smaller_half: how many came to count in the last day, null before a whole one has gone by. drawn_in_all: also those of the last hour, who are not in the numbers yet',
         trial: t && {
-          means: 'Decided by drove_30_minutes (long) alone, of those with a first passenger who were drawn at least two hours ago. This is the second version of that passenger, with a first ride a third shorter, counted from its own beginning. The first one ended on 29 December 2026 with no difference: 52.5% drove for half an hour with it and 50.8% without. says: early (fewer than needed_in_each_half), uneven (the halves differ too much in size, so something is wrong and nothing here counts), better, worse, or same (no difference that these numbers could show). sure_to_be_between: 95 in a hundred. The other numbers explain and do not decide: of so many, one is always far apart by chance. few: one half has fewer than 30, so say the percentages only together with how many they are of. more_a_day_in_the_smaller_half: how many came to count in the last day, null before a whole one has gone by. drawn_in_all: also those of the last hour, who are not in the numbers yet',
-          since: when(t.since), says: t.says, needed_in_each_half: t.per, more_a_day_in_the_smaller_half: t.pace, drawn_in_all: t.drawn, with_it: so(t.halves.on), without: so(t.halves.off),
-          [`drove_${AWHILE}_minutes_on_phones`]: vs(t.phone), [`drove_${AWHILE}_minutes_on_computers`]: vs(t.computer), compared: Object.fromEntries(t.compared.map((c) => [c.what, vs(c)])),
-          paid_since_they_were_drawn: { with_it: { ...t.till.on, cents: undefined, euros: euro(t.till.on.cents) }, without: { ...t.till.off, cents: undefined, euros: euro(t.till.off.cents) } },
+          means: 'A later version of that passenger, with a shorter first ride, counted from its own beginning',
+          ...halves(t),
         },
+        ...(!t && s.tutorial === 'trial' && { trial_is_empty: 'It began again from nothing with a shorter first ride, and nobody was drawn more than an hour ago. Nobody is drawn while answers_today has reached answers_a_day, until midnight' }),
+        trial_before: last && { means: 'The version before, with a longer first ride. It ran to its end and is counted in the same way', until: when(last.until), ...halves(last) },
         that_passenger: { players_who_had_them: h.rides, heard_each_line: Object.fromEntries(h.said), players_who_asked: h.asked, answers: h.answers },
         from_players: h.talks.map((k) => ({ at: when(k.at), driver: k.player.slice(0, 8), ride: k.ride, said: k.text, passenger_answered: k.reply })),
       };
