@@ -8,7 +8,7 @@ const ROW = [100, 50, 0, 10, 4, 1];
 function game({ ride = null } = {}) {
   const is = { asks: [], said: [], went: 0 }, spot = plan(ROW).at(0, -2);
   const answers = { now: null, ask: (q) => ((answers.now = q), is.asks.push(q), q), drop: (q) => answers.now === q && (answers.now = null) };
-  const g = { car: { x: spot[0], z: spot[1], v: 0 }, fares: { ride, state: 'free', answers }, hud: { full: false, toast: (t) => is.said.push(t) } };
+  const g = { car: { x: spot[0], z: spot[1], v: 0 }, fares: { ride, state: 'free', answers, stuck: () => is.queue }, hud: { full: false, toast: (t) => is.said.push(t) } };
   return Object.assign(is, { g, all: new Garages(g, [ROW], () => is.went++) });
 }
 
@@ -47,6 +47,33 @@ test('whoever comes by and has never been inside is told where to stop, once eac
   g.car.x = home + 500, all.update(0.1, true);
   for (let i = 0; i < 5; i++) by();
   assert.equal(said.length, 3);
+});
+test('whoever stands beside one, not before it, is told where to stop, once each time', () => {
+  const stand = (along, more) => { const is = game(); Object.assign(is.g.fares, more), (is.queue = more?.queue), (is.g.car.x += along); for (let i = 0; i < 9; i++) is.all.update(1, true); return is; };
+  for (const along of [9, -12, 18]) assert.deepEqual(stand(along).said, [STOP], along);
+  for (const [along, more] of [[40], [9, { ride: {} }], [9, { queue: true }], [9, { state: 'paying' }]]) assert.deepEqual(stand(along, more).said, []);
+  const { all, g, said } = stand(9);
+  for (let k = 0; k < 6; k++) (g.car.v = 5), all.update(1, true), (g.car.v = 0), all.update(4, true), all.update(1, true);
+  assert.equal(said.length, 3);
+});
+test('a question that nobody has answered is put again while they stand there, and one that they have said no to is not', () => {
+  const { all, asks, g } = game(), stand = (n) => { for (let i = 0; i < n; i++) all.update(1, true); }, end = (by) => { const q = g.fares.answers.now; (g.fares.answers.now = null), q.give(1, by); };
+  stand(3), end('silence'), stand(10);
+  assert.equal(asks.length, 1);
+  stand(9), assert.equal(asks.length, 2);
+  end('silence'), stand(20), end('silence'), stand(60);
+  assert.equal(asks.length, 3, 'three times in all');
+  const no = game();
+  no.all.update(2, true), (no.g.fares.answers.now = null), no.asks[0].give(1, 'button');
+  for (let i = 0; i < 60; i++) no.all.update(1, true);
+  assert.equal(no.asks.length, 1);
+});
+test('with a passenger on the pavement it is said sooner, and again when they come back', () => {
+  const { all, said, g } = game({ ride: {} }), [x, z] = plan(ROW).at(0, 1), away = g.car.x + 200;
+  Object.assign(g.car, { x, z }), all.update(1.5, true);
+  assert.deepEqual(said, [LATER]);
+  (g.car.x = away), all.update(1, true), (g.car.x = x), all.update(1.5, true);
+  assert.deepEqual(said, [LATER, LATER]);
 });
 test('and nobody who has been inside, or has a passenger', () => {
   const { all, said, asks, g } = game();
