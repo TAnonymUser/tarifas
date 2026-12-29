@@ -40,7 +40,7 @@ import { Traffic } from './actors/traffic.js';
 import { Others } from './actors/others.js';
 import { People } from './actors/people.js';
 import { GAVE_UP, TOO_MUCH } from './ui/graphics.js';
-import { Atlas } from './ui/atlas.js';
+import { Atlas, KINDS } from './ui/atlas.js';
 import { Hud, PaperMap } from './ui/hud.js';
 import { Door } from './ui/door.js';
 import { APPLE, BELOW, choose, chosen, earn, FEW, FILMS, found, goesOn, half, HANDS, holds, LEAN, LEVEL, LEVELS, LIGHT, lower, meant, noFilm, PROVED, REAL_CARS, restart, restarted, shed, SMALL, spent, TRIAL, without, yields } from './level.js';
@@ -136,9 +136,10 @@ const mates = new Mates(record, (text, secs) => hud.toast(text, secs));
 record.onFriends = (news) => updates.tell(brought(news));
 hud.onRead = (ids) => updates.read(ids);
 hud.onUpdate = () => {
-  const { late } = updates.on || {};
+  const { late, sells } = updates.on || {};
   updates.open();
   if (late) last.keep(), restart('update'); // the shift goes on from the menu
+  if (sells) browse([hud.tk, 'gift']); // the line itself is gone by now
 };
 hud.onFollows = () => follow.seen('load');
 hud.onFollow = (at) => follow.open(at);
@@ -432,7 +433,7 @@ new Atlas(root, map, { // the map with every shop: for those who have bought it,
   get ready() { return fares.done > 0; }, // first they learn what the map is
   get money() { return fares.money; },
   buy() { const ok = fares.buy('atlas', called('atlas')); if (ok) record.note('atlas', { yes: true }); return ok; },
-  use: () => record.use('atlas'),
+  use: (kind) => record.use(KINDS[kind].free ? kind : 'atlas'),
 });
 hud.stats(fares);
 fares.talk.ready.then(() => hud.talks(fares.talk.can));
