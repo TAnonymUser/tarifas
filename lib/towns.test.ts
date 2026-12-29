@@ -1,12 +1,11 @@
 // A second city next to the first, in one database: what each writes down stays its own, and players, passes and who is kept out are the same for both.
 import assert from 'node:assert/strict';
 import { before, test } from 'node:test';
-import type { Id } from './city';
 import { fresh } from './fresh';
 
 Object.assign(process.env, { LOCAL_DB: 'memory://', DATABASE_URL: '', CITY_ID: 'thessaloniki' }); // as its city server is started
 const { db } = await import('./db'), t = await import('../db/schema'), { settle, settled } = await import('./settings'), { history } = await import('./crowd'), { afar } = await import('./afar'), { elsewhere } = await import('./box');
-const { live } = await import('./live'), { minute, shifts } = await import('../server/past'), { cityOf } = await import('./city'), { airing } = await import('./towns'), { lastBreak, spots, wentOut } = await import('./radio');
+const { live } = await import('./live'), { minute, shifts } = await import('../server/past'), { cityOf } = await import('./city'), { lastBreak, spots, wentOut } = await import('./radio');
 const id = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`, THERE = 'thessaloniki';
 
 before(async () => {
@@ -47,11 +46,3 @@ test('each has breaks of its own on the car radio', async () => {
 });
 
 test('a page that says nothing about where it is, or nonsense, is in the first city', () => assert.deepEqual([undefined, 'nowhere', 3, '__proto__', THERE].map(cityOf), ['athens', 'athens', 'athens', 'athens', THERE]));
-
-test('a city that is not open yet and has no server is not called, or the panel would be connecting for ever', async () => {
-  const asked: Id[] = [], heard = (open: Id[], run: Id[]) => airing(['athens', 'patra', 'larissa'], async (id) => open.includes(id), async (id) => (asked.push(id), run.includes(id)));
-  assert.deepEqual(await heard(['athens', 'patra'], ['athens', 'patra']), ['athens', 'patra']);
-  assert.deepEqual(asked, ['larissa'], 'only one that is not open is asked');
-  assert.deepEqual(await heard(['athens', 'patra'], ['athens', 'patra', 'larissa']), ['athens', 'patra', 'larissa'], 'an admin tries it before it opens');
-  assert.deepEqual(await heard(['athens', 'patra'], ['athens']), ['athens', 'patra'], 'an open one that is silent stays, and says so');
-});

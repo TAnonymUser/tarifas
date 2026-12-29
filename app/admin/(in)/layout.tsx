@@ -10,7 +10,7 @@ import { Card } from './player';
 
 export default async function Inside({ children }: { children: React.ReactNode }) {
   const { role } = await requireReader();
-  const [{ radio }, first] = await Promise.all([settled(), glance()]), all = built(), heard = first.towns.filter((t) => t.now || t.doors !== 'off'); // as airing() in lib/towns.ts, from what is here already
+  const [{ radio }, first] = await Promise.all([settled(), glance()]), all = built(), heard = first.towns.filter((t) => t.now || t.doors !== 'off'); // as airing() in wireless/airing.ts, from what is here already
   return (
     <Rights edits={role === 'admin'}>
       <div className="app">

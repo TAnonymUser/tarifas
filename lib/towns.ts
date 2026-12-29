@@ -1,7 +1,7 @@
 // All cities side by side, as they are at this moment, for the first page of /admin. Everything else there that is about one city is about the one that the panel is in.
 import { sql } from 'drizzle-orm';
 import { FIRST, SIGNS } from '../src/cities/signs.js';
-import { type Headcount, type Id, built, count, everywhere, state } from './city';
+import { type Headcount, type Id, built, count, everywhere } from './city';
 import { rows } from './db';
 import { type Doors, doors } from './doors';
 import { today } from './guard';
@@ -25,13 +25,6 @@ export async function towns(running?: Awaited<ReturnType<typeof everywhere>>): P
       return { id, is: SIGNS[id].is, doors: doors(id, set[i]), now: s ? { free, paid, licences, waiting } : null, players: day?.players || 0, rides: day?.rides || 0 };
     }),
   };
-}
-
-/** The cities whose wireless somebody can hear: all that are open, also while their server is silent, and one that is not open yet only if it has a server that answers.
-    Otherwise a page of /admin would call a city that is not there, and say for ever that it is connecting. */
-export async function airing(ids = built(), open = async (id: Id) => doors(id, await settled(id)) !== 'off', runs = async (id: Id) => !!(await state(id))): Promise<Id[]> {
-  const are = await Promise.all(ids.map(async (id) => (await open(id)) || runs(id)));
-  return ids.filter((_, i) => are[i]);
 }
 
 /** One city's day so far. fresh: of its players, those on the first day of their game. also: those who drove in another city today as well. shift: minutes of the middle one. Then the queue: how many got in from it, the minutes that the middle one and the longest of them waited, and for how many the time they were told came true. */

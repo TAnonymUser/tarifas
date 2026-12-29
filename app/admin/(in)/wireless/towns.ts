@@ -6,7 +6,7 @@ import { CHANNELS } from '@/server/turns';
 import { SIGNS } from '@/src/cities/signs.js';
 import type { Town } from './live';
 
-/** ids: those that can be heard (airing in lib/towns.ts). */
+/** ids: those that can be heard (airing.ts). */
 export const towns = async (ids: Id[]): Promise<Town[]> => {
   const [said, { second: rule, third }] = await Promise.all([chatter(), settled()]);
   return Promise.all(ids.map(async (id) => {
