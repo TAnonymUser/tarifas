@@ -3,6 +3,7 @@
 @font-face { font-family: Commissioner; font-weight: 100 900; src: url(./fonts/commissioner-greek.woff2) format('woff2'); font-display: swap; unicode-range: U+0370-03FF; }
 @font-face { font-family: 'Game euro'; font-weight: 100 900; src: url(./fonts/game-euro.woff2) format('woff2'); font-display: swap; unicode-range: U+20AC; }
 :root {
+  color-scheme: only light; /* or a phone that darkens pages by itself makes the white receipt black. «light» alone does not stop it */
   --plate: #123f94; --paper: #f6f1e4; --ink: #1b1a17; --cab: #f2b008;
   --panel: rgba(12,15,21,.94); /* behind every word over the street: dark enough for a white pavement at noon */
   /* Never Avenir Next: on a Mac its heavy and condensed weights have only μ, π, Δ and Ω of the Greek letters, and those stand out among the rest, which come from another font. */
@@ -718,9 +719,9 @@ body:not(.touch) .thumbs { display: none; }
 .receipt .onward:hover { background: color-mix(in srgb, var(--cab) 88%, #000); }
 .receipt .onward span { display: block; text-wrap: balance; margin-top: 3px; font-size: 12.5px; font-weight: 600; }
 .touch .receipt .onward { position: static; box-shadow: none; }
-.receipt .onward + .send { margin-top: 8px; background: none; color: inherit; font-size: 13px; box-shadow: inset 0 0 0 1.5px #8b8879; }
-.receipt .onward + .send:hover { background: #0000000f; }
-.touch .receipt .onward + .send { position: static; }
+.receipt .onward + .share { margin-top: 8px; background: none; color: inherit; font-size: 13px; box-shadow: inset 0 0 0 1.5px #8b8879; }
+.receipt .onward + .share:hover { background: #0000000f; }
+.touch .receipt .onward + .share { position: static; }
 /* thumbs */
 body:not(.gps) .with-gps { display: none !important; }
 .no-talk, .plain .with-talk { display: none !important; } /* what there is only for those who talk to the passengers, and only for those who do not */
@@ -827,7 +828,7 @@ body:not(.geared) .with-gears { display: none !important; }
   .touch .receipt section + section::before { content: ''; position: absolute; inset: 0 auto 0 -13px; border-left: 1px dashed #8b8879; }
   .touch .receipt section + section > :first-child { margin-top: 0; padding-top: 0; border-top: 0; }
   .touch .receipt section + section > .rank:first-child { padding-top: 7px; }
-  .touch .receipt section + section > .onward:first-child, .touch .receipt section + section > .send:first-child { padding-block: 11px; }
+  .touch .receipt section + section > .onward:first-child, .touch .receipt section + section > .share:first-child { padding-block: 11px; }
 }
 .receipt .shut { display: none; }
 .touch .receipt .shut { display: block; position: absolute; right: 0; top: 0; }

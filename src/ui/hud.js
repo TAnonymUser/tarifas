@@ -332,8 +332,8 @@ export class Hud {
       <div class="total"><span>ΣΥΝΟΛΟ</span><span>${euro(r.fare + r.tip + (r.proper || 0) + (r.extra || 0) + (story?.sum || 0) - r.cut - (r.bumps || 0) - r.half - (r.swap || 0))}</span></div>${r.swap ? SWAP.seen.map(([a, b]) => row(a, b)).join('') : ''}
       <p class="stars" aria-label="${r.stars} στα 5">${'★'.repeat(Math.floor(r.stars))}${r.stars % 1 ? '<span>★</span>' : ''}</p></section><section>
       ${r.rank ? `<p class="rank"><b>${r.rank.el}</b><br>${r.rank.what}</p>` : ''}${story?.el ? `<div class="tale"><b>«${esc(story.el)}»</b>${story.remark ? `<i>${esc(story.remark)}</i>` : ''}</div>` : r.remark ? `<div class="tale"><b>«${esc(r.remark)}»</b></div>` : ''}
-      ${!r.rank && r.next?.fares === 1 ? `<p class="next">Μία καλή κούρσα ακόμη για «${r.next.el}»</p>` : ''}${r.deal ? `<p class="charge deal">Δύο ώρες στο τιμόνι. Πάσο ${r.deal.days} ημερών για εσάς: <b>${r.deal.price}</b> αντί για ${r.deal.was}. <button>${cap('lb', 'Enter')}Δείτε το</button></p>` : r.pass ? `<p class="charge">${r.tasted ? 'Η πρώτη κουβέντα ήταν κερασμένη.' : 'Η κουβέντα χρεώνεται χωριστά.'} <button>${cap('lb', 'Enter')}Πάσο από ${r.pass}</button></p>` : ''}${r.onward ? `<button class="onward">Επόμενος πελάτης<span>${r.onward}</span></button>` : ''}${r.sends ? `<button class="send"><kbd>P</kbd>${SENDS[r.sends]}</button>` : ''}</section>`;
-    const b = this.rc.querySelector('.send'), on = this.rc.querySelector('.onward'), pass = this.rc.querySelector('.charge button');
+      ${!r.rank && r.next?.fares === 1 ? `<p class="next">Μία καλή κούρσα ακόμη για «${r.next.el}»</p>` : ''}${r.deal ? `<p class="charge deal">Δύο ώρες στο τιμόνι. Πάσο ${r.deal.days} ημερών για εσάς: <b>${r.deal.price}</b> αντί για ${r.deal.was}. <button>${cap('lb', 'Enter')}Δείτε το</button></p>` : r.pass ? `<p class="charge">${r.tasted ? 'Η πρώτη κουβέντα ήταν κερασμένη.' : 'Η κουβέντα χρεώνεται χωριστά.'} <button>${cap('lb', 'Enter')}Πάσο από ${r.pass}</button></p>` : ''}${r.onward ? `<button class="onward">Επόμενος πελάτης<span>${r.onward}</span></button>` : ''}${r.sends ? `<button class="share"><kbd>P</kbd>${SENDS[r.sends]}</button>` : ''}</section>`;
+    const b = this.rc.querySelector('.share'), on = this.rc.querySelector('.onward'), pass = this.rc.querySelector('.charge button');
     if (b) b.onclick = () => (b.blur(), this.onSend?.());
     if (b) this.onSoon?.(r.sends !== 'slip');
     this.rc.querySelector('.shut button').onclick = () => this.receipt(null); // on a phone it lies over the middle of the street
@@ -344,7 +344,7 @@ export class Hud {
   /** They have pressed the receipt's button, and what opens its page is still on its way: the button says so, and the receipt does not go away (fares.js). */
   loads(on) {
     this.awaits = on;
-    const b = this.rc.querySelector('.send');
+    const b = this.rc.querySelector('.share');
     if (!b || b.disabled === on) return;
     b.disabled = on;
     if (on) (b.says = b.lastChild.textContent), (b.lastChild.textContent = 'Φορτώνεται…');
