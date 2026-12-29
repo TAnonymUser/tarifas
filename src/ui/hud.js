@@ -873,6 +873,7 @@ export class PaperMap {
       const says = touch ? `Με κόκκινο, όσα ξέρετε: ${many}` : `Με κόκκινο, όπου έχετε οδηγήσει: ${many} από τους ${of.toLocaleString('el')}`;
       say(says, two, '#b3261e');
     }
+    if (only === 'garage') for (const s of garages) sign(g, 'garage', X(s.x), Z(s.z)); // once more, over every word: whoever has picked them wants to see all of them
     // the map stays as it is until it is moved; the cabs on top of it do not
     const { paper } = (this.paper ??= document.createElement('canvas'), this);
     paper.width = this.c.width;
