@@ -26,6 +26,7 @@ const LONGEST = 45; // seconds of holding the key
 const SHY = 2, SEEN = 2; // questions left without an answer before a passenger leaves the driver in peace, until spoken to, and odd sights they remark on in one ride
 const SOON = 5; // minutes before a pass is over: who has a story to tell should not be cut off without a word
 const AGAIN = 25; // seconds that the way to another one stands there when it is
+const WORDS = 8; // seconds that the button says in words that one can talk with a pass. After that it is a small one, for the rest of the ride
 const ASKED = 15; // seconds, from when the passenger brings something up, in which somebody without a pass is shown how one would answer
 const NEAR = 600; // metres before the end where the passenger comes back to what the driver told them, or the last third of the way
 const NEWS = 1 / 6, FRESH = 600e3, KEEP = 60; // how many questions are about today's news, milliseconds until we ask for new ones, and how many we remember
@@ -430,6 +431,7 @@ export class Talk {
     const { price } = this;
     if (!price || !this.f.ride) return false;
     this.chance = secs;
+    this.f.ride.read = WORDS; // the price says it too
     this.g.hud.offers(price, asked);
     return true;
   }
@@ -623,7 +625,11 @@ export class Talk {
     const R = this.f.ride, { hud } = this.g, { until: all, talk } = this.can.paid || {}, until = talk || all, left = (until - this.g.clock?.now) / 60e3;
     if (left > 1 && left < SOON && this.warned !== until) (this.warned = until), hud.toast(`Το πάσο σας τελειώνει σε ${Math.ceil(left)} λεπτά.`, 6);
     if (this.chance > 0 && (this.chance -= dt) <= 0 && this.plain) hud.offers(null);
-    if (!(this.chance > 0) && R?.person && this.plain && this.price && (this.g.touch || this.g.tips?.shows(R))) hud.mic('unpaid', this.g.touch ? 'Tap' : 'Enter'); // without the button nobody finds out that one can talk
+    if (!(this.chance > 0) && R?.person && this.plain && this.price) {
+      // without the button nobody finds out that one can talk. In words only for a while and with the first few passengers: it used to stand there on every ride, all the way
+      const words = !!this.g.tips?.shows(R), { touch } = this.g;
+      if (words || touch) hud.mic(words && (R.read = (R.read || 0) + dt) <= WORDS ? 'unpaid' : 'small', touch ? 'Tap' : 'Enter');
+    }
     if (this.quiet && this.can.think && this.near) hud.mic('quiet', this.g.touch ? 'Tap' : 'Space');
     if (!this.on || !this.near) return;
     const fresh = this.state === 'idle' && R?.person && !R.turns && !this.tales.length; // they have never talked to a passenger
