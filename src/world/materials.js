@@ -824,7 +824,7 @@ export async function makeMaterials(csm) {
             #endif
             mm.z = clamp(rough, .3, 1.); mm.xy *= 1. - .35 * track;
             return c;
-          }${LOOK.setts ? LOOK.setts.GLSL : ''}
+          }${LOOK.setts ? LOOK.setts.GLSL : ''}${LOOK.paving ? LOOK.paving.GLSL : ''}
         #endif
         /** Noise without clumps, which the eye takes for a soft blur once the picture is put together from many. Where it is not, half of all: the same dots would stand on the lens while the street goes by. */
         float even(float k) { return ${MANY ? 'fract(52.9829189 * fract(dot(gl_FragCoord.xy + k + uTurn, vec2(.06711056, .00583715))))' : '.5'}; }
@@ -977,7 +977,7 @@ export async function makeMaterials(csm) {
           }
         }
         #endif
-        if (vLayer == 8 || vLayer == 2) {
+        if (${LOOK.marble === false ? 'false' : 'vLayer == 8 || vLayer == 2'}) {
           // the marble of Syntagma: big pale slabs, darker bands, rings round the fountain
           vec2 q = vWP.xz - vec2(8., -7.);
           float sq = 1. - smoothstep(0., 3., length(max(abs(vWP.xz - vec2(22., -2.)) - vec2(112., 72.), 0.)));
@@ -1011,11 +1011,11 @@ export async function makeMaterials(csm) {
             // squares are laid in fields with darker bands between them, a shade apart, so that large ones do not go blank
             float cs = cos(vTurn), sn = sin(vTurn); vec2 q = mat2(cs, -sn, sn, cs) * vWP.xz / 5.6, id = floor(q), e = abs(fract(q) - .5), w = fwidth(q);
             float fade = 1. - smoothstep(.12, .5, max(w.x, w.y)), band = max(smoothstep(.462 - w.x, .462 + w.x, e.x), smoothstep(.462 - w.y, .462 + w.y, e.y));
-            bool square = max(abs(vWP.x - 22.) - 112., abs(vWP.z + 2.) - 72.) < 0.;
+            bool square = ${LOOK.marble === false ? 'false' : 'true'} && max(abs(vWP.x - 22.) - 112., abs(vWP.z + 2.) - 72.) < 0.;
             if (!square) diffuseColor.rgb *= (.74 + .14 * h21(id + 13.) * fade + .05 * (1. - fade)) * mix(1. - .03, 1. - .34 * band, fade);
             diffuseColor.rgb *= .86 + .28 * smoothstep(.3, .7, texture2D(tNoise, vWP.xz * .0061 + .4).g);
           }
-          if (vLayer == 1 || vLayer == 2 || vLayer == 8) fRough = mix(fRough, 1., .45); // dry stone does not flash in low sun
+          ${LOOK.paving ? 'paving(vWP.xz, a, b, diffuseColor.rgb, fRough, nn);\n          ' : ''}if (vLayer == 1 || vLayer == 2 || vLayer == 8) fRough = mix(fRough, 1., .45); // dry stone does not flash in low sun
         #endif
         fWater = 0.; float wet = uWet;
         #ifdef PHOTO
