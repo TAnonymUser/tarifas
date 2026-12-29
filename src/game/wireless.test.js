@@ -365,6 +365,7 @@ test('whoever keeps singing on the first channel reads once where there is room 
   w.roomy(), (now += 200e3), w.learn(), assert.deepEqual(w.took(), [], 'too late');
   w.roomy(), (w.channel = 2), w.learn(), (w.channel = 1), w.learn(), assert.deepEqual(w.took(), [], 'they have found it themselves');
   w.roomy(), (w.channel = undefined), w.learn(), assert.deepEqual(w.took(), [], 'it has closed');
+  (w.g.fares.state = 'riding'), (w.channel = 2), w.roomy('moved'), w.learn(), assert.deepEqual(w.took(), ['(air moved)', 'Σας περάσαμε στο κανάλι 2, που είναι και για τραγούδι. Κανάλι αλλάζετε με Tab.'], 'whoever has been taken there reads it at once');
 });
 test('a few who chat with each other read it also with a passenger who says nothing, so that they find each other there', () => {
   const w = cab({ channel: 1, knows: true }), { fares } = w.g;

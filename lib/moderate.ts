@@ -47,6 +47,7 @@ export const SCORN = 0.3; // of Jev's for hate: from here on a line may rest on 
 export const LEWD = 0.25; // of Jev's for filth: obscene talk, which is no strike by itself and is not thanked for the role either. News of the street in it still count. Of sixteen lines on 29 Dec 2026 the obscene ones had 0.22 to 0.58, and cabbies who curse the traffic, the tax office or a sick passenger 0.24 and less
 export const LOOSE = 0.4; // how much a line is in role (lib/thanks.ts): from here down it may be a song or chatter ...
 const OFTEN = 5, STEADY = 120_000; // ... and whoever says so many of those in ten minutes, over so long at least, may hear that there is a second channel for it. Claude decides
+const AGAIN = 3600_000; // whoever has read that and sings on within so long is taken there
 const LAX = 0.6, WHILE = 300_000, APART = 300_000; // several who chat with each other greet and tell of the road in between, and what makes no sense counts 0.5: on average below LAX. We look so far back, and Claude is asked at most once in so long
 export const NOISE = 2; // seconds: what is longer and has no word in it is written down as well if it is recorded. Somebody may have shouted, or played something
 
@@ -67,8 +68,8 @@ export type Warning = { swap: true; next: number };
 export type Alarm = 'young' | 'pack' | 'contact' | 'danger';
 /** rude: it may be an insult. hard: how likely it is a word against somebody, says Jev. loose: it may be a song or chatter. role: how much it is in role, if Jev has said. id: null if it was an admin. gang: whether the small Claude thinks that several go for one there, if it has been asked. row: where it is written down. strike: what it was one for, twice if as the second insult. */
 type Line = Heard & { id: string | null; at: number; channel: Channel | 0; rude: boolean; hard: number; scorn?: boolean; lewd?: boolean; loose?: boolean; role?: number | null; row?: string; strike?: Kind; twice?: true; gang?: Promise<boolean> };
-/** city: whose channel it is. report: they have said this, which may be news of the street. True if that has brought them a star (server/reports.ts). held: they have held the key for so long, and whether there was nothing in it, neither a word nor a tune. Before anybody has judged it. two: whether there are two channels right now. roomy: they keep singing or chattering on the first, and there is room for that on the second. free: who of them could read that they and some others have room there, and company: these do. */
-type Outside = { city?: string; ears: Pick<Services, 'words' | 'doubt' | 'referee' | 'appeal' | 'doubted' | 'insults' | 'suspect' | 'ganging' | 'passed' | 'presses' | 'young' | 'extreme' | 'grim' | 'swaps' | 'pack' | 'idle' | 'company'>; told: (id: string, s: Strike | Young | Extreme | Warning, channel: Channel) => void; alarm?: (what: Alarm, at: number) => void; thank?: (id: string) => void; report?: (said: { id: string; licence: number; at: number; channel?: Channel | 0 }, text: string) => boolean; held?: (id: string, nothing: boolean, secs: number) => void; two?: () => boolean; roomy?: (id: string) => void; free?: (ids: string[]) => string[]; company?: (ids: string[]) => void; now?: () => number };
+/** city: whose channel it is. report: they have said this, which may be news of the street. True if that has brought them a star (server/reports.ts). held: they have held the key for so long, and whether there was nothing in it, neither a word nor a tune. Before anybody has judged it. two: whether there are two channels right now. roomy: they keep singing or chattering on the first, and there is room for that on the second. again: they have read that and sing on. free: who of them could read that they and some others have room there, and company: these do. */
+type Outside = { city?: string; ears: Pick<Services, 'words' | 'doubt' | 'referee' | 'appeal' | 'doubted' | 'insults' | 'suspect' | 'ganging' | 'passed' | 'presses' | 'young' | 'extreme' | 'grim' | 'swaps' | 'pack' | 'idle' | 'company'>; told: (id: string, s: Strike | Young | Extreme | Warning, channel: Channel) => void; alarm?: (what: Alarm, at: number) => void; thank?: (id: string) => void; report?: (said: { id: string; licence: number; at: number; channel?: Channel | 0 }, text: string) => boolean; held?: (id: string, nothing: boolean, secs: number) => void; two?: () => boolean; roomy?: (id: string, again: boolean) => void; free?: (ids: string[]) => string[]; company?: (ids: string[]) => void; now?: () => number };
 
 type Ruled = Judged & { role: number | null; twice?: true; press?: true };
 
@@ -100,7 +101,7 @@ export class Moderator {
   private ages = new Map<string, Line>(); // the last line in which each of them may have said that they are under 18
   private hunted = new Map<string, number>(); // whom several have gone for, and until when that counts for them
   private courted = new Map<string, Line>(); // with which line Claude was last asked whether somebody does not let go of another one, and it was not so
-  private idled = new Map<string, number>(); // when Claude was last asked whether somebody keeps singing or chattering
+  private idled = new Map<string, { at: number; told: boolean }>(); // when Claude was last asked whether somebody keeps singing or chattering, and whether they have read that there is room for it elsewhere
   private met = -Infinity; // when Claude was last asked whether a few of them chat with each other
   private asked = new Map<Channel | 0, { at: number; who: Set<string | null> }>(); // when Claude was last asked whether that is happening on a channel, and who had said hard words
   constructor(private o: Outside) {}
@@ -231,16 +232,22 @@ export class Moderator {
     await rows(sql`update talks set back = ${new Date(EXTREME).toISOString()}::timestamptz where id = ${said.row} returning id`);
     this.o.told(id, { secs: Math.ceil((EXTREME - from) / 1000), extreme: true, ai: true, who: id.slice(0, 8) }, said.channel || 1);
   }
-  /** Whether they keep singing or chattering on the first channel while there is a second one. Then they read once, in a friendly way, that there is room for it there. It is no strike and nothing else comes of it, and nobody writes it down.
-   *  Nobody is to read it by mistake (the owner, 27 Dec 2026), so most of what they have said lately has to be loose before Claude is asked, and then Claude names each line. */
+  /** Whether they keep singing or chattering on the first channel while there is a second one. Then they read once, in a friendly way, that there is room for it there. It is no strike, and nobody writes it down.
+   *  Nobody is to read it by mistake (the owner, 27 Dec 2026), so most of what they have said lately has to be loose before Claude is asked, and then Claude names each line.
+   *  Whoever goes on singing after that is taken to the second one (the owner, 30 Dec 2026): it takes as much again, only of what they have said since, and all of it songs. Chatter alone moves nobody. */
   private async idle(said: Line) {
     if (!said.loose || said.channel > 1 || !this.o.two?.()) return;
-    const id = said.id!, talk = this.lines.filter((l) => l.channel < 2 && l.at <= said.at && said.at - l.at < TWICE), own = talk.filter((l) => l.id === id), loose = own.filter((l) => l.loose);
-    for (const [who, at] of this.idled) if (said.at - at >= TWICE) this.idled.delete(who);
-    if (loose.length < OFTEN || loose.length < own.length * 0.7 || said.at - loose[0].at < STEADY || this.idled.has(id)) return;
-    this.idled.set(id, said.at);
-    const { lines } = await this.o.ears.idle(talk.map((l) => ({ licence: l.licence, text: l.text, mine: l.id === id })));
-    if (constant(lines, own.length)) this.o.roomy?.(id);
+    for (const [who, { at, told }] of this.idled) if (said.at - at >= (told ? AGAIN : TWICE)) this.idled.delete(who);
+    const id = said.id!, was = this.idled.get(id), from = Math.max(was?.at ?? 0, said.at - TWICE);
+    if (was && !was.told) return;
+    const talk = this.lines.filter((l) => l.channel < 2 && l.at <= said.at && l.at > from), own = talk.filter((l) => l.id === id), loose = own.filter((l) => l.loose);
+    if (loose.length < OFTEN || loose.length < own.length * 0.7 || said.at - loose[0].at < STEADY) return;
+    const now = { at: said.at, told: !!was };
+    this.idled.set(id, now);
+    const { lines, songs } = await this.o.ears.idle(talk.map((l) => ({ licence: l.licence, text: l.text, mine: l.id === id })));
+    if (!constant(was ? songs : lines, own.length)) return;
+    now.told = true;
+    this.o.roomy?.(id, !!was);
   }
   /** Whether a few of them on the first channel have fallen into chatting with each other. Then all of them read at once that there is room for it on the second, which opens for them if it is closed, so that they find each other there: whoever went alone called out to nobody and came back. As little comes of it as of `idle`.
    *  Claude is only asked when it may well be so: that many have said enough in the last minutes, over two of them at least, and little of it in role. Not while somebody has just got a strike there, and not when an admin talks with them. */

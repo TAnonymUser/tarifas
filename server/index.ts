@@ -102,7 +102,7 @@ const moderator = new Moderator({
   report: (said, text) => city.told(said, text),
   held: (id, nothing, secs) => city.held(id, nothing, secs),
   two: () => !!city.two,
-  roomy: (id) => city.roomy(id),
+  roomy: (id, again) => city.roomy(id, again),
   free: (ids) => city.free(ids),
   company: (ids) => city.company(ids),
 });
