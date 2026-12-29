@@ -187,6 +187,11 @@ export class Pair {
     if (this.talk === T) this.talk = null;
     return secs;
   }
+  /** One of them answers the driver in a live voice, or nobody any more. */
+  live(turn, n) {
+    if (turn) this.voice = { who: turn.who, until: Infinity, mute: turn.dumb, across: n > 0 && !TO_DRIVER.test(turn.text) };
+    else if (this.voice?.until === Infinity) this.voice = null;
+  }
   asks(R, { ask, yes, first, second }) {
     this.f.rare.question(R, { answers: ask.map(([mine]) => [mine]), yes, first, second }, (i) => { R.mood += PLEASED, this.tells(R, ask[i][1]); }, { to: R.p.pair, late: 30 });
   }
@@ -200,6 +205,7 @@ export class Pair {
   ride(R, d) {
     const { f } = this, S = R.pair, T = this.talk;
     if (f.talk.busy) S.at = Math.max(S.at, R.t + 8); // the driver has something to say to them
+    if (T && /thinking|answering/.test(f.talk.state)) return this.lets(); // and has said it: what the two were at is over
     if (T) {
       if (f.queue.some((q) => q.of === T)) return;
       if (R.t - T.at > KEEPS || d < NEAR) this.lets(); // directions came in between, or the wireless

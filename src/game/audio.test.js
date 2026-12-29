@@ -182,3 +182,18 @@ test('a recording that comes broken is asked for again, past what the browser ha
     [globalThis.fetch, performance.now] = was;
   }
 });
+
+test('two who answer one after the other are one live voice: a breath between them, a child higher than it came, and one without a sound has time to be read', async () => {
+  const { s, played } = set(), when = [], keep = [], sound = btoa(String.fromCharCode(...new Uint8Array(Int16Array.from({ length: 9600 }, (_, i) => 9000 * Math.sin(i / 19)).buffer)));
+  const v = s.stream(24000, 'anna', (t) => when.push(['anna', t]));
+  v.push(sound);
+  v.next('girl', (t) => when.push(['girl', t]), keep), v.push(sound);
+  v.next('anna', (t) => when.push(['read', t]), []), v.dumb(0.05);
+  v.end();
+  assert.deepEqual(when.map(([who]) => who), ['anna', 'girl', 'read']);
+  assert.ok(Math.abs(when[1][1] - when[0][1] - 0.7) < 0.02, 'as long as it takes, and a breath');
+  assert.ok(Math.abs(keep.reduce((a, b) => a + b.duration, 0) - 0.4) < 0.001, 'nothing of the child is lost');
+  for (const p of played) p.end();
+  await v.done;
+  assert.equal(v.lost, false);
+});

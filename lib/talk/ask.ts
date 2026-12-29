@@ -1,4 +1,5 @@
 // What Claude and Jev are asked, and how the conversation is laid out for them.
+import { PAIRS } from '../../src/game/pairs.js';
 import { isGreek } from '../../src/game/tales.js';
 
 export type Said = { who: 'd' | 'p'; text: string };
@@ -8,10 +9,12 @@ export type Question = {
   at: Local; who: string; english: boolean; person: Person; ride: string; talk: Said[]; asked: string[];
   rumour?: string; news?: string; map?: string; rhythm: (typeof RHYTHMS)[number];
   role?: string; // of one who is not like the others, see roles.ts. Whoever asks brings it along
-  guide?: string; // the same for the first passenger of somebody new (host() in roles.ts). It is long and says nothing about who they are, so it stands with the rules and stays in the cache for all of them
+  guide?: string; // the same for the first passenger of somebody new (host() in roles.ts). It is long and says nothing about who they are, so it stands with the rules and stays in the cache for all of them. For two who got in together TWO in two.ts
   fresh?: boolean; // the passenger has just said where to go, and the driver may still refuse (src/game/refuse.js)
   money?: Money; // the two speak of paying
   story?: { what: string; now: boolean }; // something from an earlier ride has reached them (lib/story.ts). now: and they may not have said so yet
+  pair?: string; // two who got in together (src/game/pairs.js), and in whose voices they answer: lib/talk/two.ts
+  voices?: [string, string];
   sells?: boolean; // they have a GPS for sale, and the driver has the money (src/game/dealer.js)
 };
 
@@ -160,11 +163,12 @@ const RHYTHM = {
   rest: 'The subject has had a good run. Let it come to rest: one plain closing remark about what you heard, no question and nothing new.',
   alone: 'The driver has not answered and is probably busy with the road. That is fine. Say one more sentence about the subject yourself, why it is on your mind or what you heard about it, as one talks to oneself. No question, no reproach, no mention of the silence.',
 };
-/** How the passenger has begun their lines more than once lately. Told only as a rule they went on with it: on 29 Dec 2026 one said «Με … ευρώ εγώ …» eight times on one ride. */
+/** How the passenger has begun their lines more than once lately. The name before what the second of two says is not part of it. Told only as a rule they went on with it: on 29 Dec 2026 one said «Με … ευρώ εγώ …» eight times on one ride. */
 export function worn(talk: Said[]) {
-  const first = talk.filter((l) => l.who === 'p').slice(-WORN).map((l) => l.text.match(/[\p{L}’']+/u)?.[0].toLowerCase() || '').map((w) => (/^μ[’']$/.test(w) ? 'με' : w));
+  const first = talk.filter((l) => l.who === 'p').slice(-WORN).map((l) => l.text.slice(SECONDS.find((n) => l.text.startsWith(n))?.length || 0).match(/[\p{L}’']+/u)?.[0].toLowerCase() || '').map((w) => (/^μ[’']$/.test(w) ? 'με' : w));
   return [...new Set(first.filter((w, i) => w && first.indexOf(w) !== i))];
 }
+const SECONDS = Object.values(PAIRS).map(({ who }) => who[1].name + ': '); // two.ts, noted
 const WORN = 12; // of their lines: what is longer ago nobody remembers
 /** What the odd thing is about. Left to choose, it was a kiosk or a cat on every other ride. */
 const ODD = ['a lift', 'a swimming pool', 'a bakery', 'a ferry', 'a post office', 'a statue', 'a staircase', 'a church bell', 'a dog', 'a tortoise', 'a gym', 'a school', 'a hotel', 'a library', 'a cinema', 'a fountain', 'a car park', 'a barber', 'a museum',

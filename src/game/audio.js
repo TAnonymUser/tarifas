@@ -9,7 +9,9 @@ import { Engine } from './engine.js';
 import { Relay } from './flash.js';
 import { sound } from './horns.js';
 import { able, live } from './live.js';
+import { CHILDREN } from './pairs.js';
 import { Rain } from './rain.js';
+import { Small } from './small.js';
 const ERT = 'https://radiostreaming.ert.gr/ert-';
 /** What can be heard in every city. */
 const STATE = [
@@ -37,6 +39,7 @@ const FM = 0.8, HISS = 0.012; // adverts: makes up for what the station's compre
 const LATE = 12e3, HELP = 2e3; // milliseconds that a station has to start, and after which the page fetches it itself, where that may help (live.js)
 const wait = (ms) => new Promise((ok) => setTimeout(ok, ms));
 const NAME = /^(στ[ηο]ν?|συνεχίζει [ηο]|along|onto|staying on) [^,]+, /; // of a street, in the middle of a sentence
+const BREATH = 0.3; // seconds between two who answer one after the other
 const PATIENCE = 800; // milliseconds that a direction waits for the name of the street. Then it is said without
 const SILENCE = 4e3; // milliseconds without a byte until a recording is asked for once more, by the other way
 const STALE = 10e3; // milliseconds after which a line is not said any more: «εδώ δεξιά» three streets later sends people the wrong way
@@ -541,34 +544,64 @@ export class Sound {
    */
   stream(rate, who, onstart, keep) {
     if (this.turn?.live) this.hushNow(); // what is left of the one before would take this one with it when it ends
-    const A = this.ctx, turn = (this.turn ??= { on: [] }), even = ((this.levels ??= {})[who] ??= new Leveller(who));
-    even.line();
+    const A = this.ctx, turn = (this.turn ??= { on: [] });
     turn.live = true;
-    let finish, ended = false, left = 0;
+    let finish, ended = false, left = 0, even, small;
     const done = new Promise((ok) => (finish = turn.cut = ok));
     const over = () => ended && !left && ((turn.whole ||= !turn.off), finish(), this.turn === turn && this.hushNow());
+    const speaker = () => {
+      const child = CHILDREN[who];
+      (even = (this.levels ??= {})[who] ??= new Leveller(child?.[0] ?? who)).line();
+      small = child && new Small(rate, child[1], child[2]);
+    };
+    /** When the next thing is heard, and whoever waits for that is told. */
+    const starts = () => {
+      const first = !turn.spoke, t = Math.max(A.currentTime + (first ? 0.06 : 0.01), turn.end || 0);
+      if (first) (turn.spoke = true), this.duck(true);
+      onstart?.(t - A.currentTime), (onstart = null);
+      return t;
+    };
+    const play = (d) => {
+      if (!d.length) return;
+      even.run(d, rate);
+      const b = A.createBuffer(1, d.length, rate), s = A.createBufferSource(), t = starts();
+      b.getChannelData(0).set(d);
+      s.buffer = b;
+      s.connect(this.voice);
+      s.start(t);
+      turn.end = t + b.duration;
+      turn.on.push(s);
+      keep?.push(b);
+      left++;
+      s.onended = () => (left--, over());
+    };
+    const rest = () => { if (small && !turn.off && !this.mute) play(small.end()); small = null; };
+    speaker();
     return {
       done,
       get lost() { return !!turn.off && !turn.whole; },
       push: (b64) => {
         if (turn.off || this.mute) return;
-        const raw = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0)), n = raw.length >> 1, pcm = new DataView(raw.buffer);
-        if (!n) return;
-        const b = A.createBuffer(1, n, rate), d = b.getChannelData(0), s = A.createBufferSource();
-        for (let i = 0; i < n; i++) d[i] = pcm.getInt16(i * 2, true) / 32768;
-        even.run(d, rate);
-        s.buffer = b;
-        s.connect(this.voice);
-        const first = !turn.spoke, t = Math.max(A.currentTime + (first ? 0.06 : 0.01), turn.end || 0);
-        if (first) (turn.spoke = true), this.duck(true), onstart?.(t - A.currentTime);
-        s.start(t);
-        turn.end = t + b.duration;
-        turn.on.push(s);
-        keep?.push(b);
-        left++;
-        s.onended = () => (left--, over());
+        const raw = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0)), d = new Float32Array(raw.length >> 1), pcm = new DataView(raw.buffer);
+        for (let i = 0; i < d.length; i++) d[i] = pcm.getInt16(i * 2, true) / 32768;
+        play(small && d.length ? small.push(d) : d);
       },
-      end: () => ((ended = true), over()),
+      /** Somebody else goes on from here, after a breath. */
+      next: (...to) => {
+        rest();
+        [who, onstart, keep] = to;
+        if (turn.end) turn.end = Math.max(turn.end, A.currentTime) + BREATH;
+        speaker();
+      },
+      /** And nothing is heard of them: so many seconds to read it in. */
+      dumb: (secs) => {
+        if (turn.off) return;
+        const t = starts();
+        turn.end = t + secs;
+        left++;
+        setTimeout(() => (left--, over()), (turn.end - A.currentTime) * 1000);
+      },
+      end: () => (rest(), (ended = true), over()),
     };
   }
   hushNow() {
