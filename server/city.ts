@@ -25,6 +25,7 @@ export const T = {
   patience: 300 * S, // the same while nobody is
   kept: 1800 * S, // the place of whoever has missed their turn. Until 28 Dec 2026 they were last again, after two hours in the queue
   lost: 60 * S, // a licence is kept this long after the connection drops
+  again: 240 * S, // the same if the page has said that it is about to load once more, for other graphics or a newer version: on a slow phone that can take longer than a minute, and until 29 Dec 2026 somebody from the queue had the cab by then
   nap: 600 * S, // and a place in the queue this long: a phone that sleeps hangs up. After a minute the others do not count it any more
   blink: 10 * S, // an offer to somebody who is gone, when somebody else wants it
   tunnel: 600 * S, // the same for somebody who has paid ...
@@ -132,6 +133,7 @@ type Person = {
   offered: number; hurry: number; // when the offer was made, and since when somebody else wants it
   started: number; touched: number; warned: number;
   lost: number; // when the connection dropped, or 0
+  again: number; // when their page has said that it loads once more, or 0
   paying: boolean; // has gone to pay
   busy: number; // since when they have been at the till on our own page, or 0. They are on the line meanwhile, and would not see that their turn has come
   at: Spot | null; atTime: number; jumps: number; bumped: number; gaze?: number; // gaze: where they have turned to look
@@ -322,7 +324,7 @@ export class City {
     if (old) {
       if (old.state === 'drive' && old.lost && old.lost === this.moved) this.came?.ms.push(now - this.moved);
       this.over(id); // it was another page of theirs that spoke, and this one knows nothing of it
-      Object.assign(old, { paid, paying: false, busy: 0, lost: 0, two: false, three: false, told: '', ears: -1, there: -1, elders: -1, marks: '', ticketAt: 0, stands, top, mates, garage, fits: false, first, line: '', board: '', circle: '' });
+      Object.assign(old, { paid, paying: false, busy: 0, lost: 0, again: 0, two: false, three: false, told: '', ears: -1, there: -1, elders: -1, marks: '', ticketAt: 0, stands, top, mates, garage, fits: false, first, line: '', board: '', circle: '' });
       if (old.state === 'drive') Object.assign(old, { touched: now, warned: 0 }), this.io.send(id, { t: 'back', licence: old.licence, at: old.at });
     } else {
       const p = { ...this.person(id), paid, stands, top, mates, garage, first }, missed = this.missed.get(id);
@@ -345,7 +347,7 @@ export class City {
   /** Somebody new. */
   private person(id: string): Person {
     const now = this.io.now();
-    return { id, state: 'wait', hope: null, channel: 1, two: false, three: false, vain: -TURN.vain, gave: false, radio: false, muted: new Set(), spoke: 0, late: 0, mum: 0, ears: -1, there: -1, elders: -1, only: undefined, marks: '', paid: null, first: false, paying: false, busy: 0, since: now, licence: 0, spawn: null, offered: 0, hurry: 0, started: 0, touched: now, warned: 0, lost: 0, at: null, atTime: 0, jumps: 0, bumped: 0, trip: null, told: '', of: 0, ticketAt: 0, stands: false, line: '', top: false, mates: false, circle: '', garage: false, fit: '', shown: '', fitted: 0, fits: false, board: '', says: null };
+    return { id, state: 'wait', hope: null, channel: 1, two: false, three: false, vain: -TURN.vain, gave: false, radio: false, muted: new Set(), spoke: 0, late: 0, mum: 0, ears: -1, there: -1, elders: -1, only: undefined, marks: '', paid: null, first: false, paying: false, busy: 0, since: now, licence: 0, spawn: null, offered: 0, hurry: 0, started: 0, touched: now, warned: 0, lost: 0, again: 0, at: null, atTime: 0, jumps: 0, bumped: 0, trip: null, told: '', of: 0, ticketAt: 0, stands: false, line: '', top: false, mates: false, circle: '', garage: false, fit: '', shown: '', fitted: 0, fits: false, board: '', says: null };
   }
   /** After a restart people come back with what they had, signed by us. They have as long for it as if there had been none: ten minutes for a place in the queue, one for a licence,
       which after the first moments may be somebody else's. Each ticket is good once, or it would be a way past the queue. */
@@ -385,6 +387,11 @@ export class City {
   lost(id: string) {
     const p = this.people.get(id);
     if (p && !p.lost) (p.lost = this.io.now()), this.over(id), this.settle();
+  }
+  /** The page is about to load once more, and comes back. It says so right before that: if the line holds for longer it has not. */
+  again(id: string) {
+    const p = this.people.get(id);
+    if (p) p.again = this.io.now();
   }
   alive(id: string) {
     const p = this.people.get(id);
@@ -540,7 +547,7 @@ export class City {
   /** Once a second. */
   tick() {
     const now = this.io.now();
-    for (const p of [...this.people.values()]) if (p.lost && now - p.lost > (this.vip(p) ? T.tunnel : p.paying ? T.till : p.state === 'wait' ? T.nap : T.lost)) this.people.delete(p.id);
+    for (const p of [...this.people.values()]) if (p.lost && now - p.lost > (this.vip(p) ? T.tunnel : p.paying ? T.till : p.state === 'wait' ? T.nap : p.again && p.lost - p.again < T.blink ? T.again : T.lost)) this.people.delete(p.id);
     for (const [id, { until }] of this.missed) if (until <= now) this.missed.delete(id);
     // they are first in line again when they come back
     for (const p of this.all('offer')) if (p.lost && p.hurry && now - p.lost > T.blink) Object.assign(p, { state: 'wait', licence: 0, spawn: null, told: '', ticketAt: 0 });
