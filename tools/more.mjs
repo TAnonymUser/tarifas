@@ -15,6 +15,8 @@ import { METRO } from './works.mjs';
 import { MINISTRIES } from './ministries.mjs';
 import { OAKA } from './oaka.mjs';
 import { PANEPISTIMIO } from './panepistimio.mjs';
+import { PIRAEUS } from './piraeus.mjs';
+import { PORT } from './port.mjs';
 import { SMYRNI } from './smyrni.mjs';
 import { CORNERS } from './cities/athens-corners.mjs';
 import { DYTIKA as WESTERN } from './egaleo.mjs';
@@ -676,7 +678,7 @@ const RUST = 0x8c5a44, STEELY = 0xe6e4dc, CEMENT = 0xc4beb0, BRICK = 0x98644d;
 /** The outline as a circle: its middle and how wide it is. */
 const round = (b) => [...mid(b.rings[0]), Math.sqrt(Math.abs(G.ringArea(b.rings[0])) / Math.PI)];
 /** A chimney, h high, a little narrower with every ring. hoops: colours from the ground to the top, one for each stretch. lamps: red ones for aeroplanes. */
-const stack = (h, hoops, { slim = 0.55, lamps, sides = 18 } = {}) => (S, [b]) => {
+export const stack = (h, hoops, { slim = 0.55, lamps, sides = 18 } = {}) => (S, [b]) => {
   const [x, z, r] = round(b), n = hoops.length, at = (y) => r * 0.94 * (1 - ((1 - slim) * y) / h);
   S.flood = 0.02; // nobody lights it at night
   S.prism(circle(x, z, r, sides), 0, h * 0.03, CEMENT);
@@ -840,6 +842,8 @@ export const SOUTHERN = [
   ['Άγονη Γραμμή', [-8562, 3040], [], nameplate, 1500], // it stands on the water and takes nobody's place
   ...ELLINIKO,
   ...FALIRO,
+  ...PIRAEUS,
+  ...PORT,
   ...SMYRNI,
 ];
 
