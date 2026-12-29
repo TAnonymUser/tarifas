@@ -471,3 +471,21 @@ test('the code of a link leaves the address before the server is asked, and is t
   assert.deepEqual(asked, Array(2).fill(['http://localhost/?q=light', 'AEHK-3479']));
   assert.deepEqual([notes, tab.size], [[['code', 'failed'], ['code', 'ok']], 0]);
 });
+
+test('passengers answer as soon as a shift that was late has been written down, and Space asks for it', async (t) => {
+  const { fetch, document } = globalThis;
+  t.after(() => Object.assign(globalThis, { fetch, document }));
+  globalThis.document = { referrer: '' };
+  let up = false, asked = 0;
+  globalThis.fetch = async (url) => Response.json(/status/.test(url) ? { think: true, hear: true, paid: { until: Date.now() + 1e6 } } : {}, { status: 200 });
+  const toasts = [], hud = { plain() {}, talks() {}, toast: (text) => toasts.push(text) };
+  const record = { ready: Promise.resolve(false), note() {}, use() {}, again: async () => (asked++, up && ((record.ready = Promise.resolve(true)), record.onLate())) };
+  const talk = new Talk({ g: { record, hud, sound: { learn() {} } } }), soon = () => new Promise((ok) => setTimeout(ok, 20));
+  await talk.ready, await soon();
+  talk.can = {}; // what the page is left with
+  talk.press();
+  assert.deepEqual([talk.on, asked, toasts.length], [false, 1, 1]);
+  up = true;
+  talk.press(), await soon();
+  assert.deepEqual([talk.on, asked], [true, 2]);
+});
