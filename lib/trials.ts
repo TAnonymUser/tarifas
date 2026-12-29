@@ -12,7 +12,6 @@ export const TRIALS = {
   tutorial: { per: 1500 }, // the first ride with the passenger who says how things are done, of 1100 to 1700 metres. It ended on 29 December 2026 with no difference: 52.5 in a hundred drove for half an hour with that passenger, and 50.8 without (1618 and 1603 of them)
   shorter: { per: 1600 }, // the same for a few hours of that evening, with a ride that was to be a third shorter and was not where most shifts start. Nothing was read from it
   near: { per: 1600 }, // the same passenger, and a ride of about 1100 metres wherever the shift starts (FAR in src/game/host.js): enough to see 5 in a hundred more or fewer who drive for half an hour, four times out of five, where about half do
-  pick: { per: 3800 }, // the passes in the queue as a choice (lib/pick.ts): enough to see half as many buyers again, four times out of five
   sonnet55: { per: 600 }, // who writes for the passengers (lib/writer.ts): enough to see 8 in a hundred more or fewer who drive again the next day, four times out of five, if about four in ten do
 } satisfies Record<string, { per: number }>;
 export type Trial = keyof typeof TRIALS;
