@@ -805,11 +805,12 @@ export class PaperMap {
       g.beginPath(), g.arc(X(round.x), Z(round.z), round.r * k, 0, 7), g.fill(), g.stroke();
       g.setLineDash([]);
     }
-    const ranks = this.ranks?.() || [], touch = document.body.classList.contains('touch'), [one, two] = touch ? [108, 84] : [H - 59, H - 37]; // where the map says something, twice at most: on a touch screen the pedals stand over the lower edge, so what the map says is under the button that closes it
+    const only = this.atlas?.only, own = (kind, list) => (!only || only === kind ? list?.() || [] : []), ranks = own('rank', this.ranks), garages = own('garage', this.garages); // only: what they have picked below
+    const touch = document.body.classList.contains('touch'), [one, two] = touch ? [108, 84] : [H - 59, H - 37]; // where the map says something, twice at most: on a touch screen the pedals stand over the lower edge, so what the map says is under the button that closes it
     const tags = [[110, 45, 110, 30], [Math.min(W / 2, 240), (one + two) / 2, Math.min(W / 2, 240), 20]]; // where that button and something written stand already, as in words
-    this.atlas?.draw(g, this.view, [W, H], { words: [...words, [170, (one + two) / 2, 170, 22], [105, H - 16, 100, 8]], posts: [...ranks.map((s) => [X(s.x), Z(s.z), k > 0.3 ? 19 : 7, 8]), ...(this.garages?.() || []).map((s) => [X(s.x), Z(s.z), 12, 12])] });
+    this.atlas?.draw(g, this.view, [W, H], { words: [...words, [170, (one + two) / 2, 170, 22], [105, H - 16, 100, 8]], posts: [...ranks.map((s) => [X(s.x), Z(s.z), k > 0.3 ? 19 : 7, 8]), ...garages.map((s) => [X(s.x), Z(s.z), 17, 17])] });
     for (const s of ranks) rank(g, X(s.x), Z(s.z), k);
-    for (const s of this.garages?.() || []) sign(g, 'garage', X(s.x), Z(s.z)); // so few that everybody has to be told where
+    for (const s of garages) sign(g, 'garage', X(s.x), Z(s.z)); // so few that everybody has to be told where
     for (const { mid, title } of this.nav.shut.on) this.label(g, title, X(mid.x), Z(mid.z) - 24, '#b3261e');
     this.led = this.guide?.routes;
     if (this.guide) this.way(g, X, Z);
@@ -865,7 +866,7 @@ export class PaperMap {
     if (this.guide?.free && !this.guide.goal && !this.pinned) say('Πατήστε όπου θέλετε να σας πάει το GPS', one, PEN);
     // the circle is only roughly where they are, while the others show up with a number. Whoever looks at the one in /admin is not on it
     // and how one gets a GPS is what drivers ask each other most of all. Upright, a phone has room for the short of it
-    if (this.car && !this.guide && !this.here) say(W > 620 ? `Πού ακριβώς είστε το δείχνει το GPS. Το πουλάει κάποιος πελάτης, ${PRICES.gps} €` : `Το GPS δείχνει πού ακριβώς: ${PRICES.gps} €, από πελάτη`, one, '#16150f');
+    if (this.car && !this.guide && !this.here) say(W > 620 ? `Πού ακριβώς είστε το δείχνει το GPS. Το πουλάνε τα γκαράζ, ${PRICES.gps} €` : `Το GPS δείχνει πού ακριβώς: ${PRICES.gps} €, στα γκαράζ`, one, '#16150f');
     if (this.known.on.size && this.known.ready) {
       const { n, of } = this.known;
       const many = n === 1 ? 'ένας δρόμος' : `${n} δρόμοι`;
