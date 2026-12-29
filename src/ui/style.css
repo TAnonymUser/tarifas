@@ -1086,12 +1086,22 @@ body:not(.geared) .with-gears { display: none !important; }
   .others .athens { display: block; order: -1; width: 74%; } /* there is only sea at its corners */
   .others figcaption { max-width: 9em; margin-top: 2px; text-align: center; text-wrap: balance; }
 }
+/* somebody streams the game: it comes when the page is there already, and moves nothing. Over the blue disc, or among the small links at the foot where there is no disc: up there it would lie on the name */
+.tv b::before { content: ''; display: inline-block; width: 9px; height: 9px; margin-right: 8px; border-radius: 50%; background: #ff3b30; }
+.foot .tv { text-decoration: none; }
+.foot .tv b { font-weight: 800; text-decoration: underline; }
+.foot .tv b::before { width: 8px; height: 8px; margin-right: 5px; background: var(--red); }
+.city .tv { padding: 7px 12px; background: var(--plate); color: #fff; font-size: 14px; line-height: 1.15; text-decoration: none; white-space: nowrap; }
+.city .tv b { font-weight: 800; }
+@media (hover: hover) { .city .tv:hover b { text-decoration: underline; text-underline-offset: 3px; } }
 @keyframes pop { from { transform: scale(0); } }
 @media (max-width: 1079px), (max-height: 520px) {
   .city { right: max(14px, env(safe-area-inset-right)); top: max(12px, env(safe-area-inset-top)); flex-direction: row-reverse; align-items: center; }
   .others { padding: 6px 11px; }
   .others figcaption { font-size: 14px; }
+  .city .tv { display: none; }
 }
+@media (min-width: 1080px) and (min-height: 521px) { .foot .tv { display: none; } }
 @media (max-width: 720px) and (min-height: 521px) { .city { position: absolute; left: 14px; right: 14px; justify-content: space-between; } }
 @media (max-width: 359px) and (min-height: 521px) { .others { padding-inline: 9px; } .others figcaption { font-size: 12.5px; } }
 @media (max-height: 520px) {
@@ -1203,6 +1213,11 @@ body:not(.geared) .with-gears { display: none !important; }
 .door h2:empty { display: none; }
 .door .town { display: block; margin-top: 18px; padding: 4px 0; border: 0; background: none; color: #f3eee0; font-size: 17px; font-weight: 600; text-align: left; text-decoration: underline; text-underline-offset: 4px; }
 .door .town:hover { color: #fff; }
+.door .tv { display: block; width: fit-content; margin-top: 14px; padding: 4px 0; color: #f3eee0; font-size: 17px; font-weight: 600; text-decoration: none; }
+.door .tv b { font-weight: inherit; text-decoration: underline; text-underline-offset: 4px; }
+.door .tv small { display: none; margin-top: 2px; color: #cfc9b8; font-size: 14.5px; }
+.touch .door .tv small { display: block; }
+.door:not([data-look=waiting]) .tv { display: none; }
 .door .code { margin-top: 20px; font-size: 17px; }
 .door .town:not([hidden]) + .code { margin-top: 12px; }
 .door .code summary::-webkit-details-marker { display: none; }
@@ -1225,9 +1240,10 @@ body:not(.geared) .with-gears { display: none !important; }
   .door { --pay: 14px; padding-block: max(14px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-bottom)); }
   .door > div { width: min(100%, 680px); display: grid; grid-template-columns: auto 1fr; column-gap: 22px; align-items: center; }
   .door .sign { margin: 0 0 8px; font-size: 44px; }
-  .door .sign:empty + h2, .door .says, .door .go, .door .now, .door .pick, .door .also, .door .town, .door .code, .door .back { grid-column: 1 / -1; }
+  .door .sign:empty + h2, .door .says, .door .go, .door .now, .door .pick, .door .also, .door .town, .door .tv, .door .code, .door .back { grid-column: 1 / -1; }
   .door .code { margin-top: 10px; font-size: 15px; }
   .door .town { justify-self: start; margin-top: 8px; font-size: 15px; }
+  .door .tv { justify-self: start; margin-top: 8px; font-size: 15px; }
   .door[data-look=waiting] :is(.also, .code, .back) { order: 1; } /* it is above the edge of the picture then */
   .door .town:not([hidden]) + .code { margin-top: 6px; }
   .door .also { margin-top: 8px; padding: 10px 20px; font-size: 16px; }
