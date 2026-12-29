@@ -506,7 +506,7 @@ body:not(.touch) .thumbs { display: none; }
 .ticket:disabled { opacity: .6; cursor: default; }
 .ticket.fine { padding: 10px 24px; font: inherit; }
 .door .ticket.fine { grid-column: 1 / -1; margin-top: var(--pay); }
-.door .now + .ticket.fine { margin-top: 8px; }
+.door .now + .ticket.fine, .door .ticket.fine:not([hidden]) + .now { margin-top: 8px; }
 @media (min-width: 1000px) and (min-height: 501px) { .door .ticket.fine { grid-column: 1; } }
 @media (max-width: 720px), (max-height: 520px) {
   .door .ticket.fine { grid-column: 1 / 3; }
