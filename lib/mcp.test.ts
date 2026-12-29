@@ -377,7 +377,7 @@ test('a new city is closed, then for those with a pass alone, then for everybody
   const is = async () => [(await good('get_city', { city: 'thessaloniki' })).cities[1].open_to, (await settled()).open, (await settled('thessaloniki')).members, (await settled()).members];
   await bad('change_settings', { city: 'thessaloniki', open_to: 'pass_holders' }, /δεν απαντάει/); // nobody would get in: it has no server yet
   town = true;
-  assert.deepEqual(await is(), ['nobody', [], false, false]);
+  assert.deepEqual(await is(), ['nobody', [], true, false]); // also a server that runs already gives no free licence
   assert.deepEqual((await good('get_city', { city: 'thessaloniki' })).wireless_channels[1], { channel: 2, for: 'chat', closed: true });
   assert.equal((await to('pass_holders')).now.open_to, 'pass_holders');
   assert.deepEqual(await is(), ['pass_holders', ['thessaloniki'], true, false]); // the first city is as it was
