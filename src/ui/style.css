@@ -65,6 +65,10 @@ html, body { margin: 0; height: 100%; background: #0d1016; overflow: hidden; fon
 .insta i { font-style: normal; }
 .update b { margin-right: 3px; color: var(--cab); font-weight: 800; }
 .onair.update { line-height: 1.45; white-space: normal; }
+.onair.update.big { max-width: 380px; padding: 11px 16px 12px 12px; background: #ffc400; color: #1b1a17; font-size: 16px; font-weight: 600; } /* what one of the passengers has left them: it is there once, and in small letters nobody saw it */
+.onair.update.big:hover { background: #ffd23d; }
+.onair.update.big span { text-decoration-thickness: 1px; }
+.onair.update.big kbd { border-color: currentColor; color: inherit; }
 .update.late { cursor: pointer; }
 @keyframes slip { from { opacity: 0; translate: 10px 0; } }
 .help:hover { background: #000; }

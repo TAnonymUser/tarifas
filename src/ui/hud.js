@@ -297,10 +297,10 @@ export class Hud {
     const a = this.kb.children[1];
     a.hidden = !what;
     if (!what) return this.lines();
-    a.classList.toggle('late', !!what.late);
-    a.innerHTML = `<kbd>O</kbd><i>${what.page ? '' : '<b>Νέο</b> '}${what.late ? `${esc(what.title)}<br><span>Ανανεώστε τη σελίδα</span>. Η βάρδια σας μένει.` : `<span>${esc(what.title)}</span>`}</i>`;
+    a.classList.toggle('late', !!what.late), a.classList.toggle('big', !!what.big);
+    a.innerHTML = `<kbd>O</kbd><i>${what.page || what.sells ? '' : '<b>Νέο</b> '}${what.late ? `${esc(what.title)}<br><span>Ανανεώστε τη σελίδα</span>. Η βάρδια σας μένει.` : `<span>${esc(what.title)}</span>`}</i>`;
     this.lines();
-    if (!what.late) return (a.href = pageOf(what)), this.opens(a, () => this.onUpdate?.());
+    if (!what.late && !what.sells) return (a.href = pageOf(what)), this.opens(a, () => this.onUpdate?.());
     a.removeAttribute('href');
     a.onclick = () => this.onUpdate?.();
     a.onpointerup = (e) => e.isPrimary || this.onUpdate?.(); // see opens
