@@ -46,6 +46,7 @@ import { key } from './keys';
 import { live } from './live';
 import { GUIDE, counts, shifts, visits } from './log';
 import { CUTS, DOUBT, HASTY, KEEP, KNOWN, ONLY, RUDE, SOON, SPAN, SURE, type Talk, chatter, forgive as takeBack, grave, quarrel, quarters, transcript, wireless } from './moderate';
+import { kept } from './minute';
 import { COPIES, type Day, EMAILS, FEE, MAKING, PLAN, RATE, SERVER, money, spent, total } from './money';
 import { LATELY, VAT, answer } from './money'; // a line of its own for now: the one above stands beside a line that another change touches
 import { GONE, ban, breaks, change, dropQuestion, eraseRide, everyQuestion, giveCodes, givePass, headlines, invent, license, newsroom, openCity, playNow, poster, radioAd, saveQuestion, shares, silence, speaks, stories, turnQuestion, type Told } from './panel';
@@ -150,6 +151,7 @@ const masked = (code: string) => shown(code).replace(/(?<=..)[^-]/g, '•');
 const OURS = /^https:\/\/raw\.githubusercontent\.com\/christosporios\/tarifas\/[\da-f]{40}\/[\w/-]+\.wav$/;
 const File = z.strictObject({ url: z.url().max(2000).optional().describe('A public https address that leads straight to the file'), base64: z.string().max(3_000_000).optional().describe('Or the file itself. Only for small ones') });
 
+const spoke = kept(talk), told = kept(met);
 export const TOOLS: Record<string, Tool> = {
   // ---- reading
   get_stats: tool({
@@ -158,7 +160,7 @@ export const TOOLS: Record<string, Tool> = {
     takes: z.strictObject({ days: z.union([z.literal(1), z.literal(7), z.literal(14), z.literal(30), z.literal(90)]).default(30).describe('1: the last 24 hours up to this minute. What is by day is by the hour then, the first and the last one only in part, and what Claude and ElevenLabs took, which is only counted by the day, is spread over the hours as the answers were. page_loaded and opened are null until they have been counted by the hour for 24 hours'), crowd_days: z.union([z.literal(1), z.literal(7), z.literal(30)]).default(1).describe('How far back the lists of how many were in the city, and how far from its centre, go'), city: Where.describe('For who is driving now, and those lists. All the rest is about all cities together'), players_city: City.optional().describe('For who_comes and who_drives: only the shifts driven in this city. Left out: all cities together'), top_players_by: z.enum(ORDERS).default('hours').describe('What puts the players of top_players in order') }),
     async run({ days, crowd_days, city, players_city, top_players_by }) {
       const priceNow = (await onSale()).now;
-      const [s, now, crowd, hours, small, cash, air, bad, away, ips, apart, c, firsts, byHour, far2, list, spans, who, first, brought, gave, choice, treated, pens, drove, bonds, stand, most] = await Promise.all([stats(days), live(city), history(crowd_days as Range, city), hourly(), met(days), money(days), talk(days), given(days), afar(crowd_days as Range, city), sharing(), byCity(days), came(days, players_city), cohorts(7, players_city), week(days, players_city), reach(days, players_city), bought(days), queues(days), buyers(days), ranked(top_players_by), friendsBy(days), worth(days), picked(), riders(days), written(), wheel(days, players_city), byDay(days), standing(days), Promise.all(ORDERED.map((o) => social(o, 10)))]), top = s.asked.slice(0, 15), known = cash.list.filter((d) => cash.since && d.day >= cash.since);
+      const [s, now, crowd, hours, small, cash, air, bad, away, ips, apart, c, firsts, byHour, far2, list, spans, who, first, brought, gave, choice, treated, pens, drove, bonds, stand, most] = await Promise.all([stats(days), live(city), history(crowd_days as Range, city), hourly(), told(days), money(days), spoke(days), given(days), afar(crowd_days as Range, city), sharing(), byCity(days), came(days, players_city), cohorts(7, players_city), week(days, players_city), reach(days, players_city), bought(days), queues(days), buyers(days), ranked(top_players_by), friendsBy(days), worth(days), picked(), riders(days), written(), wheel(days, players_city), byDay(days), standing(days), Promise.all(ORDERED.map((o) => social(o, 10)))]), top = s.asked.slice(0, 15), known = cash.list.filter((d) => cash.since && d.day >= cash.since);
       const sums = (d: Day) => [d.sold, ...[d.back, d.paid, d.vat, d.stripe, d.claude, d.voice, d.server, d.refunds, d.profit].map((v) => n1(v, 2))];
       const names = new Map(top.length ? (await (await db()).select({ id: prompts.id, el: prompts.el }).from(prompts).where(inArray(prompts.id, top.map((q) => q.id)))).map((p) => [p.id, p.el]) : []);
       const percent = (of: Shares) => of.map((v) => (v === null ? null : n1(v * 100)));
