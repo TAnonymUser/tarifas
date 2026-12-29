@@ -44,8 +44,8 @@ export async function allow(id: string, to: boolean): Promise<boolean> {
     return true;
   });
 }
-/** What it brings for the cab from now on, in place of what it brought. Whoever has it now gets what they do not have, and nobody loses anything. Says whether there is such a code. */
-export const bring = async (id: string, things: string[]) => (await (await db()).update(passes).set({ things: things.length ? things : null, thingsTo: null }).where(and(eq(passes.id, id), ne(passes.kind, 'paid'))).returning({ id: passes.id })).length > 0;
+/** What these bring for the cab from now on, in place of what they brought. Whoever has one now gets what they do not have, and nobody loses anything. Says how many there are of them. */
+export const bring = async (ids: string[], things: string[]) => (await (await db()).update(passes).set({ things: things.length ? things : null, thingsTo: null }).where(and(inArray(passes.id, ids), ne(passes.kind, 'paid'))).returning({ id: passes.id })).length;
 /** For good. Only one that nobody has typed in, or whose time is over: until then a browser may hold it, and the city asks us which are taken back. */
 export const drop = async (id: string) => (await (await db()).delete(passes).where(and(eq(passes.id, id), ne(passes.kind, 'paid'), or(isNull(passes.until), lt(passes.until, sql`now()`)))).returning({ id: passes.id })).length > 0;
 

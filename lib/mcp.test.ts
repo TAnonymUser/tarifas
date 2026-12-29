@@ -302,9 +302,9 @@ test('codes', async () => {
   await good('give_codes', { for: 'Streamer', kind: 'gift', hours: 4, things: ['potato'] });
   const its = async () => (await good('list_codes', { kind: 'gift' })).codes.find((c: { for: string }) => c.for === 'Streamer');
   assert.deepEqual((await its()).things, ['potato']);
-  assert.match((await good('set_code_things', { id: (await its()).id, things: ['potato', 'patatoulis'] })).ok, /Πατατούλα, Αυτοκόλλητο/), assert.deepEqual((await its()).things, ['potato', 'patatoulis']);
-  await good('set_code_things', { id: (await its()).id, things: [] }), assert.equal((await its()).things, undefined);
-  await bad('set_code_things', { id: 'c_none', things: ['potato'] }, /Δεν υπάρχει/), await bad('give_codes', { for: 'x', things: ['yacht'] }, /nvalid/);
+  assert.match((await good('set_code_things', { ids: [(await its()).id], things: ['potato', 'patatoulis'] })).ok, /Πατατούλα, Αυτοκόλλητο/), assert.deepEqual((await its()).things, ['potato', 'patatoulis']);
+  await good('set_code_things', { ids: [(await its()).id], things: [] }), assert.equal((await its()).things, undefined);
+  await bad('set_code_things', { ids: ['c_none'], things: ['potato'] }, /Δεν υπάρχει/), await bad('give_codes', { for: 'x', things: ['yacht'] }, /nvalid/);
   for (const wrong of [{ kind: 'paid' }, { hours: 25 }, { count: 51 }, { for: '' }]) await bad('give_codes', { for: 'x', ...wrong }, /nvalid/);
 });
 test('the first day of new players', async () => {

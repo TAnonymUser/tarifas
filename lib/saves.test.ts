@@ -259,7 +259,7 @@ test('a code puts its things into the cab of whoever comes with it, once for eac
   const c = await new Browser().set('tarifas', state(5)).open(), d = await new Browser().set('tarifas', state(5)).open();
   c.playing = d.playing = true, await claim(plain, c.who!), await claim(gone, d.who!), await (await db()).update(passes).set({ refundedAt: new Date() }).where(eq(passes.id, q.id));
   await c.set('tarifas', state(6)).bring(), assert.deepEqual(c.told, []);
-  assert.deepEqual([await bring(p.id, ['potato']), await bring(q.id, ['potato']), await bring('nothing', ['potato'])], [true, true, false]);
+  assert.deepEqual([await bring([p.id], ['potato']), await bring([q.id], ['potato']), await bring(['nothing'], ['potato'])], [1, 1, 0]);
   await c.set('tarifas', state(7)).bring(), await d.set('tarifas', state(7)).bring();
   assert.deepEqual([c.told, d.told], [['potato'], []]);
   await forget(c.who!), assert.equal((await (await db()).select().from(passes).where(eq(passes.id, p.id)))[0].thingsTo, null);

@@ -149,7 +149,7 @@ export async function allowCode(f: FormData) {
 export async function codeThings(f: FormData) {
   await requireAdmin();
   const things = f.getAll('things').map(String);
-  if (things.every((t) => GIVES.includes(t))) await bringThings(text(f, 'id'), things);
+  if (things.every((t) => GIVES.includes(t))) await bringThings([text(f, 'id')], things);
   revalidatePath('/admin/codes');
 }
 export async function dropCode(f: FormData) {

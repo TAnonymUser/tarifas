@@ -744,11 +744,12 @@ export const TOOLS: Record<string, Tool> = {
   }),
   set_code_things: tool({
     title: 'What a code puts into the cab', does: ['codeThings'], ends: true,
-    about: 'Sets which things for the cab a code brings that is there already, in place of what it brought. Whoever comes with it from now on gets them, and so does whoever has it now, if they do not have them: within two minutes, or as soon as they have finished their first ride. They keep them when the code is over, and what is in a cab is never taken out by this. Not for a code that was paid for. list_codes has the ids and what each brings.',
-    takes: z.strictObject({ id: z.string().max(80).describe('From list_codes'), things: z.array(z.enum(GIVES as [string, ...string[]])).max(GIVES.length).describe('As in give_things. An empty list: nothing any more') }),
-    async run({ id, things }) {
-      if (!(await bringThings(id, things))) throw new Refused('Δεν υπάρχει τέτοιος κωδικός, ή είναι πληρωμένος.');
-      return { ok: things.length ? `Φέρνει στο ταξί: ${things.map(called).join(', ')}.` : 'Δεν φέρνει πια τίποτα στο ταξί.' };
+    about: 'Sets which things for the cab one or more codes bring that are there already, in place of what they brought. Whoever comes with one from now on gets them, and so does whoever has it now, if they do not have them: within two minutes, or as soon as they have finished their first ride. They keep them when the code is over, and what is in a cab is never taken out by this. Not for a code that was paid for. list_codes has the ids and what each brings.',
+    takes: z.strictObject({ ids: z.array(z.string().max(80)).min(1).max(100).describe('From list_codes'), things: z.array(z.enum(GIVES as [string, ...string[]])).max(GIVES.length).describe('As in give_things. An empty list: nothing any more') }),
+    async run({ ids, things }) {
+      const codes = await bringThings(ids, things);
+      if (!codes) throw new Refused('Δεν υπάρχει τέτοιος κωδικός, ή είναι πληρωμένος.');
+      return { codes, ok: things.length ? `Φέρνει στο ταξί: ${things.map(called).join(', ')}.` : 'Δεν φέρνει πια τίποτα στο ταξί.' };
     },
   }),
   change_settings: tool({

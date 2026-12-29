@@ -33,7 +33,7 @@ export function Give() {
 }
 /** has: those that it brings already. */
 export function Things({ has = [] }: { has?: string[] }) {
-  return <div className="row">{[...Object.keys(GIFTS), ...GIVES.filter((t) => !(t in GIFTS))].map((t) => <label key={t} style={{ flex: '0 0 auto' }}><input type="checkbox" name="things" value={t} defaultChecked={has.includes(t)} /> {called(t)}</label>)}</div>;
+  return <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px 18px', margin: '10px 0' }}>{[...Object.keys(GIFTS), ...GIVES.filter((t) => !(t in GIFTS))].map((t) => <label key={t} style={{ display: 'flex', flexDirection: 'row', alignItems: 'center', gap: 6, flex: '0 0 auto', whiteSpace: 'nowrap', fontWeight: 400 }}><input type="checkbox" name="things" value={t} defaultChecked={has.includes(t)} /> {called(t)}</label>)}</div>;
 }
 export function Copy({ text, children }: { text: string; children: React.ReactNode }) {
   const [done, set] = useState(false);
