@@ -229,6 +229,7 @@ button.chrome { width: 100%; border: 0; text-align: left; cursor: pointer; } /* 
   --bites: radial-gradient(circle var(--bite) at calc(100% - var(--tear)) 0, #0000 96%, #000) top / 100% 51% no-repeat, radial-gradient(circle var(--bite) at calc(100% - var(--tear)) 100%, #0000 96%, #000) bottom / 100% 51% no-repeat; }
 .one .tick em { flex-direction: column; align-items: flex-start; justify-content: center; margin: 14px 0; padding-left: 16px; border: 0; border-left: 2px dashed; }
 .one .tick > span { align-self: center; }
+.one .tick small { white-space: normal; } /* on one line «+30 μέρες, εφάπαξ» goes past the edge */
 
 /* what they have: the same ticket, with their code on it */
 .pass { --tear: 50%; margin-bottom: 14px; padding: 14px 20px; background: var(--paper); color: var(--ink); --bites: radial-gradient(circle 8px at 0 50%, #0000 96%, #000) left / 51% 100% no-repeat, radial-gradient(circle 8px at 100% 50%, #0000 96%, #000) right / 51% 100% no-repeat; -webkit-mask: var(--bites); mask: var(--bites); }
@@ -957,7 +958,7 @@ body:not(.geared) .with-gears { display: none !important; }
   .tick i { margin-top: 4px; font-size: 13.5px; }
   .tick em { margin: 0 13px; }
   .tick strong { font-size: 22px; }
-  .one .tick { --tear: 104px; }
+  .one .tick { --tear: 114px; }
   .one .tick em { margin: 12px 0; }
   .more { gap: 0 18px; margin-top: 8px; }
   .more :is(a, button) { font-size: 14px; }
