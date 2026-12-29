@@ -24,6 +24,7 @@ const lockAt = (v) => 0.6 / (1 + v * v * 0.011);
 const OVER = 1.05; // times the grip that full lock asks for: just enough to hear the tyres. With more the cab turns no tighter and only runs wide
 const THUMB = 30; // how fast the wheel goes after a thumb, on the glass or on a stick: that one turns it little by little by itself, and with the weight that a key needs the cab would answer a tenth of a second later
 const SHORT = 0.35; // seconds: whoever turns the wheel for less than that has only corrected the way, and has it back at once. Or the shortest press of a key turns the cab by ten degrees
+const BENDS = [1, 1.5, 2], EASES = [1, 0.55, 0.35]; // how much less there is in the middle of a stick, a thumb's way or a steering wheel, and how much slower a key turns it, for each softness of game/steering.js
 export const { clamp } = THREE.MathUtils;
 const { smoothstep } = THREE.MathUtils;
 /** What a cab can do: how hard it pulls, how much the air holds it back, how it brakes and holds the road, where it stops pulling (metres a second), how fast its engine turns and how loud it is.
@@ -219,8 +220,9 @@ export class Car {
     return by && by * smoothstep(nav.aside(x, z), ...ASIDE);
   }
 
-  /** How far the front wheels are turned. lock: how far they go at this speed. holds: how far before the tyres give way. */
-  wheel(dt, { steer, by }, speed, lock, holds) {
+  /** How far the front wheels are turned. lock: how far they go at this speed. holds: how far before the tyres give way. soft: how gently, as they have chosen (game/steering.js). All the way is as far as ever: with a stick, a thumb or a steering wheel there is less in the middle, and with keys it takes longer to get there. Back to straight, and against where it is, it goes as fast as ever, or nobody could catch the cab. */
+  wheel(dt, { steer: asked, by, soft = 0 }, speed, lock, holds) {
+    const steer = asked && Math.sign(asked) * Math.abs(asked) ** BENDS[soft];
     if (by === 'wheel') {
       // somebody's own steering wheel has its own weight: ours goes where that one is
       const want = clamp(steer * lock, -holds, holds), most = ((Math.abs(want) < Math.abs(this.steer) ? 3.4 : 2.1) / (1 + speed * 0.05)) * dt;
@@ -231,7 +233,7 @@ export class Car {
     if (steer) (this.held = this.turning ? this.held + dt : dt), (this.turning = true);
     else (this.held = Math.min(this.held, SHORT)), (this.turning = false);
     if (!steer && this.wheeling * this.steer > 0) this.wheeling = 0;
-    const want = steer * holds, against = want * this.steer < 0, pull = !steer ? 4.5 + Math.min(speed, 16) * 0.6 + 16 * (1 - this.held / SHORT) : by === 'thumb' ? THUMB : against ? 13 : 17, most = against ? 4.2 : 3;
+    const want = steer * holds, against = want * this.steer < 0, pull = !steer ? 4.5 + Math.min(speed, 16) * 0.6 + 16 * (1 - this.held / SHORT) : by === 'thumb' ? THUMB : against ? 13 : 17 * EASES[soft], most = against ? 4.2 : 3;
     this.wheeling = clamp(this.wheeling + ((want - this.steer) * pull ** 2 - this.wheeling * pull * (steer ? 2 : 1.7)) * dt, -most, most);
     this.steer += this.wheeling * dt;
   }
