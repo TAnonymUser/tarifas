@@ -4,6 +4,8 @@ import { TALK } from '#talk';
 import { Answers } from './answers.js';
 import { bought } from './bought.js';
 import { garage } from './garage.js';
+import { Lead } from './gps.js';
+import { MOST as HELPS, help, helps } from './helps.js';
 import { deeds } from './deeds.js';
 import { called } from './driver.js';
 import { walk } from '../actors/gait.js';
@@ -66,7 +68,7 @@ export const RANKS = [
 export const title = (r) => called(r.el, r.her ?? r.el);
 const HEARD = 60; // how much small talk they remember
 const MOST = 0.6; // of the tip, however much was asked
-const ARROW = 0.5; // of the fare, for the arrow that shows the way
+const ARROW = 0.5; // of the fare, for the sign that shows the next turn
 // The first ride of all is a lesson: the arrow is free and comes by itself, the passenger gives the first turn unasked, and a wrong way is put right early and costs no stars.
 const EARLY = { reach: 36, stray: 200, sure: 2.5, moan: 20, lead: 3, most: 2 }; // metres from which the first passenger comes over, metres of detour, seconds off the way before a word, seconds between two, turns seen through after one, how many in all
 // One has to look for a passenger. Only somebody new finds the first of all at once.
@@ -842,7 +844,7 @@ export class Fares {
     soon([dest.ask, ...first]);
     this.talk.streets(p.voice).then(() => soon(first)); // the same with the names of the streets
     if (this.ride.first && plan && !was && !host) this.queue.push(Object.assign([], { 3: true, way: () => this.unasked() }));
-    hud.job(dest, !was?.arrow && !bought.guided, this.ride.first, was?.extra);
+    hud.job(dest, !was?.arrow && !bought.guided, this.ride.first, was?.extra, helps());
     if (host && !was) this.arrow(true); // from the first metre on, and nobody has to listen for the turns
     hud.prompt('');
     const from = (this.ride.start = was?.start || { x: car.x, z: car.z });
@@ -932,6 +934,7 @@ export class Fares {
       }
       R.chat = (SMALL[R.chats] || 0) + Math.random() * 15;
     }
+    this.leads(R, dt);
     if ((R.guide -= dt) < 0) {
       R.guide = R.lead ? 0.4 : 1.2;
       this.guide(R, d, speed);
@@ -1100,29 +1103,42 @@ export class Fares {
   price(R) {
     return R.lead || R.asks < this.level.free ? 0 : Math.max(0, Math.min(this.level.cost, MOST - R.help));
   }
-  /** The button for the lost: an arrow over the road until the cab gets there, for half the fare. On the first ride it is free, and comes by itself after a wrong turn. given: it did. */
+  /** The button for the lost: a sign over the road with the next turn, until the cab gets there, for half the fare. On the first ride it is free, and comes by itself after a wrong turn. given: it did. After that so many times a day, see helps.js. */
   arrow(given = false) {
     const R = this.ride;
     if (this.state !== 'ride' || R.arrow || (bought.guided && !given)) return; // nobody pays half a ride for what the GPS says anyway
+    if (!given && !R.first && !help()) return this.g.hud.toast(`${HELPS} φορές τη μέρα, και τις ζητήσατε. Αύριο πάλι. Με δικό σας GPS δεν έχει όριο.`, 6);
     R.arrow = true;
     R.given = given;
     this.g.record.note('arrow', { ...(given && { given }), t: Math.round(R.t), left: Math.round(R.left) });
     if (R.rare && !given) this.rare.arrow(R);
     this.g.hud.job(R.dest, false, false, R.extra || this.refusal.offer); // the arrow needs no words, and the note has said what it costs
   }
+  /** Finds the way for whoever has asked for it, also when the page is opened again in the middle of a ride. */
+  leads(R, dt) {
+    if (!R.arrow) return;
+    if (!this.lead) {
+      const lead = (this.lead = new Lead(this.g));
+      // the turns that a sign forbids, for who has no GPS that knows them already. Without them the way is one that every passenger would give
+      if (!this.ways.bans) ROADS.bans().then(({ BANS }) => {
+        lead.heed(BANS);
+        const now = this.ride;
+        if (now) now.plan = null;
+        if (now?.lead && now.next) { const w = this.way(now); if (w) this.follow(now, w); }
+      }).catch(() => {});
+    }
+    this.lead.update(dt);
+  }
   /** The GPS has gone off, or on: only without it is there an arrow to pay for. */
   guided() {
     const R = this.ride;
-    if (this.state === 'ride' && !R.arrow) this.g.hud.job(R.dest, !bought.guided, R.first, R.extra || this.refusal.offer);
+    if (this.state === 'ride' && !R.arrow) this.g.hud.job(R.dest, !bought.guided, R.first, R.extra || this.refusal.offer, helps());
   }
-  /** Turns the arrow, once the camera has: it goes by what is on the screen, also when the driver looks aside. */
+  /** What is written over the road, once the camera has turned. */
   point(camera) {
     const R = this.ride;
     this.flag(camera, this.looks && !this.g.map.open ? this.sees : null);
-    if (this.state !== 'ride' || !R.arrow) return this.g.hud.arrow(null);
-    const m = camera.matrixWorld.elements, x = R.dest.x - camera.position.x, z = R.dest.z - camera.position.z;
-    const right = x * m[0] + z * m[2], ahead = -x * m[8] - z * m[10];
-    this.g.hud.arrow(Math.atan2(right, ahead));
+    this.g.hud.lead((this.state === 'ride' && R.arrow && !R.quits && this.lead?.sign) || null);
   }
   /** A «Ταξί!» over the head of whoever is waving, at every rank: a raised arm is easy to miss among the people walking by. */
   flag(camera, p) {
