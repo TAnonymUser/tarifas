@@ -67,7 +67,9 @@ body:not(.touch) .playing:has(> .air:not([hidden])) > .toast { bottom: 84px; } /
 .air .ways kbd { margin: 0 5px 0 3px; }
 .air .ways b { min-width: 27px; padding: 4px 0; border-radius: 3px; color: #b9bec7; line-height: 1.15; text-align: center; }
 .air .ways b.on { background: #ffc400; color: #16150f; }
-.air .ways small { margin-left: 3px; color: #ffc400; font-size: 11px; vertical-align: 3px; } /* so many are there */
+.air .ways small { margin-left: 4px; color: #ffc400; font-size: 12px; } /* so many are there */
+.air .ways b:has(small:not(:empty)) { padding-inline: 6px; white-space: nowrap; }
+.air .ways small:not(:empty)::before { content: ''; display: inline-block; width: 9px; height: 10px; margin-right: 2px; background: currentColor; clip-path: path('M4.5 0a2.4 2.4 0 0 1 0 4.8a2.4 2.4 0 0 1 0-4.8zM0 10c0-2.7 1.6-4.3 4.5-4.3s4.5 1.6 4.5 4.3z'); } /* somebody: the number alone was read as a power, 2² */
 .air .ways em { display: none; margin-left: 6px; font-style: normal; }
 @media (hover: hover) { .air .ways:hover em { display: inline; } .air .ways:hover b { padding: 4px 8px; } } /* what each is for, for whoever points at it. It is no rule: nobody is sent away */
 body:not(.touch) .playing:has(> .air .ways:not([hidden])) > .toast { bottom: 132px; }
