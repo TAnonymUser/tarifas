@@ -16,6 +16,10 @@ test('the driver looks at whoever speaks, and ahead while they speak themselves'
   assert.ok(f.shots.every((s, i) => !i || s.from > f.shots[i - 1].from + 1));
   assert.ok(f.paper > f.says.at(-1).to && f.end > f.paper && f.secs > f.end);
 });
+test('of two passengers the one who speaks is in the picture', () => {
+  const f = plan({ lines: [d(2), p(2), { ...p(2), two: true }, p(2)], road: drive(20) });
+  assert.deepEqual(f.shots.map((s) => s.is), ['road', 'face', 'second', 'face', 'road']);
+});
 test('the cab arrives with the last word, and on a short road the talk ends standing', () => {
   const long = plan({ lines: [p(3), d(4)], road: drive(40) }), short = plan({ lines: [p(3), d(9), p(9)], road: drive(6) });
   assert.ok(Math.abs(long.at(long.paper) - 40) < 1e-6 && long.at(0) > 30);
@@ -67,6 +71,7 @@ test('a ride without a talk: the crash, what they say to it, the way and the rec
   const way = Array.from({ length: 50 }, (_, i) => [i * 10, 0]), line = p(1.8, 'Παναγία μου!'), peak = { at: 20, force: 9, line }, f = plan({ peak, road: drive(25), way });
   assert.ok(Math.abs(f.at(f.hits[0].at) - 20) < 1e-9 && f.shots[1].from > f.hits[0].at && f.shots[1].from < f.hits[0].at + 0.5);
   assert.deepEqual([f.shots.map((s) => s.is), f.subs.map((s) => s.text)], [['road', 'face'], ['Παναγία μου!']]);
+  assert.equal(plan({ peak: { ...peak, line: { ...line, two: true } }, road: drive(25), way }).shots[1].is, 'second');
   assert.ok(f.map > f.says[0].to && f.paper > f.map + 2 && f.secs > 9.5 && f.secs < 10.6 && f.end === f.secs);
   assert.ok(plan({ peak: { ...peak, line: null }, road: drive(25), way }).says.length === 0); // they looked, and said nothing
   assert.equal(plan({ peak, road: drive(25), way: way.slice(0, 9) }).map, null);

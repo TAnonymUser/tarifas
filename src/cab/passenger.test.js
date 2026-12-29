@@ -53,3 +53,33 @@ test('the rare passengers can be put together too, with what they hold', async (
     assert.ok(g.index.array.every((n) => n < p.count));
   }
 });
+
+test('children and their parents can be put together, and a child looks like one', async () => {
+  const { Pair } = await import('../game/pair.js'), { NAMES } = await import('../game/pairs.js'), pair = new Pair(null);
+  for (const id of NAMES) for (const { look } of [pair.two(id), pair.two(id).mate]) {
+    const who = character(look, true), { g } = made(who), { position: p } = g.attributes;
+    assert.ok(p.count < 40000, `${id}: ${p.count} corners`);
+    for (const v of p.array) assert.ok(Math.abs(v) < 1.3);
+    if (look.young) assert.deepEqual([who.age, who.beard, who.bald, who.makeup, who.lipstick, look.hair.r < 0.15], [0, 0, 0, 0, null, true], id);
+  }
+});
+test('two sit side by side, the second no nearer than a shoulder and lower if it is a child, and they turn to each other', async () => {
+  const { Passenger } = await import('./passenger.js'), THREE = await import('three'), { Pair } = await import('../game/pair.js'), cabin = new THREE.Scene(), one = new Passenger(cabin), two = new Passenger(cabin, one), p = new Pair(null).two('mama');
+  one.takes(M, { data: new Uint8Array(512 * 512 * 4).fill(255), t: null });
+  assert.ok(one.seat(p.look, true) && two.seat(p.mate.look, true), 'what the first has fetched is there for the second');
+  while (one.work || two.work) one.update(0.01, {}), two.update(0.01, {});
+  // now and then either has a look at the road: over half a minute it is most of the time that counts
+  const mostly = (is, a, b) => { let n = 0; for (let i = 0; i < 1000; i++) one.update(0.03, a), two.update(0.03, b), (n += is()); return n > 600; };
+  assert.ok(mostly(() => one.now.head[0] < -0.2 && two.now.head[0] > 0.2, { voice: 0.5, beside: true }, { beside: true }), 'one to the left, the other to the right');
+  assert.ok(one.mesh.position.z - two.mesh.position.z > 0.45 && two.mesh.position.y < one.mesh.position.y - 0.05 && two.mesh.scale.x < 0.9);
+  assert.ok(mostly(() => two.now.to === two.sights.driver, {}, { beside: true, heard: true }), 'but to the driver, who speaks to them');
+  two.seat(null), assert.equal(two.mesh.visible, false);
+});
+test('until the model has come, and if it never does, the second is a plain figure too and nothing breaks', async () => {
+  const { Passenger } = await import('./passenger.js'), THREE = await import('three'), { Pair } = await import('../game/pair.js'), cabin = new THREE.Scene(), one = new Passenger(cabin), p = new Pair(null).two('giagia');
+  one.seat(null);
+  const two = new Passenger(cabin, one);
+  assert.deepEqual([one.seat(p.look, true), two.seat(p.mate.look, true)], [false, false]);
+  one.update(0.03, {}), two.update(0.03, { voice: 0.5 });
+  assert.deepEqual([one.mesh.visible, two.mesh.visible], [false, false]);
+});
