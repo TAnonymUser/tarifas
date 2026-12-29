@@ -35,7 +35,7 @@ import { named as rankOf, ranks } from './ranks';
 import { HEAVY, Refused, file, fit, loudness } from './files';
 import { bare } from './find';
 import { tryLink } from './trying';
-import { type Compared, type Firsts, type Tried, LONG as AWHILE, firsts, hostedTalk, tried } from './firsttime';
+import { type Compared, type Firsts, type Tried, LONG as AWHILE, firsts, hostedTalk, ready, tried } from './firsttime';
 import { HOURS as EARNED, NEED, STEPS, friendly, numbers as friendsBy } from './friends';
 import { allowed, keepPass, pending } from './refunds';
 import { ORDERS as BROUGHT, broughtBy, referrals, worth } from './referrals';
@@ -300,8 +300,8 @@ export const TOOLS: Record<string, Tool> = {
         tutorial_passenger: { is: s.tutorial, share: s.tutorialShare, answers_today: h.today, answers_a_day: s.tutorialAnswers, try_it: tryLink() },
         about_the_trials: 'Decided by drove_30_minutes (long) alone, of those with a first passenger who were drawn at least two hours ago. says: early (fewer than needed_in_each_half), uneven (the halves differ too much in size, so something is wrong and nothing here counts), better, worse, or same (no difference that these numbers could show). sure_to_be_between: 95 in a hundred. The other numbers explain and do not decide: of so many, one is always far apart by chance. few: one half has fewer than 30, so say the percentages only together with how many they are of. more_a_day_in_the_smaller_half: how many came to count in the last day, null before a whole one has gone by. drawn_in_all: also those of the last hour, who are not in the numbers yet',
         trial: t && {
-          means: 'A later version of that passenger, with a shorter first ride, counted from its own beginning',
-          ...halves(t),
+          means: 'A later version of that passenger, with a shorter first ride, counted from its own beginning. The page shows none of these numbers while it says early, and nor should you unless asked: only when it began and when there will be a result',
+          ...(t.says === 'early' && { result_expected_about: when(ready(t, last)) }), ...halves(t),
         },
         ...(!t && s.tutorial === 'trial' && { trial_is_empty: 'It began again from nothing with a shorter first ride, and nobody was drawn more than an hour ago. Nobody is drawn while answers_today has reached answers_a_day, until midnight' }),
         trial_before: last && { means: 'The version before, with a longer first ride. It ran to its end and is counted in the same way', until: when(last.until), ...halves(last) },
