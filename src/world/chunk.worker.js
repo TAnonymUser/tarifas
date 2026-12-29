@@ -1,7 +1,7 @@
 // Turns chunk files into GPU-ready geometry off the main thread.
 import earcut from 'earcut';
 import { GROUND } from '#ground';
-import { X0, Z0, CHUNK, CELL, SOUTH, DYTIKA, central, makeHeight, over, pointInRing, rnd, TINTS, tintIndex, yard } from '../../tools/geo.mjs';
+import { X0, Z0, CHUNK, CELL, SOUTH, DYTIKA, central, makeHeight, pointInRing, rnd, TINTS, tintIndex, yard } from '../../tools/geo.mjs';
 import { apace } from '../apace.js';
 import { arriving, load as fetched } from '../files.js';
 import { FACES, openLetters, type } from './letters.js';
@@ -57,6 +57,7 @@ import { trade as sold } from './trade.js';
 import { kept as reserved } from '../game/bays.js';
 import { aside } from '../street/late.js';
 import { PICTURES, within, beside, kept, forsaken, homely, aloof, works, flats, lived, rooftop, sideWalls, scaffold, recess, church } from './houses.js';
+import { over } from './over.js';
 
 const KERB = 0.14;
 const PARISH = [0xf0ebe0, 0xf0ebe0, 0xf0e6cd, 0xe9d8b4, 0xe6cfae, 0xe4c9b4]; // what churches are painted

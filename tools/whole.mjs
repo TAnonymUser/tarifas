@@ -3,7 +3,8 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { CITY } from '#here';
 import { both, SHEETS } from '../src/game/sheets.js';
-import { CENTRE, DYTIKA, makeHeight, over, SOUTH } from './geo.mjs';
+import { CENTRE, DYTIKA, makeHeight, SOUTH } from './geo.mjs';
+import { over } from '../src/world/over.js';
 
 /** Where a file of the city is that players download: map/graph.json. */
 export const inPublic = (f) => fileURLToPath(new URL(`../public/${CITY.files}${f}`, import.meta.url));

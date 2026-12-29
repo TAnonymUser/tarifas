@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { CITY } from '#here';
 import { LOOK } from '#look';
 import { beforeRings, casts, CLOSE, MIDDLE, WIDE } from './rings.js';
-import { X0, Z0, CHUNK, CELL, CENTRE, COAST, SOUTH, WEST, WHOLE, DYTIKA, central, dytika, makeHeight, over, Hash, behind, TINTS, yard } from '../../tools/geo.mjs';
+import { X0, Z0, CHUNK, CELL, CENTRE, COAST, SOUTH, WEST, WHOLE, DYTIKA, central, dytika, makeHeight, Hash, behind, TINTS, yard } from '../../tools/geo.mjs';
 import { treeKinds, lampGeometry, bracketGeometry, signalGeometry, distantScooter, tombGeometry } from './props.js';
 import { scooterGeometry } from './scooters.js';
 import { FRESH, U, lamplight } from './materials.js';
@@ -30,6 +30,7 @@ import { mirrored } from './round.js';
 import { between } from './between.js';
 import { buildMaterial } from './build.js';
 import { carried } from './carry.js';
+import { over } from './over.js';
 
 /** Who builds the pieces. They are asked for as soon as the page runs, before the files: only the browser can fetch them, and where a connection falls silent it goes on waiting
     for half a minute, while files.js takes another one. */

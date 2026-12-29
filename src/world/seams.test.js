@@ -1,9 +1,10 @@
 // A page has the centre always, but the south and the western suburbs only once it needs them, one without the other too. No car may lean over where the ground of one ends (29 Dec 2026, Λαοδικείας and Γέμελου: by 50 degrees).
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { CENTRE, DYTIKA, makeHeight, over, SOUTH, WEST } from '../../tools/geo.mjs';
+import { CENTRE, DYTIKA, makeHeight, SOUTH, WEST } from '../../tools/geo.mjs';
 import { readHeights } from '../../tools/gentle.mjs';
 import { inPublic } from '../../tools/whole.mjs';
+import { over } from './over.js';
 
 const own = (name, of) => makeHeight(readHeights(inPublic(`${name}/height.bin`)), of), here = own('map', CENTRE), south = own('south', SOUTH), west = own('dytika', DYTIKA);
 /** How steep it is across the line at x, z, as a car there feels it: see normal() in city.js. */
