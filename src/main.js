@@ -53,7 +53,7 @@ import { Pad } from './ui/pad.js';
 import { buy } from './ui/pay.js';
 import { Clock } from './game/clock.js';
 import { HINT } from './game/coffee.js';
-import { Garages } from './game/garages.js';
+import { Garages, WAY } from './game/garages.js';
 import { Petrol } from './game/petrol.js';
 import { Licence } from './game/licence.js';
 import { CABS } from './game/wire.js';
@@ -146,7 +146,7 @@ hud.menu((again) => enter(again), was);
 if (goesOn) void hud.mn.press(true);
 let onWay = () => !!hud.mn?.going; // on the road or in the queue, or on the way there
 // what they have, of which our server keeps the copy that counts. If that is another one than here, the page has read the wrong one and starts over: hardly ever, and before anybody drives
-const save = new Save({ still: () => !!hud.mn, onTake: (why) => restart(why, onWay()), onMoved: () => restart('moved'), onGive: (ids) => { const fresh = bought.given(ids); if (fresh.length) hud.toast(`Καινούργιο στο ταξί σας: ${fresh.map(called).join(', ')}`, 6); } });
+const save = new Save({ still: () => !!hud.mn, onTake: (why) => restart(why, onWay()), onMoved: () => restart('moved'), onGive: (ids) => { const fresh = bought.given(ids); garage.given(fresh); if (fresh.length) hud.toast(`Καινούργιο στο ταξί σας: ${fresh.map(called).join(', ')}`, 6); } });
 void save.begin();
 hud.moves = new Moves(save);
 /** Somebody chooses the graphics, or leaves them to us again. What stands in the streets is made for one level: for another the page starts over, and they go on where they were. */
@@ -676,7 +676,7 @@ function menu(from) {
   map.toggle(false);
   if (gaze.free) setLook(false); // the mouse is needed here
   record.use('menu');
-  shop.menu(from, { can: fares.talk.price && fares.talk.can, home: () => (last.keep(), location.reload()), secs: () => last.before + record.driven });
+  shop.menu(from, { can: fares.talk.price && fares.talk.can, home: () => (last.keep(), location.reload()), over: (id) => (last.keep(), licence.cross(id)), secs: () => last.before + record.driven });
 }
 hud.onMenu = menu;
 /** Into the garage before which they stand. */
@@ -780,6 +780,7 @@ addEventListener('keydown', (e) => {
   if (e.code === 'KeyV') toggleWindow();
   if (e.code === 'KeyF') light();
   if (e.code === 'KeyJ') sip();
+  if (/^(Digit|Numpad)4$/.test(e.code)) hud.toast(WAY, 6);
   if (/^(Digit|Numpad)5$/.test(e.code)) moutza?.ask(); // one for each finger
   if (e.code === 'KeyG') pressGps();
   if (e.code === 'KeyZ' || e.code === 'KeyX') flash.press(e.code === 'KeyZ' ? -1 : 1, keys.has('KeyZ') && keys.has('KeyX')), flash.side === BOTH && record.use('hazard');

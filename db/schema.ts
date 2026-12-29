@@ -194,6 +194,7 @@ export const passes = pgTable('passes', {
   mine: text().unique(), // of a prize, whose code many have seen: another one, for whoever was the first to type that in. Only they see it
   kind: text().notNull().default('paid'), // or friend, press, gift, prize, referral, rider, test
   fine: boolean().notNull().default(false), // the finer of the two passes (src/game/fine.js). A version from before there were two leaves it out, and gives a plain one
+  skip: boolean().notNull().default(false), // only past the queue: the passengers do not answer for it. Never bought, only given (lib/codes.ts)
   name: text(), // who it is for, if an admin gave it
   hours: integer().notNull().default(24), // how long it is good for, from when it is first used
   playerId: uuid('player_id'), // who has it now. Not tied to `players`: the payment stays on the books also after they have had everything else deleted, under a number that is nobody's
@@ -335,6 +336,7 @@ export const box = pgTable('box', {
   step: real(), // milliseconds of work in each of its steps, on average: to move those cars and to tell every driver about them
   each: real(), // of those, what a step took one of the threads for the traffic on average (server/quarters.ts): `step` is the slowest of them at every step. Null with one thread
   own: real(), // and what it took the main thread itself, which has to be done before the next one
+  pace: real(), // milliseconds from the beginning of one step to the beginning of the next, on average: 100 while all is done in time. Null with one thread
   lent: real(), // how much of the minute's work of this machine had to wait because the host gave its processors to other customers, from 0 to 1
   walk: real(), // milliseconds that the same small piece of work took (stroll() in lib/box.ts): how fast the machine was in that minute
 });
@@ -357,6 +359,7 @@ export const towns = pgTable('towns', {
   step: real(),
   each: real(),
   own: real(),
+  pace: real(),
 }, (t) => [primaryKey({ columns: [t.town, t.at] })]);
 
 /** Adverts in the bus shelters. The game's own are here only once somebody has switched them: they have no picture and no hash. See lib/ads.ts. */

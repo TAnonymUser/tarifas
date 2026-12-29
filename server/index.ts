@@ -21,7 +21,7 @@ import { why } from '../lib/why';
 import { Adverts } from './adverts';
 import { type Bought, City, type Saved, type ToPlayer, telling } from './city';
 import { books, fares, minute, remember, returned, shifts } from './past';
-import { Quarters, quarters, threads } from './quarters';
+import { Quarters, quarters, steps, threads } from './quarters';
 import { says } from './top';
 import { Streets, streets } from './traffic';
 import type { Channel } from './turns';
@@ -222,12 +222,13 @@ const server = createServer(async (req, res) => {
   if (req.url === '/city/drivers') return say(200, { ...city.counts, drivers: city.drivers, ranks: city.ranks, second: city.two, fill: city.fill, handover: city.handover, traffic: traffic.state });
   if (req.url === '/city/streets') return say(200, Object.fromEntries(city.drivers.flatMap((d) => (d.at ? [[d.licence, traffic.street(...d.at)]] : []))));
   if (req.url === '/city/radio') return say(200, { radios: adverts.dials.size, air: adverts.air, next: adverts.next } satisfies OnAir);
-  if (!['/city/out', '/city/till', '/city/ad', '/city/whom'].includes(req.url || '') || req.method !== 'POST') return say(404);
+  if (!['/city/out', '/city/till', '/city/ad', '/city/whom', '/city/holds'].includes(req.url || '') || req.method !== 'POST') return say(404);
   try {
     let text = '';
     for await (const some of req) if ((text += some).length > 1000) return say(413), void req.destroy();
     const { id: who, licence, ago } = JSON.parse(text), id = String(who);
     if (req.url === '/city/whom') return say(200, { is: city.whom(id, +licence, Math.max(0, +ago || 0)) });
+    if (req.url === '/city/holds') return say(200, { has: city.holds(id) });
     if (req.url === '/city/till') return say(200, { room: city.reserve(id) });
     if (req.url === '/city/ad') return await plan(), say(200, { out: adverts.play(id) }); // it may have been uploaded a second ago
     say(200, { out: city.out(id, 'admin') });
@@ -341,6 +342,15 @@ function connected(ws: WebSocket, id: string, ip: string) {
 
 // ten times a second to those who drive, once a second to those who wait. Who drives hears of the cabs far away once a second as well: they are only on the map
 const STEP = 100, health = pulse(STEP);
+// the threads have to be done with a step before the pages hear of it
+const go = steps((now) => traffic.tick(now, city.wheels()), () => {
+  if (!open) return;
+  if (many > 1) health.step();
+  for (const [id, l] of here) {
+    const cars = l.ws.readyState === 1 && l.ws.bufferedAmount <= SLOW && traffic.frame(id);
+    if (cars) l.ws.send(cars);
+  }
+});
 let beat = 0, away = 0; // away: until when most of those who drive may still be on their way here from the city before
 setInterval(() => {
   if (!open) return;
@@ -357,15 +367,7 @@ setInterval(() => {
   city.turns();
   if (beat % 5 === 0 && (now >= away || city.together)) city.queues();
   if (now < away && !city.together) return;
-  const tell = () => {
-    for (const [id, l] of on) {
-      const cars = l.ws.readyState === 1 && traffic.frame(id);
-      if (cars) l.ws.send(cars);
-    }
-  };
-  const done = traffic.tick(now, city.wheels());
-  if (done) void done.then((yes) => yes && open && (health.step(), tell())); // the threads have to be done with it first
-  else tell();
+  go(now);
 }, STEP);
 setInterval(() => open && (city.tick(), adverts.tick()), 1000);
 setInterval(() => { // a word now and then, so that they know the line is good, and whether there still is a radio

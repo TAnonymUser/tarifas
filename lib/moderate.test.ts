@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { before, beforeEach, test } from 'node:test';
 import { CITIES } from '../src/cities/all.js';
+import { mapOf } from '../src/cities/signs.js';
 import { Coder } from '../src/game/adpcm.js';
 import { BASE } from '../src/game/wire.js';
 import { fresh } from './fresh';
@@ -35,7 +36,7 @@ function radio({ jev = true, now = Date.now, report, held, two, free }: { jev?: 
     now, told: (id, s, channel) => void (where.push(channel), 'swap' in s ? warned.push([id, s.next / 60]) : 'young' in s ? kind.push([id, s.who, s.secs > 70 * 365 * 86400]) : 'extreme' in s ? barred.push([id, s.who, s.secs > 70 * 365 * 86400]) : told.push([id, s.secs / 60, s.next / 60, s.pack ? 'pack' : s.press ? 'press' : s.kind])), alarm: (what) => void alarms.push(what), thank: (id) => void thanks.push(id), report, held, two, roomy: (id) => void roomy.push(id), free, company: (ids) => void companies.push(ids),
     ears: {
       async words(file, _, how) { const w = how ? (again ?? was.get(file)!) : next; if (!how) was.set(file, next); if (w instanceof Error) throw w; return w; },
-      async doubt(text, ask) { if (!jev) throw new Error('Jev 500'); const n = text.includes('worst') ? 0.95 : /bad|odd|mild/.test(text) ? 0.3 : text.includes('rude') ? 0.2 : 0.02; return { doubt: { attack: n, hate: 0, filth: 0, contact: 0 }, role: ask ? (text.includes('rain') ? 0.9 : text.includes('so-so') ? 0.45 : 0.2) : null }; },
+      async doubt(text, ask) { if (!jev) throw new Error('Jev 500'); const n = text.includes('worst') ? 0.95 : /bad|odd|mild/.test(text) ? 0.3 : text.includes('rude') ? 0.2 : 0.02; return { doubt: { attack: n, hate: text.includes('those people') ? 0.35 : 0, filth: text.includes('naughty') ? 0.28 : 0, contact: 0 }, role: ask ? (text.includes('rain') ? 0.9 : text.includes('so-so') ? 0.45 : 0.2) : null }; },
       async referee(said, before, youth) {
         claude.push({ text: said.text, before: before.map((b) => `${b.licence} ${b.text}`) });
         if (youth && said.text.includes('hint')) return { verdict: 'filth', why: 'Μίλησε σεξουαλικά σε ανήλικο.' };
@@ -337,6 +338,16 @@ test('who talks like a cabbie is thanked: at once, then not for a while, and thr
   const [bad] = [await say(12 * 60 + 40, 'bad rain')];
   assert.deepEqual([bad, r.thanks.length, r.told.length], [{ thanks: null, role: null }, 5, 1], 'but not with a strike');
 });
+test('a line that looks down on some people is not thanked, also if it is no strike and sounds like a cabbie, and what it tells of the street brings nothing', async () => {
+  const heard: string[] = [], r = radio({ report: (_, text) => (heard.push(text), text.includes('check')) }), t = Date.now() - 20e3;
+  await r.say(A, 7, t, 'rain, those people'), await r.say(A, 7, t + 1e3, 'a check, those people'), await r.say(A, 7, t + 2e3, 'rain');
+  assert.deepEqual([r.told, r.thanks, heard, (await transcript()).talks.map((l) => l.thanks)], [[], [A], ['rain'], ['sent', null, null]]);
+});
+test('obscene talk is not thanked for sounding like a cabbie, but news of the street in it count', async () => {
+  const heard: string[] = [], r = radio({ report: (_, text) => (heard.push(text), text.includes('check')) }), t = Date.now() - 20e3;
+  await r.say(A, 7, t, 'naughty rain'), await r.say(A, 7, t + 1e3, 'a naughty check');
+  assert.deepEqual([r.told, r.thanks, heard, (await transcript()).talks.map((l) => l.thanks)], [[], [], ['naughty rain', 'a naughty check'], ['told', null]]);
+});
 test('who has got a star for news of the street gets no other thanks for it, nor in the minutes after', async () => {
   const heard: string[] = [], r = radio({ report: (_, text) => (heard.push(text), text.includes('check')) }), t = Date.now() - 20e3, came = async () => (await transcript()).talks.map((l) => l.thanks);
   await r.say(A, 7, t, 'rain, and a check'), await r.say(A, 7, t + 1e3, 'rain'), await r.say(B, 9, t + 2e3, 'a check, and bad words'), await r.say(B, 9, t + 3e3, 'hello');
@@ -497,7 +508,7 @@ test('nobody can speak to the referee from inside a message', () => {
 });
 test('in each city they are judged and understood by its own streets', () => {
   for (const [id, { air }] of Object.entries(CITIES)) {
-    const all = [sieve(air), appeal(air), insults(air), presses(air), sorts(air), gangs(air), JSON.stringify(game(air)), ...often(air)].join('\n'), others = Object.values(CITIES).filter((c) => c.id !== id).flatMap((c) => [c.air.city, ...c.air.names]);
+    const all = [sieve(air), appeal(air), insults(air), presses(air), sorts(air), gangs(air), JSON.stringify(game(air)), ...often(air)].join('\n'), others = Object.values(CITIES).filter((c) => mapOf(c.id) !== mapOf(id)).flatMap((c) => [c.air.city, ...c.air.names]);
     assert.ok(all.includes(`People drive taxis around ${air.city} and`) && often(air).length < 100, id);
     assert.deepEqual(others.filter((name) => all.includes(name)), [], id);
   }

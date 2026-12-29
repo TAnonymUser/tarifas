@@ -10,6 +10,7 @@ import { buy } from '../ui/pay.js';
 import { Sheets } from '../ui/sheet.js';
 import { SIGNS } from '../cities/signs.js';
 import { STAYS, bought, called } from './bought.js';
+import { here } from './room.js';
 import { ODD, deeds } from './deeds.js';
 import { AWAY, GUESTS, NAMES } from './guests.js';
 
@@ -40,13 +41,13 @@ export class Shop {
     });
     return card;
   }
-  /** The menu of the game (ui/options.js), out of the button for it. can: what the server says to whoever could have a pass, or nothing. home(): back to the first page. secs(): for how long they have driven, in all. */
-  menu(from, { can, home, secs }) {
+  /** The menu of the game (ui/options.js), out of the button for it. can: what the server says to whoever could have a pass, or nothing. home(): back to the first page. secs(): for how long they have driven, in all. over(id): to the other server of this city (ui/other.js). */
+  menu(from, { can, home, secs, over }) {
     this.hold();
     this.opened = null;
     const { hud, licence, mates, top, fares } = this.g;
     this.then = null;
-    this.quiet(hud.options.show(this.sheets, from, { can, home, map: () => this.map(), rides: fares.done, place: top.last?.euros?.me?.[0], shop: (b) => void this.open([b, 'menu']), news: (b) => this.news(b), unread: this.g.updates.unread, career: (b) => this.career(b, secs), top: top.last && ((b) => this.top(b)), mates: licence.state === 'drive' && { open: (b) => this.mates(b), asks: mates.asks, here: mates.here.size }, move: (b) => this.move(b) }));
+    this.quiet(hud.options.show(this.sheets, from, { can, home, over: licence.state === 'drive' && over, pass: !!licence.paid, map: () => this.map(), rides: fares.done, place: top.last?.euros?.me?.[0], shop: (b) => void this.open([b, 'menu']), news: (b) => this.news(b), unread: this.g.updates.unread, career: (b) => this.career(b, secs), top: top.last && ((b) => this.top(b)), mates: licence.state === 'drive' && { open: (b) => this.mates(b), asks: mates.asks, here: mates.here.size }, move: (b) => this.move(b) }));
   }
   /** The map, out of the menu: it opens once the menu is gone. */
   map() {
@@ -136,7 +137,7 @@ export class Shop {
   /** Their friends, out of the menu, and the taxis that they could ask. */
   mates(from) {
     const { hud, licence, mates: is, others, car } = this.g, muted = licence.extra?.muted;
-    const e = mates(this.sheets, from, { city: CITY.id, own: licence.number, around: () => is.around(others.near, car, (n) => n !== licence.number && !muted?.has(n)), onUse: (what) => hud.onUse?.(what) });
+    const e = mates(this.sheets, from, { get city() { return here(); }, own: licence.number, around: () => is.around(others.near, car, (n) => n !== licence.number && !muted?.has(n)), onUse: (what) => hud.onUse?.(what) });
     hud.onUse?.('menu mates');
     is.read();
     e.querySelector('.back').lastChild.textContent = 'Πίσω στο ταξί';
@@ -176,11 +177,15 @@ export class Shop {
   code(from) {
     const { hud, record } = this.g;
     record.use('sale code');
+    let got;
     codePage(this.sheets, from, async (text) => {
-      const wrong = await hud.onCode(text, true);
-      if (!wrong) (this.by = 'code'), void this.hears();
-      return wrong;
-    });
+      const wrong = await hud.onCode(text, true), { talk } = this.g.fares || {};
+      if (wrong) return wrong;
+      this.by = 'code';
+      if (talk) (got = talk.got), (talk.got = null);
+      if (got && this.sheets.e) this.then = () => void (got.skip || this.hears()); // they read first what it has brought
+      else if (!got?.skip) void this.hears();
+    }, undefined, () => got);
   }
   /** They have a pass now: time for the microphone. */
   hears() {

@@ -104,7 +104,7 @@ test('whatever the panel does a tool does as well, and nobody can add to one wit
   }
 });
 test('whatever a page of the panel reads a tool reads as well', () => {
-  const other: Record<string, string> = { 'city.headcount': 'city.count', 'city.state': 'city.everywhere', 'stats.daily': 'stats.stats', 'stats.answered': 'stats.stats', 'log.everything': 'log.shifts', 'find.found': 'find.bare', 'updates.html': 'updates.everyUpdate' }; // the same, had in another way
+  const other: Record<string, string> = { 'city.headcount': 'city.count', 'city.maps': 'city.built', 'city.state': 'city.everywhere', 'stats.daily': 'stats.stats', 'stats.answered': 'stats.stats', 'log.everything': 'log.shifts', 'find.found': 'find.bare', 'updates.html': 'updates.everyUpdate' }; // the same, had in another way
   const from = (file: string, where: RegExp) => [...readFileSync(file, 'utf8').matchAll(where)].flatMap(([, names, lib]) => names.split(',').map((n) => n.trim().split(' as ')[0]).filter((n) => /^[a-z]/.test(n) && !n.startsWith('type ')).map((n) => `${lib}.${n}`));
   const has = from('lib/mcp.ts', /^import \{(.+)\} from '\.\/([\w/]+)'/gm), pages = globSync('app/admin/**/*.{ts,tsx}').filter((f) => !/admin\/(actions|login|connect|tape)/.test(f)); // no tool plays how drivers sounded, on purpose
   const lacks = pages.flatMap((f) => from(f, /^import \{(.+)\} from '@\/lib\/([\w/]+)'/gm).filter((n) => !/^(admin|cities)\.|^city\.cityOf$/.test(n) && !has.includes(other[n] || n)).map((n) => `${n} of ${f}`));
@@ -148,7 +148,7 @@ test('the pages that only show something', async () => {
   assert.match(now.in_the_game.time, /^\d{1,2}:\d\d$/);
   assert.ok(now.in_the_game.closed_streets.some((o: Got) => o.what === 'Λαϊκή αγορά' && /^στ/.test(o.where) && o.closed_from < o.until), JSON.stringify(now.in_the_game)); // there is one every day
   const ago = (minutes: number) => new Date(Math.floor(Date.now() / 60_000 - minutes) * 60_000), noted = (cpu: number, disk: number) => ({ cpu, memory: 1500, swap: 10, disk });
-  await (await db()).insert(s.box).values([{ at: ago(2), ...noted(0.5, 20_000) }, { at: ago(1), ...noted(0.25, 20_001), city: 410, busy: 0.24, queue: 0.06, late: 95, used: 0.612, cars: 900, step: 41.6, each: 27.4, own: 6.5, lent: 0.05, walk: 0.876 }, { at: ago(100), ...noted(0.2, 20_000), late: 1300, stood: { at: ago(100).getTime(), ms: 1300, open: 14, work: 300, queue: 900, clearing: 250 } }, { at: ago(5 * 1440), ...noted(1, 9000) }]);
+  await (await db()).insert(s.box).values([{ at: ago(2), ...noted(0.5, 20_000) }, { at: ago(1), ...noted(0.25, 20_001), city: 410, busy: 0.24, queue: 0.06, late: 95, used: 0.612, cars: 900, step: 41.6, each: 27.4, own: 6.5, pace: 103.6, lent: 0.05, walk: 0.876 }, { at: ago(100), ...noted(0.2, 20_000), late: 1300, stood: { at: ago(100).getTime(), ms: 1300, open: 14, work: 300, queue: 900, clearing: 250 } }, { at: ago(5 * 1440), ...noted(1, 9000) }]);
   await (await db()).insert(s.crowd).values({ at: ago(2), free: 9, paid: 2, waiting: 0 });
   await (await db()).insert(s.settings).values({ key: 'disk', value: { at: Date.now(), says: '9 MB after it' } });
   const box = await good('get_server'), rows = box.history.rows as [string, number, number, number, number, number, number | null, number | null][];
@@ -158,7 +158,7 @@ test('the pages that only show something', async () => {
   assert.equal(box.disk.what_takes_it.says, '9 MB after it');
   assert.deepEqual([box.city_server_last_15_minutes, Math.max(...rows.map((r) => r[7] ?? 0))], [{ most_mb: 410, at_work_percent: 24, waited_for_a_processor_percent: 6, longest_standstill_ms: 95 }, 410]);
   assert.deepEqual(box.longest_standstills_of_the_last_24_hours.map(({ at, ...s }: Got) => [at.length, s]), [[19, { ms: 1300, seconds_after_this_city_server_opened: 14, had_a_processor_ms: 300, waited_for_a_processor_ms: 900, cleared_up_its_memory_ms: 250 }]]);
-  assert.deepEqual([rows.at(-1)!.slice(-7), rows[0].slice(-7), box.this_web_server_percent_of_one_processor.since_it_opened > 0], [[0.61, 900, 42, 5, 0.88, 27, 7], [null, null, null, null, null, null, null], true]);
+  assert.deepEqual([rows.at(-1)!.slice(-8), rows[0].slice(-8), box.this_web_server_percent_of_one_processor.since_it_opened > 0], [[0.61, 900, 42, 5, 0.88, 27, 7, 104], [null, null, null, null, null, null, null, null], true]);
   const { server } = await good('get_city');
   assert.deepEqual([server.processors_percent_last_15_minutes, server.processors_percent_in_calm_minutes_of_the_last_hour, server.disk_percent > 0, server.memory_percent > 0], [38, 31, true, true]);
   assert.equal((await good('get_server', { days: 7 })).history.rows[0][5], 9000);
@@ -361,7 +361,7 @@ test('another city has licences of its own, and everything else is as in the fir
   assert.deepEqual([now.city, now.open_to, now.licences, now.driver_radio], ['thessaloniki', 'nobody', 31, true]);
   assert.deepEqual([(await settled()).licences, (await settled('thessaloniki')).licences, (await good('get_city', { city: 'thessaloniki' })).settings.licences], [9, 31, 31]);
   assert.equal(now.wireless_mode, 'open'); // the first one is on `paid` since before
-  await bad('change_settings', { licences: 151 }, /nvalid|big/);
+  await bad('change_settings', { licences: 201 }, /nvalid|big/);
   assert.match((await good('change_settings', { city: 'thessaloniki', wireless_mode: 'closed' })).ok, /Θεσσαλονίκη.*κανένας/);
   assert.deepEqual([(await settled()).speak, (await settled('thessaloniki')).speak, (await good('get_city')).settings.wireless_mode, (await good('get_city', { city: 'thessaloniki' })).settings.wireless_mode], ['paid', 'closed', 'paid', 'closed']);
   await bad('change_settings', { wireless_mode: 'pass' }, /nvalid/), await good('change_settings', { wireless_mode: 'open' });
@@ -396,7 +396,7 @@ test('a player is one in all cities, and every city has a taxi 7', async () => {
   assert.deepEqual([p.driving_now.city, p.shifts, p.shifts_by_city], ['thessaloniki', 3, { thessaloniki: 2, athens: 1 }]);
   assert.deepEqual(await byCity(), { columns: ['city', 'players', 'minutes', 'paid_rides'], rows: [['athens', 2, 31, 3], ['thessaloniki', 1, 3, 0]], players_in_more_than_one: 1 });
   const all = await towns(), now = { free: 1, paid: 0, licences: 5, waiting: 2 };
-  assert.deepEqual([all.players, all.both, all.list.map(({ rides, ...t }) => t)], [2, 1, [{ id: 'athens', is: 'Αθήνα', doors: 'all', now, players: 2 }, { id: 'thessaloniki', is: 'Θεσσαλονίκη', doors: 'off', now, players: 1 }, { id: 'patra', is: 'Πάτρα', doors: 'off', now: null, players: 0 }]]);
+  assert.deepEqual([all.players, all.both, all.list.map(({ rides, ...t }) => t)], [2, 1, [{ id: 'athens', is: 'Αθήνα', doors: 'all', now, players: 2 }, { id: 'thessaloniki', is: 'Θεσσαλονίκη', doors: 'off', now, players: 1 }, { id: 'patra', is: 'Πάτρα', doors: 'off', now: null, players: 0 }, { id: 'athens2', is: 'Δεύτερη Αθήνα', doors: 'off', now: null, players: 0 }, { id: 'thessaloniki2', is: 'Δεύτερη Θεσσαλονίκη', doors: 'off', now: null, players: 0 }]]);
   town = false;
   assert.equal((await towns()).list[1].now, null); // no server yet: it is there all the same
 });
@@ -460,6 +460,7 @@ test('what drivers said on the radio, and what came of it', async () => {
   await d.delete(s.passes).where(eq(s.passes.playerId, YOU));
   assert.match((await good('give_things', { driver: '11111111', things: ['gps'] })).ok, /^GPS:/), assert.match((await good('give_things', { driver: '11111111', things: ['gps', 'brakes'] })).ok, /^Φρένα:/), await bad('give_things', { driver: '11111111', things: ['gps', 'brakes'] }, /Τα έχει ήδη/);
   assert.deepEqual([(await good('get_player', { driver: '11111111' })).in_the_cab, JSON.parse((await d.select().from(s.saves).where(whose))[0].items.tarifas).money], [['brakes', 'gps'], 87.4]);
+  assert.match((await good('give_things', { driver: '11111111', things: ['patatoulis'] })).ok, /^Αυτοκόλλητο Πατατούλης:/), assert.ok((await good('get_player', { driver: '11111111' })).in_the_cab.includes('patatoulis'));
   await d.delete(s.saves).where(whose);
   await bad('give_things', { driver: '11111111', things: ['gps'] }, /Δεν έχουμε ακόμα/);
   assert.deepEqual((await settled()).quiet, {});
@@ -669,7 +670,7 @@ test('no secret comes out, what was changed is written down without what was sen
   const all = heard.join('\n');
   for (const secret of [...Object.values(SECRETS), 'pi_payment', ME, process.env.CITY_URL!]) assert.ok(!all.includes(secret), secret);
   const mine = logged.filter((l) => l.startsWith('[mcp]'));
-  assert.ok(mine.some((l) => /^\[mcp\] \w{16} give_codes: for kind hours finer count$/.test(l)) && mine.some((l) => /^\[mcp\] \w{16} delete_item: what=story id=/.test(l)) && mine.some((l) => /\(refused\)/.test(l)), mine.join('\n'));
+  assert.ok(mine.some((l) => /^\[mcp\] \w{16} give_codes: for kind hours finer only_past_the_queue count$/.test(l)) && mine.some((l) => /^\[mcp\] \w{16} delete_item: what=story id=/.test(l)) && mine.some((l) => /\(refused\)/.test(l)), mine.join('\n'));
   assert.ok(!mine.some((l) => /Εφημερίδα|Πού πάμε|Μυστική|justnow|get_|list_|read_/.test(l)));
   assert.deepEqual([...used].sort(), Object.keys(TOOLS).sort());
   await (await db()).execute(sql`drop table passes cascade`);

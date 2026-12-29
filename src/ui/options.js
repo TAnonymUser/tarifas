@@ -1,17 +1,23 @@
 // The menu of the game. In the street one button opens it, and Esc, and the cab stands meanwhile. On the first page it is behind «Ρυθμίσεις», with less in it.
 // Whatever one sets once and then forgets belongs here and not over the street: there stands only what one needs while driving.
+import { CITY } from '#here';
 import { hand } from '../cab/gears.js';
+import { twins } from '../cities/signs.js';
 import { PRICES } from '../game/bought.js';
 import { driver } from '../game/driver.js';
 import { habit } from '../game/habit.js';
+import { here } from '../game/room.js';
 import { cap, el, keyList } from './bits.js';
+import { driving } from './driving.js';
 import { knob } from './knob.js';
+import { other } from './other.js';
 import { plainOne, ticket } from './pay.js';
 import { DOES } from './touch.js';
 import { CLUTCH, HOW, wheel } from './wheel.js';
 import { CAN, turn, whole } from './whole.js';
 
 const BEAT = 500; // milliseconds between two looks at what may have changed: the pictures a second, or a switch that has a key as well
+const AGAIN = 30_000; // the same between two questions how many drive
 
 /** Something that is on or off. key: does the same. now(): whether it is on. */
 function toggle({ name, key, now, turn }, tell) {
@@ -121,9 +127,16 @@ export class Options {
       front();
     } else put('Ρυθμίσεις', [...groups.picture.parts(tell), ...groups.cab.parts(tell), ...(mates ? [this.friends(mates)] : []), leads('Συνέχεια σε άλλη συσκευή', move)]);
     this.tell = tell; // for a key that changes something meanwhile
-    const beat = setInterval(tell, BEAT), stop = new AbortController();
+    const ask = async () => {
+      if (document.hidden) return;
+      const get = (what) => fetch('/live/' + what).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+      const [crowd, free] = await Promise.all([get('driving'), twins(CITY.id).length > 1 ? get('free') : null]);
+      this.crowd = crowd ?? this.crowd, this.free = free ?? this.free;
+    };
+    if (street) ask();
+    const beat = setInterval(tell, BEAT), again = street && setInterval(ask, AGAIN), stop = new AbortController();
     document.addEventListener('fullscreenchange', tell, { signal: stop.signal });
-    sheets.gone = () => (clearInterval(beat), stop.abort(), (this.tell = null));
+    sheets.gone = () => (clearInterval(beat), clearInterval(again), stop.abort(), (this.tell = null));
     return e;
   }
   /** Which pedal and which button is which, for whoever has a steering wheel, or wants something else on a controller. */
@@ -136,7 +149,7 @@ export class Options {
     return leads(`Φίλοι${asks ? ` <b>${asks}</b>` : ''}`, open);
   }
   /** The menu itself: four large buttons for where one goes most, and a line for each of the others. within(group): opens a page within this one. */
-  front({ can, shop, home, map, career, rides, top, place, news, unread }, move, mates, groups, within) {
+  front({ can, shop, home, map, career, rides, top, place, news, unread, pass, over }, move, mates, groups, within) {
     const tiles = el('div', 'tiles'), ends = el('div', 'ends'), tile = (name, says, open, more = '') => {
       const b = el('button', 'tile', `<strong>${name}${more}</strong><small>${says}</small>`);
       b.onclick = () => open(b);
@@ -149,19 +162,25 @@ export class Options {
     const link = (name, open) => { const b = el('button', 'home', name); b.onclick = () => open(b); ends.append(b); };
     link('Συνέχεια σε άλλη συσκευή', move);
     link('Αρχική σελίδα', home);
-    const to = (group) => leads(`${group.name}<small>${group.says}</small>`, () => within(group)), parts = [tiles, leads(`Τα νέα${unread ? ' <b>Νέο</b>' : ''}`, news), to({ name: 'Πώς παίζεται', says: 'Κουμπιά, ραδιόφωνο, χάρτης, GPS, βενζίνη', parts: () => this.how() }), el('h3', 'over', 'Ρυθμίσεις'), ...Object.values(groups).map(to)];
+    const to = (group) => leads(`${group.name}<small>${group.says}</small>`, () => within(group)), parts = [tiles, ...(over && twins(CITY.id).length > 1 ? [other({ here: here(), free: () => this.free, pass, go: over }, leads, within)] : []), leads(`Τα νέα${unread ? ' <b>Νέο</b>' : ''}`, news), to({ name: 'Πώς παίζεται', says: 'Κουμπιά, ραδιόφωνο, χάρτης, GPS, βενζίνη', parts: () => this.how(can) }), el('h3', 'over', 'Ρυθμίσεις'), ...Object.values(groups).map(to)];
     if (can) {
       const offer = el('div', 'tickets one', ticket(plainOne(can)));
       offer.firstChild.onclick = () => shop(offer.firstChild);
       parts.push(offer);
     }
-    return [...parts, ends, el('p', 'small', 'Στην αρχική σελίδα η βάρδια, τα λεφτά και τα αστέρια σας μένουν. Αν αργήσετε, ίσως βρείτε ουρά.')];
+    const crowd = el('p', 'crowd');
+    let said;
+    crowd.tell = () => {
+      const says = driving(this.crowd);
+      if (says !== said) crowd.innerHTML = (said = says) && `Οδηγούν: ${says}`;
+    };
+    return [...parts, ends, el('p', 'small', 'Στην αρχική σελίδα η βάρδια, τα λεφτά και τα αστέρια σας μένουν. Αν αργήσετε, ίσως βρείτε ουρά.'), crowd];
   }
-  /** What every key and button does, and what drivers ask each other on the wireless. */
-  how() {
+  /** What it is all about, what every key and button does, and what drivers ask each other on the wireless. can: as in show(), for whoever has no pass and so cannot speak with passengers yet. */
+  how(can) {
     const keys = keyList(), thumbs = el('ul', 'thumbs', DOES.map(([icon, does]) => `<li>${icon}${does}</li>`).join(''));
     keys.classList.add('whole');
-    return [keys, thumbs, el('div', 'asked', `<h3>Ραδιόφωνο</h3><p><span class="for-keys">Με το <kbd>N</kbd> ανοίγει και αλλάζει σταθμό, με το <kbd>0</kbd> κλείνει.</span><span class="for-pad">Πατήστε το ${cap('l3')} και ανοίγει ή αλλάζει σταθμό.</span><span class="for-touch">Με το κουμπί του ανοίγει και αλλάζει σταθμό.</span> Ανοίγει και κλείνει και από το μενού, στον «Ήχο».</p>
+    return [el('p', 'gist', `Ο πελάτης λέει πού πάει, τον δρόμο τον βρίσκετε εσείς. Γρήγορα και χωρίς τρακαρίσματα το τιπ μεγαλώνει. ${can ? 'Με πάσο του μιλάτε κιόλας: όσο' : 'Μιλήστε του: όσο'} πιο τρελή η ιστορία, τόσο περισσότερα πληρώνει.`), keys, thumbs, el('div', 'asked', `<h3>Ραδιόφωνο</h3><p><span class="for-keys">Με το <kbd>N</kbd> ανοίγει και αλλάζει σταθμό, με το <kbd>0</kbd> κλείνει.</span><span class="for-pad">Πατήστε το ${cap('l3')} και ανοίγει ή αλλάζει σταθμό.</span><span class="for-touch">Με το κουμπί του ανοίγει και αλλάζει σταθμό.</span> Ανοίγει και κλείνει και από το μενού, στον «Ήχο».</p>
       <h3>Χάρτης</h3><p>Ανοίγει από το μενού<span class="for-keys"> ή με το <kbd>M</kbd></span><span class="for-pad"> ή με το ${cap('view')}</span><span class="for-touch"> ή από το κουμπί του</span>. Χωρίς GPS δείχνει μόνο περίπου πού είστε.</p>
       <h3>GPS</h3><p>Το πουλάνε τα γκαράζ, και πότε πότε κάποιος επιβάτης, ${PRICES.gps} €. Το αγοράζετε μία φορά και μένει στο ταξί, όχι μόνο για μία κούρσα. <span class="for-keys">Με το <kbd>G</kbd> σβήνει και ανοίγει.</span><span class="for-pad">Κρατήστε το ${cap('r3')} και σβήνει ή ανοίγει.</span><span class="for-touch">Πατήστε το και σβήνει ή ανοίγει.</span></p>
       <h3>Βενζίνη</h3><p>Είναι η μπάρα δίπλα στη μικρή αντλία, στο καντράν. Όταν πέσει χαμηλά γίνεται πορτοκαλί και σας λέμε πού είναι το πιο κοντινό βενζινάδικο. Σταματήστε δίπλα στις αντλίες και έρχεται ο βενζινάς.</p>`)];
