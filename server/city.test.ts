@@ -6,7 +6,7 @@ import { holds, LAST, MOST } from '../lib/settings';
 
 const FULL = holds(1); // as many as a city with few licences holds
 import type { Spoken } from '../lib/moderate';
-import { EVER, EXTREME, MINOR } from '../lib/terms';
+import { EVER, EXTREME, MINOR, shelter } from '../lib/terms';
 import { SPAWNS, spawn } from './spawns';
 import { FLAG as PALM } from '../src/actors/others.js';
 import { BASE, TAPED } from '../src/game/wire.js';
@@ -1038,6 +1038,8 @@ test('whoever presses the key while the AI has them off the air hears that it wa
   assert.deepEqual(why(c), { t: 'quiet', secs: 86400 });
   c.city.change({ ...rules, quiet: { a: MINOR } });
   assert.deepEqual(why(c), { t: 'quiet', secs: Math.ceil((MINOR - from - 60_000) / 1000), young: true, who: 'a' }, 'who has said that they are a child sees the kind sign again, with where to write');
+  c.city.change({ ...rules, quiet: { a: shelter(from + 86460_000) } });
+  assert.deepEqual(why(c), { t: 'quiet', secs: 86401, guard: true, who: 'a' }, 'and whom an admin protects reads that');
   c.city.change({ ...rules, quiet: { a: EXTREME } });
   assert.deepEqual(why(c), { t: 'quiet', secs: Math.ceil((EXTREME - from - 60_000) / 1000), extreme: true, ai: true, who: 'a' }, 'and who is gone for extremism reads that');
   const { ai, ...older } = c.city.save();
@@ -1082,8 +1084,8 @@ test('of whom an admin takes off the radio the others read as well, and of a str
   assert.deepEqual(told(), [{ n: 1, secs: 86_400 }]);
   wait(61), quiet('c', t + 3_600_000), c.city.struck('c', 3600, 'hate'), quiet('c', t + 3_600_000), wait(70), wait(70);
   assert.deepEqual(told(), [{ n: 1, secs: 3600, kind: 'hate' }]);
-  quiet('a', t + 2 * day), quiet('a', 0), quiet('d', t + day), quiet('c', MINOR), wait(70);
-  assert.deepEqual(told(), [], 'taken back, somebody who does not drive, a child');
+  quiet('a', t + 2 * day), quiet('a', 0), quiet('d', t + day), quiet('c', MINOR), quiet('b', shelter(t + day)), wait(70);
+  assert.deepEqual(told(), [], 'taken back, somebody who does not drive, a child, and one who may be');
 });
 test('an admin takes one driver off the air, or all of them, at once', () => {
   const c = radio();

@@ -104,7 +104,7 @@ test('whatever the panel does a tool does as well, and nobody can add to one wit
   }
 });
 test('whatever a page of the panel reads a tool reads as well', () => {
-  const other: Record<string, string> = { 'city.headcount': 'city.count', 'city.maps': 'city.built', 'city.state': 'city.everywhere', 'stats.daily': 'stats.stats', 'stats.answered': 'stats.stats', 'log.everything': 'log.shifts', 'find.found': 'find.bare', 'updates.html': 'updates.everyUpdate' }; // the same, had in another way
+  const other: Record<string, string> = { 'city.headcount': 'city.count', 'city.maps': 'city.built', 'city.state': 'city.everywhere', 'stats.daily': 'stats.stats', 'stats.answered': 'stats.stats', 'log.everything': 'log.shifts', 'find.found': 'find.bare', 'updates.html': 'updates.everyUpdate', 'terms.shelter': 'terms.sheltered' }; // the same, had in another way
   const from = (file: string, where: RegExp) => [...readFileSync(file, 'utf8').matchAll(where)].flatMap(([, names, lib]) => names.split(',').map((n) => n.trim().split(' as ')[0]).filter((n) => /^[a-z]/.test(n) && !n.startsWith('type ')).map((n) => `${lib}.${n}`));
   const has = from('lib/mcp.ts', /^import \{(.+)\} from '\.\/([\w/]+)'/gm), pages = globSync('app/admin/**/*.{ts,tsx}').filter((f) => !/admin\/(actions|login|connect|tape)/.test(f)); // no tool plays how drivers sounded, on purpose
   const lacks = pages.flatMap((f) => from(f, /^import \{(.+)\} from '@\/lib\/([\w/]+)'/gm).filter((n) => !/^(admin|cities)\.|^city\.cityOf$/.test(n) && !has.includes(other[n] || n)).map((n) => `${n} of ${f}`));
@@ -361,6 +361,8 @@ test('the city', async () => {
   await bad('get_player', { taxi: 8 }, /αυτό το ταξί/), await bad('get_player', {}, /ταξί/), await bad('ban_player', { driver: 'ffffffff' }, /Δεν υπάρχει/);
   await good('silence_driver', { driver: '00000000', for: 'day' }); // an admin may also shorten it
   assert.deepEqual(await days('quiet'), [[ME, 1]]);
+  await good('silence_driver', { driver: '00000000', for: 'week', to_protect: true });
+  assert.match(JSON.stringify(await good('get_player', { driver: '00000000' })), /to protect them, because they may be a child/);
   await good('silence_driver', { driver: '00000000', silent: false }), await good('ban_player', { driver: '00000000', out: false });
   assert.deepEqual([await days('quiet'), await days('banned'), (await good('get_city')).kept_out], [[], [], undefined]);
   await bad('expel_driver', { driver: 'ffffffff' }, /Δεν οδηγεί/);

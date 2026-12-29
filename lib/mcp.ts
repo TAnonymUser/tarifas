@@ -78,7 +78,7 @@ import { RHYTHMS } from './talk/ask';
 import { appeal, grim, insults, presses, second, sieve, swaps } from './talk/referee';
 import { WRITERS, services, type Writer } from './talk/services';
 import { type Held as Stretch, MOST as HOURS, allHeld, heldWords, hold, release, taped } from './tapes';
-import { EVER, EXTREME, MINOR, type Term, until } from './terms';
+import { EVER, EXTREME, MINOR, type Term, sheltered, until } from './terms';
 import { APART, DAILY, ENOUGH, correct, thanked } from './thanks';
 import { type Town, day as dayOf, towns } from './towns';
 import { LONGEST as LETTERS, dropUpdate, everyUpdate, liked, pinUpdate, saveUpdate } from './updates';
@@ -133,7 +133,7 @@ async function anybody(name: string) {
   return id;
 }
 const For = z.enum(['day', 'week', 'ever']).default('day').describe('For how long, from now'), LONG_IS: Record<Term, string> = { day: 'για μία μέρα', week: 'για μία εβδομάδα', ever: 'για πάντα' };
-const ends = (t: number) => (t === MINOR ? `for good, because they said that they are ${CHILD} or younger` : t === EXTREME ? 'for good, because they spoke for Golden Dawn, Kasidiaris or the Nazis' : t >= EVER ? 'for good' : when(t));
+const ends = (t: number): string | null => (sheltered(t) ? `${ends(Math.floor(t))}, to protect them, because they may be a child` : t === MINOR ? `for good, because they said that they are ${CHILD} or younger` : t === EXTREME ? 'for good, because they spoke for Golden Dawn, Kasidiaris or the Nazis' : t >= EVER ? 'for good' : when(t));
 /** Who may drive in a city, in the words of the tools. */
 const OPEN_TO = { off: 'nobody', pass: 'pass_holders', all: 'everybody' } as const;
 const Euros = z.number().positive().max(1000).optional(), SOLD_AS = { short: 'week', long: 'month', deal: 'offer', fine: 'excellence' } as const;
@@ -794,11 +794,11 @@ export const TOOLS: Record<string, Tool> = {
   }),
   silence_driver: tool({
     title: 'Silence a driver', does: ['silence'], ends: true, again: true,
-    about: 'Takes one player off the radio between drivers for a day, a week or for good, or lets them speak again, also somebody whom the AI took off it: then their strikes are gone too. They go on driving and listening. They need not be driving now. It goes along with a pass that they take to another browser.',
-    takes: z.strictObject({ driver: Driver.describe('The short name from get_city, or from read_wireless'), silent: z.boolean().default(true), for: For }),
-    async run({ driver: name, silent, for: term }) {
-      await silence(await anybody(name), silent ? until(term) : 0);
-      return { ok: silent ? `Δεν μιλάει στον ασύρματο ${LONG_IS[term]}.` : 'Ξαναμιλάει στον ασύρματο.' };
+    about: 'Takes one player off the radio between drivers for a day, a week or for good, or lets them speak again, also somebody whom the AI took off it: then their strikes are gone too. They go on driving and listening. They need not be driving now. It goes along with a pass that they take to another browser. With to_protect it is for somebody who may be a child: they read that it is no punishment, where to write if it is a mistake, and never to tell strangers where they live. That replaces an ordinary one that they have, gives no strike, and their pass stays as it is.',
+    takes: z.strictObject({ driver: Driver.describe('The short name from get_city, or from read_wireless'), silent: z.boolean().default(true), for: For, to_protect: z.boolean().default(false).describe('They may be a child: kind words, and no punishment') }),
+    async run({ driver: name, silent, for: term, to_protect: protect }) {
+      await silence(await anybody(name), silent ? until(term) : 0, protect);
+      return { ok: silent ? `Δεν μιλάει στον ασύρματο ${LONG_IS[term]}${protect ? ', για προστασία. Διαβάζει ότι δεν είναι τιμωρία' : ''}.` : 'Ξαναμιλάει στον ασύρματο.' };
     },
   }),
   ban_player: tool({
@@ -845,7 +845,7 @@ export const TOOLS: Record<string, Tool> = {
       const player = name && (await speaker(name)), [w, t, days, lines, by, run] = await Promise.all([wireless(), transcript({ page, player, city, channel }), thanked(), quarters({ player, city, channel }), chatter(), everywhere()]);
       return {
         radio: w.radio, moderation: w.moderate, recording: w.tape, rules: `a strike takes them off the radio for ${CUT}`, warning: PLAYERS,
-        may_not_speak: w.off.map((o) => ({ ...cab(o), until: ends(o.until), by: o.ai || o.extreme ? 'AI' : o.young ? 'AI: no strike' : 'admin', ...brief({ strikes: o.strikes }) })),
+        may_not_speak: w.off.map((o) => ({ ...cab(o), until: ends(o.until), by: o.ai || o.extreme ? 'AI' : o.young && !o.guard ? 'AI: no strike' : 'admin', ...brief({ strikes: o.strikes }) })),
         strikes: w.strikes.map((t) => ({ id: t.id, at: when(t.at), ...cab(t), ...wrong(t), ...brief({ from_players: t.text }) })),
         strikes_by_driver: { drivers: w.drivers.length, got_another_one: w.drivers.filter((d) => d.at.length > 1).length, list: w.drivers.map((d) => ({ ...cab(d), strikes: d.at.map((at, i) => `${when(at)} ${d.kinds[i]}`), fine_lines_since_the_first: d.since })) },
         thanks: {
