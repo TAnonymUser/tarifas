@@ -3,7 +3,7 @@ import { running } from '@/lib/cities';
 import { seats } from '@/lib/rooms';
 import { streamed } from '../twitch';
 
-/** For those who wait in the queue of one city, whose page asks every ten seconds (src/game/towns.js): how many more could drive for nothing at once, in each city that is open to everybody, and under `queue` how many wait there. `streams`: whether anybody streams the game on Twitch.
+/** For those who wait in the queue of one city, whose page asks every ten seconds (src/game/towns.js): how many more could drive for nothing at once, in each city that is open to everybody, and under `queue` how many wait there. `streams`: how many stream the game on Twitch.
     Whoever waits there already comes first. A city that does not answer has no room, and we do not speak of its queue. The same answer serves everybody for a while. */
 export async function GET() {
   await connection();

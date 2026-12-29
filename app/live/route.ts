@@ -3,7 +3,7 @@ import { maybeDb } from '@/lib/db';
 import { company } from '@/lib/live';
 import { streamed } from './twitch';
 
-/** How many are driving and where, for the front page, whether anybody streams the game, and what time it is: the city's hour and weather come from that. The same answer serves everybody for a while. */
+/** How many are driving and where, for the front page, how many stream the game, and what time it is: the city's hour and weather come from that. The same answer serves everybody for a while. */
 export async function GET(req: Request) {
   const { searchParams } = new URL(req.url); // at every request: the answer changes
   try {

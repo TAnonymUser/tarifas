@@ -7,7 +7,7 @@ import { esc } from './bits.js';
 import { put } from './cabs.js';
 import { codeForm } from './code.js';
 import { lasts } from '../game/lasts.js';
-import { watch } from '../game/streams.js';
+import { tell, watch } from '../game/streams.js';
 import { pageOf } from '../game/updates.js';
 import { TICKET, write } from './finer.js';
 import { ONCE, euros, gained, till } from './pay.js';
@@ -34,7 +34,7 @@ export class Door {
     this.e = document.createElement('div');
     this.e.className = 'door';
     this.e.setAttribute('role', 'dialog');
-    this.e.innerHTML = '<div><p class="sign"></p><h2 role="status"></h2><div class="says"></div><div class="ear"></div><button class="go"></button><div class="now" hidden></div>' + TICKET + '<button class="also"><span><b></b><small></small></span></button><button class="town" hidden></button>' + watch('<small>Γυρίστε μέσα σε 10 λεπτά και η θέση σας μένει.</small>') + '<button class="back"></button><div class="athens"></div></div>';
+    this.e.innerHTML = '<div><p class="sign"></p><h2 role="status"></h2>' + watch('<small>Η θέση σας μένει για 10 λεπτά.</small>') + '<div class="says"></div><div class="ear"></div><button class="go"></button><div class="now" hidden></div>' + TICKET + '<button class="also"><span><b></b><small></small></span></button><button class="town" hidden></button><button class="back"></button><div class="athens"></div></div>';
     root.append(this.e);
     const at = (s) => this.e.querySelector(s);
     Object.assign(this, { sign: at('.sign'), head: at('h2'), text: at('.says'), ear: at('.ear'), map: at('.athens'), go: at('.go'), now: at('.now'), also: at('.also'), other: at('.also b'), live: at('.also small'), back: at('.back'), towns: at('.town'), tv: at('.tv') });
@@ -90,9 +90,9 @@ export class Door {
     this.towns.hidden = !to;
     if (this.towns.textContent !== text) this.towns.textContent = text;
   }
-  /** Somebody streams the game, or nobody any more. On a phone the page sleeps while they watch, and the city keeps their place for ten minutes (T.nap in server/city.ts): only there it says so. */
-  streams(yes) {
-    this.tv.hidden = !yes;
+  /** n: how many stream the game. On a phone the page sleeps while they watch, and the city keeps their place for ten minutes (T.nap in server/city.ts): only there it says so. */
+  streams(n) {
+    tell(this.tv, n);
   }
   /** What gets them in at once: a button for each length of the plain pass, of which the longest is the one that we suggest and the others are quiet, and the ticket of the finer one. queue: they stand in it, so that ticket comes first, but not before a price that is only for them. pick: they are in the half that gets all of them as a choice, with one button (pick.js). friends: what stands under it there. */
   buy(sale, queue, pick, friends) {
