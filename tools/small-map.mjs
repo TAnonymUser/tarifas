@@ -8,7 +8,7 @@ import { inPublic, whole } from './whole.mjs';
 
 const { small: BOX } = CITY;
 /** How the coast goes on beyond the last square, on the map: metres to the south for each to the west, and [x, z] from the southern edge. */
-const { west, south } = { athens: { west: -0.1, south: [33_000, 60_000] }, thessaloniki: { west: 0.35, south: [0, 700] }, patra: { west: 0.6, south: [0, 0] } }[CITY.id];
+const { west, south } = { athens: { west: -0.1, south: [33_000, 60_000] }, thessaloniki: { west: 0.35, south: [0, 700] }, patra: { west: 0.6, south: [0, 0] } }[CITY.id] || {}; // nothing for a city without a sea
 const LINE = 9; // where a street keeps its points
 const SEA = 7; // in cover.bin
 const metres = (flat) => Array.from({ length: flat.length / 2 }, (_, i) => [flat[i * 2] / 10, flat[i * 2 + 1] / 10]);
@@ -109,6 +109,6 @@ const onto = ([x, z]) => [Math.round((x - BOX.x) / STEP), Math.round((z - BOX.z)
 const { edges } = whole().graph;
 write(BOX.size / STEP, land(edges).map((r) => path(thin(r.map(onto), 2)) + 'z').join(''), [['.5', 2.6, streets(edges, [2], onto)], ['.8', 4.4, streets(edges, [0, 1], onto)]]);
 
-const rim = sea();
-writeFileSync(`src/cities/${CITY.id}/coast.js`, `// Written by tools/small-map.mjs: the sea, for the map (src/ui/hud.js). Rings of x and z in metres; those inside another one are land.\nexport const SEA = ${JSON.stringify(rim)};\n`);
+const rim = CITY.river ? JSON.parse(readFileSync(inPublic('map/river.json'))).map((r) => [...r, r[0], r[1]]) : sea();
+writeFileSync(`src/cities/${CITY.id}/coast.js`, `// Written by tools/small-map.mjs: the sea, or the river, for the map (src/ui/hud.js). Rings of x and z in metres; those inside another one are land.\nexport const SEA = ${JSON.stringify(rim)};\n`);
 console.log(`coast.js, ${rim.length} rings, ${rim.flat().length / 2} points`);
