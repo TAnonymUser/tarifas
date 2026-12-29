@@ -1269,7 +1269,7 @@ function tick(dt, now, real = dt) {
   freddo.update(dt, playing);
   dial.update(dt, playing);
   moutza.update(dt, playing);
-  sound.update(car, input.gas, weather.felt, weather.wet);
+  sound.update(car, input.gas, weather.felt, weather.wet, weather.lie);
 
   spared('street', kerb, dt);
   sunlight();
