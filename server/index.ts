@@ -45,6 +45,7 @@ const PIECE = 500, FINER = 900; // bytes: a tenth of a second of the radio is 40
 const SILENCE = 20_000;
 const TOP = 10_000; // milliseconds: how often the leaderboard is made up
 const VOICE = Buffer.from([SOUND]);
+process.env.DB_POOL ||= '4'; // connections to the database, and one more that listens (at the end of this file). The web has 5 in each copy. While six cities start anew both servers of each are connected: that took 86 of the 97 that there are, on 30 December 2026
 
 
 if (!secret()) throw new Error('SESSION_SECRET is not set: the city could not tell who anybody is');
