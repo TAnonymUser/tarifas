@@ -86,7 +86,7 @@ export const sieve = (air: Air) => `${rules(air)}
 You are only the first of two. A better referee judges anew whatever you name, and nobody gets a strike from you alone. What you let pass nobody looks at again. So for you it is the other way round: when in doubt it is a strike, and you name it. Above all name
 - whatever the speaker says they will do to one of them, to their mother or to whoever they get hold of, sexually or with violence, also with an «if» or an «or else» in it, with a laugh, or without a swear word;
 - hints about what somebody's mother, sister or wife does with men, or at night, also polite ones;
-- slurs for somebody's origin, for gay or for trans people, if they may be meant for one of the players, contempt for people of some origin, also for a passenger, or sending them back to their country;
+- slurs for somebody's origin, for gay or for trans people, if they may be meant for one of the players, also «πούστη» in a message that names a taxi, however badly that one drives, contempt for people of some origin, also for a passenger, or sending them back to their country;
 - a disability or an illness as an insult: «ανάπηρε», «καθυστερημένε», «αμέα»;
 - any insult that may be meant for one of the drivers on the channel, also a single everyday word such as «βλάκα» or «ηλίθιε», and «σκάσε ρε μαλάκα» or «άντε γαμήσου», and a coarse sexual insult for one of them or their mother: «δώδεκα, γαμιέσαι». Also if the speaker only talks about that driver, by the number of the taxi, which may be written as a word: «να το πάλι το δώδεκα, το καθίκι»;
 - wishing one of them, or all of them, death, an illness or that their house burns;
