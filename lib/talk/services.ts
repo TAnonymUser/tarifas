@@ -46,22 +46,29 @@ export type Services = ReturnType<typeof services>;
 type Jev = Record<string, { choice: string; confidence: number; score: number; noul: number }>;
 
 /** key: where the keys are. spent: told how much was used, for the statistics. */
-/** air: of the city whose wireless it listens to. Whoever has nothing to do with that needs none. redo: only for trying it, changes what Claude is told (try_moderation in lib/mcp.ts). */
-export function services(key: (name: string) => string, spent: (what: string, n: number) => void = () => {}, air?: Air, redo = (rules: string) => rules) {
+/** air: of the city whose wireless it listens to. Whoever has nothing to do with that needs none. credit: told after each answer of Claude and Jev, and when one refuses because our account is empty (lib/spent.ts). Not for keys of the players' own. redo: only for trying it, changes what Claude is told (try_moderation in lib/mcp.ts). */
+export function services(key: (name: string) => string, spent: (what: string, n: number) => void = () => {}, air?: Air, redo = (rules: string) => rules, credit?: (of: 'claude' | 'jev', empty: boolean) => void) {
   const there = () => { if (!air) throw new Error('the wireless of which city?'); return air; };
   let claude: Anthropic | undefined, claudeKey = '';
+  /** Looks at every answer as it comes, also at those that are written piece by piece. A refusal for want of money is one of these numbers: in others may stand what somebody said. */
+  const asks = async (of: 'claude' | 'jev', ...ask: Parameters<typeof fetch>) => {
+    const r = await fetch(...ask);
+    if (r.ok) credit?.(of, false);
+    else if (credit && (r.status === 402 || ([400, 403, 429].includes(r.status) && DRY.test(await r.clone().text().catch(() => ''))))) credit(of, true);
+    return r;
+  };
   const client = async () => {
     const k = key('ANTHROPIC_API_KEY');
     if (!claude || k !== claudeKey) {
       const { default: Anthropic } = await import('@anthropic-ai/sdk');
-      claude = new Anthropic({ ...(k && { apiKey: k }), maxRetries: 1, timeout: 20_000 });
+      claude = new Anthropic({ ...(k && { apiKey: k }), maxRetries: 1, timeout: 20_000, fetch: (...ask) => asks('claude', ...ask) });
       claudeKey = k;
     }
     return claude;
   };
   const bill = (u: Used, who: Who, what: string) => { for (const [k, n] of Object.entries(billed(u, who, what))) spent(k, n); };
   const jev = async (state: object, questions: object, ms: number): Promise<Jev> => {
-    const r = await fetch('https://api.typesafe.ai/v1/systemone', {
+    const r = await asks('jev', 'https://api.typesafe.ai/v1/systemone', {
       method: 'POST', signal: AbortSignal.timeout(ms), headers: { authorization: 'Bearer ' + key('TYPESAFE_API_KEY'), 'content-type': 'application/json' }, body: JSON.stringify({ model: 'jev-latest', state, questions }),
     });
     if (!r.ok) throw new Error('Jev ' + r.status + ' ' + (await r.text()).slice(0, 300));

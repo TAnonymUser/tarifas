@@ -72,6 +72,7 @@ import { SLOW, smooth } from './smooth';
 import { CHILD, GUARDS, HARD, PACK, READ, WITHIN, childish, courting, crowded, deadly, extremist, hunters, minor, youths } from './shield';
 import { PAUSE } from './shifts';
 import { QUEUE, heed, latest, sofar, type Heed, type Item, type SoFar } from './sofar';
+import { AT, credit } from './spent';
 import { bought, buyers, kind, played, queues, rate, sorts } from './sold';
 import { byDay, ORDERS as ORDERED, social, standing, TOLD } from './circles';
 import { byCity, done, guesses, hourly, stats, wheel, type Asked, type Shares } from './stats';
@@ -145,7 +146,7 @@ const CUT = `${CUTS[0].mins} minutes, for the second one in ${SPAN} days ${CUTS[
 const wrong = (t: Talk) => (t.strike === 'young' ? { said_they_are_a_child: true, reason: t.why } : t.strike ? brief({ strike: t.strike, reason: t.why, does_not_count: !t.counts }) : brief({ would_have_been: t.why }));
 /** Where an admin hears that line, between what was said before and after it on the same channel. It asks for the sign-in of the panel, and leads to nothing once the words are deleted. */
 const heardAt = (t: Talk) => `${HOME}${around(t)}`;
-const line = (t: Talk) => ({ at: when(t.at, 19), ...(t.city !== FIRST && { city: t.city }), ...cab(t), ...(t.channel !== 1 && { channel: t.channel || 'all' }), seconds: n1(t.secs), ...brief({ said: t.text, trouble: t.trouble, recorded: t.taped }), ...wrong(t), ...(t.beside && { same_address_as: { driver: t.beside.player.slice(0, 8), ...brief({ taxi: t.beside.licence }), off_the_radio_since: when(t.beside.at) } }), ...(t.role !== null && brief({ id: t.id.slice(0, 8), in_role: n1(t.role, 2), thanks: t.thanks, marked_wrong: t.amiss })), link: heardAt(t) });
+const line = (t: Talk) => ({ at: when(t.at, 19), ...(t.city !== FIRST && { city: t.city }), ...cab(t), ...(t.channel !== 1 && { channel: t.channel || 'all' }), seconds: n1(t.secs), ...brief({ said: t.text, trouble: t.trouble, looks_like_an_attack: t.doubt == null ? null : n1(t.doubt, 2), recorded: t.taped }), ...wrong(t), ...(t.beside && { same_address_as: { driver: t.beside.player.slice(0, 8), ...brief({ taxi: t.beside.licence }), off_the_radio_since: when(t.beside.at) } }), ...(t.role !== null && brief({ id: t.id.slice(0, 8), in_role: n1(t.role, 2), thanks: t.thanks, marked_wrong: t.amiss })), link: heardAt(t) });
 const wrote = (m: Message) => ({ at: when(m.at), by: m.ours ? 'us' : 'them', ...brief({ said: m.text, with_it: m.parts.length ? m.parts.map(brief) : null }) });
 const Held = z.string().regex(/^[\da-f]{12}$/), NO_STRETCH = 'Δεν υπάρχει τέτοιο κομμάτι.';
 const stretchOf = (h: Stretch) => ({ id: h.id, city: h.city, from: when(h.since), until: when(h.till), reason: h.why, kept_since: when(h.at), lines: h.lines, recorded: h.taped, minutes_of_sound: n1(h.secs / 60) });
@@ -313,14 +314,14 @@ export const TOOLS: Record<string, Tool> = {
   }),
   get_today: tool({
     title: 'Today so far', reads: true,
-    about: `The first page of the panel, for the whole game: what somebody should look at now (look_at: the voices running out, the machine short of something, a city server that does not answer, a queue of more than ${QUEUE} and since when, a quarrel on the wireless in the last hour, closed payments; no look_at: all is well), today so far next to yesterday up to the same time of day, how many drive and wait now in all cities together next to yesterday in the same minute (now_and_yesterday_at_this_minute), how many started their first shift of the day in each hour, the cities side by side, and what happened in the last hours, the latest first: payments, strikes on the wireless, stories with nearly full marks, queues that grew past ${QUEUE}, new versions of a city server and the game's own news. More about each: get_stats, get_city, get_server, read_wireless, read_story.`,
+    about: `The first page of the panel, for the whole game: what somebody should look at now (look_at: an account from which the AI is paid that is empty, the voices running out, the machine short of something, a city server that does not answer, a queue of more than ${QUEUE} and since when, a quarrel on the wireless in the last hour, closed payments; no look_at: all is well), today so far next to yesterday up to the same time of day, how many drive and wait now in all cities together next to yesterday in the same minute (now_and_yesterday_at_this_minute), how many started their first shift of the day in each hour, the cities side by side, and what happened in the last hours, the latest first: payments, strikes on the wireless, stories with nearly full marks, queues that grew past ${QUEUE}, new versions of a city server and the game's own news. More about each: get_stats, get_city, get_server, read_wireless, read_story.`,
     takes: z.strictObject({ hours: z.number().int().min(1).max(48).default(24).describe('How far back what happened goes'), page: Page }),
     async run({ hours, page }) {
       const priceNow = (await onSale()).now;
       const run = await everywhere(), all = await towns(run), [t, feed, things] = await Promise.all([sofar(), latest(run, built(), hours), heed(all)]);
       const so = (d: SoFar) => ({ players: d.players, new_players: d.fresh, hours: n1(d.hours), paid_rides: d.rides, payments: d.sold, euros: n1(d.paid, 2), spoke_on_the_wireless: d.spoke });
       const sum = (of: (c: NonNullable<Town['now']>) => number) => all.list.reduce((n, c) => n + (c.now ? of(c.now) : 0), 0);
-      const look = (h: Heed) => h.what === 'voice' ? { what: 'voice_credits', says: short(h.credits) } : h.what === 'machine' ? { ...h, means: 'memory, swap, disk: percent full. cpu, busy: percent of the last 15 minutes, of the processors and of the city server. stood: milliseconds of its longest standstill. copy: hours since the last copy of the database, -1 if there is none' }
+      const look = (h: Heed) => h.what === 'spent' ? { what: 'ai_account_is_empty', at: AT[h.of], since: when(h.since), last_refusal: when(h.last), means: h.of === 'claude' ? 'No passenger answers, and nobody checks what drivers say on the radio: search_wireless with only: unchecked has the likeliest attacks first' : 'As long as Claude answers, the radio is checked by it alone, which costs more, and passengers answer without the quick reactions' } : h.what === 'voice' ? { what: 'voice_credits', says: short(h.credits) } : h.what === 'machine' ? { ...h, means: 'memory, swap, disk: percent full. cpu, busy: percent of the last 15 minutes, of the processors and of the city server. stood: milliseconds of its longest standstill. copy: hours since the last copy of the database, -1 if there is none' }
         : h.what === 'city' ? { what: 'city_server_does_not_answer', city: h.city } : h.what === 'queue' ? { what: 'queue', city: h.city, waiting: h.waiting, licences: h.licences, over_the_limit_since: when(h.since) }
         : h.what === 'quarrel' ? { what: 'quarrel_on_the_wireless', strikes: h.strikes, drivers: h.drivers, from: when(h.from), until: when(h.to) } : { what: 'payments_closed' };
       const item = (i: Item) => ({ at: when(i.at), ...(i.what === 'buy' ? { what: 'payment', euros: euro(i.cents), pass: kind(i, priceNow) || 'older', ...brief({ driver: i.player?.slice(0, 8), minutes_played_before: i.played === null ? null : Math.round(i.played / 60) }) }
@@ -875,7 +876,7 @@ export const TOOLS: Record<string, Tool> = {
     about: `Looks for something in what drivers said to each other in the last ${KEEP} hours, and an admin to them (speaker: admin): by words, driver or time, or all that was said around a strike. With around or at the lines come in the order in which they were said, 40 before that moment and 40 after it, those of all channels together unless one is asked for (channel: 2 for the second, 3 for that of the experienced drivers, friends for those that a few friends have for themselves). Otherwise the latest first, 100 at a time. same_address_as: they said it within ${HOT} minutes after this other player, who came from an address of theirs, was taken off the radio, and who still is. It may be the same person in a browser that they had before, but also somebody else in the house: nothing happens to them by itself, and it is no proof. link: opens that line in the panel, where an admin hears it, with what was said before and after it; give it to the owner with every line that you tell them of. After ${KEEP} hours the words are deleted: do not keep them elsewhere.`,
     takes: z.strictObject({
       text: z.string().max(80).optional().describe('Every one of these words, whatever their accents and capitals'), driver: Driver.optional().describe('Only this one, by the short name'), city: In, channel: On,
-      only: z.enum(ONLY).optional().describe('guarded: who said that they are a child, who spoke for Golden Dawn, Kasidiaris or the Nazis, who went for one driver together with others, who did not let go of somebody they courted, and, while wireless_guard or wireless_courting only watches, who would have been taken off for one of these. unchecked: what could not be written down or checked. in_role: talk of a real cabbie, thanked or not'),
+      only: z.enum(ONLY).optional().describe('guarded: who said that they are a child, who spoke for Golden Dawn, Kasidiaris or the Nazis, who went for one driver together with others, who did not let go of somebody they courted, and, while wireless_guard or wireless_courting only watches, who would have been taken off for one of these. unchecked: what could not be written down or checked, the likeliest attacks first and not the latest: looks_like_an_attack is what Jev alone made of it, from 0 to 1, and it is often wrong, so read the line. in_role: talk of a real cabbie, thanked or not'),
       at: z.string().max(19).optional().describe('What was said around this time of Athens, as 2026-12-25 01:20'), around: z.uuid().optional().describe('What was said around this strike, by its id from read_wireless'),
       minutes: z.number().int().min(1).max(KEEP * 60).optional().describe('Only what was said in the last so many minutes, for whoever looks again and again'), page: Page,
     }),
@@ -939,7 +940,7 @@ export const TOOLS: Record<string, Tool> = {
     async run({ lines, before, talk, city, guard, swap }) {
       const { air } = CITIES[city], told = [sieve, appeal, insults, presses, grim, swaps, pack, (a: typeof air) => young(a)].map((f) => f(air)), lost = swap.find((w) => !told.some((t) => t.includes(w.from)));
       if (lost) return { error: `Δεν υπάρχει στους κανόνες: «${lost.from.slice(0, 80)}»` };
-      const S = services(key, (what, n) => void use({ ['used:' + what]: n }).catch(() => {}), air, (rules) => swap.reduce((r, w) => r.replaceAll(w.from, () => w.to), rules)), timed = async <T,>(work: Promise<T>) => { const from = Date.now(); return work.then((v) => ({ ...v, ms: Date.now() - from }), (e) => ({ error: why(e) })); };
+      const S = services(key, (what, n) => void use({ ['used:' + what]: n }).catch(() => {}), air, (rules) => swap.reduce((r, w) => r.replaceAll(w.from, () => w.to), rules), credit), timed = async <T,>(work: Promise<T>) => { const from = Date.now(); return work.then((v) => ({ ...v, ms: Date.now() - from }), (e) => ({ error: why(e) })); };
       const heard = talk.map((t) => ({ licence: t.taxi, text: t.said, mine: t.taxi === 7 })), own = heard.filter((t) => t.mine), n = own.length + 1;
       const attacks = await Promise.all((guard ? heard : own).map((t) => S.doubt(t.text).then((d) => ({ ...t, attack: d.doubt.attack }), () => ({ ...t, attack: 0 })))), rude = attacks.some((t) => t.mine && t.attack >= RUDE); // only then somebody asks about a second one
       return { tried: await Promise.all(lines.map(async (text) => {
@@ -968,7 +969,7 @@ export const TOOLS: Record<string, Tool> = {
       times: z.number().int().min(1).max(5).default(3), rules: z.string().min(100).max(20_000).optional().describe('In place of its own in lib/talk/first.ts'), city: Where,
     }),
     async run({ about, talks, times, rules, city }) {
-      const S = services(key, (what, n) => void use({ ['used:' + what]: n }).catch(() => {}), CITIES[city].air);
+      const S = services(key, (what, n) => void use({ ['used:' + what]: n }).catch(() => {}), CITIES[city].air, undefined, credit);
       return { tried: await Promise.all(talks.map(async ({ name, talk }) => {
         const found: unknown[] = [], look = { rules, aside: (f: unknown) => void found.push(f) }, from = Date.now(), took: number[] = [];
         const yes = await Promise.all(Array.from({ length: times }, () => (about === '7' ? S.suspect(talk.map((t) => ({ licence: t.taxi, text: t.said, mine: t.taxi === 7 })), look) : S.ganging(talk.map((t) => ({ licence: t.taxi, text: t.said })), look)).finally(() => took.push(Date.now() - from))));
@@ -988,7 +989,7 @@ export const TOOLS: Record<string, Tool> = {
       city: Where,
     }),
     async run({ recording, copy, expected, model, city }) {
-      const S = services(key, (what, n) => void use({ ['used:' + what]: n }).catch(() => {}), CITIES[city].air);
+      const S = services(key, (what, n) => void use({ ['used:' + what]: n }).catch(() => {}), CITIES[city].air, undefined, credit);
       return { heard: (await understood(lines(await file(recording, HEARD)), { copy, terms: expected, model }, S)).map((l) => ({ ...l, secs: n1(l.secs) })) };
     },
   }),

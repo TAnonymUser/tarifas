@@ -16,6 +16,7 @@ import { circle } from '../lib/mates';
 import { Moderator, prune } from '../lib/moderate';
 import { lastBreak, spots, wasHeard, wasOpened, wentOut } from '../lib/radio';
 import { settled } from '../lib/settings';
+import { credit } from '../lib/spent';
 import { services } from '../lib/talk/services';
 import { drove, isFor, recent } from '../lib/updates';
 import { veterans } from '../lib/veterans';
@@ -100,7 +101,7 @@ const city = new City({
 
 const moderator = new Moderator({
   city: CITY.id,
-  ears: services(key, (what, n) => void use({ ['used:' + what]: n }).catch(() => {}), CITY.air),
+  ears: services(key, (what, n) => void use({ ['used:' + what]: n }).catch(() => {}), CITY.air, undefined, credit),
   alarm: (what, at) => void warn(what, CITY.id, at),
   told: (id, strike) => 'swap' in strike ? post(here.get(id), JSON.stringify({ ...city.set(id), swap: strike.next } satisfies ToPlayer)) : (city.struck(id, strike.secs, 'kind' in strike ? (strike.press ? 'press' : strike.kind) : 'extreme' in strike ? 'extreme' : undefined), post(here.get(id), JSON.stringify({ t: 'quiet', ...strike } satisfies ToPlayer))),
   thank: (id) => post(here.get(id), JSON.stringify({ ...city.set(id), thanks: true } satisfies ToPlayer)),
