@@ -7,7 +7,7 @@ import { fresh } from './fresh';
 Object.assign(process.env, { LOCAL_DB: 'memory://', DATABASE_URL: '' });
 const { db } = await import('./db'), s = await import('../db/schema'), { GUESTS } = await import('../src/game/guests.js'), { H, W, hang, spread } = await import('../src/world/posters.js');
 const { adverts, divide, hanging, hangUp, light, showing, takeDown } = await import('./ads'), { keep, radioAdverts, spots, turnOn, wasHeard, wasOpened, wentOut } = await import('./radio'), { board, finish, forget, start } = await import('./play');
-const { allPacks, called, dropPack, gotIn, keepPack, instant, newKey, openedTheirs, putIn, sponsors, typed } = await import('./packs'), { behind, results } = await import('./results'), { reserved, state } = await import('./runs'), { hold } = await import('./settings'), { MINOR } = await import('./terms');
+const { allPacks, called, dropPack, gotIn, keepPack, instant, newKey, openedTheirs, putIn, sponsors, typed } = await import('./packs'), { behind, results } = await import('./results'), { places } = await import('./figures'), { reserved, state } = await import('./runs'), { hold } = await import('./settings'), { MINOR } = await import('./terms');
 
 const HOUR = 3600e3, book = GUESTS as Record<string, object>;
 before(async () => {
@@ -161,6 +161,11 @@ test('the advertiser sees sums of their own and nothing else, for as long as the
   assert.deepEqual([r.posters.pictures.length, r.posters.percent, r.posters.shelters], [1, 20, 375]);
   assert.deepEqual([r.days.reduce((n, d) => n + d.heard, 0), r.days.reduce((n, d) => n + d.met, 0), r.days.reduce((n, d) => n + d.opened, 0)], [3, 2, 2]);
   await putIn('radio', await ad('Σποτ'), q), assert.equal((await results((await allPacks()).find((x) => x.id === p)!)).radio.heard, 3, 'what was counted stays'), assert.equal((await results((await allPacks()).find((x) => x.id === q)!)).radio.heard, 1), await putIn('radio', await ad('Σποτ'), p);
+  assert.deepEqual(places(r).map((x) => [x.title, x.figures.map((f) => f.join(' '))]), [
+    ['Ραδιόφωνο', ['2 παίκτες άκουσαν το σποτ', '3 φορές ακούστηκε συνολικά', '2 φορές άνοιξε ο σύνδεσμος']],
+    ['Ειδικός επιβάτης', ['2 παίκτες τον πήραν στο ταξί τους', '0 τον πήγαν ως τον προορισμό του', '0 φορές άνοιξε ο σύνδεσμος']],
+    ['Στάσεις λεωφορείων', ['375 στάσεις έχουν τώρα τις αφίσες', '20 % όλων των στάσεων']],
+  ]);
   const said = JSON.stringify(r);
   for (const no of [one.player, two.player, 'Μυστικός', 'Ξένο', key]) assert.ok(!said.includes(no), no);
   for (const no of ['', 'x'.repeat(24), key.slice(1), key + '=', "' or 1=1 --"]) assert.equal(await behind(no), null);

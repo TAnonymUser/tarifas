@@ -39,7 +39,7 @@ export function Listen({ hash, clip, gain }: { hash?: string; clip?: AudioBuffer
       setBad(true);
     }
   };
-  return <button type="button" className="plain" onClick={press}>{bad ? 'Δεν παίζει' : on ? 'Σταματήστε' : 'Ακούστε την'}</button>;
+  return <button type="button" className="plain" onClick={press}>{bad ? 'Δεν παίζει' : on ? 'Σταματήστε' : 'Ακούστε'}</button>;
 }
 
 /** On every radio that is on, at once. all: in every city. */
@@ -96,7 +96,7 @@ export function Upload({ ad, towns, pack }: { pack?: string; ad?: { id: string; 
   const gain = clip ? gainOf(clip) : 1;
   return (
     <form className="form" ref={form} onSubmit={(e) => { e.preventDefault(); const f = new FormData(e.currentTarget); startTransition(() => act(f)); }}>
-      {!ad && (pack ? <h4>Νέο σποτ</h4> : <h2>Ανεβάστε μία</h2>)}
+      {!ad && !pack && <h2>Ανεβάστε μία</h2>}
       {pack && <input type="hidden" name="pack" value={pack} />}
       {ad && <input type="hidden" name="id" value={ad.id} />}
       <input type="hidden" name="gain" value={gain} />
@@ -105,7 +105,7 @@ export function Upload({ ad, towns, pack }: { pack?: string; ad?: { id: string; 
       <label>Όνομα <span>Με σύνδεσμο, το βλέπουν και οι οδηγοί.</span><input name="name" defaultValue={ad?.name} maxLength={60} required /></label>
       <label>Σύνδεσμος <span>Προαιρετικός. Όσο παίζει η διαφήμιση, μια μικρή γραμμή δείχνει το όνομα και τον σύνδεσμο. Με το πλήκτρο O, ή με ένα άγγιγμα, ανοίγει σε νέα καρτέλα.</span><input name="link" inputMode="url" autoCapitalize="off" spellCheck={false} placeholder="althyna.com" defaultValue={ad?.link} maxLength={300} /></label>
       {towns.length > 1 && <label>Πού παίζει<select name="city" defaultValue={ad?.city || ''} style={{ maxWidth: 320 }}><option value="">Σε όλες τις πόλεις</option>{towns.map((t) => <option key={t.id} value={t.id}>Μόνο {t.is}</option>)}</select></label>}
-      <button className="go" disabled={busy || !!bad}>{busy ? 'Ανεβαίνει…' : ad ? 'Αποθηκεύστε' : 'Ανεβάστε την'}</button>
+      <button className="go" disabled={busy || !!bad}>{busy ? 'Ανεβαίνει…' : ad ? 'Αποθηκεύστε' : pack ? 'Προσθέστε το σποτ' : 'Ανεβάστε την'}</button>
       <Says told={bad ? { error: bad } : told} />
     </form>
   );
