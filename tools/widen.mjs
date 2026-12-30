@@ -98,6 +98,12 @@ export function narrow(nav, town, least = LEAST) {
   return [...by.values()];
 }
 
+/** Avenues whose two directions lie too far apart, because the map gives them no hard shoulder: PLACE.shoulders has [names, half as wide as each is]. The kerb on the right stays where it is, the one towards the strip in the middle moves. */
+export const shoulders = (nav) => nav.edges.flatMap((e) => {
+  const [, hw] = (e.one && !e.up && e.cls < 3 && PLACE.shoulders?.find(([names]) => names.test(nav.names[e.name]?.[0] || ''))) || [], shift = e.hw - hw, side = e.hw + e.walk - WALK;
+  return shift < -0.05 ? [{ e, hw, shift, right: side, left: side - 2 * shift }] : [];
+});
+
 /** The line of a street, so many metres further to the right. */
 const beside = ({ pts }, o) => pts.map(([x, z], k) => { const [a, b] = [pts[Math.max(0, k - 1)], pts[Math.min(pts.length - 1, k + 1)]], l = hyp(b[0] - a[0], b[1] - a[1]) || 1; return [x - ((b[1] - a[1]) / l) * o, z + ((b[0] - a[0]) / l) * o]; });
 /** Lays the asphalt, the pavement and the kerb of some streets anew in the pieces of the map, moves back or takes away what stood there, and paints their lines where the lanes are now.
@@ -230,11 +236,13 @@ export function lay(nav, town, { by, old, nodes, touched, paved, fill = 0 }) {
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  const nav = whole(), town = new Town(), wide = narrow(nav, town), by = new Map(wide.map((w) => [w.e, w]));
+  const nav = whole(), town = new Town(), wide = process.argv.includes('--shoulders') ? shoulders(nav) : narrow(nav, town), by = new Map(wide.map((w) => [w.e, w]));
   // ---------------------------------------------------------------- where the junctions go, and with them the ends of all streets there
   const nodes = new Map(), old = new Map();
   for (const n of new Set(wide.flatMap(({ e }) => [e.a, e.b]))) {
-    const N = nav.nodes[n], push = N.all.filter((e) => by.has(e)).map((e) => { const c = course(e.pts), [, , dx, dz] = c.at(e.a === n ? 0.1 : c.len - 0.1), { shift } = by.get(e); return [-dz * shift, dx * shift]; });
+    const N = nav.nodes[n];
+    if (N.all.some((o) => o.up)) continue; // a bridge stays where it is, and the street comes to it
+    const push = N.all.filter((e) => by.has(e)).map((e) => { const c = course(e.pts), [, , dx, dz] = c.at(e.a === n ? 0.1 : c.len - 0.1), { shift } = by.get(e); return [-dz * shift, dx * shift]; });
     nodes.set(n, [sum(push.map((p) => p[0])) / push.length, sum(push.map((p) => p[1])) / push.length]);
   }
   const touched = new Set([...nodes.keys()].flatMap((n) => nav.nodes[n].all));

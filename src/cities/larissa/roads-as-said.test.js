@@ -50,3 +50,6 @@ test('no trees where photographs show a bare verge or a lawn', async () => {
   for (const { at } of trees(new Town())) left += at.filter((t) => gone(...t)).length;
   assert.equal(left, 0, 'CITY_ID=larissa node tools/thinned.mjs');
 });
+test('the two directions of Ανδρέα Παπανδρέου are as wide as they are, and the strip between them is narrower', () => {
+  for (const e of nav.edges) if (e.one && !e.up && e.cls < 3 && nav.names[e.name]?.[0] === 'Ανδρέα Παπανδρέου') assert.ok(e.hw >= 4.2, `${e.i}: CITY_ID=larissa node tools/widen.mjs --shoulders`);
+});
