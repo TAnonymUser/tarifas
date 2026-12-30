@@ -14,6 +14,7 @@ import { note as credits } from '../lib/credits';
 import { key, secret } from '../lib/keys';
 import { circle } from '../lib/mates';
 import { Moderator, prune } from '../lib/moderate';
+import { park, secs, times } from '../lib/rams';
 import { lastBreak, spots, wasHeard, wasOpened, wentOut } from '../lib/radio';
 import { newest, tooOld } from '../lib/releases';
 import { settled } from '../lib/settings';
@@ -68,6 +69,8 @@ const MAP = (() => { try { return JSON.parse(readFileSync(new URL('../public/map
 
 /** What tickets are signed for: they are good in this city only. That of the first is as it was before there were others. */
 const HERE = CITY.id === FIRST ? 'city ' : `city ${CITY.id} `;
+let rammed = new Map<string, number>(); // how often somebody was put out in the last days for driving into others (lib/rams.ts)
+let look: (() => Promise<void>) | null = null; // into the settings, now
 const city = new City({
   now: Date.now,
   send: (id, m) => post(here.get(id), JSON.stringify(m)),
@@ -98,6 +101,16 @@ const city = new City({
   closed: (x, z) => traffic.closed(x, z),
   street: (x, z) => traffic.street(x, z),
   blame: (a, b) => traffic.blame(a, b),
+  tally: (what) => void (key('DATABASE_URL') && use({ [`rams:${what}`]: 1 }).catch(() => {})),
+  warned: (id) => secs((rammed.get(id) || 0) + 1),
+  rammed: (what) => {
+    if (!key('DATABASE_URL')) { // at home
+      const n = (rammed.get(what.id) || 0) + +!what.mild;
+      rammed.set(what.id, n);
+      return what.mild ? undefined : void setTimeout(() => city.change({ ...city.settings, parked: { ...city.settings.parked, [what.id]: Date.now() + secs(n) * 1000 } }));
+    }
+    void park(what, CITY.id).then((n) => (n && rammed.set(what.id, n), look?.())).catch((e) => console.warn('[city] rams:', why(e)));
+  },
   there: (x, z) => traffic.there(x, z),
   standing: (x, z) => traffic.standing(x, z),
   lost: (m) => { for (const l of ears) post(l, JSON.stringify({ ...city.set(undefined, tuned(l)), ...m } satisfies ToPlayer)); },
@@ -413,10 +426,10 @@ setInterval(() => {
   }
 }, SILENCE);
 
-// Without a database, at home, the city runs as if nobody had ever changed anything. CITY_LICENCES=1 npm run city: to try the queue alone. CITY_RADIO=1: with the radio. CITY_MEMBERS=1: only whoever has a pass drives. CITY_VETERANS=1: all who drive have the third channel of the radio. CITY_TELLS=10: says every ten seconds how it is doing (server/parts.ts). CITY_HOUR=18.5, CITY_FULL=1: the traffic of that hour all the time, and none of it left out however late the city is (server/traffic.ts).
+// Without a database, at home, the city runs as if nobody had ever changed anything. CITY_LICENCES=1 npm run city: to try the queue alone. CITY_RADIO=1: with the radio. CITY_MEMBERS=1: only whoever has a pass drives. CITY_RAMMING=1: with what comes of driving into others. CITY_VETERANS=1: all who drive have the third channel of the radio. CITY_RAMMING=1: whoever keeps driving into others is put out (server/rams.ts). CITY_TELLS=10: says every ten seconds how it is doing (server/parts.ts). CITY_HOUR=18.5, CITY_FULL=1: the traffic of that hour all the time, and none of it left out however late the city is (server/traffic.ts).
 tells(() => { const { each, step, cars, busy } = traffic.since(); return { driving: city.counts.driving, waiting: city.counts.waiting, cars, thin: Math.round(traffic.state.thin * 100) / 100, step, each, busy }; });
-const { CITY_LICENCES, CITY_RADIO, CITY_MEMBERS, CITY_VETERANS } = process.env;
-if (CITY_LICENCES || CITY_RADIO || CITY_MEMBERS) city.change({ ...city.settings, licences: +CITY_LICENCES! || city.settings.licences, radio: +CITY_RADIO! || 0, members: !!CITY_MEMBERS });
+const { CITY_LICENCES, CITY_RADIO, CITY_MEMBERS, CITY_VETERANS, CITY_RAMMING } = process.env;
+if (CITY_LICENCES || CITY_RADIO || CITY_MEMBERS || CITY_RAMMING) city.change({ ...city.settings, ...(CITY_RAMMING && { ramming: 'on' as const }), licences: +CITY_LICENCES! || city.settings.licences, radio: +CITY_RADIO! || 0, members: !!CITY_MEMBERS });
 if (CITY_VETERANS) setInterval(() => city.veterans(city.younger), 1000);
 if (key('DATABASE_URL')) {
   let last = Promise.resolve(), next: Promise<void> | null = null; // however many ask while one look goes on, one more is enough for all of them
@@ -428,7 +441,7 @@ if (key('DATABASE_URL')) {
     meeting = true;
     void circle([...city.people.keys()]).then(timed('friends', (c) => { if (!closing) city.mates(c); })).catch((e) => console.warn('[city] friends:', why(e))).finally(() => (meeting = false));
   };
-  const look = () => (next ??= last = last.then(async () => {
+  const see = () => (next ??= last = last.then(async () => {
     next = null;
     const of = await books(new Map([...city.people.values()].flatMap((p) => (p.paid ? [[p.id, p.paid] as const] : [])))), back = await returned(), now = await settled(CITY.id), news = await recent();
     const been = await drove([...city.people.keys()], [...new Set(news.flatMap((n) => (n.city && (n.past || n.city !== CITY.id) ? [n.city] : [])))]);
@@ -445,13 +458,16 @@ if (key('DATABASE_URL')) {
     const off = JSON.stringify(now.quiet);
     if (off !== whose || Date.now() - asked > 2900) (city.waits = await newcomers(now.quiet)), (whose = off), (asked = Date.now());
   }).catch((e) => console.warn('[city] settings:', why(e))));
+  look = see;
   const { default: postgres } = await import('postgres');
   if (CITY.id !== FIRST) city.change({ ...city.settings, members: true }); // until the database has said whether it is open to everybody: it may be silent for a while
-  await look();
+  await see();
   const past = () => (void prune().catch((e) => console.warn('[city] wireless:', why(e))), shifts().then((l) => void (city.shifts = l)).catch((e) => console.warn('[city] shifts:', why(e))));
   void past();
   setInterval(past, 600_000);
   const busy = meter(), walk = stroll(), ours = () => { const all = health.since(), cars = traffic.since(); return { ...all, ...cars, busy: Math.max(all.busy, cars.busy ?? 0) }; }; // busy: the busiest thread, for that is the one which cannot do more
+  const again = () => times().then((all) => void (rammed = all)).catch((e) => console.warn('[city] rams:', why(e)));
+  await again();
   let minutes = 0, was = await ticks();
   setInterval(() => {
     if (!open || closing) return;
@@ -459,10 +475,11 @@ if (key('DATABASE_URL')) {
     const far = city.drivers.flatMap((d) => (d.at && !d.away ? [Math.hypot(...d.at)] : []));
     const how = Promise.all([machine(), ticks()]).then(([{ memory, swap, disk }, is]) => { const now = { cpu: busy(), memory, swap, disk, ...ours(), lent: lent(is, was), walk: walk() }; return (was = is), now; });
     void how.catch((e) => (console.warn('[city] machine:', why(e)), null)).then((how) => minute({ free: driving - paid, paid, waiting }, far, how)).catch((e) => console.warn('[city] minute:', why(e)));
+    void again();
     void reopened().then((yes) => yes && city.anew()).catch((e) => console.warn('[city] reopened:', why(e)));
     if (CITY.id === FIRST && minutes++ % 15 === 0) void credits().catch((e) => console.warn('[city] credits:', why(e)));
   }, 60_000);
-  setInterval(look, 3000); // word of a change can get lost
+  setInterval(see, 3000); // word of a change can get lost
   let ranking = false; // one after the other, however slow the database is
   setInterval(() => {
     if (!open || closing || ranking) return;
@@ -471,7 +488,7 @@ if (key('DATABASE_URL')) {
     if (young.length) void veterans(young).then(timed('veterans', (those) => { if (open) city.veterans(those); })).catch((e) => console.warn('[city] veterans:', why(e)));
     void fares(city.playing.map((p) => p.id)).then(timed('ranks', (all) => { if (open) city.rank(all); })).catch((e) => console.warn('[city] top:', why(e))).finally(() => (ranking = false));
   }, TOP);
-  postgres(key('DATABASE_URL'), { max: 1 }).listen('city', look, look).catch((e) => console.warn('[city] listen:', why(e)));
+  postgres(key('DATABASE_URL'), { max: 1 }).listen('city', see, see).catch((e) => console.warn('[city] listen:', why(e)));
 }
 
 if (key('ANTHROPIC_API_KEY')) await import('@anthropic-ai/sdk'); // for the wireless. It takes a second to load, and all cabs and cars would stand still if that came with the first word somebody has to be asked about
