@@ -669,6 +669,7 @@ a.plate { text-decoration: none; }
 .line .time:hover { color: var(--ink); text-decoration: underline; }
 .line .plate { width: 30px; height: 20px; border-width: 1.5px; border-radius: 4px; font-size: 12.5px; }
 .line .why { display: block; font-size: 13px; }
+.line .beside { display: block; font-size: 13px; color: var(--soft); }
 .line b { color: var(--bad); }
 .line .text { margin-right: 10px; }
 .line .role { display: inline-flex; gap: 0 8px; font-size: 13px; color: var(--soft); white-space: nowrap; }

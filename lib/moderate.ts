@@ -7,7 +7,7 @@
 import { FIRST } from '../src/cities/signs.js';
 import { inArray, type SQL, sql } from 'drizzle-orm';
 import { BASE } from '../src/game/wire.js';
-import { both } from './bans';
+import { type Beside, beside, both } from './bans';
 import { rows } from './db';
 import { CHANNELS, type Channel, ROOM } from '../server/turns';
 import { holds } from './find';
@@ -401,8 +401,8 @@ export async function prune() {
   await rows(sql`update talks set text = '', why = '', trouble = null where ${old} and (text <> '' or why <> '' or trouble is not null) returning id`);
 }
 
-/** channel: 0 is all of them, from the base. player, licence: null if it was an admin. taped: one can hear it as well. */
-export type Talk = { id: string; city: string; channel: Channel | 0; player: string | null; licence: number | null; at: number; secs: number; text: string; strike: Mark | null; why: string; counts: boolean; trouble: string | null; role: number | null; thanks: Outcome | null; amiss: boolean; taped: boolean };
+/** beside: who had just been cut off at the same address (beside() in lib/bans.ts). channel: 0 is all of them, from the base. player, licence: null if it was an admin. taped: one can hear it as well. */
+export type Talk = { id: string; city: string; channel: Channel | 0; player: string | null; licence: number | null; at: number; secs: number; text: string; strike: Mark | null; why: string; counts: boolean; trouble: string | null; role: number | null; thanks: Outcome | null; amiss: boolean; taped: boolean; beside?: Beside };
 /** guarded: a child, support for Golden Dawn, Kasidiaris or the Nazis, several against one, one who does not let go of another, and what would have been one while that only watches. in_role: also those that brought nothing, because the driver had been thanked shortly before, or often enough. */
 export const ONLY = ['strikes', 'guarded', 'unchecked', 'thanked', 'in_role', 'not_in_role', 'marked_wrong'] as const;
 const THOSE = { strikes: sql`t.strike is not null`, guarded: sql`(t.strike in ('young', 'extreme') or t.strike is null and t.why <> '' or t.why like ${`${PACKED}%`} or t.why like ${`${PRESSED}%`})`, unchecked: sql`t.trouble is not null`, thanked: sql`t.thanks = 'sent'`, in_role: sql`t.thanks is not null`, not_in_role: sql`t.role is not null and t.thanks is null`, marked_wrong: sql`t.amiss` };
@@ -413,16 +413,17 @@ const talk = sql`t.id, t.city, t.channel, t.player_id as player, t.licence, (ext
 
 const from = ({ city, channel, player, text = '', only, minutes }: Look) => sql`from talks t where ${fresh} and ${holds(sql`t.text`, text)} ${city ? sql`and t.city = ${city}` : sql``} ${channel === 'friends' ? sql`and t.channel >= ${ROOM}::int` : channel ? sql`and t.channel in (0, ${channel}::int)` : sql``} ${player ? sql`and t.player_id = ${player}` : sql``} ${only ? sql`and ${THOSE[only]}` : sql``} ${minutes ? sql`and t.at > now() - make_interval(mins => ${minutes})` : sql``}`;
 
+const pointed = async (talks: Talk[]) => { const by = await beside(talks.map((t) => t.id), (await settled()).quiet); return talks.map((t) => ({ ...t, ...(by.has(t.id) && { beside: by.get(t.id) }) })); };
 /** What was said in the last 48 hours. The latest first, or around a moment in the order in which it was said. sooner, later: there is more on that side. of: how much there is, not known around a moment. */
 export async function transcript({ at, page = 0, ...look }: Look = {}) {
   const those = from(look), what = sql`${talk}, t.text, t.why, t.trouble`;
   if (at !== undefined) {
     const then = sql`${new Date(at).toISOString()}::timestamptz`;
     const [past, next] = await Promise.all([rows<Talk>(sql`select ${what} ${those} and t.at <= ${then} order by t.at desc, t.id limit ${AROUND + 1}`), rows<Talk>(sql`select ${what} ${those} and t.at > ${then} order by t.at, t.id desc limit ${AROUND + 1}`)]);
-    return { talks: [...past.slice(0, AROUND).reverse(), ...next.slice(0, AROUND)], sooner: past.length > AROUND, later: next.length > AROUND, of: null };
+    return { talks: await pointed([...past.slice(0, AROUND).reverse(), ...next.slice(0, AROUND)]), sooner: past.length > AROUND, later: next.length > AROUND, of: null };
   }
   const [list, [{ of }]] = await Promise.all([rows<Talk>(sql`select ${what} ${those} order by t.at desc, t.id limit ${PAGE} offset ${page * PAGE}`), rows<{ of: number }>(sql`select count(*)::int as of ${those}`)]);
-  return { talks: list, sooner: of > (page + 1) * PAGE, later: page > 0, of };
+  return { talks: await pointed(list), sooner: of > (page + 1) * PAGE, later: page > 0, of };
 }
 
 export const QUARTER = 15 * 60e3;
