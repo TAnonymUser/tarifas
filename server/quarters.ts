@@ -233,18 +233,43 @@ export class Quarters {
  * What begins a step of the traffic at each beat. A step that was due while the one before was still at work begins as soon as
  * that one ends: left to the next beat, a step that took a little more than one beat cost two, and a city in its rush hour made
  * seven steps a second where it could make nine. And it begins before the pages are told of the one that has ended: the quarters
- * work meanwhile, and this thread has nothing else to do.
+ * work meanwhile, and this thread has nothing else to do. The same goes for a step that will be due while the pages are told:
+ * this thread hears no timer in that time. So Athens still took
+ * 125 ms from one step to the next on 30 December 2026, with 73 for the step and 39 on this thread.
+ * begin: what the timer calls at each beat, which is `every` milliseconds long.
  */
-export function steps(tick: (now: number) => Promise<boolean> | void, then: () => void, clock: () => number = Date.now) {
-  let due = false;
-  const go = (now: number): void => {
+export function steps(tick: (now: number) => Promise<boolean> | void, then: () => void, clock: () => number = Date.now, every = 100) {
+  const half = every / 2;
+  let busy = false, due = false, next = -Infinity, long = 0; // next: when the step after this one is due. long: what telling the pages takes, as of late
+  const tell = () => {
+    const from = clock();
+    then();
+    long += (Math.min(half, Math.max(0, clock() - from)) - long) * 0.1;
+  };
+  const begin = (now: number, beat = now) => {
+    (due = false), (next = beat + every);
     const done = tick(now);
-    if (!done) return then();
-    void done.then((yes) => {
-      if (!yes) return void (due = true);
-      if (due) (due = false), go(clock());
-      then();
+    if (!done) return tell();
+    busy = true;
+    void done.finally(() => (busy = false)).then((yes) => {
+      const at = clock();
+      if (due || at + long > next) begin(at, Math.max(at, Math.min(next, at + half))); // a little early, and the beats stay where they are
+      if (yes) tell();
     });
   };
-  return go;
+  return (now: number) => {
+    if (now < next - half && now > next - every - half) return; // the step of this beat has begun already, a little early
+    busy ? (due = true) : begin(now);
+  };
+}
+
+/** What happens every so many milliseconds. Unlike with setInterval, a beat that comes late because this thread was at work does not move those after it: Athens had nine in a second where ten were meant. Beats that are missed altogether do not come later. */
+export function beats(every: number, on: () => void, clock: () => number = () => performance.now()) {
+  let next = clock() + every;
+  const wait = () => setTimeout(() => {
+    next = Math.max(next + every, clock());
+    wait();
+    on();
+  }, Math.max(0, next - clock()));
+  wait();
 }

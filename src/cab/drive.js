@@ -47,6 +47,10 @@ const ASIDE = [3, 9], STEEPLY = [0.08, 0.2]; // metres from the nearest kerb, an
 const BITES = 1.9, SINKS = 0.16; // m/s²: the hardest the wheels push up such a slope, just enough for one of 20 %, and what the ground takes for every metre a second on the way up. Nothing of it on the way down,
 const DIGS = 0.35; // but for whoever slides back with the gas on: there the wheels dig in, and it stays a slow slide
 
+// The ballast of a railway, away from its crossings: the cab goes at the pace of a bicycle there, and one hears and feels every other sleeper.
+const DRAGS = 0.6, MOST = 5; // m/s² for every metre a second, and never more than that: whoever comes in fast is slowed as by a firm brake, not as by a wall. With all the gas it ends at some 22 km/h
+const SLEEPERS = 2.64, SHAKES = 8; // metres from one knock to the next, and how much rougher than a street
+
 const PITCH = [170, 21, 0.55], ROLL = [160, 20, 0.58]; // how the body leans when it brakes and turns: spring, damper, and how much of the push it gets. Under two degrees on the hardest brake and about two in a hard turn, and hardly any swing after it: softer than this it rocks like a boat
 
 export class Car {
@@ -174,6 +178,7 @@ export class Car {
       else if (this.v > -7 && !this.dry) push -= input.brake * 2.6; // reverse
     } else this.hold = 0;
     a += this.bite(push, grade, mu);
+    if (this.rough) a -= Math.sign(this.v) * Math.min(MOST, DRAGS * speed) * this.rough;
     if (input.hand) brake = Math.max(brake, 5.2 * mu * (1 - 0.8 * Math.abs(input.steer)));
     if (this.dry) brake = Math.max(brake, 1); // an engine that turns without burning anything
     if (this.stalled && this.gear) brake = Math.max(brake, DEAD * grips(this));
@@ -394,6 +399,7 @@ export class Car {
     });
     this.lift = (this.kerbs[0] + this.kerbs[1]) / 2;
     this.loose = this.softness();
+    this.rough = this.kerbs[0] && this.kerbs[1] && Math.abs(this.deck || 0) <= LEVEL && this.city.ballast ? this.city.ballast.at(this.x, this.z) : 0;
     const at = (f, r) => this.road(this.x + c * f - s * r, this.z + s * f + c * r);
     const f = at(HALF, 0), b = at(-HALF, 0), l = at(0, -0.8), r = at(0, 0.8);
     const ty = (f + b + l + r) / 4 + this.lift;
@@ -407,7 +413,8 @@ export class Car {
     // small constant chatter from the road surface
     if (v > 1) {
       const t = this.travel;
-      L.vy += (Math.sin(t * 2.7) * 0.5 + Math.sin(t * 6.1 + 1) * 0.3 + Math.sin(t * 0.9) * 0.7) * 0.016 * Math.min(v, 16) * dt * 6;
+      L.vy += (Math.sin(t * 2.7) * 0.5 + Math.sin(t * 6.1 + 1) * 0.3 + Math.sin(t * 0.9) * 0.7) * 0.016 * Math.min(v, 16) * dt * 6 * (1 + SHAKES * this.rough);
+      if (this.rough > 0.5 && Math.floor(t / SLEEPERS) !== this.knocked) (this.knocked = Math.floor(t / SLEEPERS)), (this.kerb = Math.max(this.kerb || 0, 0.12 + Math.min(v, 12) * 0.02));
     }
     const d = Math.min(dt, 0.033), [kp, dp, ap] = PITCH, [kr, dr, ar] = ROLL;
     L.vp += (-L.p * kp - L.vp * dp + this.accel * ap) * d;

@@ -305,6 +305,10 @@ export class Talk {
     this.learn();
     this.ready = this.bought().then(() => this.look());
     ready.then((on) => on || (this.can = {})); // nobody to write it down: no conversations
+    fares.g.record.onLate = () => { // now there is
+      ready = fares.g.record.ready;
+      void this.look(true).then((can) => this.g.hud.talks(can));
+    };
   }
   /** What passengers may bring up, and where the recordings of the new ones are. If nobody answers, what the game came with. */
   learn() {
@@ -728,7 +732,7 @@ export class Talk {
     if (this.state === 'listening') return this.latched && this.release();
     if (this.quiet && this.can.think) return void this.asks(HAS_MIC);
     if (this.plain) return this.g.tips?.unheard(this);
-    if (!this.on) return hud.toast('Η κουβέντα είναι κλειστή προς το παρόν');
+    if (!this.on) return void this.g.record.again(), hud.toast('Η κουβέντα είναι κλειστή προς το παρόν');
     if (!this.near) return this.g.record.use('talk without a passenger'), hud.toast('Δεν έχετε κανέναν να τα πείτε. Βρείτε πρώτα πελάτη.');
     if (this.can.tasting && !this.can.left) return this.tasted(true);
     if (!this.mic.node && this.can.tasting && finger === undefined && !R?.waiting && !R?.invited && !this.braked) return (this.braked = true), hud.toast(`Με το ${this.g.pad?.on ? this.g.pad.names.lb : 'Space'} μιλάτε στον πελάτη. Πατήστε το ξανά και δώστε μικρόφωνο.`, 6); // many take it for the brake, and would get a question from the browser

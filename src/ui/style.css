@@ -434,6 +434,7 @@ body:not(.touch) .thumbs { display: none; }
 .mates input { min-width: 0; height: 52px; padding: 0 14px; border: 0; border-radius: 0; background: var(--paper); color: var(--ink); font: 800 20px var(--text); }
 .mates form button { height: 52px; padding: 0 20px; border: 0; background: var(--cab); color: var(--ink); font: 900 17px var(--text); cursor: pointer; }
 .mates .add > [role=status] { min-height: 1.4em; margin-top: 8px; font-size: 15px; font-weight: 700; opacity: 1; }
+.mates .room { margin: 6px 0 2px; color: var(--cab); font-size: 44px; line-height: 1.1; font-weight: 900; letter-spacing: .02em; opacity: 1; }
 .mates .switch { margin-top: 26px; border-top: 2px solid rgba(243,238,224,.3); }
 .mates [hidden] { display: none; }
 @media (hover: hover) { .mates :is(li, .near) button:not(.main):hover { background: rgba(243,238,224,.28); } }
