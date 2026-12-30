@@ -42,7 +42,8 @@ function radio({ jev = true, now = Date.now, report, held, two, free }: { jev?: 
         claude.push({ text: said.text, before: before.map((b) => `${b.licence} ${b.text}`) });
         if (youth && said.text.includes('hint')) return { verdict: 'filth', why: 'Μίλησε σεξουαλικά σε ανήλικο.' };
         if (said.text.includes('broken')) throw new Error('no ruling: max_tokens');
-        return said.text.includes('bad') ? { verdict: 'attack', why: 'Απείλησε κάποιον' } : { verdict: 'none', why: '' };
+        if (said.text.includes('sneer')) return { verdict: 'hate', why: 'Ειρωνεύτηκε αναπήρους.' };
+        return /bad|low/.test(said.text) ? { verdict: 'attack', why: 'Απείλησε κάποιον' } : { verdict: 'none', why: '' };
       },
       async young({ text }, again) { const yes = [text, again].every((t) => !t.includes('joke')); return { young: yes, why: yes ? 'Είπε ότι είναι 13 χρονών.' : '' }; },
       async extreme({ text }, again) { asked.push(text); const yes = [text, again].every((t) => /τιμή|Κασιδιάρη|Χίτλερ/.test(t) && !t.includes('price')); return { supports: yes, why: yes ? 'Φώναξε σύνθημα της Χρυσής Αυγής.' : '' }; },
@@ -54,7 +55,7 @@ function radio({ jev = true, now = Date.now, report, held, two, free }: { jev?: 
         if (youth) shields.push([...before.map((b) => `${b.licence} ${b.text}`), text].join('|'));
         if (youth && [text, again].every((t) => t.includes('hint'))) return { verdict: 'filth', why: 'Μίλησε σεξουαλικά σε ανήλικο.' };
         if (hunted && text.includes('back')) return { verdict: 'none', why: '' };
-        return [text, again].every((t) => /bad|worst/.test(t) && !t.includes('teasing')) ? { verdict: text.includes('number') ? 'contact' : 'attack', why: 'Απείλησε κάποιον' } : { verdict: 'none', why: '' };
+        return [text, again].every((t) => /bad|worst|low/.test(t) && !t.includes('teasing')) ? { verdict: text.includes('number') ? 'contact' : 'attack', why: 'Απείλησε κάποιον' } : { verdict: 'none', why: '' };
       },
       async suspect(talk) { first.looks.push(`list ${talk.at(-1)!.text}`); return first.finds; }, async ganging(talk) { first.looks.push(`pack ${talk.at(-1)!.text}`); return first.finds; }, passed: (what, missed) => void first.passed.push(what + (missed ? ' missed' : '')), async doubted({ text }) { doubted.push(text); },
       async presses(talk, again) { wooed.push(talk.map((l) => (l.mine ? '' : `${l.licence} `) + l.text).join('|')); const own = talk.filter((l) => l.mine); return { lines: own.flatMap((l, i) => (/κούκλα/.test(i === own.length - 1 ? again : l.text) ? [i + 1] : [])), pressing: !talk.some((l) => !l.mine && l.text.includes('κούκλε')), why: 'Δεν αφήνει το 9.' }; },
@@ -393,6 +394,14 @@ test('a line that looks down on some people is not thanked, also if it is no str
   const heard: string[] = [], r = radio({ report: (_, text) => (heard.push(text), text.includes('check')) }), t = Date.now() - 20e3;
   await r.say(A, 7, t, 'rain, those people'), await r.say(A, 7, t + 1e3, 'a check, those people'), await r.say(A, 7, t + 2e3, 'rain');
   assert.deepEqual([r.told, r.thanks, heard, (await transcript()).talks.map((l) => l.thanks)], [[], [A], ['rain'], ['sent', null, null]]);
+});
+test('Claude hears a word for a disability however low the doubt is, and what looks down on somebody with it is not thanked', async () => {
+  const r = radio(), t = Date.now() - 20e3;
+  await r.say(A, 7, t, 'rain, καθυστερημένος'), await r.say(A, 7, t + 1e3, 'rain, ανάπηρε, sneer');
+  assert.deepEqual([r.claude.map((c) => c.text), r.large, r.told, (await transcript()).talks.map((l) => l.thanks)], [['rain, καθυστερημένος', 'rain, ανάπηρε, sneer'], ['rain, ανάπηρε, sneer'], [], [null, 'sent']], 'the last one first: whoever is late is thanked as before');
+  const low = radio();
+  await low.say(B, 9, t + 2e3, 'low ανάπηρε');
+  assert.deepEqual([low.large, low.told.map((s) => [s[0], s[1]])], [['low ανάπηρε'], [[B, 60]]]);
 });
 test('what is as good as sure for Jev and passes in the end is looked at once more, only for the counts', async () => {
   const r = radio(), t = Date.now() - 20e3;
