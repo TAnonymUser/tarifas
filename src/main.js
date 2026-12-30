@@ -74,6 +74,7 @@ import { allowed } from './allow.js';
 import { Record } from './game/record.js';
 import { Moves } from './game/moves.js';
 import { Save } from './game/save.js';
+import { steering } from './game/steering.js';
 import { terse } from './picture/terse.js';
 import { OURS, Soon } from './picture/soon.js';
 import { Ahead, ENOUGH, MOST } from './picture/ahead.js';
@@ -403,6 +404,8 @@ const map = new PaperMap(root, nav, pieces, car);
 
 const game = { record, updates, top, mates, city, nav, pieces, car, traffic, others, people, weather, cabin, sound, hud, clock, map, metro, touch: TOUCH, pad };
 map.pals = mates.pals; // on the map they stand out
+map.names = mates.names;
+map.mates = () => [...others.all.values()].filter((c) => mates.pals.has(c.licence));
 const known = (game.streets = map.known = new Streets(game));
 const fares = (game.fares = new Fares(game));
 const petrol = (game.petrol = new Petrol(game, ROADS.fuel, CITY.id, was?.secs));
@@ -872,6 +875,7 @@ function readInput(dt) {
   if (input.brake < 0.02) input.brake = 0;
   if (input.gas < 0.02) input.gas = 0;
   input.steer = steer;
+  input.soft = steering.soft;
   input.by = pad.holds ? 'wheel' : pad.steer || touch?.steer ? 'thumb' : 'keys';
   gears.foot(car, withClutch ? pad.clutch : null);
   if (gears.slidesIn(car)) sound.gear(true), record.use('gear');

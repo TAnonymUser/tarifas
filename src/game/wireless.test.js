@@ -149,6 +149,14 @@ test('an admin is «Κέντρο» wherever the number of a cab would be, and ca
   assert.deepEqual(look(7), ['Ταξί 7', false, 'Μιλάει το ταξί 7']);
   assert.deepEqual(look(BASE), ['Κέντρο', true, 'Μιλάει το κέντρο']);
 });
+test('a friend who speaks has the name that we gave them, and the number after it', () => {
+  const names = new Map([[7, 'Νίκος']]), parts = {}, part = (q) => (parts[q] ??= {}), w = { e: { dataset: {}, querySelector: part }, on: true, key: { querySelector: part }, hush() {}, seat: { number: 23, air() {} }, g: { mates: { names }, fares: { done: 1 } } };
+  Object.setPrototypeOf(w, Wireless.prototype);
+  const look = (more) => (Object.assign(w, more).show(), [parts.span.textContent, parts.small.textContent]);
+  assert.deepEqual([look({ theirs: 7 }), look({ theirs: 8 }), look({ theirs: BASE })], [['Νίκος', 'ταξί 7'], ['Ταξί 8', ''], ['Κέντρο', '']]);
+  names.set(8, 'Μαρία'), assert.deepEqual(look({ theirs: 8 }), ['Μαρία', 'ταξί 8']);
+  assert.deepEqual(look({ theirs: null, mine: 1 }), ['Είστε το ταξί 23', 'στον αέρα']);
+});
 test('whoever was muted stands in the menu, and one press there lets them be heard again', () => {
   const said = [], heard = [], used = [], toasts = [], g = { hud: { toast: (t) => toasts.push(t) }, others: { mute: (...a) => heard.push(a) }, record: { use: (u) => used.push(u) } };
   const w = Object.setPrototypeOf({ on: true, theirs: 21, muted: new Set(), show() {}, seat: { line: { say: (m) => said.push(m) } }, g }, Wireless.prototype);
@@ -495,6 +503,8 @@ test('a strike says for how long, what it was for and what the next one brings',
   assert.match(signs[0], /Λόγος: πολλοί μαζί εναντίον ενός οδηγού\. Την/);
   signs.length = 0, w.hear({ t: 'quiet', secs: 300, next: 3600, kind: 'attack', press: true });
   assert.match(signs[0], /Λόγος: επίμονο φλερτ σε οδηγό που δεν το θέλει\. Την/);
+  signs.length = 0, w.hear({ t: 'quiet', secs: 86400, next: 86400, kind: 'hate', worst: true, who: 'ab12cd34' });
+  assert.match(signs[0], /^Για 24 ώρες .+ Λόγος: μίσος για ανθρώπους\. Για ρατσισμό, .+ μία μέρα από την πρώτη φορά\. Αν έγινε λάθος, .+ hello@tarifas\.cab με τον κωδικό ab12cd34\.$/);
   w.hear({ t: 'quiet', secs: 7 * 86400 }), w.hear({ t: 'quiet', secs: 86400 }), w.hear({ t: 'quiet', secs: 600 });
   assert.deepEqual(said.map((s) => s.match(/για ([^.]+)\./)[1]), ['7 μέρες', '24 ώρες', '10 λεπτά']);
   w.hear({ t: 'quiet', secs: 600, mutes: true });
