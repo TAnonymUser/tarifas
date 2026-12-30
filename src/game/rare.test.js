@@ -298,24 +298,23 @@ const { LOOKS } = await import('../cab/guests.js');
 /** An advertiser's passenger, who is in no release: like one of the others, and with a `sponsor`. */
 const lent = (t) => { GUESTS.lent = { ...GUESTS.airbnb, sponsor: true }, LOOKS.lent = LOOKS.airbnb; NAMES.push('lent'); t.after(() => (delete GUESTS.lent, delete LOOKS.lent, NAMES.splice(NAMES.indexOf('lent'), 1))); return { guest: 'lent', pack: 'p1', name: 'Κουλούρια', link: 'https://koulouria.gr', small: 'Με σουσάμι' }; };
 test('the passenger of an advertiser comes only while our server says so, and once', (t) => {
-  const s = lent(t), r = cab({ met: NAMES.filter((n) => n !== 'lent') }), { f } = r, share = (n = 4000) => Array.from({ length: n }, () => f.rare.next(KERB)?.guest).filter((g) => g === 'lent').length / n;
+  const s = lent(t), r = cab({ met: NAMES.filter((n) => n !== 'lent') }), { f } = r, share = (n = 4000) => Array.from({ length: n }, (_, i) => f.rare.next(KERB, 1, i / n)?.guest).filter((g) => g === 'lent').length / n; // every luck once
   assert.equal(share(), 0, 'by themselves they never do');
   f.g.record.sponsors = [s];
-  assert.ok(Math.abs(share() - PAID) < 0.03);
+  assert.equal(share(), PAID), assert.equal(PAID, OFTEN / NAMES.filter((n) => n !== 'lent').length, 'as rare as each of the others');
   f.done = 0, assert.equal(share(200), 0, 'not on the first ride'), (f.done = 5);
   f.g.record.sponsors = [{ ...s, until: Date.now() - 1 }], assert.equal(share(200), 0, 'over');
   f.g.record.sponsors = [{ ...s, guest: 'nobody' }], assert.equal(share(200), 0, 'one whom this page does not know');
   f.g.record.sponsors = [{ ...s, adults: true }], assert.equal(share(200), 0, 'nobody knows how old they are');
   localStorage.setItem(AIR, JSON.stringify({ rules: 0 })), assert.equal(share(200), 0);
-  localStorage.setItem(AIR, JSON.stringify({ rules: RULES })), assert.ok(share() > 0.1);
-  let p;
-  while (!p) p = f.rare.next(KERB)?.sponsor;
+  localStorage.setItem(AIR, JSON.stringify({ rules: RULES })), assert.equal(share(), PAID);
+  const p = f.rare.next(KERB, 1, 0).sponsor;
   assert.equal(p.name, s.name, 'whose they are comes along from the kerb');
   r.with('lent', { sponsor: p });
   assert.deepEqual(f.g.record.sponsors, [], 'also for the page after this one');
   f.g.record.sponsors = [p], assert.equal(share(200), 0, 'they have been here');
   assert.ok(!f.rare.met.includes('lent'), 'and may come again with another package');
-  f.g.record.sponsors = [{ ...s, pack: 'p2' }], assert.ok(share() > 0.1);
+  f.g.record.sponsors = [{ ...s, pack: 'p2' }], assert.equal(share(), PAID);
 });
 test('for all of that ride the screen says that it is an advert and whose, also when the page was opened anew, and a little longer', (t) => {
   t.mock.timers.enable({ apis: ['setTimeout'] });
@@ -344,7 +343,7 @@ test('whoever comes only when somebody pays for it never comes by chance, wherev
   }
 });
 test('nobody meets him until a package names him, and then only who has said that they are 18', () => {
-  const r = cab(), { f } = r, come = () => Array.from({ length: 300 }, () => f.rare.next(KERB)?.guest).includes('kyrios'), s = { guest: 'kyrios', pack: 'p1', name: 'Κουλούρια', link: 'https://koulouria.gr', small: '', adults: true };
+  const r = cab(), { f } = r, come = () => f.rare.next(KERB, 1, 0)?.guest === 'kyrios', s = { guest: 'kyrios', pack: 'p1', name: 'Κουλούρια', link: 'https://koulouria.gr', small: '', adults: true };
   f.g.nav.places.famous.push(['στα ΚΤΕΛ', 'the bus station', 15000, 0, 0, 15000, 0]);
   localStorage.removeItem(AIR);
   assert.ok(!come(), 'a server that names no packages'), (f.g.record.sponsors = []), assert.ok(!come());
