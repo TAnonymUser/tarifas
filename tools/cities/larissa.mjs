@@ -185,13 +185,8 @@ export default {
   courts: [],
   /** Roads without pavements: the ring road and the roads out over the plain. */
   fast: (t) => /^(motorway|trunk)/.test(t.highway || '') && (/^motorway/.test(t.highway) || parseInt(t.maxspeed) >= 70),
-  /** As in athens.mjs: seconds of a whole round, and all streets of a junction: name, where its first car waits, when it is green. Replays of the traffic of the first afternoon chose the seconds. */
-  turns: [
-    // the round square by the Αλκαζάρ. Whoever comes in from Λαμπράκη finds the next light green, which is 25 m away: with two greens in turn it was red, and nobody got off the junction
-    { round: 80, streets: [['Τάκη Τσιόγκα', -357, -278, [0, 12]], ['Γρηγορίου Λαμπράκη', -363, -303, [16, 40]], ['', -334, -293, [0, 42]], ['Γεωργιάδου', -340, -319, [46, 70]], ['', -358, -304, [46, 76]], ['Μανωλάκη', -328, -292, [58, 76]], ['Κενταύρων', -335, -268, [0, 72]]] },
-    // Παναγούλη and Ολύμπου both lead into Κύπρου, which has one lane there: each has to have its turn
-    { round: 60, streets: [['Αλεξάνδρου Παναγούλη', 224, -50, [0, 24]], ['Ολύμπου', 203, -63, [28, 42]], ['Κύπρου', 194, -56, [46, 56]]] },
-  ],
+  // no `turns`, see athens.mjs: on the first afternoon (30 December 2026) the square by the Αλκαζάρ and the junction of Παναγούλη, Ολύμπου and Κύπρου had greens of their own for an hour. Players then took 200 s and not 125 for 100 m of Λαμπράκη,
+  // and 80 and not 45 on Κύπρου, while Παναγούλη was no faster: these junctions are full, and what one street gets the other loses
   wild: { suburbs: -4000, lawn: () => false, port: [] },
   boats: { rich: [], port: [0, 0, 0] },
   round: true,

@@ -24,6 +24,7 @@ import { hostOf, pass } from '@/lib/straight';
 import { SITE } from '@/lib/site';
 import { current, settled } from '@/lib/settings';
 import { credit } from '@/lib/spent';
+import { brought, carries } from '@/lib/story';
 import { TRIES, trying } from '@/lib/trying';
 import { free } from '@/lib/tutorial';
 import { keep, named, take } from '@/lib/takes';
@@ -233,16 +234,21 @@ export async function POST(req: Request, { params }: RouteContext<'/talk/[what]'
     }
     const t = parsed.data as Turn;
     return lines(req, async (out, gone) => {
-      const voice = can.speak ? S.voice(t.who, t.english) : null, kept = only ? null : heard(player, t).catch((e) => (console.warn('[talk] not kept:', why(e)), null)), [news, { arm, how }] = await Promise.all([about(t.prompt).catch(() => undefined), mine || only || t.host ? { arm: null, how: undefined } : writer(player)]), city = t.host && (await settled(t.city).catch(() => null)), air = city && city.radio && city.speak === 'open' ? 'open' : 'shut';
-      let quick: Quick = {}, reply = '', failed = '';
-      await answer(S, { ...t, at: CITIES[t.city].talk.prompt, ...(t.host ? { guide: host(t.host, air) } : { role: ROLES[t.who] }), ride: t.scene, news }, (m) => {
+      const voice = can.speak ? S.voice(t.who, t.english) : null, kept = only ? null : heard(player, t).catch((e) => (console.warn('[talk] not kept:', why(e)), null)), plain = !mine && !only && !t.host && !t.english && !ROLES[t.who], [news, { arm, how }, story] = await Promise.all([about(t.prompt).catch(() => undefined), mine || only || t.host ? { arm: null, how: undefined } : writer(player), plain ? carries(player, t.ride, t.person.name, t.city).catch((e) => (console.warn('[story]', why(e)), null)) : null]), city = t.host && (await settled(t.city).catch(() => null)), air = city && city.radio && city.speak === 'open' ? 'open' : 'shut';
+      let quick: Quick = {}, reply = '', failed = '', tells = false;
+      await answer(S, { ...t, at: CITIES[t.city].talk.prompt, ...(t.host ? { guide: host(t.host, air) } : { role: ROLES[t.who] }), ride: t.scene, news, ...(story && { story }) }, (m) => {
+        if (m.t === 'words' && m.story && m.line) tells = true;
         if (m.t === 'quick') quick = m as Quick;
         if (m.t === 'say') reply += m.text;
         if (m.t === 'words' && m.line) reply = m.line as string;
+        // whether whoever has something to tell takes longer or fails more often than all others (told() in lib/story.ts)
+        if (m.t === 'words' && plain) spend(tells ? 'story:lines' : 'plain:lines', 1), Number(m.first) > LATE && spend(tells ? 'story:late' : 'plain:late', 1);
+        if (m.t === 'end' && m.error && plain) spend(story?.now ? 'story:failed' : 'plain:failed', 1);
         if (m.t === 'words' && arm) spend('writer55:' + arm, 1), Number(m.first) > LATE && spend(`writer55:${arm}:late`, 1);
         if (m.t === 'end' && m.error) failed = m.error as string;
         else out(m);
       }, gone, voice, how).finally(() => voice?.close());
+      if (tells && story) await brought(player, t.ride, story.what).then((first) => first && spend('story:brought', 1), (e) => console.warn('[story]', why(e)));
       // the page stops reading at the end
       const dried = await empty(failed, voice?.error === failed ? 'voice' : 'claude');
       if (dried) out({ t: 'enough', who: dried });

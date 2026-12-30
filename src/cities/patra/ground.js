@@ -16,6 +16,7 @@ import { carparks } from '../../world/carparks.js';
 import * as lots from './carparks-map.js';
 import * as georgiou from './georgiou.js';
 import * as molos from './molos.js';
+import * as tolls from './tolls.js';
 
 export default {
   stands: STANDS, fuel: FUEL, garages: GARAGES,
@@ -30,5 +31,5 @@ export default {
   posts: POSTS,
   rails: RAILS, greens: GREENS, stairs: STAIRS, bollards: BOLLARDS, free: FREE, yards: { GROVES, LINES, SCHOOLS, TAUGHT }, arrows: ARROWS, over: OVER, ways: WAYS, ends: ENDS, guides: GUIDES, cinemas: CINEMAS,
   works: { ...works, WORDS: [['ΧΑΛΑΡΑ', 'ΕΡΓΑΖΟΜΑΣΤΕ'], ['ΤΟ ΤΡΕΝΟ ΕΡΧΕΤΑΙ', 'ΔΕΝ ΕΙΠΑΜΕ ΠΟΤΕ']] },
-  sites: [carparks(lots), georgiou, molos],
+  sites: [carparks(lots), georgiou, molos, tolls],
 };
