@@ -1,5 +1,5 @@
 // The road signs from one city to the next: all that one city knows of another. Small, and every page has it.
-// sign: as the state writes it, in capital letters. is, in: the name in a sentence, «είναι στην …». short: its airport, for an address that one can say, tarifas.cab/skg (app/to).
+// sign: as the state writes it, in capital letters. is, in: the name in a sentence, «είναι στην …». short: its airport, for an address that one can say, tarifas.cab/skg (app/to). him: the name after «στον», for a city that is a man in Greek, «στον Βόλο»; without it a city is a woman.
 export const SIGNS = {
   athens: { sign: 'ΑΘΗΝΑ', latin: 'ATHINA', is: 'Αθήνα', path: '/', short: 'ath' },
   thessaloniki: { sign: 'ΘΕΣΣΑΛΟΝΙΚΗ', latin: 'THESSALONIKI', is: 'Θεσσαλονίκη', path: '/thessaloniki', short: 'skg' },
@@ -9,8 +9,14 @@ export const SIGNS = {
   larissa: { sign: 'ΛΑΡΙΣΑ', latin: 'LARISA', is: 'Λάρισα', path: '/larissa', short: 'lra' },
 };
 export const FIRST = 'athens'; // the one at the address of the game itself
-/** «στην Αθήνα», «στη Θεσσαλονίκη». */
-export const where = (city) => { const { is } = SIGNS[city] || SIGNS.athens; return `στη${/^[ΑΕΗΙΟΥΩΚΠΤΞΨ]/.test(is) ? 'ν' : ''} ${is}`; };
+/** «στην Αθήνα», «στη Θεσσαλονίκη», «στον Βόλο». */
+export const where = (city) => { const { is, him } = SIGNS[city] || SIGNS.athens; return him ? `στον ${him}` : `στη${/^[ΑΕΗΙΟΥΩΚΠΤΞΨ]/.test(is) ? 'ν' : ''} ${is}`; };
+/** «στην αληθινή Αθήνα», «στον αληθινό Βόλο». */
+export const real = (city) => { const { is, him } = SIGNS[city]; return him ? `στον αληθινό ${him}` : `στην αληθινή ${is}`; };
+/** After «σε»: «Αλλαγή σε Αθήνα», «σε Βόλο». */
+export const into = (city) => SIGNS[city].him || SIGNS[city].is;
+/** «Η Αθήνα», «Ο Βόλος». */
+export const the = (city) => `${SIGNS[city].him ? 'Ο' : 'Η'} ${SIGNS[city].is}`;
 export const isCity = (id) => Object.hasOwn(SIGNS, id);
 /** Whose map, page, passengers and words a city has: its own, or for a second Athens those of Athens. */
 export const mapOf = (id) => SIGNS[id]?.like || id;
