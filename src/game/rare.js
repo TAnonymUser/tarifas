@@ -21,6 +21,7 @@ const BEND = 0.9, AFTER = 5, SETTLES = 3; // radians: what counts as a turn, for
 const STRAY = 200; // metres of way that a wrong turn has cost, before it counts as one
 const HARD = -6, LATELY = 3; // m/s² of braking that whoever sits there feels in their foot, and for how many seconds it is worth a word
 const SOON = 3.5; // seconds that it takes to say that a light will change
+const SHOWS = 2.6, RESTS = 18; // seconds that whoever sits in front points at the road, and until they do it again unasked
 const AGAIN = 45; // seconds until the same is said to another crash
 const PURSE = 9; // seconds to choose how one is paid. Whoever says nothing gets money
 
@@ -139,7 +140,10 @@ export class Rare {
   update(R, d, dt) {
     const { f } = this, { car, sound } = f.g, S = R.rare, G = GUESTS[R.p.guest], wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
     const bend = wrap(car.h - S.h);
-    if (Math.abs(bend) > BEND) S.bend = R.t;
+    if (Math.abs(bend) > BEND) {
+      S.bend = R.t;
+      if (G.front && R.t > (R.shows ?? -RESTS) + RESTS) R.shows = R.t + SHOWS;
+    }
     S.h += bend * Math.min(1, dt / SETTLES);
     if (car.accel < HARD) S.brake = R.t;
     if (f.talk.busy) S.at = Math.max(S.at, R.t + 8); // the two of them have something to talk about
@@ -155,6 +159,7 @@ export class Rare {
     S.at = R.t + Math.min(MOST, Math.max(LEAST, (R.left - NEAR) / PACE / left.length));
     if (l.call) (S.call = [...l.call]), this.phone(R);
     else this.say(R, text);
+    if (l.shows) R.shows = R.t + SHOWS;
     if (l.ask) this.question(R, l);
     else if (S.said.length === 1 && f.talk.price && !f.g.first.on && f.talk.offers(15, true)) f.g.record.note('pass', { at: 'question' }); // it is now that one would want to answer
     const next = left.find((q) => q !== l && !q.when);

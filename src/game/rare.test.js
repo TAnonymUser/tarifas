@@ -214,6 +214,16 @@ test('he remarks on what the cab does: a brake, a light that is about to change,
   left = 3, red.go(1, 0), assert.equal(red.said.at(-1), light);
   left = 0, red.go(20, 0), assert.ok(red.said.includes(waits), red.said.join(' | '));
 });
+test('he points at the road after a turn and when the light is about to change, and nobody on the back seat does', () => {
+  const ride = (id) => { const r = cab().with(id); r.f.ride.dest.x = r.f.ride.dest.px = 1e5, (r.f.ride.left = r.f.ride.best = 3000), r.go(26); return r; }, on = ({ f: { ride } }) => ride.shows > ride.t;
+  const r = ride('veteranos');
+  assert.ok(!on(r));
+  r.car.h += 1.5, r.go(0.3), assert.ok(on(r));
+  r.go(4), assert.ok(!on(r));
+  r.go(20), r.f.red = (secs = 0) => secs < 3, r.go(1.5, 0), assert.ok(on(r) && r.said.at(-1).startsWith('Τώρα θα ανάψει'), r.said.at(-1));
+  const back = ride('airbnb');
+  back.car.h += 1.5, back.go(0.3), assert.ok(!on(back));
+});
 test('for how long one has driven is understood, in years and in words', () => {
   const { first, second } = GUESTS.veteranos.road.find((l) => l.first), says = (t) => { const p = [plain(t), ...(t.match(/\d+/g) || [])].join(' '); return first.test(p) ? 'many' : second.test(p) ? 'few' : null; };
   for (const [t, is] of [['Πολλά χρόνια', 'many'], ['Είκοσι χρόνια', 'many'], ['25 χρόνια', 'many'], ['Μια ζωή', 'many'], ['Λίγα', 'few'], ['Δύο χρόνια', 'few'], ['3 χρόνια', 'few'], ['Σήμερα ξεκίνησα', 'few'], ['Πέντε μήνες', 'few'], ['Ωραίος καιρός', null]]) assert.equal(says(t), is, t);

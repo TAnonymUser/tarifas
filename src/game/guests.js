@@ -9,6 +9,7 @@
  * ask, among those: a question with two answers, the one on key 1 first: [what the button says, what they reply]. How a driver may say it (without accents, as plain() in out.js): first, second, or yes, where the first is a yes: what else is one.
  * call: a talk on the telephone, on loudspeaker: [who, line], one after the other, with nobody for the passenger's own. The name stands before what the other one says.
  * braked: just after the cab has braked hard, and changes: when the red light ahead is about to go, so that they can say it before it does.
+ * shows: whoever sits in front points at the road with it.
  * front: they sit beside the driver, and get in and out at that door.
  * hint: of all lines with this, one is said in a ride, and which one is chance.
  * about: two lines about the same are not said one after the other.
@@ -250,9 +251,9 @@ export const GUESTS = {
     road: [
       'Μην κοιτάς το πόδι μου. Πατάει φρένο μόνο του.',
       { says: 'Πάτησα κι εγώ. Με ένα φρένο δεν θα προλαβαίναμε.', when: (c) => c.braked },
-      { says: 'Τώρα θα ανάψει. Τώρα… Να το!', when: (c) => c.changes },
+      { says: 'Τώρα θα ανάψει. Τώρα… Να το!', when: (c) => c.changes, shows: true },
       { ask: 'Πόσα χρόνια έχεις στο τιμόνι;', answers: [['Πολλά.', 'Φαίνεται. Από τη μέση.'], ['Λίγα.', 'Φαίνεται. Κρατάς ακόμα αποστάσεις.']], first: /(^| )(πολλα|αρκετα|δεκα\S*|εικοσι\S*|τριαντα\S*|σαραντα\S*|παντα|μια ζωη|[1-9]\d)( |$)/, second: /(^| )(λιγα|λιγο|ενα\S*|δυο|τρια|τεσσερα|πεντε|μηνεσ|μηνα|μερεσ|βδομαδ\S*|σημερα|χθεσ|χτεσ|τωρα|πρωτη|[1-9])( |$)/ },
-      { says: 'Εγώ θα πήγαινα ευθεία. Δεν λέω τίποτα.', when: (c) => c.turned, about: 'way' },
+      { says: 'Εγώ θα πήγαινα ευθεία. Δεν λέω τίποτα.', when: (c) => c.turned, about: 'way', shows: true },
       'Το πρώτο μου ταξί δεν είχε κλιματισμό. Είχε παράθυρα.',
       { says: 'Σιγά, συνάδελφε. Κούρσα έχουμε, δεν κάνουμε κούρσα.', when: (c) => c.speed > 15 },
       { says: 'Το ακούς το ταξίμετρο; Εμένα με νανουρίζει.', when: (c) => c.stopped > 15 },

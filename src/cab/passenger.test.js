@@ -136,3 +136,30 @@ test('who sits in front turns to the driver on the left, and the next one sits i
   assert.ok(at[0] > -0.35 && at[1] < -1, at.join(' and '));
   assert.ok(Object.values(p.sights).includes(p.now.to));
 });
+
+/** The left forearm with all that is in its hand, where the shader puts it. */
+function arm(p) {
+  p.mesh.updateMatrixWorld(true);
+  const { position, open } = p.mesh.geometry.attributes, { uArm: { value: turn }, uElbow: { value: elbow }, uRaise: { value: up } } = p.u, axis = turn.clone().normalize(), all = [];
+  for (let i = 0; i < position.count; i++) if (open.getW(i) > 0.9) all.push(elbow.clone().fromBufferAttribute(position, i).sub(elbow).applyAxisAngle(axis, turn.length() * open.getW(i)).add(elbow).addScaledVector(up, open.getW(i)).applyMatrix4(p.mesh.matrixWorld));
+  return all;
+}
+test('who sits in front reaches into the picture of a driver who looks ahead, and hides neither the taximeter nor the radio', async () => {
+  const THREE = await import('three'), { EYE } = await import('./cabin.js'), { angle } = await import('../angle.js'), p = await front();
+  const seen = (wide, yaw = 0) => {
+    const eye = new THREE.PerspectiveCamera(angle(wide), wide, 0.02, 9), on = (v) => v.clone().applyMatrix4(eye.matrixWorldInverse).applyMatrix4(eye.projectionMatrix);
+    eye.position.set(EYE.x, EYE.y, EYE.z - yaw * 0.05), eye.quaternion.setFromEuler(new THREE.Euler(-0.06, yaw - Math.PI / 2, 0, 'YXZ')), eye.updateMatrixWorld();
+    const all = arm(p), at = all.map(on).filter((v) => Math.abs(v.x) < 1 && Math.abs(v.y) < 1);
+    return { share: at.length / all.length, left: Math.min(9, ...at.map((v) => v.x)), taken: Math.max(on(new THREE.Vector3(0.66, 0.952, 0.06)).x, on(new THREE.Vector3(0.509, 0.78, 0.08)).x) };
+  };
+  const goes = (how) => { for (let i = 0; i < 60; i++) p.update(0.03, how); };
+  goes({}), assert.equal(seen(16 / 9).share, 0, 'at rest nobody would know');
+  for (const how of [{ shows: true }, { accel: -8 }]) {
+    goes(how);
+    for (const wide of [16 / 9, 16 / 10]) { const q = seen(wide); assert.ok(q.share > 0.6 && q.left > q.taken, `${JSON.stringify(how)} at ${wide}: ${JSON.stringify(q)}`); }
+    assert.ok(seen(390 / 844, -0.25).share > 0.6, 'on an upright phone, in a turn to the right');
+    const ahead = Math.max(...arm(p).map((v) => v.x));
+    assert.ok(ahead < 0.4935, `${ahead} is in a dashboard, see boards.test.js`);
+    goes({ ...how, kept: true }), assert.equal(seen(16 / 9).share, 0, 'the hand of the driver is there');
+  }
+});
