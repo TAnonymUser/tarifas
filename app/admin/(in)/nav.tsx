@@ -20,7 +20,7 @@ const PARTS: Part[] = [
   { key: 'talk', name: 'Κουβέντες', pages: [['/admin/stories', 'Ιστορίες'], ['/admin/questions', 'Ερωτήσεις']] },
   { key: 'wireless', name: 'Ασύρματος', pages: [['/admin/wireless', 'Κοινότητα'], ['/admin/wireless/said', 'Τι ειπώθηκε'], ['/admin/wireless/strikes', 'Προειδοποιήσεις'], ['/admin/wireless/held', 'Φυλαγμένα', true], ['/admin/wireless/settings', 'Ρυθμίσεις']] },
   { key: 'content', name: 'Περιεχόμενο', pages: [['/admin/updates', 'Νέα του παιχνιδιού'], ['/admin/ads', 'Στάσεις'], ['/admin/radio', 'Ραδιόφωνο']] },
-  { key: 'system', name: 'Σύστημα', pages: [['/admin/system', 'Υγεία'], ['/admin/claude', 'Claude και άλλα προγράμματα'], ['/admin/people', 'Πρόσβαση', true]] },
+  { key: 'system', name: 'Σύστημα', pages: [['/admin/system', 'Υγεία'], ['/admin/updates/apps', 'Εκδόσεις εφαρμογών'], ['/admin/claude', 'Claude και άλλα προγράμματα'], ['/admin/people', 'Πρόσβαση', true]] },
 ];
 const ICONS: Record<string, string> = {
   now: 'M3 12h4l2.5-6 4 12 2.5-6H21',
