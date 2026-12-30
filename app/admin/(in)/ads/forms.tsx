@@ -117,7 +117,7 @@ export function Upload({ ad, pack }: { ad?: { id: string; name: string }; pack?:
   }
   return (
     <form className={'form' + (ad && !picture ? '' : ' upload')} onSubmit={send}>
-      {!ad && (pack ? <h4>Νέα αφίσα</h4> : <h2>Ανεβάστε μία</h2>)}
+      {!ad && !pack && <h2>Ανεβάστε μία</h2>}
       <div className="form">
         <label>{ad ? 'Άλλη εικόνα' : 'Εικόνα'} <span>PNG, JPEG ή WebP, όρθια, από {W} × {H} και πάνω.</span><input ref={file} type="file" accept={TYPES.join()} required={!ad} onChange={(e) => pick(e.target.files?.[0])} /></label>
         {picture && (
@@ -128,7 +128,7 @@ export function Upload({ ad, pack }: { ad?: { id: string; name: string }; pack?:
           </fieldset>
         )}
         <label>Όνομα<input value={name} onChange={(e) => setName(e.target.value)} maxLength={60} required /></label>
-        <button className="go" disabled={busy || opening || !!bad}>{busy ? 'Ανεβαίνει…' : opening ? 'Ανοίγει…' : ad ? 'Αποθηκεύστε' : pack ? 'Βάλτε την στο πακέτο' : 'Βάλτε την στις στάσεις'}</button>
+        <button className="go" disabled={busy || opening || !!bad}>{busy ? 'Ανεβαίνει…' : opening ? 'Ανοίγει…' : ad ? 'Αποθηκεύστε' : pack ? 'Προσθέστε την αφίσα' : 'Βάλτε την στις στάσεις'}</button>
         <Says told={bad ? { error: bad } : told} />
       </div>
       {picture && <canvas className="panel" ref={c} width={W} height={H} role="img" aria-label="Έτσι θα φαίνεται" />}

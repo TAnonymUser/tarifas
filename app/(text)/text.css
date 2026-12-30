@@ -58,10 +58,9 @@ ol ul { margin: 4px 0 8px; }
 .bars i { display: block; min-width: 2px; height: 16px; border-radius: 0 3px 3px 0; background: #f2b008; }
 .small { font-size: 15px; color: #6a675d; }
 footer { display: flex; flex-wrap: wrap; gap: 4px 20px; max-width: 640px; margin: 0 auto; padding: 0 22px 40px; font-size: 15px; }
-.days thead td { padding-block: 0 6px; border: 0; }
+.results .sums { grid-template-columns: repeat(3, 1fr); } .results .sums dt { max-width: 17ch; }
+.results thead td:first-child { padding-left: 0; text-align: left; }
+.results thead td { white-space: normal; vertical-align: bottom; } .results thead td:not(:first-child) { max-width: 13ch; }
 .posters { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 14px; margin: 0 0 22px; }
-.posters img { margin: 0; }
-@media (max-width: 480px) {
-  .days :is(td, th):nth-child(2) { display: none; } /* no room for a bar */
-  .narrow :is(th, td) { padding-left: 10px; font-size: 15px; } .narrow thead td { font-size: 12.5px; } .narrow th { padding-left: 0; }
-}
+.posters img { margin: 0; max-width: 170px; }
+@media (max-width: 480px) { .narrow :is(th, td) { padding-left: 10px; font-size: 15px; } .narrow thead td { font-size: 12.5px; } .narrow :is(th, td):first-child { padding-left: 0; } }

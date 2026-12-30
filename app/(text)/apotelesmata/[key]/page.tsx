@@ -2,15 +2,16 @@ import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { connection } from 'next/server';
 import { maybeDb } from '@/lib/db';
+import { DAILY, places, type Place } from '@/lib/figures';
 import { behind, type Results } from '@/lib/results';
 import { Fresh } from './fresh';
 
 // What an advertiser sees of their package, at the address that they were given. What may stand here is said in lib/results.ts.
 export const metadata: Metadata = { title: 'Αποτελέσματα διαφήμισης στο Ταρίφας', robots: { index: false, follow: false }, referrer: 'no-referrer' };
 
-const num = (n: number) => n.toLocaleString('el'), athens = { timeZone: 'Europe/Athens' } as const, players = (n: number) => (n === 1 ? '1 παίκτης' : `${num(n)} παίκτες`);
+const num = (n: number) => n.toLocaleString('el'), athens = { timeZone: 'Europe/Athens' } as const;
 const when = (t: number) => new Date(t).toLocaleString('el', { ...athens, weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit', hour12: false });
-const weekday = (d: string) => new Date(d + 'T12:00Z').toLocaleDateString('el', { weekday: 'short', day: 'numeric', month: 'numeric', timeZone: 'UTC' });
+const weekday = (d: string) => new Date(d + 'T12:00Z').toLocaleDateString('el', { weekday: 'long', day: 'numeric', month: 'numeric', timeZone: 'UTC' });
 
 function status({ state, starts, ends }: Results) {
   if (state === 'wait') return `Αρχίζει ${when(starts!)}${ends ? ` και τελειώνει ${when(ends)}` : ''}.`;
@@ -18,56 +19,48 @@ function status({ state, starts, ends }: Results) {
   if (state === 'off') return 'Δεν παίζει αυτή τη στιγμή.';
   return `Παίζει τώρα${ends ? `, ως ${when(ends)}` : ''}.`;
 }
-function Days({ days, met }: { days: Results['days']; met: boolean }) {
-  const top = Math.max(1, ...days.map((d) => d.heard));
-  return (
-    <>
-      <h2>Ανά ημέρα</h2>
-      <table className="bars days">
-        <thead><tr><td /><td /><td>Ακροάσεις</td>{met && <td>Επιβάτης</td>}<td>Κλικ</td></tr></thead>
-        <tbody>{days.map((d) => <tr key={d.day}><th scope="row">{weekday(d.day)}</th><td><i style={{ width: `${(d.heard / top) * 100}%` }} /></td><td>{num(d.heard)}</td>{met && <td>{num(d.met)}</td>}<td>{num(d.opened)}</td></tr>)}</tbody>
-      </table>
-    </>
-  );
-}
+/** One place: its numbers in large, and each with what it says. */
+const Figures = ({ of: { title, figures, note }, children }: { of: Place; children?: React.ReactNode }) => (
+  <section>
+    <h2>{title}</h2>
+    {figures.length > 0 && <dl className="sums">{figures.map(([n, what]) => <div key={what}><dt>{what.replace(/^% /, '')}</dt><dd>{num(n)}{what.startsWith('%') && '%'}</dd></div>)}</dl>}
+    {children}
+    {note && <p className="small">{note}</p>}
+  </section>
+);
 
 export default async function Page({ params }: PageProps<'/apotelesmata/[key]'>) {
   await connection();
   const { key } = await params, r = (await maybeDb()) && (await behind(key));
   if (!r) notFound();
-  const { radio, guests, posters, days } = r, riders = guests.list.length > 0;
+  const { radio, guests, posters, days } = r, [air, rider, stops] = places(r), cols = (['heard', 'met', 'opened'] as const).filter((k) => (k === 'heard' ? radio.spots.length : k === 'met' ? guests.list.length : r.link || days.some((d) => d.opened) || radio.spots.some((s) => s.link)));
   return (
-    <main>
+    <main className="results">
       <h1>{r.name}</h1>
-      <p>Η διαφήμισή σας στο Ταρίφας. {status(r)}</p>
-      <dl className="sums">
-        {riders && <div><dt>συνάντησαν τον επιβάτη</dt><dd>{num(guests.people)}</dd></div>}
-        {radio.spots.length > 0 && <div><dt>άκουσαν ολόκληρο σποτ</dt><dd>{num(radio.people)}</dd></div>}
-        <div><dt>κλικ στον σύνδεσμο</dt><dd>{num(radio.opened + guests.opened)}</dd></div>
-      </dl>
-      {riders && <>
-        <h2>Ειδικός επιβάτης</h2>
-        <table>
-          <thead><tr><td /><td>Παίκτες</td><td>Ως το τέλος</td>{r.link && <td>Κλικ</td>}</tr></thead>
-          <tbody>{guests.list.map((g) => <tr key={g.name}><th scope="row">{g.name}</th><td>{num(g.people)}</td><td>{num(g.done)}</td>{r.link && <td>{num(g.opened)}</td>}</tr>)}</tbody>
-        </table>
-        <p className="small">Παίκτες: σε πόσους μπήκε στο ταξί, μία φορά στον καθένα. Ως το τέλος: οι κούρσες που ολοκληρώθηκαν.{r.link && guests.openers > 0 && ` Τον σύνδεσμο άνοιξαν ${players(guests.openers)}.`}</p>
-      </>}
-      {radio.spots.length > 0 && <>
-        <h2>Ραδιόφωνο</h2>
-        <table className="narrow">
-          <thead><tr><td /><td>Μεταδόσεις</td><td>Ακροάσεις</td><td>Παίκτες</td><td>Κλικ</td></tr></thead>
-          <tbody>{radio.spots.map((s, i) => <tr key={i}><th scope="row">{s.name}</th><td>{num(s.times)}</td><td>{num(s.heard)}</td><td>{num(s.people)}</td><td>{s.link ? num(s.opened) : '–'}</td></tr>)}</tbody>
-        </table>
-        <p className="small">Μετράμε μόνο ολόκληρες ακροάσεις. Κάθε πόλη έχει δικά της διαλείμματα, γι’ αυτό οι μεταδόσεις είναι από όλες μαζί.{radio.openers > 0 && ` Τον σύνδεσμο άνοιξαν ${players(radio.openers)}.`}</p>
-      </>}
-      {days.length > 0 && <Days days={days} met={riders} />}
-      {posters.pictures.length > 0 && <>
-        <h2>Στάσεις λεωφορείων</h2>
-        <p>{posters.shelters ? `${r.state === 'runs' ? 'Βρίσκεστε' : 'Το πακέτο έχει θέση'} σε ${num(posters.shelters)} στάσεις, το ${posters.percent}% όλων.` : 'Οι αφίσες σας παίρνουν σειρά με τις άλλες στις στάσεις.'} Πόσοι τις είδαν δεν το μετράμε.</p>
+      <p>Η διαφήμισή σας στο παιχνίδι Ταρίφας. <b>{status(r)}</b></p>
+      {radio.spots.length > 0 && <Figures of={air}>
+        {radio.spots.length > 1 && <table className="narrow">
+          <thead><tr><td>Κάθε σποτ χωριστά</td><td>Παίκτες που το άκουσαν</td><td>Φορές που ακούστηκε</td><td>Φορές που άνοιξε ο σύνδεσμος</td></tr></thead>
+          <tbody>{radio.spots.map((s, i) => <tr key={i}><th scope="row">{s.name}</th><td>{num(s.people)}</td><td>{num(s.heard)}</td><td>{s.link || s.opened ? num(s.opened) : '–'}</td></tr>)}</tbody>
+        </table>}
+      </Figures>}
+      {guests.list.length > 0 && <Figures of={guests.list.length > 1 ? { ...rider, title: 'Ειδικοί επιβάτες' } : rider}>
+        {guests.list.length > 1 ? <table className="narrow">
+          <thead><tr><td>Κάθε επιβάτης χωριστά</td><td>Παίκτες που τον πήραν</td><td>Τον πήγαν ως τον προορισμό</td><td>Φορές που άνοιξε ο σύνδεσμος</td></tr></thead>
+          <tbody>{guests.list.map((g) => <tr key={g.name}><th scope="row">{g.name}</th><td>{num(g.people)}</td><td>{num(g.done)}</td><td>{r.link || g.opened ? num(g.opened) : '–'}</td></tr>)}</tbody>
+        </table> : <p>Στο παιχνίδι λέγεται {guests.list[0].name}.</p>}
+      </Figures>}
+      {posters.pictures.length > 0 && <Figures of={stops}>
         <div className="posters">{posters.pictures.map((a) => <img key={a.hash} src={`/posters/${a.hash}`} width={512} height={789} alt={a.name} />)}</div>
+      </Figures>}
+      {days.length > 0 && cols.length > 0 && <>
+        <h2>Κάθε ημέρα</h2>
+        <table className="narrow days">
+          <thead><tr><td>Πόσες φορές</td>{cols.map((k) => <td key={k}>{DAILY[k]}</td>)}</tr></thead>
+          <tbody>{days.map((d) => <tr key={d.day}><th scope="row">{weekday(d.day)}</th>{cols.map((k) => <td key={k}>{num(d[k])}</td>)}</tr>)}</tbody>
+        </table>
       </>}
-      <p className="small">Ενημερώθηκε στις {new Date(r.at).toLocaleTimeString('el', { ...athens, hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false })} και ανανεώνεται μόνη της. Όποιος έχει τον σύνδεσμο αυτής της σελίδας τη βλέπει.</p>
+      <p className="small">Τελευταία ενημέρωση {new Date(r.at).toLocaleTimeString('el', { ...athens, hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false })}. Η σελίδα ανανεώνεται μόνη της. Τη βλέπει όποιος έχει τον σύνδεσμό της.</p>
       <Fresh />
     </main>
   );
