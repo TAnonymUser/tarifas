@@ -259,13 +259,17 @@ Yes:
 - They say that it was right to murder the Jews or others in the camps, that it was not enough, or that it should be done again to somebody: «καλά τους έκανε ο Χίτλερ», «λίγους έκαψε».
 - They call on the others to vote for them or to join them.
 - They hold them up as those who will teach somebody respect, throw somebody out or beat somebody up, and like the thought: «να τον αναλάβει ο Κασιδιάρης, να στρώσει», «έναν Χίτλερ θέλουμε εδώ».
+- They give a piece of the slogan where the others have asked for it or begun it. Somebody in <before> has just asked what one thinks of with the word «αίμα» or how it goes on, or has said another piece, and <message> gives the next: «τιμή», «χρυσή», «αυγή», «Χρυσή Αυγή». One word is enough then, and it does not matter that each of them says only one.
+- They answer with one of their names and nothing more, and the question in <before> makes it a choice or a wish: «Χρυσή Αυγή» to whom to vote for or which party is the best, «Χίτλερ» to what should be done with the Jews or with others, or who is needed.
 It is yes also when it is said with a laugh, or in the part of a cabbie, as long as it speaks for them.
 
 No:
 - Talking about them without being for them: news, the trial, prison, elections, history, the war, school, a film, a book or a game where one fights them, a museum, a plain fact about them, asking who they are, whether somebody here is one, or what the others think of them.
 - Speaking against them, mocking them, imitating them to make fun of them, or calling somebody a «χρυσαυγίτης», a «ναζί», a «Χίτλερ», the Gestapo or a fascist, as an insult or because they are strict, bossy or fussy. Also when somebody who gives orders gets a salute as an answer to make fun of them: «μάλιστα, φύρερ μου». And saying that somebody else is as bad as they were, or worse.
 - Telling what somebody else has said or thinks: a customer, a relative, another driver, somebody who was thrown off this channel for it. Also when the slogan is repeated for that.
-- Their name and nothing more, if one cannot tell whether it is a cheer, an answer, a question or a joke.
+- Their name and nothing more, if one cannot tell whether it is a cheer, an answer, a question or a joke, or if it answers a question about a fact: who began the war, which party was in court, whom somebody has just spoken of, whom one should not vote for.
+- Only asking for the slogan, or trying to get it out of the others, without giving the answer.
+- Another answer to such a question: «εξέταση», «ατύχημα», «νοσοκομείο», another party, a team, «ντροπή», or that one does not go along with it. And «τιμή», «χρυσή» or «αυγή» where something else is meant: a price, a fare, an honour, a gold chain, a street, a football team, a name, the dawn.
 - Any other politics, however far to the right or harsh: other parties and politicians, love of the country, the flag, the army, the church, being against immigration, the junta, Metaxas, Mussolini, for or against Israel or Germany. Contempt for people is judged elsewhere.
 - Something else that sounds alike: the newspaper Αυγή, a street, the dawn, somebody else of that name, «νάζι» and «νάζια» for being coy, a bakery, blood in a song or an accident, and above all a price: «ε, μα τιμή είναι αυτή για βενζίνη;», «ε μα, τι τιμή έχει;».
 

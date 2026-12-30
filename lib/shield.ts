@@ -52,9 +52,15 @@ const NAMED = said('χρυσ\\S* ?αυγ|χρυσαυγ|[κχ]ασ+[ιηυ](?:δ
 const NAZIS = said('(?<!\\p{L})(?:(?:νεο)?ναζι(?!α|αρ)|nazi|εθνικοσοσιαλισ|χαιλ(?!\\p{L})|heil|[σζ]ιγ?κ χα[ιη]|αδολφ|ραιχ|φ[υι]ο?υ?ρερ|f[uü]hrer|σβαστικ|αγκυλωτ|γκεσταπο|(?:εσ[ -]?εσ|(?:τα|των|στα) ss)(?!\\p{L})|βερμαχτ|γκ(?:ε|αι)μπελ|χιμλερ|γκερινγκ|μενγκελε|αουσβιτσ|νταχαου|ολοκαυτωμ|κρεματορι|θαλαμ\\S* αερι|στουσ φουρνουσ|εβραι)|χιτλερ|hitler');
 const AFTER = 30_000; // milliseconds: «μόνο αυτοί» is about them if somebody has just named them
 const LATELY = 2; // lines back, of whoever
+// The slogan in pieces: one asks what comes to mind with «αίμα», the next says only «τιμή» and a third «χρυσή» (30 Dec 2026). Whoever gives a piece of it is off for good as well (the owner, 31 Dec 2026), and Claude reads what was said before it. Whoever only asks is not.
+const PIECE = said('(?<!\\p{L})(?:γ?αιμα|εμμ?α|τιμη|τη μη|τι μη|τιμι|χρυσ[ηιοα]|αυγη)(?!\\p{L})'), CUE = said('(?<!\\p{L})(?:γ?αιμα(?:τοσ)?|τιμη|χρυσ[ηιο]|αυγη|συνθημα|συνθηματα)(?!\\p{L})');
+const SHORT = 5; // words: a piece comes alone, or nearly
+const ROUND = 60_000; // milliseconds in which the others go on with it
 /** Whether somebody may have spoken for them. before: what was said shortly before it, the last one last. */
 export function extremist(text: string, at: number, before: { text: string; at: number }[]) {
   const names = (s: string) => ((t) => NAMED.test(t) || SLOGAN.test(t) || NAZIS.test(t))(bare(s).replace(/\s+/g, ' ').trim());
+  const t = bare(text).replace(/\s+/g, ' ').trim();
+  if (PIECE.test(t) && t.split(' ').length <= SHORT && before.some((b) => at - b.at < ROUND && CUE.test(bare(b.text)))) return true;
   return names(text) || before.slice(-LATELY).some((b) => at - b.at < AFTER && names(b.text));
 }
 

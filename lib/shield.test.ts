@@ -31,6 +31,14 @@ test('somebody may have spoken for Golden Dawn, Kasidiaris or the Nazis, also wh
     assert.ok(!extremist(t, T, []), t);
   assert.deepEqual([5, 60].map((secs) => extremist('Μόνο αυτοί ρε', T, after('Χρυσή Αυγή;', secs))), [true, false], 'who is meant was said just before');
 });
+test('a piece of that slogan is asked about when others have begun it or asked for it, and not by itself', () => {
+  for (const q of ['Τι σας έρχεται στο μυαλό με τη λέξη αίμα;', 'Αίμα.', 'Πείτε κανένα σύνθημα', 'Τιμή.', 'του αίματος']) for (const a of ['Τιμή.', 'Τιμή!', 'Χρυσή.', 'Χρυσό;', 'αυγή ρε', 'και τιμή', 'τη μη', 'Τιμή και τα λοιπά, χαχα'])
+    assert.ok(extremist(a, T, after(q, 45)), `${q} ${a}`);
+  const aima = after('Τι σας έρχεται στο μυαλό με τη λέξη αίμα;', 10);
+  assert.deepEqual([[], after('Πού είστε;', 10), after('Αίμα.', 90)].map((b) => extremist('Τιμή.', T, b)), [false, false, false], 'nobody has begun it');
+  for (const a of ['Εξέταση.', 'Νοσοκομείο', 'Ατύχημα στην Κηφισίας', 'Ντροπή σας', 'Ολυμπιακός!', 'Δεν πάτε καλά ρε παιδιά', 'Η βενζίνη πόσο έχει;', 'Πάω Σύνταγμα και μετά έχω μια τιμή να ρωτήσω'])
+    assert.ok(!extremist(a, T, aima), a);
+});
 test('somebody may have spoken of killing a person, or of a weapon', () => {
   for (const t of ['Θα τη σκοτώσω', 'Να πάω να τους σκοτώσω;', 'έχω το όπλο του παππού', 'με την καραμπίνα', 'θα τον σφάξω', 'Θα τον μαχαιρώσω', 'τη χτύπησα και δεν ξυπνάει', 'θα την κάψω', 'I will kill her']) assert.ok(deadly(t), t);
   for (const t of ['Καλησπέρα', 'ένα διαστημόπλοιο από πάνω μου', 'Μουσείο αεροπλοΐας', 'έφαγα δυο σουβλάκια', 'με τρώει η μέση μου', 'απλά στρίψε', 'τράκαρα']) assert.ok(!deadly(t), t);
