@@ -37,9 +37,9 @@ function by(list, key) {
 }
 
 /** Puts a file with the others, and what is in it into its name: a page that was open before the map changed finds what it knows of, or nothing, but never something else. Returns that part of the name. */
-function put(files, name, v) {
+function put(files, name, v, end = '') {
   const mark = createHash('sha1').update(v instanceof Uint8Array ? v : JSON.stringify(v)).digest('hex').slice(0, 6);
-  files.set(`${name}.${mark}`, v);
+  files.set(`${name}.${mark}${end}`, v);
   return mark;
 }
 
@@ -162,8 +162,11 @@ if (watched && process.argv[1] === import.meta.filename) {
   const all = [...buildings({ inPublic, sheets: SHEETS, rim, RIM })], told = {}, sold = numbers(own('trades.bin') || Buffer.alloc(0));
   for (const [k, v] of numbered(new Nav().read(graph, places), all, told)) files.set(k, v);
   if (sold.length) for (const [k, v] of trade(told, mapped(all), Array.from({ length: sold.length / 2 }, (_, k) => sold.subarray(k * 2, k * 2 + 2)))) files.set(k, v);
-  const { CORNERS: measured } = await says('portraits/index.js');
-  if (measured && Object.keys(measured).length) for (const [k, v] of await (await import('./corner-files.mjs')).corners(Object.keys(measured))) files.set(`corners/${k}`, v); // the houses measured on photographs
+  const { CORNERS: measured } = await says('portraits/index.js'), { MOVED: moved = {} } = await says('portraits/moved.js');
+  if (measured && Object.keys(measured).length) { // the houses measured on photographs
+    const made = await (await import('./corner-files.mjs')).corners(Object.keys(measured));
+    files.set('corners/list', { corners: Object.fromEntries(Object.entries(measured).map(([k, [on]]) => [k, [on, put(files, `corners/${k}`, made.get(`${k}.js`), '.js')]])), moved });
+  }
   rmSync(to, { recursive: true, force: true });
   let sum = 0;
   for (const [name, v] of files) {
