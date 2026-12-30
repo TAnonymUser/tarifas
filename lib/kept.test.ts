@@ -27,7 +27,7 @@ test('a player gets everything there is about them and nobody else, and once the
     await keep({ visit, items: [[1, 'open', { build: visit }], [9, 'kalanta', { yes: true }]] }, new Headers());
   }
   assert.deepEqual(await machine(a.session), { quality: 'phone', load_ms: 9000, frame_ms: 33, thinned: { light: 4 } });
-  await board(a.player, { session: a.session, ride, passenger: 'Μαρία', voice: 'anna', tourist: false, destination: 'Σύνταγμα' });
+  await board(a.player, { session: a.session, ride, passenger: 'Μαρία', voice: 'anna', tourist: false, destination: 'Σύνταγμα', city: 'athens' });
   await finish(a.player, { session: a.session, ride, outcome: 'left', seconds: 60, km: 1, talk: [{ who: 'd', text: 'Καλημέρα', prompt: undefined }] });
   await seen(a.player, '1.2.3.4');
   await rows(sql`insert into passes (id, code, player_id, cents) values ('cs_1', 'SECRET', ${a.player}, 290) returning id`);

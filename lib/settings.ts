@@ -20,6 +20,8 @@ export const DAILY = 200; // the most passes in a day that friends can bring
 export const TASTES = 20000; // the most answers in a day that an admin can give away to those who are new. Each costs about 0.6 cents
 export const TUTORIALS = ['off', 'trial', 'all'] as const;
 export const SONNETS = ['off', 'trial', 'all'] as const;
+export const STORIES = ['off', 'trial', 'all'] as const;
+export const READINGS = 20000; // the most readings of the storyteller in a day that an admin can allow. Each costs about 2 cents
 export const HOLDERS = 100000; // the most that an admin can say for `cap`
 export const GIFTS = 500; // the most passes in a day that a passenger can leave
 export const MONTHS = 365; // the most that an admin can say for `refundDays`
@@ -49,6 +51,9 @@ export const Settings = z.object({
   tutorialShare: z.number().int().min(1).max(100).catch(100), // how many in a hundred of the new ones are in that trial. With more of them everybody who was in it stays where they were
   tutorialAnswers: z.number().int().min(0).max(TASTES).catch(2000), // and how many answers there are in a day from all these passengers together. With none left nobody new gets one until the next day
   sonnet: z.enum(SONNETS).catch('off'), // whether Sonnet writes what the passengers say, in place of Opus (lib/writer.ts). off: for nobody. trial: for one half of those who talk to them, and it is counted how both go on. all: for everybody
+  story: z.enum(STORIES).catch('off'), // whether passengers take up what the driver made up on earlier rides (lib/story.ts). off: nobody's. trial: those of one half of the players who talk to them, and it is counted how both go on. all: everybody's
+  storyFor: z.array(z.string()).catch([]), // and players who have it in any case, to try it: they are in neither half
+  storyReadings: z.number().int().min(0).max(READINGS).catch(3000), // how often the storyteller reads in a day, for all together. After that nothing new is left until midnight
   gifts: z.number().int().min(0).max(GIFTS).catch(10), // how many passes for two hours one of the rare passengers leaves in a day, for all together (lib/gift.ts). 0: none, and he says nothing of it
   refundDays: z.number().int().min(0).max(MONTHS).catch(0), // from how many days without the wireless, or outside of the city, whoever has paid for a pass gets the money for what is left of it back, by itself (lib/owed.ts). 0: nobody does, until an admin says so
   cap: z.number().int().min(0).max(HOLDERS).catch(0), // with that many players holding a pass that is good, of any kind, no more are sold until there are fewer again (sold() in lib/pay.ts). Whoever has one keeps it, and can buy more hours. 0: no limit

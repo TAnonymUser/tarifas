@@ -5,7 +5,7 @@ import { headers } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { after } from 'next/server';
 import { add as addTo, ask, drop as dropFrom, setRole as putRole, use } from '@/lib/accounts';
-import { headed, heading, known, me, onward, requireAdmin, requireReader, signIn, signOut, welcome } from '@/lib/admin';
+import { headed, heading, known, me, onward, plays, requireAdmin, requireReader, signIn, signOut, welcome } from '@/lib/admin';
 import { light, takeDown } from '@/lib/ads';
 import { built, cityOf, putOut } from '@/lib/city';
 import { moment } from '@/lib/crowd';
@@ -20,8 +20,9 @@ import { type Plan, again, setPrices } from '@/lib/prices';
 import { drop as dropAd, turnOn } from '@/lib/radio';
 import { UNGIVEN, give, restore } from '@/lib/saves';
 import { keepPass as holdPass } from '@/lib/refunds';
-import { GIFTS, HOLDERS, LEAST, MODES, MONTHS, SECONDS, THIRDS, DAILY as MOST_REWARDS, type Mode, STANDS, TASTES, TUTORIALS } from '@/lib/settings';
+import { GIFTS, HOLDERS, LEAST, MODES, MONTHS, SECONDS, THIRDS, DAILY as MOST_REWARDS, type Mode, READINGS, STANDS, STORIES, TASTES, TUTORIALS } from '@/lib/settings';
 import { GUARDS } from '@/lib/shield';
+import { tries as tryStory } from '@/lib/story';
 import { type Term, isTerm, until } from '@/lib/terms';
 import { hold as holdStretch, release as letGo } from '@/lib/tapes';
 import { correct } from '@/lib/thanks';
@@ -313,6 +314,24 @@ export async function greet(_: Told, f: FormData): Promise<Told> {
   await changeCity({ tutorial, tutorialShare: share, tutorialAnswers: answers });
   revalidatePath('/admin/players/first');
   return { ok: 'Αποθηκεύτηκε.' };
+}
+/** The story that goes on between rides (lib/story.ts): for whom, and how often it is read in a day. */
+export async function tellOn(_: Told, f: FormData): Promise<Told> {
+  await requireAdmin();
+  const story = STORIES.find((s) => s === text(f, 'to')), most = Number(text(f, 'readings') || NaN);
+  if (!story || !Number.isInteger(most) || most < 0 || most > READINGS) return { error: `Οι αναγνώσεις την ημέρα είναι από 0 ως ${READINGS}.` };
+  await changeCity({ story, storyReadings: most });
+  revalidatePath('/admin/players/story');
+  return { ok: 'Αποθηκεύτηκε.' };
+}
+/** And for whoever plays in the browser from which this comes, whatever the switch says. */
+export async function tellMe(_: Told, f: FormData): Promise<Told> {
+  await requireAdmin();
+  const player = await plays(), on = text(f, 'on') === '1';
+  if (!player) return { error: 'Ανοίξτε πρώτα το παιχνίδι σε αυτόν τον browser και ξεκινήστε μια βάρδια.' };
+  await tryStory(player, on);
+  revalidatePath('/admin/players/story');
+  return { ok: on ? 'Άνοιξε για εσάς.' : 'Έκλεισε για εσάς.' };
 }
 /** How many passes for two hours one of the rare passengers leaves in a day (lib/gift.ts). */
 export async function leavePasses(_: Told, f: FormData): Promise<Told> {

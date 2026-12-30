@@ -13,7 +13,7 @@ import { look } from '../actors/people.js';
 import { atOnce } from '../breathe.js';
 import { EASILY, ENOUGH, HEAVY, KEPT, LAST, LIGHT, SAME, SLOW, STOP, UNSEEN, cost, feel } from './bumps.js';
 import { nextTalk } from './chat.js';
-import { voiceFor } from './audio.js';
+import { castFor, voiceFor } from './audio.js';
 import { Detour } from './detour.js';
 import { SIGHTS, asks, asksDoor, asksEn, asksPlace, beside, goes, hurried, named, town, unrecorded } from './doors.js';
 import { kept } from './kept.js';
@@ -420,11 +420,18 @@ export class Fares {
       if (this.hail.some((h) => Math.hypot(h.x - x, h.z - z) < 60) || Math.hypot(x - car.x, z - car.z) < min * 0.6 || this.g.city?.barred(car.x, car.z, x, z) || this.g.street?.night?.near(x, z) || this.g.street?.piatsa?.near(x, z) || (fits && !fits(e, s, x, z))) continue;
       const h = Math.atan2(-dx * sgn, dz * sgn), [u, v] = [Math.cos(h), Math.sin(h)];
       if (this.g.street?.places?.stage.walls(x - u, z - v, u, v, 2.2, (t, top) => top < this.g.city.H(x, z) + 1.5)) continue; // nor behind a railing (src/world/edges.js)
-      const p = { x, z, h, look: dressed(look(), quarter(x, z), theirs(x, z).wear), wave: 0, phase: 0, stride: 0, umbrella: false, hail: true, street: e.name, ...this.rare?.next({ x, z }) };
+      const p = { x, z, h, look: dressed(this.awaited() || look(), quarter(x, z), theirs(x, z).wear), wave: 0, phase: 0, stride: 0, umbrella: false, hail: true, street: e.name, ...this.rare?.next({ x, z }) };
       this.hail.push(p);
       this.g.people.actors.push(p);
       return p;
     }
+  }
+  /** Somebody has something to tell on this ride: the look that goes with their voice, unless whoever has it waits already. */
+  awaited() {
+    const { next } = this.g.record, who = next && TALK.people.find((p) => p.name === next);
+    if (!who || this.hail.some((p) => castFor({ look: p.look }) === who.is)) return null;
+    for (let i = 0; i < 60; i++) { const as = look(); if (castFor({ look: as }) === who.is) return as; }
+    return null;
   }
   /** Somebody new has just been paid, and the next one waves already: further down the road and in plain sight if there is such a place, or else round the bend. Returns whoever it is, and whether they are in sight. */
   beckon() {
