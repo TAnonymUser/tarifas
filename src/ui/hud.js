@@ -9,7 +9,7 @@ import { newer } from './newer.js';
 import { Options } from './options.js';
 import { TOUCH, hold } from './touch.js';
 import { SYSTEM, leave } from './where.js';
-import { PRICES } from '../game/bought.js';
+import { PRICES, bought } from '../game/bought.js';
 import { signed } from '../game/doors.js';
 import { PAGE } from '../game/follow.js';
 import { brief } from '../game/onair.js';
@@ -594,6 +594,8 @@ function rank(g, a, b, k) {
   g.fillText(word ? 'ΤΑΞΙ' : 'Τ', a, b + 0.5);
 }
 
+/** Why a tap on the paper leads nowhere, or ''. On 30 Dec 2026 a driver tapped a garage again and again: they had just paid for a pass, and took the map for broken. */
+export const lost = (guide) => (!bought.has.has('gps') ? `Διαδρομή βγάζει μόνο το GPS: ${PRICES.gps} €, στα γκαράζ` : bought.off ? 'Το GPS σας είναι σβηστό' : guide && !guide.free ? 'Το GPS πάει όπου θέλει ο πελάτης' : '');
 /** A fold-out paper map. It shows where the others are, and the two ends of a ride. Where you are it says only once, when a shift begins, and after that only roughly.
     from: { x, z, el }, mark: { x, z, el } where the passenger goes, here: { x, z, h } you, as long as the first page is open. */
 export class PaperMap {
@@ -656,6 +658,7 @@ export class PaperMap {
     if (!on) return;
     this.atlas?.show();
     if (this.pinned?.el) this.pinned = null; // that no street goes there they have read
+    this.note = '';
     if (this.car) this.turn();
     this.view ??= this.mark ? this.both() : { ...this.part, k: Math.min(innerWidth, innerHeight) / 6200 };
     this.draw();
@@ -700,7 +703,10 @@ export class PaperMap {
   /** A tap on the paper. With a GPS and nobody in the back that is where it leads to, and a tap on the pin takes it out again. */
   pin(u, v) {
     const { guide, view } = this, box = this.c.getBoundingClientRect(), x = view.x + (u - box.x - box.width / 2) / view.k, z = view.z + (v - box.y - box.height / 2) / view.k;
-    if (!guide?.free) return;
+    if (this.here) return;
+    this.note = lost(guide);
+    if (this.note) return this.draw();
+    if (!guide) return; // it is on its way
     if (guide.goal && Math.hypot(guide.goal.px - x, guide.goal.pz - z) * view.k < FINGER) return guide.clear(), this.draw();
     const mine = (this.pinned = { x, z, el: '' }); // at once: its streets may take a while
     this.draw();
@@ -914,7 +920,8 @@ export class PaperMap {
     // the circle is only roughly where they are, while the others show up with a number. Whoever looks at the one in /admin is not on it
     // and how one gets a GPS is what drivers ask each other most of all. Upright, a phone has room for the short of it
     // With only one kind of place on the map neither is said: the signs would lie on the words
-    if (!only && this.car && !this.guide && !this.here) say(W > 620 ? `Πού ακριβώς είστε το δείχνει το GPS. Το πουλάνε τα γκαράζ, ${PRICES.gps} €` : `Το GPS δείχνει πού ακριβώς: ${PRICES.gps} €, στα γκαράζ`, one, '#16150f');
+    if (this.note) say(this.note, one, HERE);
+    else if (!only && this.car && !this.guide && !this.here) say(W > 620 ? `Πού ακριβώς είστε το δείχνει το GPS. Το πουλάνε τα γκαράζ, ${PRICES.gps} €` : `Το GPS δείχνει πού ακριβώς: ${PRICES.gps} €, στα γκαράζ`, one, '#16150f');
     if (!only && this.known.on.size && this.known.ready) {
       const { n, of } = this.known;
       const many = n === 1 ? 'ένας δρόμος' : `${n} δρόμοι`;
