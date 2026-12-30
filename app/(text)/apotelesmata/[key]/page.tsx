@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { connection } from 'next/server';
 import { maybeDb } from '@/lib/db';
-import { DAILY, places, type Place } from '@/lib/figures';
+import { DAILY, places, standing, type Place } from '@/lib/figures';
 import { behind, type Results } from '@/lib/results';
 import { Fresh } from './fresh';
 
@@ -13,11 +13,18 @@ const num = (n: number) => n.toLocaleString('el'), athens = { timeZone: 'Europe/
 const when = (t: number) => new Date(t).toLocaleString('el', { ...athens, weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit', hour12: false });
 const weekday = (d: string) => new Date(d + 'T12:00Z').toLocaleDateString('el', { weekday: 'long', day: 'numeric', month: 'numeric', timeZone: 'UTC' });
 
-function status({ state, starts, ends }: Results) {
-  if (state === 'wait') return `Αρχίζει ${when(starts!)}${ends ? ` και τελειώνει ${when(ends)}` : ''}.`;
-  if (state === 'over') return `Τελείωσε ${when(ends!)}.`;
-  if (state === 'off') return 'Δεν παίζει αυτή τη στιγμή.';
-  return `Παίζει τώρα${ends ? `, ως ${when(ends)}` : ''}.`;
+/** The first thing they want to know: does it play, since when and until when. */
+function Status({ of: r }: { of: Results }) {
+  const { is, left } = standing(r), past = (t: number) => t <= r.at;
+  return (
+    <div className={`status ${r.state}`}>
+      <p><b>{is}</b>{left && <span>{left}</span>}</p>
+      {(r.starts || r.ends) && <dl>
+        {r.starts && <div><dt>{r.state === 'off' ? 'Αρχή' : past(r.starts) ? 'Άρχισε' : 'Αρχίζει'}</dt><dd>{when(r.starts)}</dd></div>}
+        {r.ends && <div><dt>{r.state === 'off' ? 'Τέλος' : past(r.ends) ? 'Τελείωσε' : 'Τελειώνει'}</dt><dd>{when(r.ends)}</dd></div>}
+      </dl>}
+    </div>
+  );
 }
 /** One place: its numbers in large, and each with what it says. */
 const Figures = ({ of: { title, figures, note }, children }: { of: Place; children?: React.ReactNode }) => (
@@ -37,7 +44,8 @@ export default async function Page({ params }: PageProps<'/apotelesmata/[key]'>)
   return (
     <main className="results">
       <h1>{r.name}</h1>
-      <p>Η διαφήμισή σας στο παιχνίδι Ταρίφας. <b>{status(r)}</b></p>
+      <p>Η διαφήμισή σας στο παιχνίδι Ταρίφας.</p>
+      <Status of={r} />
       {radio.spots.length > 0 && <Figures of={air}>
         {radio.spots.length > 1 && <table className="narrow">
           <thead><tr><td>Κάθε σποτ χωριστά</td><td>Παίκτες που το άκουσαν</td><td>Φορές που ακούστηκε</td><td>Φορές που άνοιξε ο σύνδεσμος</td></tr></thead>

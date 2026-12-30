@@ -17,3 +17,16 @@ export function places({ state, link, radio, guests, posters }: Results): Place[
 }
 /** Over the days, in the order of their columns: how many times each. */
 export const DAILY = { heard: 'Ακούστηκε το σποτ', met: 'Μπήκε ο επιβάτης', opened: 'Άνοιξε ο σύνδεσμος' } as const;
+
+const many = (n: number, one: string, more: string) => `${n} ${n === 1 ? one : more}`;
+/** How long that is, in its two largest units: minutes matter only on the last day. */
+export function length(ms: number): string {
+  const m = Math.max(1, Math.ceil(ms / 60_000)), d = Math.floor(m / 1440), h = Math.floor((m % 1440) / 60), day = many(d, 'ημέρα', 'ημέρες'), hour = many(h, 'ώρα', 'ώρες'), min = many(m % 60, 'λεπτό', 'λεπτά');
+  return (d ? [day, h && hour] : [h && hour, m % 60 && min]).filter(Boolean).join(' και ');
+}
+/** Whether it plays, and how long until that changes. */
+export function standing({ state, starts, ends, at }: Pick<Results, 'state' | 'starts' | 'ends' | 'at'>): { is: string; left: string } {
+  if (state === 'runs') return { is: 'Παίζει τώρα', left: ends ? `Τελειώνει σε ${length(ends - at)}` : 'Δεν έχει οριστεί τέλος' };
+  if (state === 'wait') return { is: 'Δεν έχει αρχίσει ακόμα', left: `Αρχίζει σε ${length(starts! - at)}` };
+  return state === 'over' ? { is: 'Τελείωσε', left: '' } : { is: 'Δεν παίζει τώρα', left: 'Είναι κλειστή' };
+}

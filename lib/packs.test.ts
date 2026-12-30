@@ -7,7 +7,7 @@ import { fresh } from './fresh';
 Object.assign(process.env, { LOCAL_DB: 'memory://', DATABASE_URL: '' });
 const { db } = await import('./db'), s = await import('../db/schema'), { GUESTS } = await import('../src/game/guests.js'), { H, W, hang, spread } = await import('../src/world/posters.js');
 const { adverts, divide, hanging, hangUp, light, showing, takeDown } = await import('./ads'), { keep, radioAdverts, spots, turnOn, wasHeard, wasOpened, wentOut } = await import('./radio'), { board, finish, forget, start } = await import('./play');
-const { allPacks, called, dropPack, gotIn, keepPack, instant, newKey, openedTheirs, putIn, sponsors, typed } = await import('./packs'), { behind, results } = await import('./results'), { places } = await import('./figures'), { reserved, state } = await import('./runs'), { hold } = await import('./settings'), { MINOR } = await import('./terms');
+const { allPacks, called, dropPack, gotIn, keepPack, instant, newKey, openedTheirs, putIn, sponsors, typed } = await import('./packs'), { behind, results } = await import('./results'), { length, places, standing } = await import('./figures'), { reserved, state } = await import('./runs'), { hold } = await import('./settings'), { MINOR } = await import('./terms');
 
 const HOUR = 3600e3, book = GUESTS as Record<string, object>;
 before(async () => {
@@ -173,4 +173,13 @@ test('the advertiser sees sums of their own and nothing else, for as long as the
   const next = (await newKey(p))!;
   assert.deepEqual([await behind(key), (await behind(next))?.name, await newKey('pnone')], [null, 'Φούρνος', null]);
   await wipe(), assert.equal(await behind(next), null);
+});
+
+test('the advertiser reads whether it plays and how long is left', () => {
+  const M = 60_000, H = 60 * M, D = 24 * H, at = Date.UTC(2027, 0, 4), of = (state: 'off' | 'wait' | 'runs' | 'over', starts: number | null, ends: number | null) => Object.values(standing({ state, starts, ends, at }));
+  assert.deepEqual([1, 5 * M, H, H + M, 23 * H + 30 * M, D, D + 2 * H + 5 * M, 3 * D].map(length), ['1 λεπτό', '5 λεπτά', '1 ώρα', '1 ώρα και 1 λεπτό', '23 ώρες και 30 λεπτά', '1 ημέρα', '1 ημέρα και 2 ώρες', '3 ημέρες']);
+  assert.deepEqual(of('wait', at + D, at + 4 * D), ['Δεν έχει αρχίσει ακόμα', 'Αρχίζει σε 1 ημέρα']);
+  assert.deepEqual(of('runs', at - D, at + 2 * D), ['Παίζει τώρα', 'Τελειώνει σε 2 ημέρες']);
+  assert.deepEqual(of('runs', null, null), ['Παίζει τώρα', 'Δεν έχει οριστεί τέλος']);
+  assert.deepEqual([of('over', at - D, at - H), of('off', at + D, null)], [['Τελείωσε', ''], ['Δεν παίζει τώρα', 'Είναι κλειστή']]);
 });
