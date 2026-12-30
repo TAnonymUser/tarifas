@@ -65,6 +65,12 @@ test('the noise barrier of Λαττάμυας stands beside the street as it is'
   const [{ lines }, { RAILSIDE }] = await Promise.all([import('../../../tools/railside.mjs'), import('./railside-map.js')]);
   assert.deepEqual(RAILSIDE, lines(nav, new Town()), 'CITY_ID=larissa node tools/railside.mjs');
 });
+test('Διακλάδωση goes over the railway, no pillar stands on the tracks and no other street has to climb', async () => {
+  const [{ raised, tracks }, { onStreet, liftAt }] = await Promise.all([import('../../../tools/over.mjs'), import('../../game/decks.js')]), place = PLACE.over.find((p) => p.ramp);
+  for (const [e, up] of raised(nav, place)) assert.deepEqual(e.up?.map((v) => Math.round(v * 100)), up.map((v) => Math.round(v * 100)), 'CITY_ID=larissa node tools/over.mjs');
+  const { e } = nav.nearest(...place.at, 12), over = tracks().filter(({ rings: [r] }) => r.some(([x, z]) => onStreet(e, x, z)[0] < e.hw));
+  assert.ok(over.length && over.every(({ rings: [r] }) => liftAt(e, onStreet(e, ...r[0])[1]) > 5));
+});
 test('the bridge of Διακλάδωση over the river is a low one', async () => {
   const { bridge } = await import('../../../tools/lower.mjs');
   for (const [x, z, high] of PLACE.lower) { const { all, top } = bridge(nav, x, z); assert.ok(all.size && top <= high + 0.05, `${top} m: CITY_ID=larissa node tools/lower.mjs`); }
