@@ -91,3 +91,48 @@ test('a film may be the first to show them, before any time has passed', async (
   one.update(0, {});
   assert.ok(one.mesh.visible);
 });
+
+/** Everything that shows of a front passenger, in the cab, as they sit still: corners, x ahead, y up, z right. */
+async function front() {
+  const { Passenger } = await import('./passenger.js'), { LOOKS } = await import('./guests.js'), THREE = await import('three'), p = new Passenger(new THREE.Scene());
+  p.takes(M, { data: new Uint8Array(512 * 512 * 4).fill(255), t: null });
+  p.seat({ ...LOOKS.veteranos.look, guest: 'veteranos' }, true);
+  while (p.work) p.update(0.01, {});
+  return p;
+}
+const corners = ({ mesh }) => { mesh.updateMatrixWorld(true); const a = mesh.geometry.attributes.position, v = mesh.position.clone(); return Array.from({ length: a.count }, (_, i) => v.fromBufferAttribute(a, i).applyMatrix4(mesh.matrixWorld).toArray()); };
+test('beside the driver there is room for somebody, in a bend and at the brakes too', async () => {
+  const p = await front();
+  for (const how of [{}, { lateral: 9 }, { lateral: -9 }, { accel: -9 }, { accel: 5 }]) {
+    for (let i = 0; i < 200; i++) p.update(0.03, how);
+    const all = corners(p), most = (k, s, is = () => true) => all.filter(is).reduce((m, q) => Math.max(m, s * q[k]), -9);
+    assert.ok(most(0, 1) < 0.24 + (how.accel < 0 ? 0.08 : 0), `${JSON.stringify(how)}: ${most(0, 1)} ahead`); // see boards.test.js for what is there in each car
+    if (!how.lateral) assert.ok(-most(2, -1, ([x, y]) => x > 0 && y < 0.6) > 0.15, `${-most(2, -1, ([x, y]) => x > 0 && y < 0.6)}: the tunnel between the seats`);
+    assert.ok(most(2, 1) < 0.7, `${JSON.stringify(how)}: ${most(2, 1)} is in the door`);
+    assert.ok(-most(2, -1) > -0.06, `${JSON.stringify(how)}: ${-most(2, -1)} is where the driver's arm is`);
+    assert.ok(-most(2, -1, ([x, y]) => x > 0.12 && y > 0.6) > 0.06, 'the gear lever and the hand on it');
+    assert.ok(-most(0, -1, ([, y]) => y > 1.1) > -0.53, 'the headrest');
+  }
+});
+const MIRROR = [0.69, 1.005, 0.945]; // the outside one on the right: body.js
+test('past whoever sits there the driver sees the right mirror whole', async () => {
+  const { EYE } = await import('./cabin.js'), p = await front();
+  for (const lateral of [0, 9, -9]) {
+    for (let i = 0; i < 200; i++) p.update(0.03, { lateral });
+    const all = corners(p).filter(([x]) => x > EYE.x + 0.02), yaw = ([x, , z]) => Math.atan2(z - EYE.z, x - EYE.x), head = all.filter(([, y]) => y > 1.02);
+    const near = Math.min(...head.map(yaw)), glass = yaw(MIRROR);
+    assert.ok(near > glass + 0.05, `they begin at ${near}, and the mirror is at ${glass}`);
+  }
+});
+test('who sits in front turns to the driver on the left, and the next one sits in the back again', async () => {
+  const p = await front(), one = look(chance), at = [];
+  let n = 0;
+  for (let i = 0; i < 1000; i++) p.update(0.03, { heard: true }), (n += p.now.head[0] < -0.9);
+  assert.ok(n > 500, `${n} of 1000`);
+  at.push(p.mesh.position.x);
+  p.seat(one, true);
+  while (p.work) p.update(0.01, {});
+  p.update(0.03, {}), at.push(p.mesh.position.x);
+  assert.ok(at[0] > -0.35 && at[1] < -1, at.join(' and '));
+  assert.ok(Object.values(p.sights).includes(p.now.to));
+});

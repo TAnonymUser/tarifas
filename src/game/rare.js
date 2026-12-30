@@ -19,6 +19,8 @@ const FIRST = 13, LEAST = 15, MOST = 50, SEIZED = 8; // seconds until the first 
 const NEAR = 200, PACE = 7; // metres before the end where they fall silent, and metres a second that a cab makes with lights and all
 const BEND = 0.9, AFTER = 5, SETTLES = 3; // radians: what counts as a turn, for so many seconds after it, and how fast the heading before it is forgotten
 const STRAY = 200; // metres of way that a wrong turn has cost, before it counts as one
+const HARD = -6, LATELY = 3; // m/s² of braking that whoever sits there feels in their foot, and for how many seconds it is worth a word
+const SOON = 3.5; // seconds that it takes to say that a light will change
 const AGAIN = 45; // seconds until the same is said to another crash
 const PURSE = 9; // seconds to choose how one is paid. Whoever says nothing gets money
 
@@ -139,10 +141,11 @@ export class Rare {
     const bend = wrap(car.h - S.h);
     if (Math.abs(bend) > BEND) S.bend = R.t;
     S.h += bend * Math.min(1, dt / SETTLES);
+    if (car.accel < HARD) S.brake = R.t;
     if (f.talk.busy) S.at = Math.max(S.at, R.t + 8); // the two of them have something to talk about
     if (d < NEAR || !open(f, R)) return;
     const hints = G.road.filter((l) => l.hint), hint = hints[Math.floor((S.hint ?? 0) * hints.length)], last = G.road.find((l) => (l.ask ?? l.says ?? l) === S.said.at(-1))?.about;
-    const left = G.road.filter((l) => (!l.hint || l === hint) && !S.said.includes(l.ask ?? l.says ?? l) && (!l.in || l.in === CITY.id)), c = { ...f.scene(), turned: R.t - S.bend < AFTER, astray: R.left > R.best + STRAY }, other = (q) => !last || q.about !== last;
+    const left = G.road.filter((l) => (!l.hint || l === hint) && !S.said.includes(l.ask ?? l.says ?? l) && (!l.in || l.in === CITY.id)), c = this.sees(R, S), other = (q) => !last || q.about !== last;
     const l = (S.said.length && R.t > S.last + SEIZED && left.find((q) => q.when?.(c) && other(q))) || (R.t >= S.at && (left.find((q) => !q.when && other(q)) || left.find((q) => !q.when)));
     if (!l) return;
     const text = l.ask ?? l.says ?? l;
@@ -154,6 +157,15 @@ export class Rare {
     else if (S.said.length === 1 && f.talk.price && !f.g.first.on && f.talk.offers(15, true)) f.g.record.note('pass', { at: 'question' }); // it is now that one would want to answer
     const next = left.find((q) => q !== l && !q.when);
     if (next) sound.preload(next.ask ? [next.ask, ...next.answers.map((a) => a[1])] : [next.says ?? next], R.p.voice);
+  }
+  /** What the lines go by that wait for their moment. */
+  sees(R, S) {
+    const { f } = this;
+    return {
+      ...f.scene(), turned: R.t - S.bend < AFTER, astray: R.left > R.best + STRAY,
+      braked: R.t - S.brake < LATELY && !(S.hit > S.brake - LATELY), // a wall brakes hard too, and has a line of its own
+      get changes() { return f.stopFor > 1 && f.red() && !f.red(SOON); }, // looks for the light only for whoever has a line about it
+    };
   }
   /** what: ask, answers, yes or first and second, as in guests.js. then(i): what comes of it. */
   question(R, { answers, yes, first, second }, then, more) {

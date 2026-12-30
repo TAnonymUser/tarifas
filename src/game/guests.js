@@ -7,6 +7,7 @@
  * person: as PEOPLE in tales.js. goes: where they go in each city, as its places.json has it. to: how they ask for one, if not like everybody. before, after: what else they say as they get in.
  * road: what they say on the way, in this order. Those with a `when` wait for their moment: a function of Fares.scene(), where turned is true just after a corner, and astray once they are getting further away. in: only in this city.
  * ask, among those: a question with two answers, the one on key 1 first: [what the button says, what they reply]. How a driver may say it (without accents, as plain() in out.js): first, second, or yes, where the first is a yes: what else is one.
+ * braked: just after the cab has braked hard, and changes: when the red light ahead is about to go, so that they can say it before it does.
  * front: they sit beside the driver, and get in and out at that door.
  * hint: of all lines with this, one is said in a ride, and which one is chance.
  * about: two lines about the same are not said one after the other.
@@ -217,6 +218,35 @@ export const GUESTS = {
     pays: { ask: 'Μετρητά ή Bitcoin;', answers: [['Μετρητά.', 'Χαρτί; Και ποιος το εγγυάται αυτό;'], ['Bitcoin.', 'Ωραία. Θέλει έξι επιβεβαιώσεις, καμιά ώρα. Περιμένουμε;']], first: /^(?!(.* )?(οχι|δεν) (\S+ )?(μετρητ|λεφτα|χαρτι)).*(μετρητ|λεφτα|ευρω|καρτα|χρηματα|χαρτι)|(οχι|δεν) (\S+ )?(κρυπτο|crypto|bitcoin|μπιτκοιν)/, second: /κρυπτο|crypto|bitcoin|μπιτκοιν|ψηφιακ|(οχι|δεν) (\S+ )?(μετρητ|λεφτα|χαρτι)/ },
     bye: 'Σας έστειλα ένα NFT αυτής της κούρσας. Μοναδικό. Έχω άλλα εννιά χιλιάδες.', stars: 5, tip: 1,
     mum: 'Αυτό δεν αποτελεί επενδυτική συμβουλή.',
+  },
+  // He has sat behind a wheel for forty years, and still does, a little to the right of it.
+  veteranos: {
+    front: true,
+    person: { name: 'κυρ Φώτης', about: 'a retired cab driver of about seventy, stout, silver hair combed back, a short moustache, a brown leather jacket and amber worry beads, who sits in the front beside the driver, calls them «συνάδελφε», whoever that is, and presses a brake that is not there', woman: false, old: true,
+      facts: ['has worn through the carpet in front of his armchair, where the brake would be', 'wakes up at five for a shift that he no longer has', 'has found forty umbrellas in his cab and never lost one', 'knows every traffic light of the city by its temper'] },
+    goes: { athens: ['στην Ομόνοια', 'στον Σταθμό Λαρίσης', 'στην πλατεία Κυψέλης', 'στην πλατεία Αττικής', 'στο λιμάνι του Πειραιά'], thessaloniki: ['στον Σταθμό, στα τρένα', 'στον Βαρδάρη', 'στο λιμάνι'], patra: ['στα ΚΤΕΛ', 'στην πλατεία Γεωργίου', 'στο νέο λιμάνι'], larissa: ['στον Σταθμό, στα τρένα', 'στην Κεντρική Πλατεία', 'στα ΚΤΕΛ'] },
+    before: 'Μπροστά θα κάτσω. Σαράντα χρόνια στο τιμόνι, πίσω με πιάνει ναυτία.', to: (to) => `${cap(to)}, συνάδελφε.`, after: 'Στην παλιά μου πιάτσα, για καφέ.',
+    road: [
+      'Μην κοιτάς το πόδι μου. Πατάει φρένο μόνο του.',
+      { says: 'Πάτησα κι εγώ. Με ένα φρένο δεν θα προλαβαίναμε.', when: (c) => c.braked },
+      { says: 'Τώρα θα ανάψει. Τώρα… Να το!', when: (c) => c.changes },
+      { ask: 'Πόσα χρόνια έχεις στο τιμόνι;', answers: [['Πολλά.', 'Φαίνεται. Από τη μέση.'], ['Λίγα.', 'Φαίνεται. Κρατάς ακόμα αποστάσεις.']], first: /(^| )(πολλα|αρκετα|δεκα\S*|εικοσι\S*|τριαντα\S*|σαραντα\S*|παντα|μια ζωη|[1-9]\d)( |$)/, second: /(^| )(λιγα|λιγο|ενα\S*|δυο|τρια|τεσσερα|πεντε|μηνεσ|μηνα|μερεσ|βδομαδ\S*|σημερα|χθεσ|χτεσ|τωρα|πρωτη|[1-9])( |$)/ },
+      { says: 'Εγώ θα πήγαινα ευθεία. Δεν λέω τίποτα.', when: (c) => c.turned, about: 'way' },
+      'Το πρώτο μου ταξί δεν είχε κλιματισμό. Είχε παράθυρα.',
+      { says: 'Σιγά, συνάδελφε. Κούρσα έχουμε, δεν κάνουμε κούρσα.', when: (c) => c.speed > 15 },
+      { says: 'Το ακούς το ταξίμετρο; Εμένα με νανουρίζει.', when: (c) => c.stopped > 15 },
+      { ask: 'Να σου δείξω έναν δρόμο που δεν τον ξέρει κανείς;', answers: [['Δείξε μου.', 'Δεν θυμάμαι πού αρχίζει. Γι’ αυτό δεν τον ξέρει κανείς.'], ['Άσε, καλύτερα.', 'Σωστά. Έχει και λαϊκή σήμερα.']], yes: /^(?!(.* )?(δεν|οχι|μη|ασε|αστο) )(.* )?(δειξε\S*|θελω|πεσ|ελα|αμε|γιατι οχι|για να δω)( |$)/, about: 'way' },
+      { says: 'Λάθος στρίψαμε. Δεν πειράζει, έτσι την έμαθα κι εγώ την πόλη.', when: (c) => c.astray, about: 'way' },
+      'Έκανα ένα εκατομμύριο χιλιόμετρα. Τα μισά, για να βρω τουαλέτα.',
+      { says: 'Κι αυτός καλός δρόμος είναι. Για βόλτα.', when: (c) => c.turned, about: 'way' },
+      { says: 'Βρέχει. Σήμερα μας αγαπάνε όλοι.', when: (c) => c.rain > 0.3 },
+      'Η γυναίκα μου λέει ότι βγάζω φλας και στον ύπνο μου.',
+    ],
+    way: ['', 'Υπάρχει και καλύτερος δρόμος, αλλά ας είναι.'],
+    crash: 'Δεν πρόλαβα να πατήσω φρένο!',
+    here: 'Εδώ είμαστε. Άσε με στην άκρη, να μην κλείνουμε τον δρόμο.',
+    bye: 'Άσ’ την απόδειξη, ξέρω τι γράφει. Καλή βάρδια, συνάδελφε.', stars: 5, tip: 2,
+    mum: 'Εσύ κοίτα μπροστά. Εγώ έχω τον καθρέφτη.',
   },
 };
 /** @type {string[]} */
