@@ -128,6 +128,7 @@ test('the pages that only show something', async () => {
   const st = await good('get_stats', { days: 7, crowd_days: 7 });
   assert.deepEqual([st.these_days.players, st.these_days.answers, st.questions[0].question, st.in_the_city.rows.length > 10], [1, 3, 'Γιατί δεν σβήνουν τα φώτα;', true]);
   assert.deepEqual([st.passenger_passes.today, st.passenger_passes.given, st.passenger_passes.given_ever, st.passenger_passes.cost_euros], [0, 0, 0, 0]);
+  assert.deepEqual([st.rare_passengers.met_any, st.rare_passengers.rows.find((r: unknown[]) => r[0] === 'dimotis')], [0, ['dimotis', 'Χρήστος', 'athens', 0]]);
   assert.deepEqual([st.last_24_hours.rows.length <= 2, st.last_24_hours.rows.reduce((n: number, r: unknown[]) => n + (r[2] as number), 0), st.last_24_hours.rows[0].length], [true, 1, st.last_24_hours.columns.length]);
   await (await db()).insert(s.events).values([['coin', 1], ['coin', 2], ['no', 3]].map(([how, t]) => ({ visit: ride(101), what: 'kalanta', how: how as string, t: t as number })));
   await (await db()).insert(s.events).values([1, 2].map((t) => ({ visit: ride(101), what: 'air', how: 'spoke', t: 10 + t })));
