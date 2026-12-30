@@ -83,3 +83,11 @@ test('until the model has come, and if it never does, the second is a plain figu
   one.update(0.03, {}), two.update(0.03, { voice: 0.5 });
   assert.deepEqual([one.mesh.visible, two.mesh.visible], [false, false]);
 });
+test('a film may be the first to show them, before any time has passed', async () => {
+  const { Passenger } = await import('./passenger.js'), THREE = await import('three'), one = new Passenger(new THREE.Scene());
+  one.takes(M, { data: new Uint8Array(512 * 512 * 4).fill(255), t: null });
+  one.seat(look(), true);
+  while (one.work) one.update(0, {});
+  one.update(0, {});
+  assert.ok(one.mesh.visible);
+});
