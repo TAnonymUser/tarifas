@@ -17,6 +17,7 @@ const LOOKS = 1000; // whether the cab looks any different: it seldom does
 const ALIVE = 10_000; // and that somebody is at the wheel
 const PATIENCE = 4000; // before we admit that nobody answers
 const AWAY = 170_000; // without touching anything: a little sooner than the city's own three minutes
+const APART = 300_000; // with other streets than the city. After a release its server changes a minute or two later than the site, and two servers of one city not at the same time: that is none of our business
 const OLD = 60_000; // after this long we ask again what pass they have
 const STORE = 'tarifas-city'; // has read what the black screen says
 
@@ -228,6 +229,7 @@ export class Licence {
       g.fares.talk.check(null);
       return door.out(m.why === 'refund' && this.g.fares.talk.can.paid?.free ? 'code' : m.why, m.until, m.kept);
     }
+    if (m.t === 'map') return this.streets(m.streets);
     if (m.t === 'tail') return g.street.wheels.hear(m);
     if (m.t === 'stands') return g.street.piatsa.hear(m);
     if (m.t === 'top') return g.top.hear(m);
@@ -236,6 +238,12 @@ export class Licence {
     if (m.t === 'bump') return this.bumped(m);
     if (m.t === 'fault') return g.fares.blamed(m);
     this.extra?.hear(m);
+  }
+  /** The city has said which streets it has. If they are not ours for a while, that is noted, once: nobody does anything about it yet. */
+  streets(theirs) {
+    const ours = this.g.nav?.map;
+    if (!ours || theirs === ours) return clearTimeout(this.apart), void (this.apart = null);
+    this.apart ??= setTimeout(() => this.g.record.note('map', { ours: ours.slice(0, 8), city: theirs.slice(0, 8) }), APART);
   }
   /** Something an admin can switch on while the city runs. Its code is only fetched then. since: when, or 0. */
   async more(since) {
