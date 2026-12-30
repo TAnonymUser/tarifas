@@ -34,6 +34,7 @@ const unread = (player: string, since: Date | null) => rows<{ id: string; who: s
     select r.id, r.passenger, r.destination, r.started_at from rides r
     where r.player_id = ${player} and not r.tourist and r.ended_at is not null and r.mean is not true and r.started_at > coalesce(${since?.toISOString() ?? null}::timestamptz, now() - interval '14 days')
       and (select count(*) from answers a where a.ride_id = r.id) >= ${WORTH}
+      and not exists (select 1 from meetings m where m.ride = r.id) -- what an advertiser's passenger said stays on their ride, where the sign is
     order by r.started_at desc limit ${EVERY}) l order by started_at`);
 
 /** What is due on the ride after this one, or null: who should be waving. */

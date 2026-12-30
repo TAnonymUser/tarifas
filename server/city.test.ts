@@ -327,10 +327,10 @@ test('the licences are for all who drive: with a pass one gets in also when they
   c.city.change({ licences: 5, radio: 0, moderate: false, quiet: {} });
   assert.equal(c.state('g'), 'offer');
 });
-test('how long the queue takes goes by all who drive, for each of them makes room', () => {
-  const c = open(2);
+test('how long the queue takes goes by all who drive, for each of them makes room, as long as few of them have a pass', () => {
+  const c = open(4);
   c.city.shifts = Array.from({ length: 300 }, (_, i) => 10 + (i % 5));
-  for (const id of ['p', 'q']) c.city.join(id, undefined, { until: c.t + DAY, which: id }), c.city.take(id);
+  c.city.join('p', undefined, { until: c.t + DAY, which: 'p' }), c.city.take('p'), c.drive('q', 'r', 's');
   c.city.join('a'), c.wait(30);
   assert.deepEqual(c.last('a', 'wait'), { t: 'wait', place: 1, of: 1, eta: [5, 10] });
 });
@@ -744,14 +744,27 @@ test('the queue is told how long it will take, and afterwards we know whether it
   c.city.take('b'), c.city.leave('b'), c.city.join('e');
   assert.equal(waited.length, 1); // walked straight in
 });
+test('where many drive with a pass the queue is told nothing until the city has seen how it moves', () => {
+  for (const [passes, tells] of [[1, true], [2, false]] as const) {
+    const c = open(4);
+    c.city.shifts = Array.from({ length: 300 }, (_, i) => 5 + (i % 40));
+    for (let i = 0; i < 4; i++) c.city.join(`p${i}`, undefined, i < passes ? { until: c.t + DAY, which: `p${i}` } : undefined), c.city.take(`p${i}`);
+    c.city.join('q'), c.wait(20);
+    assert.equal(!!c.last('q', 'wait')?.eta, tells, `${passes} of 4`);
+  }
+});
 test('the city notes who of the queue gets in and who gives up, and a new version of it knows that', () => {
   const c = open(1), noted = () => (c.city.save().pace as { in: number; left: number }[]).reduce((s, m) => [s[0] + m.in, s[1] + m.left], [0, 0]);
   c.drive('a');
   for (const id of ['b', 'd', 'e']) c.wait(1), c.city.join(id);
-  c.wait(5), c.city.leave('d'), c.wait(1);
+  for (let i = 0; i < 4; i++) c.wait(60), c.city.alive('a'); // long enough to have made up their mind
+  c.city.leave('d'), c.wait(1);
   assert.deepEqual(noted(), [0, 1]);
   c.city.leave('a'), c.wait(1);
   assert.deepEqual(noted(), [1, 1]);
+  c.city.join('f'), c.wait(1), c.city.leave('f'), c.wait(1);
+  assert.deepEqual(noted(), [1, 1], 'whoever turns away at once is counted apart');
+  assert.equal((c.city.save().pace as { gone: number }[]).reduce((s, m) => s + m.gone, 0), 1);
   const next = open(1);
   next.city.load(JSON.parse(JSON.stringify(c.city.save())));
   assert.deepEqual(next.city.save().pace, c.city.save().pace);

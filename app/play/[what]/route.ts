@@ -14,6 +14,7 @@ import { PLAYER, cookie, count, crowded, dry, heard as answered, limited, ours, 
 import { key, secret } from '@/lib/keys';
 import { Log, keep } from '@/lib/log';
 import { drop, own } from '@/lib/own';
+import { openedTheirs, sponsors } from '@/lib/packs';
 import { held } from '@/lib/hours';
 import { copy, prune } from '@/lib/kept';
 import { type Asked, DOES, answer, ask as befriend, call, hide, list as mates } from '@/lib/mates';
@@ -87,7 +88,8 @@ export async function POST(req: Request, { params }: RouteContext<'/play/[what]'
       if (q.by) await count({ [`began:${source(q.by)}`]: 1 }).catch(() => {});
       const friend = friendly(String(q.by?.friend || ''));
       await (friend ? bind(s.player, friend, 'link', req.headers) : Promise.resolve()).then(() => began(s.player)).catch((e) => console.warn('[play] friend:', why(e)));
-      return ok({ session: s.session, ...(tutorial && { tutorial }), ...(tutorial === 'on' && { drivers: await driving() }) });
+      const theirs = await sponsors(s.player).catch((e) => (console.warn('[play] sponsors:', why(e)), [])); // passengers of advertisers whom they have not met yet
+      return ok({ session: s.session, ...(theirs.length && { sponsors: theirs }), ...(tutorial && { tutorial }), ...(tutorial === 'on' && { drivers: await driving() }) });
     }
     const known = (id: string) => jar.set(PLAYER, seal(id, 'player'), { ...cookie, maxAge: 365 * 86400 });
     if (what === 'save') { // what they have, src/game/save.js
@@ -140,9 +142,11 @@ export async function POST(req: Request, { params }: RouteContext<'/play/[what]'
       const [updates] = await Promise.all([told(), beat(player, b), b.log && keep(b.log, req.headers)]);
       const friends = await check(player, req.headers).then(() => (b.hear ? news(player) : null)).catch((e) => void console.warn('[play] friends:', why(e))); // what has become of those whom they have sent. Told once, so not to a page that is just going away
       const given = b.hear && (await untold(player).catch((e) => void console.warn('[play] gift:', why(e)))); // an admin has put a pass into their cab. The page says so, and then tells us (gifted)
-      return ok({ ...(updates.length && { updates }), ...(friends && { friends }), ...(given && { gift: true }) });
+      const theirs = b.hear && (await sponsors(player).catch((e) => void console.warn('[play] sponsors:', why(e)))); // again each time: a package may begin, end or be switched off while they drive
+      return ok({ ...(updates.length && { updates }), ...(friends && { friends }), ...(given && { gift: true }), ...(theirs && { sponsors: theirs }) });
     }
     else if (what === 'gifted') await heard(player);
+    else if (what === 'visit') await openedTheirs(player, z.uuid().parse(q.ride)); // they have opened the link of the advertiser whose passenger they drive
     else if (what === 'board') {
       const b = Board.parse(q);
       await board(player, b);

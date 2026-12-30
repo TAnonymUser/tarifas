@@ -13,7 +13,8 @@ import { bring as bringThings, allow as allowPass, drop as dropPass } from '@/li
 import { disconnect } from '@/lib/connect';
 import { forgive as takeBack } from '@/lib/moderate';
 import { DOORS, type Doors } from '@/lib/doors';
-import { GONE, ban as keepOut, breaks as setBreaks, change as changeCity, dropQuestion, eraseRide, giveCodes as makeCodes, givePass as handPass, headlines as readNews, invent as write, license as setLicences, openCity, playNow, poster, radioAd as saveRadioAd, saveQuestion, shares, silence as setQuiet, speaks as setSpeakers, turnQuestion, type Told } from '@/lib/panel';
+import { GONE, fillPack, savePack as keepPack, ban as keepOut, breaks as setBreaks, change as changeCity, dropQuestion, eraseRide, giveCodes as makeCodes, givePass as handPass, headlines as readNews, invent as write, license as setLicences, openCity, playNow, poster, radioAd as saveRadioAd, saveQuestion, shares, silence as setQuiet, speaks as setSpeakers, turnQuestion, type Told } from '@/lib/panel';
+import { dropPack as erasePack, newKey } from '@/lib/packs';
 import { KINDS, type Prices } from '@/lib/passes';
 import { voiced } from '@/lib/prompts';
 import { type Plan, again, setPrices } from '@/lib/prices';
@@ -432,13 +433,15 @@ export async function nameRelease(_: Told, f: FormData): Promise<Told> {
 
 export async function advertise(_: Told, f: FormData): Promise<Told> {
   await requireAdmin();
-  const { ok, error } = (await poster({ id: text(f, 'id', 20) || undefined, name: text(f, 'name', 60), picture: await sent(f, 'picture', LIMIT) }))!;
+  const { ok, error } = (await poster({ id: text(f, 'id', 20) || undefined, name: text(f, 'name', 60), picture: await sent(f, 'picture', LIMIT), pack: text(f, 'pack', 20) || null }))!;
+  revalidatePath('/admin/packs');
   revalidatePath('/admin/ads');
   return ok ? { ok } : { error };
 }
 export async function hang(_: Told, f: FormData): Promise<Told> {
   await requireAdmin();
   const error = await light(text(f, 'id', 20), text(f, 'to') === 'on');
+  revalidatePath('/admin/packs');
   revalidatePath('/admin/ads');
   return error ? { error } : null;
 }
@@ -457,13 +460,15 @@ export async function unhang(f: FormData) {
 
 export async function radioAd(_: Told, f: FormData): Promise<Told> {
   await requireAdmin();
-  const told = await saveRadioAd({ id: text(f, 'id', 20) || undefined, name: text(f, 'name', 60), link: text(f, 'link', 300), ...(f.has('city') && { city: text(f, 'city', 40) || null }), gain: +text(f, 'gain', 24), sound: await sent(f, 'sound', HEAVY) });
+  const told = await saveRadioAd({ id: text(f, 'id', 20) || undefined, name: text(f, 'name', 60), link: text(f, 'link', 300), ...(f.has('city') && { city: text(f, 'city', 40) || null }), gain: +text(f, 'gain', 24), pack: text(f, 'pack', 20) || null, sound: await sent(f, 'sound', HEAVY) });
+  revalidatePath('/admin/packs');
   revalidatePath('/admin/radio');
   return told;
 }
 export async function switchRadio(_: Told, f: FormData): Promise<Told> {
   await requireAdmin();
   await turnOn(text(f, 'id', 20), text(f, 'to') === 'on');
+  revalidatePath('/admin/packs');
   revalidatePath('/admin/radio');
   return null;
 }
@@ -483,4 +488,35 @@ export async function broadcastAd(_: Told, f: FormData): Promise<Told> {
   const told = await playNow(text(f, 'id', 20));
   revalidatePath('/admin/radio');
   return told;
+}
+
+// ---- packages of adverts, /admin/packs
+/** What a form leaves out stays as it is: the switch sends only whether it is on. */
+export async function savePack(_: Told, f: FormData): Promise<Told> {
+  await requireAdmin();
+  const has = (k: string) => f.has(k), share = text(f, 'share', 9);
+  const { ok, error } = (await keepPack({
+    id: text(f, 'id', 20) || undefined, ...(has('name') && { name: text(f, 'name', 60) }), ...(has('link') && { link: text(f, 'link', 300) }), ...(has('small') && { small: text(f, 'small', 90) }), ...(has('starts') && { starts: text(f, 'starts', 20) }), ...(has('ends') && { ends: text(f, 'ends', 20) }),
+    ...(has('share') && { share: share ? +share : null }), ...(has('adults') && { adults: text(f, 'adults') === 'on' }), ...(has('on') && { on: text(f, 'on') === 'on' }), ...(has('shared') && { shared: text(f, 'shared') === 'on' }),
+  }))!;
+  revalidatePath('/admin/packs');
+  return ok ? { ok } : { error };
+}
+/** pack: empty takes it out. */
+export async function packUp(_: Told, f: FormData): Promise<Told> {
+  await requireAdmin();
+  const what = text(f, 'what', 10);
+  const told = what === 'poster' || what === 'radio' || what === 'guest' ? await fillPack(what, text(f, 'id', 40), text(f, 'pack', 20) || null) : { error: GONE };
+  revalidatePath('/admin/packs');
+  return told;
+}
+export async function renewPack(f: FormData) {
+  await requireAdmin();
+  await newKey(text(f, 'id', 20));
+  revalidatePath('/admin/packs');
+}
+export async function dropPack(f: FormData) {
+  await requireAdmin();
+  await erasePack(text(f, 'id', 20));
+  revalidatePath('/admin/packs');
 }
