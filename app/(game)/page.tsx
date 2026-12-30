@@ -6,6 +6,7 @@ import { PICTURES, shared } from '@/app/shared';
 import { SIGNS } from '@/src/cities/signs.js';
 import { PAGE } from '@/src/game/follow.js';
 import { Game } from './game';
+import { Old } from './old';
 import { Still } from './still';
 import behindTall from './behind-tall.png';
 import behindWide from './behind-wide.png';
@@ -49,6 +50,7 @@ export default async function Page({ searchParams }: { searchParams: Asked }) {
           <h1>{NAME}</h1>
           <p>{ABOUT}</p>
           <p><a href="/odigos">Πώς παίζεται</a> <a href="/nea">Τα νέα του παιχνιδιού</a></p>
+          <Old />
         </main>
       </div>
       <Game city="athens" />
