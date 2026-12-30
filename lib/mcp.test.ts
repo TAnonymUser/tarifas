@@ -256,6 +256,12 @@ test('who sees and opens our Instagram is counted by day, each once in a report,
   const [today] = (await good('read_log', { what: 'counts' })).newest_first;
   assert.deepEqual(Object.entries(today).filter(([k]) => k.startsWith('insta')).sort(), [['insta:drive', 1], ['insta:load', 2], ['insta:load:opened', 1]]);
 });
+test('a page whose streets are not those of its city is counted once, however often a report says so', async () => {
+  const { keep } = await import('./log'), report = (n: number, ...notes: unknown[]) => keep({ visit: ride(320 + n), items: notes.map((more) => [1, 'map', more]) as never }, new Headers());
+  await report(1, { ours: 'a', city: 'b' }, { ours: 'a', city: 'c' });
+  await report(2, { ours: 'a' }, null);
+  assert.equal((await good('read_log', { what: 'counts' })).newest_first[0]['map:apart'], 1);
+});
 test('who hears of the pass for less, and who opens its page, is counted by day', async () => {
   const { keep } = await import('./log'), report = (n: number, ...notes: unknown[]) => keep({ visit: ride(310 + n), items: notes.map((more) => [1, 'less', more]) as never }, new Headers());
   await report(1, {}, { opened: true }, { opened: true });

@@ -89,6 +89,7 @@ export type Out = 'idle' | 'late' | 'elsewhere' | 'admin' | 'refund' | 'near'; /
 export type ToPlayer =
   | { t: 'wait'; place: number; of: number; soon?: true; eta?: Eta; pass?: true } // soon: the city was just restarted and does not know yet how many are free. pass: waiting does not help, for now only whoever has a pass drives here
   | { t: 'offer'; licence: number; secs: number | null; spawn: Spawn; until?: number } // null: nobody is waiting, take your time. spawn: so that the page can load the place meanwhile. until: when what they have paid for ends
+  | { t: 'map'; streets: string } // by which streets the cars here drive (tools/mapver.mjs)
   | { t: 'seat'; licence: number }
   | { t: 'back'; licence: number; at: Spot | null } // in the cab you had, where we last saw it, if we did
   | { t: 'warn'; secs: number | null } // null: never mind

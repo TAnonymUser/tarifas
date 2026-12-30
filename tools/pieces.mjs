@@ -23,7 +23,7 @@ const { Flow } = await import('../src/game/flow.js'), { LONG, square, toSteps } 
 const { FOLDERS, inCity, inPublic, says, whole } = await import('./whole.mjs'), { RIM = {} } = await says('rim-map.js'), { EMPTY = [] } = await says('edge-map.js'), { CENTRE, DYTIKA, fromSteps, pointInRing, SOUTH } = await import('./geo.mjs'), { FAR = [], FAR_SOUTH = [], FAR_DYTIKA = [] } = await says('gone.js'), { LOW = [] } = await says('known.js'), { pack: packed, large, upTo } = await import('../src/world/far.js');
 const { CITY } = await import('#here'), { border } = await import('../src/game/south.js');
 const { asksDoor, asksPlace, goes, named: words, town } = await import('../src/game/doors.js'), { called } = await import('../src/game/way.js');
-const { numbers: numbered, pieces: buildings } = await import('./numbers.mjs'), { mapped, trade } = await import('./trade.mjs'), { errands } = await import('./errands.mjs');
+const { numbers: numbered, pieces: buildings } = await import('./numbers.mjs'), { mapped, trade } = await import('./trade.mjs'), { streets: streetsOf } = await import('./mapver.mjs'), { errands } = await import('./errands.mjs');
 const { dressed } = await import('../src/street/xmas.js'), { closing } = await import('../src/game/shut.js'), { SPOTS } = await import('../src/game/check.js');
 
 const raw = (f, sheet = 'map') => readFileSync(inPublic(`${sheet}/${f}`)), read = (f, sheet) => JSON.parse(raw(`${f}.json`, sheet)), own = (f) => existsSync(inCity(f)) && readFileSync(inCity(f));
@@ -37,9 +37,9 @@ function by(list, key) {
 }
 
 /** Puts a file with the others, and what is in it into its name: a page that was open before the map changed finds what it knows of, or nothing, but never something else. Returns that part of the name. */
-function put(files, name, v) {
+function put(files, name, v, end = '') {
   const mark = createHash('sha1').update(v instanceof Uint8Array ? v : JSON.stringify(v)).digest('hex').slice(0, 6);
-  files.set(`${name}.${mark}`, v);
+  files.set(`${name}.${mark}${end}`, v);
   return mark;
 }
 
@@ -98,7 +98,7 @@ export function cut(g, p, halts, made = MADE) {
   const sights = put(files, 'sights', { names: named(p.landmarks.map((l) => l[3])), landmarks, errands: errands(nav).flatMap(({ text, row }) => { const clip = made[row[7]]?.[text]; return clip ? [[...row, ...clip]] : []; }), churches: p.churches });
   files.set('first', {
     edges: nav.edges.length, nodes: nav.nodes.length, named: new Set(nav.edges.filter((e) => e.main && e.name > 0 && e.cls < 5).map((e) => e.name)).size,
-    index, sights, boundary: g.boundary, tram: nav.tram, famous: nav.places.famous, towns: nav.towns, streets: pack([...first].sort((a, b) => a.i - b.i)),
+    index, sights, boundary: g.boundary, tram: nav.tram, famous: nav.places.famous, towns: nav.towns, map: streetsOf(CITY.id), streets: pack([...first].sort((a, b) => a.i - b.i)),
   });
   return files;
 }
@@ -162,8 +162,11 @@ if (watched && process.argv[1] === import.meta.filename) {
   const all = [...buildings({ inPublic, sheets: SHEETS, rim, RIM })], told = {}, sold = numbers(own('trades.bin') || Buffer.alloc(0));
   for (const [k, v] of numbered(new Nav().read(graph, places), all, told)) files.set(k, v);
   if (sold.length) for (const [k, v] of trade(told, mapped(all), Array.from({ length: sold.length / 2 }, (_, k) => sold.subarray(k * 2, k * 2 + 2)))) files.set(k, v);
-  const { CORNERS: measured } = await says('portraits/index.js');
-  if (measured && Object.keys(measured).length) for (const [k, v] of await (await import('./corner-files.mjs')).corners(Object.keys(measured))) files.set(`corners/${k}`, v); // the houses measured on photographs
+  const { CORNERS: measured } = await says('portraits/index.js'), { MOVED: moved = {} } = await says('portraits/moved.js');
+  if (measured && Object.keys(measured).length) { // the houses measured on photographs
+    const made = await (await import('./corner-files.mjs')).corners(Object.keys(measured));
+    files.set('corners/list', { corners: Object.fromEntries(Object.entries(measured).map(([k, [on]]) => [k, [on, put(files, `corners/${k}`, made.get(`${k}.js`), '.js')]])), moved });
+  }
   rmSync(to, { recursive: true, force: true });
   let sum = 0;
   for (const [name, v] of files) {

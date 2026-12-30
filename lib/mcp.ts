@@ -26,7 +26,7 @@ import { CLAUDE, HOME, connected, disconnect, holder, stranger, type Who } from 
 import { counted, left, short } from './credits';
 import { RANGES, history, moment, type Range } from './crowd';
 import { type Away, LONG_RIDE, RINGS, afar } from './afar';
-import { sharing } from './bans';
+import { HOT, sharing } from './bans';
 import { db, rows } from './db';
 import { DOORS, doors } from './doors';
 import { EDGES, LOSSES, RANKS, SHELVES, economy, type Sums } from './economy';
@@ -145,7 +145,7 @@ const CUT = `${CUTS[0].mins} minutes, for the second one in ${SPAN} days ${CUTS[
 const wrong = (t: Talk) => (t.strike === 'young' ? { said_they_are_a_child: true, reason: t.why } : t.strike ? brief({ strike: t.strike, reason: t.why, does_not_count: !t.counts }) : brief({ would_have_been: t.why }));
 /** Where an admin hears that line, between what was said before and after it on the same channel. It asks for the sign-in of the panel, and leads to nothing once the words are deleted. */
 const heardAt = (t: Talk) => `${HOME}${around(t)}`;
-const line = (t: Talk) => ({ at: when(t.at, 19), ...(t.city !== FIRST && { city: t.city }), ...cab(t), ...(t.channel !== 1 && { channel: t.channel || 'all' }), seconds: n1(t.secs), ...brief({ said: t.text, trouble: t.trouble, recorded: t.taped }), ...wrong(t), ...(t.role !== null && brief({ id: t.id.slice(0, 8), in_role: n1(t.role, 2), thanks: t.thanks, marked_wrong: t.amiss })), link: heardAt(t) });
+const line = (t: Talk) => ({ at: when(t.at, 19), ...(t.city !== FIRST && { city: t.city }), ...cab(t), ...(t.channel !== 1 && { channel: t.channel || 'all' }), seconds: n1(t.secs), ...brief({ said: t.text, trouble: t.trouble, recorded: t.taped }), ...wrong(t), ...(t.beside && { same_address_as: { driver: t.beside.player.slice(0, 8), ...brief({ taxi: t.beside.licence }), off_the_radio_since: when(t.beside.at) } }), ...(t.role !== null && brief({ id: t.id.slice(0, 8), in_role: n1(t.role, 2), thanks: t.thanks, marked_wrong: t.amiss })), link: heardAt(t) });
 const wrote = (m: Message) => ({ at: when(m.at), by: m.ours ? 'us' : 'them', ...brief({ said: m.text, with_it: m.parts.length ? m.parts.map(brief) : null }) });
 const Held = z.string().regex(/^[\da-f]{12}$/), NO_STRETCH = 'Δεν υπάρχει τέτοιο κομμάτι.';
 const stretchOf = (h: Stretch) => ({ id: h.id, city: h.city, from: when(h.since), until: when(h.till), reason: h.why, kept_since: when(h.at), lines: h.lines, recorded: h.taped, minutes_of_sound: n1(h.secs / 60) });
@@ -872,7 +872,7 @@ export const TOOLS: Record<string, Tool> = {
   }),
   search_wireless: tool({
     title: 'Search what drivers said on the radio', reads: true,
-    about: `Looks for something in what drivers said to each other in the last ${KEEP} hours, and an admin to them (speaker: admin): by words, driver or time, or all that was said around a strike. With around or at the lines come in the order in which they were said, 40 before that moment and 40 after it, those of all channels together unless one is asked for (channel: 2 for the second, 3 for that of the experienced drivers, friends for those that a few friends have for themselves). Otherwise the latest first, 100 at a time. link: opens that line in the panel, where an admin hears it, with what was said before and after it; give it to the owner with every line that you tell them of. After ${KEEP} hours the words are deleted: do not keep them elsewhere.`,
+    about: `Looks for something in what drivers said to each other in the last ${KEEP} hours, and an admin to them (speaker: admin): by words, driver or time, or all that was said around a strike. With around or at the lines come in the order in which they were said, 40 before that moment and 40 after it, those of all channels together unless one is asked for (channel: 2 for the second, 3 for that of the experienced drivers, friends for those that a few friends have for themselves). Otherwise the latest first, 100 at a time. same_address_as: they said it within ${HOT} minutes after this other player, who came from an address of theirs, was taken off the radio, and who still is. It may be the same person in a browser that they had before, but also somebody else in the house: nothing happens to them by itself, and it is no proof. link: opens that line in the panel, where an admin hears it, with what was said before and after it; give it to the owner with every line that you tell them of. After ${KEEP} hours the words are deleted: do not keep them elsewhere.`,
     takes: z.strictObject({
       text: z.string().max(80).optional().describe('Every one of these words, whatever their accents and capitals'), driver: Driver.optional().describe('Only this one, by the short name'), city: In, channel: On,
       only: z.enum(ONLY).optional().describe('guarded: who said that they are a child, who spoke for Golden Dawn, Kasidiaris or the Nazis, who went for one driver together with others, who did not let go of somebody they courted, and, while wireless_guard or wireless_courting only watches, who would have been taken off for one of these. unchecked: what could not be written down or checked. in_role: talk of a real cabbie, thanked or not'),
