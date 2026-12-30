@@ -8,7 +8,8 @@ import { sink, walk } from '../actors/gait.js';
 import { look } from '../actors/people.js';
 import { U } from '../world/materials.js';
 import { beware } from '../game/carols.js';
-import { fine, QUEUE, SAY, SHARE, SPILL, VOICES } from '../game/check.js';
+import { bought } from '../game/bought.js';
+import { DEAR, FINE, fine, QUEUE, SAY, SEEN, SHARE, SPILL, VOICES } from '../game/check.js';
 import { BUS, HALF, LENS, POLICE } from '../game/flow.js';
 import { christmas } from '../game/season.js';
 import { Kit } from './kit.js';
@@ -26,7 +27,7 @@ const REST = 12 * 60; // seconds: whoever comes by again within that is waved th
 const SHOUT = 2.4; // seconds from the shout after somebody who does not stop until the fine: the shout is over then, and there was time to brake
 const LINE = 1.3, BESIDE = 3; // metres past the line from which on somebody has not stopped at it, and from the edge of the street to where they still count: over the pavement is no way round
 const CREEP = 4; // metres past the line at which somebody who rolls by at a walk has not stopped either
-const FINES = ['fined', 'belt', 'smoke', 'gone', 'crash', 'ours']; // what is said when a fine has just been taken
+const FINES = ['fined', 'meter', 'belt', 'smoke', 'gone', 'crash', 'ours']; // what is said when a fine has just been taken
 const EYES = 45, HARD = 1.6, SLOWLY = 1.4, NEXT = 20; // metres within which a patrol car sees a crash, how fast we have to have run into the other one (m/s, as SLOW in game/bumps.js), seconds until they say so, after the passenger has cried out, and until they may write another fine
 const pick = (l, was) => { const left = l.filter((s) => !was.includes(s)), s = (left.length ? left : l)[Math.floor(Math.random() * (left.length || l.length))]; was.push(s); return s; };
 
@@ -95,7 +96,7 @@ export class Police {
     (this.ticket = null), (this.wrote = 0);
     this.st.sounds.whoop(T.by.x, T.by.z);
     const { fares } = this.g, told = fares.t - fares.toldAt < SLOWLY + 1 ? fares.told + ' ' : ''; // whose fault it was, and what comes of it, stays there
-    const more = this.charge(told + (T.own ? 'Πρόστιμο, τρακάρατε περιπολικό' : 'Πρόστιμο, τρακάρατε μπροστά σε περιπολικό'), told ? 9 : 4);
+    const more = this.charge(told + (T.own ? 'Πρόστιμο, τρακάρατε περιπολικό' : 'Πρόστιμο, τρακάρατε μπροστά σε περιπολικό'), FINE, told ? 9 : 4);
     fares.hush = Math.max(fares.hush, 2.5); // the passenger lets them speak
     this.say({ voice: VOICES[0] }, !more.fine ? 'spared' : T.own ? 'ours' : 'crash', 0.9);
     this.g.record.note('check', { crash: true, ...(T.own && { own: true }), ...more });
@@ -283,8 +284,8 @@ export class Police {
     this.g.record.note('check', { ...how, ...more });
   }
   /** Takes the fine, if there is anything to take. Returns it for the notes. */
-  charge(why, secs = 4) {
-    const { fares, hud } = this.g, euros = fine(fares.money);
+  charge(why, most = FINE, secs = 4) {
+    const { fares, hud } = this.g, euros = fine(fares.money, most);
     if (!euros) return {};
     (fares.money -= euros), fares.save(), hud.stats(fares), hud.toast(`${why}: −${euros} €`, secs);
     return { fine: euros };
@@ -325,9 +326,11 @@ export class Police {
     if (!V.quiet) fares.hush = Math.max(fares.hush, 0.6); // the passenger listens as well
     if (V.step === 'greet' && V.t > 0.2) return (V.step = 'blow'), (V.t = 0), this.blow(car);
     if (V.step === 'blow' && V.t > 2.6) {
-      V.caught ??= Math.random() < SHARE;
+      V.meter ??= bought.has.has('meter') && Math.random() < SEEN; // that comes first, and then nothing else is written down
+      V.caught ??= V.meter || Math.random() < SHARE;
       if (V.caught && V.quiet && others && V.t < 2.6 + LATE) return; // that they have to hear
-      const more = V.caught ? this.charge('Πρόστιμο') : {}, dear = !V.caught ? '' : more.fine ? this.reason(R) : 'broke';
+      const more = V.meter ? this.charge('Πρόστιμο για το ταξίμετρο', DEAR) : V.caught ? this.charge('Πρόστιμο') : {}, dear = !V.caught ? '' : !more.fine ? 'broke' : V.meter ? 'meter' : this.reason(R);
+      if (V.meter && more.fine) more.meter = true;
       this.say(p, dear || ((R?.hits ?? 0) > 2 ? 'dents' : christmas(clock.now) && Math.random() < 0.35 ? 'feast' : 'zero'));
       this.finish(V, more);
     }
