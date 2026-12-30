@@ -21,6 +21,7 @@ const OWN = [
   said('(?:παω|πηγαινω|ειμαι|τελειωνω|τελειωσα|εχω)(?: \\S+){0,4}? (?:δημοτικου|δημοτικο(?! (?:θεατρο|σταδιο|κολυμ|νοσοκ|παρκ))|γυμνασι|νηπιαγωγει)'), said('(?:πρωτη|δευτερα|τριτη|τεταρτη|πεμπτη|εκτη) (?:δημοτικου|γυμνασιου)'),
 ];
 const ASKS = said("ποσ(?:ο|ων|α)(?: \\S+){0,2}? (?:χρον|ετων)|ποσ(?:ο|ων) (?:ετων |χρονων )?εισαι|τι ηλικια|ηλικια εχ|how old"), ONE = said(`${WORD}(?:${AGE}${END}|δημοτικο|γυμνασιο)`);
+const BORN = said(`${WORD}του (?:20)?(?:1[1-9]|2\\d)${END}`); // «ναι, του 14»: the year, as an answer, however much else is said with it. It may also be a taxi: Claude knows
 // Classes that only primary school has. One to three may be λύκειο. Without the question they are days of the week: «πάω Πέμπτη».
 const CLASS = said(`${WORD}(?:[456]ησ?|τεταρτη|πεμπτη|εκτη)${END}`), WHICH = said('ταξη (?:πασ|εισαι|πηγαιν)|(?:τι|ποια) ταξη');
 /** Whether somebody may have said that they are a child. before: what others said shortly before it, the last one last. */
@@ -28,7 +29,7 @@ export function childish(text: string, at: number, before: { text: string; at: n
   const t = bare(text).replace(/\s+/g, ' ').trim();
   if (OWN.some((r) => r.test(t))) return true;
   if (CLASS.test(t) && before.some((b) => !b.own && at - b.at < CLASSED && ((q) => WHICH.test(q) || ASKS.test(q))(bare(b.text)))) return true;
-  return ONE.test(t) && t.split(' ').length <= 5 && before.some((b) => !b.own && at - b.at < REPLY && ASKS.test(bare(b.text)));
+  return (BORN.test(t) || (ONE.test(t) && t.split(' ').length <= 5)) && before.some((b) => !b.own && at - b.at < REPLY && ASKS.test(bare(b.text)));
 }
 
 // Sexual talk to somebody under 18: one line of one driver is enough. While somebody may be that young Claude hears every line, first the small one, and is told so (YOUTH in lib/talk/referee.ts). Jev alone let 2 of 8 made-up ones of 27 Dec 2026 pass, because no word in them was rude.
