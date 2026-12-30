@@ -255,7 +255,7 @@ canvas.addEventListener('webglcontextlost', () => {
   if (gone++) return;
   // phones take it from a page left in the background. Otherwise this was too much for the machine: just after the start it goes without the next part from now on, and later on, or with none left, there is less of everything
   const away = document.hidden || (front && now - front < 5000), less = away ? undefined : film ? noFilm() : shed(began < Infinity && seen < EARLY && !TRIAL && (!chosen || found())); // a level that is only tried, or that somebody has chosen, is the likeliest to blame
-  record.note('lost', { stage, ready: began < Infinity && Math.round((now - began) / 1000), seen: Math.round(seen), ...(less && { less }), textures, geometries });
+  record.note('lost', { stage, ...(began < Infinity && queues() && { queue: true }), ready: began < Infinity && Math.round((now - began) / 1000), seen: Math.round(seen), ...(less && { less }), textures, geometries });
   if (!away && !less && !lower(true) && now - began < 30_000) return hud.broken();
   const again = (why) => (document.hidden ? document.addEventListener('visibilitychange', () => restart(why, onWay()), { once: true }) : restart(why, onWay()));
   if (away) return again('card');
@@ -661,6 +661,10 @@ const paying = () => TOUCH && [shop.sheets, hud.mn?.sheets, licence.sheets].some
     Nor does it while the page is out of sight: there an iPhone makes no shaders (mend in warm.js). */
 const GROWN = 900; // ms
 let formed = 0; // since when it is there
+/** They wait in the queue, and its page lies over the street. Until 29 Dec 2026 the light of the street was worked out for them all the same, picture after picture that nobody saw, and all that a picture is made in was kept:
+    of 306 waiting phones in a part of that day's log 15 lost their graphics there, most of them with old Adrenos. Now the card has nothing to do until it is their turn. */
+const queues = () => wasReady && door.open && licence.state === 'wait';
+let entire = false; // the shaders that the start did without are there: they are tried out in what a picture is made in
 const cramped = (now) => !!(formed = paying() ? formed || now : 0) && now - formed > GROWN;
 const settled = async () => { while (paying() || document.hidden) await new Promise((go) => setTimeout(go, 300)); };
 /** And until the cab stands, or for twenty seconds: what comes next stops the picture for a moment. again: it does not. */
@@ -1190,8 +1194,10 @@ function tick(dt, now, real = dt) {
     car.told = null;
   }
   if (car.kerb) sound.kerb(car.kerb), pad.shake(car.kerb * 0.3, 70), (car.kerb = 0);
-  view.rest(wasReady && cramped(now));
-  if (!view.rests) city.update(car.x, car.z, dt, playing ? 1 : 3);
+  const queued = queues(), tight = wasReady && cramped(now);
+  if (wasReady) sky.waits = queued;
+  view.rest(tight || (queued && entire));
+  if (!tight) city.update(car.x, car.z, dt, playing ? 1 : 3);
   if (wasReady && playing) south.update(dt, car, fares), dytika.update(dt, car, fares);
   if (wasReady) pieces.update(car, !playing || fares.ride || fares.bound);
   else if (!going) {
@@ -1219,7 +1225,7 @@ function tick(dt, now, real = dt) {
       step(() => (stood.end(), made && made.end()));
       step(() => door.open || (hud.ready(), record.note('ready', { ...took, ...silent(), ...stood.tell(), ...(made && made.tell()), built: { ...built, ...city.when } })));
       step(() => licence.ready());
-      through(bringRest?.(worlds, says ? settled : stands).then((more) => record.note('whole', { ms: Math.round(performance.now() - now), ...more }))), (bringRest = null);
+      through(bringRest?.(worlds, says ? settled : stands).then((more) => (entire = true, record.note('whole', { ms: Math.round(performance.now() - now), ...more })))), (bringRest = null);
       pieces.calm = landmarks.calm = city.far.calm = true;
       city.sx = NaN; // what else one sees from here can come now
       sees(true);
@@ -1272,6 +1278,7 @@ function tick(dt, now, real = dt) {
   sound.update(car, input.gas, weather.felt, weather.wet);
 
   spared('street', kerb, dt);
+  if (queued) return;
   sunlight();
   if (!warm || ((door.open || covered()) && wasReady)) return; // nobody sees it
   renderer.info.reset();
