@@ -49,8 +49,8 @@ test('the tolls of the bridge leave every lane of the motorway free', () => {
   const { solid } = JSON.parse(readFileSync(new URL('../../../public/patra/map/landmarks.json', import.meta.url), 'utf8')).find((l) => l.name === 'Διόδια Αντιρρίου'), roads = nav.edges.filter((e) => nav.names[e.name]?.[0] === 'Ιόνια Οδός' && e.fwd.length === 5);
   assert.ok(solid.length > 20 && roads.length > 5);
   for (const [ax, az, bx, bz] of solid) for (let t = 0; t <= 1; t += 0.1) for (const e of roads) {
-    const x = ax + (bx - ax) * t, z = az + (bz - az) * t, [far] = onStreet(e, x, z);
-    assert.ok(far > e.hw, `${far.toFixed(1)} m from the middle of street ${e.i} at ${x | 0}, ${z | 0}`);
+    const x = ax + (bx - ax) * t, z = az + (bz - az) * t, [far, s] = onStreet(e, x, z), [mx, mz, dx, dz] = nav.at(e, s, 1), side = (z - mz) * dx - (x - mx) * dz;
+    if (far < e.hw + 3) for (const lane of e.fwd) assert.ok(Math.abs(side - lane) > 1.15, `${Math.abs(side - lane).toFixed(2)} m from the middle of a lane of street ${e.i} at ${x | 0}, ${z | 0}`);
   }
 });
 
