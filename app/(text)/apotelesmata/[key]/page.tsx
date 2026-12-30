@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { connection } from 'next/server';
 import { maybeDb } from '@/lib/db';
-import { DAILY, places, standing, type Place } from '@/lib/figures';
+import { DAILY, phase, places, standing, type Place } from '@/lib/figures';
 import { behind, type Results } from '@/lib/results';
 import { Fresh } from './fresh';
 
@@ -15,13 +15,13 @@ const weekday = (d: string) => new Date(d + 'T12:00Z').toLocaleDateString('el', 
 
 /** The first thing they want to know: does it play, since when and until when. */
 function Status({ of: r }: { of: Results }) {
-  const { is, left } = standing(r), past = (t: number) => t <= r.at;
+  const { is, left } = standing(r), now = phase(r), past = (t: number) => t <= r.at;
   return (
-    <div className={`status ${r.state}`}>
+    <div className={`status ${now}`}>
       <p><b>{is}</b>{left && <span>{left}</span>}</p>
       {(r.starts || r.ends) && <dl>
-        {r.starts && <div><dt>{r.state === 'off' ? 'Αρχή' : past(r.starts) ? 'Άρχισε' : 'Αρχίζει'}</dt><dd>{when(r.starts)}</dd></div>}
-        {r.ends && <div><dt>{r.state === 'off' ? 'Τέλος' : past(r.ends) ? 'Τελείωσε' : 'Τελειώνει'}</dt><dd>{when(r.ends)}</dd></div>}
+        {r.starts && <div><dt>{now === 'off' ? 'Αρχή' : past(r.starts) ? 'Άρχισε' : 'Αρχίζει'}</dt><dd>{when(r.starts)}</dd></div>}
+        {r.ends && <div><dt>{now === 'off' ? 'Τέλος' : past(r.ends) ? 'Τελείωσε' : 'Τελειώνει'}</dt><dd>{when(r.ends)}</dd></div>}
       </dl>}
     </div>
   );
