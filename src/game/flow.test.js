@@ -1076,7 +1076,7 @@ function lampraki() {
     for (; k < secs * 10 && !done(); k++) (stays.v = 0), (stays.s = s), flow.pose(stays, true), (flow.time += 0.1), flow.step(0.1, [{ x, z, h: 0, has: 0, want: 0 }], 0);
     return k / 10;
   };
-  return { flow, way, put, run };
+  return { flow, way, put, run, lanes: (s) => flow.lanes(street(s), 1) };
 }
 
 test('a motorcycle between two lanes that bend goes back into its own, and not behind a car in the other one', () => {
@@ -1100,6 +1100,30 @@ test('whoever comes into an avenue over one of its lanes goes in when it is thei
   flow.remove(last);
   run(60, put(way(0, after[1]), 0, 40, 0), [-500, -430], () => car.x > -500);
   assert.ok(car.x > -500, `the right lane is still at ${car.x.toFixed(1)}, ${car.why} ${car.no}`);
+});
+
+test('out of a small street they get into an avenue as well when it only moves at walking pace', () => {
+  // Σιτρά in Larissa: the turn of the one that waited was over before the avenue had left the junction, and the next ones of the avenue came in
+  const avenue = [[1167.2, -91.7, 1172.5, -62.6], [1172.5, -62.6, 1177.9, -33.4], [1177.9, -33.4, 1185.4, 10.2]];
+  for (const every of [6, 12, 16]) {
+    const { flow, way, put, lanes } = lampraki(), { lo, hi } = lanes(avenue[0]), main = [];
+    for (let k = lo; k <= hi; k++) main.push(way(k, ...avenue));
+    const side = way(0, [1111.4, -55.1, 1172.5, -62.6], ...avenue.slice(1)), waits = [4, 13, 22, 31].map((d) => put([...side], 0, side[0].len - d, 0));
+    for (const R of main) for (let i = R.length - 1; i >= 0; i -= 2) for (let s = R[i].len - 3; s > 3; s -= 6.5) put([...R], i, s, 0);
+    let k = 0;
+    const inside = () => waits.filter((c) => flow.cars.includes(c) && c.route[c.i] === side[0]).length;
+    for (; k < 3600 && inside() > 2; k++) {
+      flow.time += 0.1;
+      main.forEach((R, m) => { // of each lane the first one gets away every so many seconds, and another one comes at the back
+        const E = R.at(-1), [head] = flow.cars.filter((c) => c.route[c.i] === E && c.s > E.len - 6).sort((a, b) => b.s - a.s);
+        if (head && k % (every * 10) === m * 20) flow.remove(head);
+        else if (head?.s > E.len - 3.2) (head.v = 0), (head.s = Math.min(head.s, E.len - 3));
+        if (!R[0].cars.some((c) => c.s < 7)) put([...R], 0, 3, 0);
+      });
+      flow.step(0.1, [{ x: 1150, z: -20, h: 0, v: 0, has: 0, want: 0 }], 0);
+    }
+    assert.ok(inside() <= 2, `one car every ${every} s: ${4 - inside()} of 4 got in within ${k / 10} s, the first one waits for ${waits[0].no}`);
+  }
 });
 
 test('a car that is stuck for good goes, though a driver looks that way, but not in front of them', () => {

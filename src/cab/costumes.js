@@ -35,6 +35,14 @@ export const THINGS = {
       for (const [c, d] of [[skin, 0], [inside, -0.0012]]) out.grid(out.smooth(Array.from({ length: 9 }, (_, i) => { const t = i / 8, far = 0.0165 + 0.046 * Math.sin(t * 1.75) + d * Math.cos(t * 2.6), p = V(x0, y0 + 0.018 * Math.sin(t * 2.2) - 0.078 * t * t + d * Math.sin(t * 2.6), 0).addScaledVector(o, far), h = 0.0150 * (1 - t ** 3) + 0.0008; return [-1, -0.4, 0.4, 1].map((e) => ({ p: p.clone().addScaledVector(s, (d ? 1 : -1) * e * h).addScaledVector(o, -0.0075 * e * e * (1 - 0.6 * t)).add(V(0, -0.006 * e * e * t, 0)).applyMatrix4(m).toArray(), part: [PROP + 0.45, ...paint(c)] })); })), false, 0, 1);
     }
   },
+  /** Blue card with an elastic band, and nothing in it yet but one sheet. */
+  folder(out, G) {
+    const m = roll(place(inHand(G, [0.082, 0.072, 0.0165]), dirIn(G, [1, 0, 0]), dirIn(G, [0, 1, 0])), 0.10), page = move(m, -0.058, 0.066, 0), blue = C(0x2458a6), dark = C(0x15366b), white = C(0xf4f2ec);
+    slab(out, page, [0.108, 0.150, 0.006], 0.006, blue, blue, [0.35, 0.35]);
+    slab(out, move(page, 0.004, 0.006, 0), [0.104, 0.147, 0.003], 0.003, white, white, [0.6, 0.6]);
+    slab(out, move(page, 0.086, 0, 0), [0.0035, 0.1505, 0.0085], 0.002, dark, dark, [0.5, 0.5]);
+    slab(out, move(page, -0.012, 0.070, 0), [0.050, 0.022, 0.0075], 0.003, white, white, [0.7, 0.7]);
+  },
   /** The son's life so far, in a plastic sleeve. There is room on the page. */
   cv(out, G) {
     const m = roll(place(inHand(G, [0.082, 0.072, 0.0165]), dirIn(G, [1, 0, 0]), dirIn(G, [0, 1, 0])), 0.10), page = move(m, -0.058, 0.066, 0), pen = C(0x23252b), grey = C(0x8d9097), o = { lift: 1 };

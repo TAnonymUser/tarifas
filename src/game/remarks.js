@@ -24,6 +24,7 @@ export const REMARKS = {
   reporter: ['ΕΚΤΑΚΤΟ: Έφτασε ταξί. Θα έχουμε νεότερα.'],
   dimotis: ['Ευχαριστώ για την κούρσα.'],
   dionysis: ['Πέντε αστέρια. Αμετάκλητα.'],
+  kyrios: ['Πήγα ως τη Σοφοκλέους για κάτι που είχα στην τσέπη.'],
   proedros: ['Τον ευχαριστούμε για την προσφορά του. Από αύριο αναλαμβάνει υπηρεσιακός.'],
 };
 /** What stands on the receipt of a driver who took a story for money: in place of it, and what it was worth. */

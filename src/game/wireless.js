@@ -98,6 +98,14 @@ body:not(.touch) .playing:has(> .air .ways:not([hidden])) > .toast { bottom: 132
 }
 @media (orientation: landscape) and (max-height: 350px) { /* above it is the job */
   .touch .air .ways { position: static; margin-left: 6px; }
+  .touch .air .ways b:not(.on) { display: none; } /* only the one that they are on, and a press goes on to the next: all of them in this row lay over the GPS */
+  .touch .air .ways::after { content: '›'; padding: 0 6px 2px 3px; font-size: 20px; line-height: 1; }
+}
+@media (orientation: landscape) and (max-height: 430px) {
+  .touch .playing:has(.map.on) > .air { visibility: hidden; } /* it lay over the button that puts the map away */
+}
+@media (orientation: landscape) and (min-height: 310px) and (max-height: 350px) and (max-width: 760px) {
+  .gps.touch .air { bottom: 142px; } /* the whole row stays above the screen of the GPS */
 }
 .touch .air kbd { display: none; }
 .touch .air button { min-height: 44px; }
@@ -750,7 +758,9 @@ export default class Wireless {
   }
   /** Which number they have pressed. None: somewhere beside them. */
   aim(ev) {
-    return [...this.ways.querySelectorAll('b')].indexOf(ev.target.closest?.('b')) + 1 || undefined;
+    const all = [...this.ways.querySelectorAll('b')];
+    if (all.filter((b) => b.getClientRects().length).length < 2) return; // on a low phone there is only the one that they are on, and it goes on to the next
+    return all.indexOf(ev.target.closest?.('b')) + 1 || undefined;
   }
   /** The one that comes after ours. */
   get next() {

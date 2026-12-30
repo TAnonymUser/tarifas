@@ -8,7 +8,7 @@ globalThis.location = new URL('http://localhost/?q=light');
 globalThis.matchMedia = () => ({ matches: false, addEventListener() {} });
 globalThis.localStorage = { kept: {}, getItem(k) { return this.kept[k] ?? null; }, setItem(k, v) { this.kept[k] = String(v); }, removeItem(k) { delete this.kept[k]; } };
 const { Fares } = await import('./fares.js'), { Talk } = await import('./talk.js'), { Tape } = await import('./tape.js'), { Answers } = await import('./answers.js'), { Refusal } = await import('./refuse.js'), { OFTEN, PAID, Rare } = await import('./rare.js');
-const { AWAY, GUESTS, NAMES, lines, opening, where } = await import('./guests.js'), { words } = await import('./remarks.js'), { plain } = await import('./out.js'), { CITIES } = await import('../cities/all.js'), { Last, revive } = await import('./last.js');
+const { ALL, AWAY, GUESTS, NAMES, lines, opening, where } = await import('./guests.js'), { words } = await import('./remarks.js'), { plain } = await import('./out.js'), { CITIES } = await import('../cities/all.js'), { Last, revive } = await import('./last.js');
 
 const { AIR, RULES } = await import('./wire.js');
 const KERB = { x: 0, z: 300 }; // far enough from the doors that only one of them asks for
@@ -191,13 +191,13 @@ test('every place that they go to is on the map of that city, and in each city t
   for (const [city, { files, south, roads }] of Object.entries(CITIES)) {
     const of = ['map', ...(south ? ['south'] : [])].map((m) => `public/${files}${m}/places.json`).filter(existsSync);
     const known = new Set([...of.flatMap((f) => JSON.parse(readFileSync(f, 'utf8')).famous || []), ...roads.doors, ...roads.places, ...roads.southern].filter((p) => !roads.sights.includes(p[1])).map((p) => p[0]));
-    for (const id of NAMES) assert.deepEqual((GUESTS[id].goes[city] ?? []).filter((to) => !known.has(to) && !GUESTS[id].doors?.[city]?.some((d) => d[0] === to)), [], `${city}, ${id}`);
+    for (const id of ALL) assert.deepEqual((GUESTS[id].goes[city] ?? []).filter((to) => !known.has(to) && !GUESTS[id].doors?.[city]?.some((d) => d[0] === to)), [], `${city}, ${id}`);
     assert.ok(NAMES.filter((id) => GUESTS[id].goes[mapOf(city)]?.length).length >= 3, city);
   }
 });
 test('a door that only one of them asks for is in the street that it says, and nobody else knows of it', async () => {
   const { Nav } = await import('./nav.js'), read = (k) => JSON.parse(readFileSync(`public/map/${k}.json`, 'utf8')), nav = new Nav().read(read('graph'), read('places')), rare = new Rare({ g: { nav }, rank: 1, least: 900 });
-  for (const id of NAMES) for (const [to, , street] of GUESTS[id].doors?.athens ?? []) {
+  for (const id of ALL) for (const [to, , street] of GUESTS[id].doors?.athens ?? []) {
     const [f] = rare.places(id, { x: 100, z: 900 }), e = nav.edges[rare.street(id, f)];
     assert.deepEqual([f[0], nav.names[e.name][0], e.main], [to, street, 1]);
     assert.ok(!nav.places.famous.some((p) => p[0] === to));
@@ -298,24 +298,23 @@ const { LOOKS } = await import('../cab/guests.js');
 /** An advertiser's passenger, who is in no release: like one of the others, and with a `sponsor`. */
 const lent = (t) => { GUESTS.lent = { ...GUESTS.airbnb, sponsor: true }, LOOKS.lent = LOOKS.airbnb; NAMES.push('lent'); t.after(() => (delete GUESTS.lent, delete LOOKS.lent, NAMES.splice(NAMES.indexOf('lent'), 1))); return { guest: 'lent', pack: 'p1', name: 'Κουλούρια', link: 'https://koulouria.gr', small: 'Με σουσάμι' }; };
 test('the passenger of an advertiser comes only while our server says so, and once', (t) => {
-  const s = lent(t), r = cab({ met: NAMES.filter((n) => n !== 'lent') }), { f } = r, share = (n = 4000) => Array.from({ length: n }, () => f.rare.next(KERB)?.guest).filter((g) => g === 'lent').length / n;
+  const s = lent(t), r = cab({ met: NAMES.filter((n) => n !== 'lent') }), { f } = r, share = (n = 4000) => Array.from({ length: n }, (_, i) => f.rare.next(KERB, 1, i / n)?.guest).filter((g) => g === 'lent').length / n; // every luck once
   assert.equal(share(), 0, 'by themselves they never do');
   f.g.record.sponsors = [s];
-  assert.ok(Math.abs(share() - PAID) < 0.03);
+  assert.equal(share(), PAID), assert.equal(PAID, OFTEN / NAMES.filter((n) => n !== 'lent').length, 'as rare as each of the others');
   f.done = 0, assert.equal(share(200), 0, 'not on the first ride'), (f.done = 5);
   f.g.record.sponsors = [{ ...s, until: Date.now() - 1 }], assert.equal(share(200), 0, 'over');
   f.g.record.sponsors = [{ ...s, guest: 'nobody' }], assert.equal(share(200), 0, 'one whom this page does not know');
   f.g.record.sponsors = [{ ...s, adults: true }], assert.equal(share(200), 0, 'nobody knows how old they are');
   localStorage.setItem(AIR, JSON.stringify({ rules: 0 })), assert.equal(share(200), 0);
-  localStorage.setItem(AIR, JSON.stringify({ rules: RULES })), assert.ok(share() > 0.1);
-  let p;
-  while (!p) p = f.rare.next(KERB)?.sponsor;
+  localStorage.setItem(AIR, JSON.stringify({ rules: RULES })), assert.equal(share(), PAID);
+  const p = f.rare.next(KERB, 1, 0).sponsor;
   assert.equal(p.name, s.name, 'whose they are comes along from the kerb');
   r.with('lent', { sponsor: p });
   assert.deepEqual(f.g.record.sponsors, [], 'also for the page after this one');
   f.g.record.sponsors = [p], assert.equal(share(200), 0, 'they have been here');
   assert.ok(!f.rare.met.includes('lent'), 'and may come again with another package');
-  f.g.record.sponsors = [{ ...s, pack: 'p2' }], assert.ok(share() > 0.1);
+  f.g.record.sponsors = [{ ...s, pack: 'p2' }], assert.equal(share(), PAID);
 });
 test('for all of that ride the screen says that it is an advert and whose, also when the page was opened anew, and a little longer', (t) => {
   t.mock.timers.enable({ apis: ['setTimeout'] });
@@ -332,4 +331,57 @@ test('for all of that ride the screen says that it is an advert and whose, also 
   t.mock.timers.tick(20_001), assert.equal(shown.at(-1), null);
   shown.length = 0, r.f.ride = null, r.with('frapes'), r.f.rare.left(r.f.ride);
   assert.deepEqual(shown, [null], 'and nothing over the others');
+});
+test('whoever comes only when somebody pays for it never comes by chance, wherever the cab is and whomever the driver has met', () => {
+  const paid = ALL.filter((id) => GUESTS[id].sponsor);
+  assert.deepEqual(paid, ['kyrios']);
+  assert.ok(!paid.some((id) => NAMES.includes(id)));
+  for (const met of [[], NAMES]) {
+    const { f } = cab({ met });
+    f.g.nav.places.famous.push(['στα ΚΤΕΛ', 'the bus station', 15000, 0, 0, 15000, 0]);
+    for (let i = 0; i < 4000; i++) assert.ok(!paid.includes(f.rare.next(KERB, i / 4000)?.guest));
+  }
+});
+test('nobody meets him until a package names him, and then only who has said that they are 18', () => {
+  const r = cab(), { f } = r, come = () => f.rare.next(KERB, 1, 0)?.guest === 'kyrios', s = { guest: 'kyrios', pack: 'p1', name: 'Κουλούρια', link: 'https://koulouria.gr', small: '', adults: true };
+  f.g.nav.places.famous.push(['στα ΚΤΕΛ', 'the bus station', 15000, 0, 0, 15000, 0]);
+  localStorage.removeItem(AIR);
+  assert.ok(!come(), 'a server that names no packages'), (f.g.record.sponsors = []), assert.ok(!come());
+  f.g.record.sponsors = [s], assert.ok(!come());
+  localStorage.setItem(AIR, JSON.stringify({ rules: RULES })), assert.ok(come());
+  r.with('kyrios', { sponsor: s }), assert.ok(!come(), 'once');
+  localStorage.removeItem(AIR);
+});
+test('on the telephone they speak in turn, the name of the other one stands before her words, and nobody talks into it', () => {
+  const r = cab().with('kyrios'), G = GUESTS.kyrios, under = [], calls = G.road.filter((l) => l.call).map((l) => l.call.map((c) => c[1]));
+  r.f.g.hud.subtitle = (text, who) => under.push(text);
+  r.f.ride.dest.x = r.f.ride.dest.px = 1e5, (r.f.ride.left = 3000);
+  r.go(400);
+  for (const call of calls) { const at = r.said.indexOf(call[0]); assert.ok(at >= 0, call[0]), assert.deepEqual(r.said.slice(at, at + call.length), call); }
+  assert.ok(under.includes('Δανάη: Θείε, το Χρηματιστήριο έφυγε από εκεί το 2007.') && !under.some((t) => t.startsWith(': ')));
+  assert.equal(r.said.filter((l) => l === calls[0][0]).length, 1);
+});
+test('whoever hears from how little one can start hears in the same breath that one can lose it', () => {
+  const about = lines('kyrios').filter((l) => l.includes('ένα ευρώ'));
+  assert.deepEqual(about.map((l) => l.includes('να το χάσεις')), [true]);
+});
+test('he says little, never two things in a row without a pause, and asks the driver as often as his niece calls', () => {
+  const { road } = GUESTS.kyrios;
+  assert.deepEqual(road.map((l) => (l.call ? l.call.length : 'asks')), [2, 'asks', 2, 'asks']);
+  const r = cab().with('kyrios'), { rare } = r.f, R = r.f.ride;
+  assert.deepEqual([1, 2, 3].map(() => rare.mum(R)[0]), [GUESTS.kyrios.mum, GUESTS.kyrios.again, GUESTS.kyrios.mum]);
+});
+test('he understands both questions about the one euro', () => {
+  const { first, second } = GUESTS.kyrios.road.filter((l) => l.ask)[1];
+  for (const t of ['Μόνο ένα ευρώ;', 'τόσα λίγα']) assert.ok(first.test(plain(t)), t);
+  for (const t of ['Και θ’ ανέβει;', 'θα κερδίσω;', 'κι αν πέσει;']) assert.ok(!first.test(plain(t)) && second.test(plain(t)), t);
+});
+test('at the end he says what suits the place, and what he says there is recorded', () => {
+  for (const to of ['στη Σοφοκλέους', 'στα ΚΤΕΛ']) assert.ok(lines('kyrios').includes(GUESTS.kyrios.here(to)) && lines('kyrios').includes(where('kyrios', to)));
+  assert.notEqual(GUESTS.kyrios.here('στη Σοφοκλέους'), GUESTS.kyrios.here('στα ΚΤΕΛ'));
+});
+test('he understands a yes and a no about the stock exchange', () => {
+  const { yes } = GUESTS.kyrios.road.find((l) => l.ask);
+  for (const t of ['Το ήξερα.', 'Ναι', 'Βέβαια το ήξερα']) assert.ok(yes.test(plain(t)), t);
+  for (const t of ['Δεν το ήξερα.', 'Όχι', 'Πρώτη φορά το ακούω', 'όχι, δεν ήξερα']) assert.ok(!yes.test(plain(t)), t);
 });
