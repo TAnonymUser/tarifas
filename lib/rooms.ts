@@ -7,20 +7,21 @@ import { type Id, built, headcount, holds, room } from './city';
 import { rows } from './db';
 import { handy } from './handy';
 import { HERE } from './live';
+import { holds as holdsAtMost } from './settings';
 
-/** free: how many could drive there at once for nothing. waiting: how many stand in its queue. driving: with and without a pass. */
-export type Seats = { free: number; waiting: number; driving: number };
+/** free: how many could drive there at once for nothing. waiting: how many stand in its queue. driving: with and without a pass. licences: how many an admin lets drive there. */
+export type Seats = { free: number; waiting: number; driving: number; licences: number };
 /** Of every city that answers. The same answer serves everybody for a few seconds. */
 export const seats = handy('seats', async (): Promise<Partial<Record<Id, Seats>>> => Object.fromEntries((await Promise.all(built().map(async (id) => {
   const c = await headcount(id);
-  return c ? [[id, { free: room(c), waiting: c.waiting, driving: c.free + c.paid + c.offered }]] : [];
+  return c ? [[id, { free: room(c), waiting: c.waiting, driving: c.free + c.paid + c.offered, licences: c.licences }]] : [];
 }))).flat()), {});
 
 /** Which of them. was: where they drive or wait already, or want to go. friends: how many of theirs drive on each. Those that do not answer are not among `all`. */
 export function choose(ids: Id[], all: Partial<Record<Id, Seats>>, { was, paid = false, friends = {} }: { was?: string; paid?: boolean; friends?: Record<string, number> } = {}): Id {
   if (was && ids.includes(was as Id) && (all[was as Id] || !ids.some((id) => all[id]))) return was as Id;
-  const up = ids.filter((id) => all[id]), space = (id: Id) => { const { free, waiting, driving } = all[id]!; return paid ? -driving : free || -waiting; };
-  const open = (id: Id) => paid || all[id]!.free > 0, some = up.some(open); // a friend is where one wants to be, unless there is a queue there and none next door
+  const up = ids.filter((id) => all[id]), space = (id: Id) => { const { free, waiting, driving, licences } = all[id]!; return paid ? licences - driving : free || -waiting; }; // a pass gets in also above the licences. But whoever lowers them on one server, because its machine is too slow, wants fewer there, and until 30 Dec 2026 everybody who had just paid was sent to that one
+  const open = (id: Id) => (paid ? all[id]!.driving < holdsAtMost(all[id]!.licences) : all[id]!.free > 0), some = up.some(open); // a friend is where one wants to be, unless there is a queue there and none next door
   return up.sort((a, b) => +(some && open(b)) - +(some && open(a)) || (friends[b] || 0) - (friends[a] || 0) || space(b) - space(a) || ids.indexOf(a) - ids.indexOf(b))[0] ?? ids[0];
 }
 
