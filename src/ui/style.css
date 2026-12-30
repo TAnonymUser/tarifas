@@ -304,9 +304,24 @@ button.chrome { width: 100%; border: 0; text-align: left; cursor: pointer; } /* 
 .all > div { display: grid; grid-template-columns: 1fr 1fr; gap: 9px 20px; }
 .all > div > span { display: grid; grid-template-columns: 82px 1fr; align-items: center; }
 .all kbd { justify-self: start; margin: 0; }
-.all:not(.whole) .rest, .all.whole > button { display: none; }
+.all:not(.whole) .rest, .all.whole > button:not(.change) { display: none; }
 .sheet .all > button, .sheet .home, .graphics p button { padding: 0; border: 0; background: none; color: inherit; font: inherit; font-weight: 700; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 4px; cursor: pointer; }
 .all > button { margin-top: 16px; min-height: 32px; }
+.all > button + button { margin-left: 22px; }
+.all.whole > button + button { margin-left: 0; }
+/* where they choose other keys (keypage.js). What is asked stays in sight, whichever line it is about */
+.keyset { display: grid; grid-template-columns: 1fr 1fr; gap: 0 26px; margin-top: 18px; }
+.keyset button { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 40px; padding: 4px 6px; border: 0; border-bottom: 1px solid rgba(243,238,224,.3); background: none; color: inherit; font: 600 15px/1.2 var(--text); text-align: left; cursor: pointer; }
+.keyset kbd { flex: none; margin: 0; }
+.keyset [aria-pressed=true] { background: var(--cab); color: var(--ink); }
+.keyset [aria-pressed=true] kbd { border-color: currentColor; }
+.keyset ~ .home { margin-top: 18px; }
+.asks { position: sticky; bottom: -12px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin-top: 14px; padding: 12px 0 24px; background: var(--ink); color: var(--cab); font-size: 16px; line-height: 1.35; font-weight: 800; }
+.asks:has(p:empty) { display: none; }
+.asks button { min-height: 40px; padding: 0 16px; border: 0; background: rgba(243,238,224,.14); color: #f3eee0; font: 700 15px var(--text); cursor: pointer; }
+.asks .yes { background: var(--cab); color: var(--ink); }
+@media (max-width: 720px) { .keyset { grid-template-columns: 1fr; } }
+@media (hover: hover) { .keyset button:not([aria-pressed=true]):hover { background: rgba(243,238,224,.14); } }
 
 /* the menu (options.js): in the street, and with less in it behind «Ρυθμίσεις» on the first page */
 @media (min-width: 721px) and (min-height: 521px) { .sheet.options { --edge: max(var(--left) + var(--title) * 3.75 + 26px, min(690px, 66vw)); } } /* on a low screen too, all that there is to choose stands in one row */

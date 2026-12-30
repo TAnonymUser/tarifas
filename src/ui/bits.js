@@ -30,11 +30,12 @@ export const cap = (pad, key = '') => `<kbd class="cap" style="--cap: var(--pad-
 const only = (a, b) => (a === 'Space' || a === 'lb' ? 'with-talk' : b.includes('GPS') ? 'with-gps' : b.startsWith('Ταχύτητα') ? 'with-gears' : '');
 const lines = (list, drawn, rest = '') => list.map(([a, b]) => `<span class="${only(a, b)}${rest}">${drawn(a)}${b}</span>`).join('');
 const key = (a) => kbd(a), button = (a) => `<i>${a.split(' ').map((id) => cap(id)).join('')}</i>`;
-/** The keys, or the buttons of a controller for whoever drives with one. With thumbs there is nothing of it: what one can do there is on the screen. */
-export function keyList() {
+/** The keys, or the buttons of a controller for whoever drives with one. With thumbs there is nothing of it: what one can do there is on the screen. change(button): opens the page where they choose others, if there is one. */
+export function keyList(change) {
   const e = el('section', 'all', `<div class="for-keys">${lines(KEYS, key)}${lines(MORE, key, ' rest')}</div><div class="for-pad">${lines(BUTTONS, button)}${lines(MORE_BUTTONS, button, ' rest')}</div>
-    <button><span class="for-keys">Όλα τα πλήκτρα</span><span class="for-pad">Όλα τα κουμπιά</span></button>`);
-  e.lastElementChild.onclick = () => e.classList.add('whole');
+    <button><span class="for-keys">Όλα τα πλήκτρα</span><span class="for-pad">Όλα τα κουμπιά</span></button>${change ? '<button class="change for-keys">Αλλάξτε πλήκτρα</button>' : ''}`), [all, other] = e.querySelectorAll('button');
+  all.onclick = () => e.classList.add('whole');
+  if (other) other.onclick = () => change(other);
   return e;
 }
 

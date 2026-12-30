@@ -15,6 +15,7 @@ import { moving } from '../game/moves.js';
 import { codePage } from './code.js';
 import { secret } from './secret.js';
 import { gets, gives, why } from './move.js';
+import { keySheet } from './keypage.js';
 import { mates } from './mates.js';
 import { news } from './news.js';
 import { buy, early, gained, plainOne, ticket, till } from './pay.js';
@@ -356,7 +357,7 @@ export class Menu {
   page(kind, from, code) {
     const { hud } = this;
     hud.onUse?.(code ? 'code from a letter' : 'menu ' + kind);
-    if (kind === 'how') return void this.sheets.show('how', from, how()).querySelector('ol').after(keyList());
+    if (kind === 'how') return void this.sheets.show('how', from, how()).querySelector('ol').after(keyList(TOUCH ? null : (b) => keySheet(this.sheets, b, () => hud.pad?.turned())));
     if (kind === 'options') return this.options(from);
     if (kind === 'news') return void news(this.sheets, from, (ids) => hud.onRead?.(ids));
     if (kind === 'move') return void gives(this.sheets, from, hud.moves, (what) => hud.onUse?.(what), DEAF ? null : (b) => this.page('code', b));

@@ -10,10 +10,11 @@ import { here } from '../game/room.js';
 import { steering } from '../game/steering.js';
 import { cap, el, kbd, keyList } from './bits.js';
 import { driving } from './driving.js';
+import { keyPage, keySheet } from './keypage.js';
 import { knob } from './knob.js';
 import { other } from './other.js';
 import { plainOne, ticket } from './pay.js';
-import { DOES } from './touch.js';
+import { DOES, TOUCH } from './touch.js';
 import { CLUTCH, how as shifting, wheel } from './wheel.js';
 import { CAN, turn, whole } from './whole.js';
 
@@ -94,7 +95,7 @@ export class Options {
   switches() {
     return [];
   }
-  /** The switches and the rest of what one sets, in three parts. Each: { name, says: what is in it, in a few words, parts(tell): what stands on it, each with tell() if it changes }. */
+  /** The switches and the rest of what one sets, in parts. Each: { name, says: what is in it, in a few words, parts(tell): what stands on it, each with tell() if it changes }. */
   groups(sheets, street) {
     const { hud } = this, made = (list, tell) => list.filter(Boolean).map((s) => (s.set ? loudness : toggle)(s, tell));
     const full = CAN && { name: 'Πλήρης οθόνη', key: 'U', now: whole, turn: () => (hud.onUse?.('full screen'), void turn()) };
@@ -109,8 +110,9 @@ export class Options {
       cab: { name: 'Ταξί και οδηγός', says: 'Τιμόνι, ταχύτητες, τσιγάρο, ποιος οδηγεί', parts: (tell) => {
         const [shift, by] = gears(hud, tell), { pad } = hud;
         shift.tell = () => by.tell();
-        return [who(hud), steers(), shift, ...made([smoking], tell), ...(pad?.any ? [leads('Κουμπιά και πεντάλ της τιμονιέρας', (b) => this.wheel(sheets, b, pad, street))] : [])];
+        return [who(hud), steers(), shift, ...made([smoking], tell), ...(pad?.any ? [leads('Κουμπιά και πεντάλ της τιμονιέρας', (b) => this.wheel(sheets, b, pad, street))] : []), ...(street || TOUCH ? [] : [leads('Πλήκτρα', (b) => keySheet(sheets, b, () => pad?.turned()))])];
       } },
+      keys: !TOUCH && { name: 'Πλήκτρα', says: 'Διαλέξτε ποιο κάνει τι', parts: () => keyPage(sheets, () => hud.pad?.turned()) },
     };
   }
   /** sheets: where it opens (sheet.js), out of the button `from`. street: what there is only at the wheel (game/shop.js), or nothing on the first page: can: what the server says to whoever could have a pass, shop(from): the page about it, map(): opens it, career(from): what they have done so far, rides: how many, news(from): what is new, unread: and they have not read it, top(from): the leaderboard, once the city has said who is on it, place: theirs by what they have taken, home(): back to the first page. mates: { open(from), asks: how many wait for an answer, here: how many friends drive }.
@@ -172,7 +174,7 @@ export class Options {
     const link = (name, open) => { const b = el('button', 'home', name); b.onclick = () => open(b); ends.append(b); };
     link('Συνέχεια σε άλλη συσκευή', move);
     link('Αρχική σελίδα', home);
-    const to = (group) => leads(`${group.name}<small>${group.says}</small>`, () => within(group)), parts = [tiles, ...(over && twins(CITY.id).length > 1 ? [other({ here: here(), free: () => this.free, pass, go: over }, leads, within)] : []), leads(`Τα νέα${unread ? ' <b>Νέο</b>' : ''}`, news), to({ name: 'Πώς παίζεται', says: 'Κουμπιά, ραδιόφωνο, χάρτης, GPS, βενζίνη', parts: () => this.how(can) }), el('h3', 'over', 'Ρυθμίσεις'), ...Object.values(groups).map(to)];
+    const to = (group) => leads(`${group.name}<small>${group.says}</small>`, () => within(group)), parts = [tiles, ...(over && twins(CITY.id).length > 1 ? [other({ here: here(), free: () => this.free, pass, go: over }, leads, within)] : []), leads(`Τα νέα${unread ? ' <b>Νέο</b>' : ''}`, news), to({ name: 'Πώς παίζεται', says: 'Κουμπιά, ραδιόφωνο, χάρτης, GPS, βενζίνη', parts: () => this.how(can, groups.keys && (() => within(groups.keys))) }), el('h3', 'over', 'Ρυθμίσεις'), ...Object.values(groups).filter(Boolean).map(to)];
     if (can) {
       const offer = el('div', 'tickets one', ticket(plainOne(can)));
       offer.firstChild.onclick = () => shop(offer.firstChild);
@@ -186,9 +188,9 @@ export class Options {
     };
     return [...parts, ends, el('p', 'small', 'Στην αρχική σελίδα η βάρδια, τα λεφτά και τα αστέρια σας μένουν. Αν αργήσετε, ίσως βρείτε ουρά.'), crowd];
   }
-  /** What it is all about, what every key and button does, and what drivers ask each other on the wireless. can: as in show(), for whoever has no pass and so cannot speak with passengers yet. */
-  how(can) {
-    const keys = keyList(), thumbs = el('ul', 'thumbs', DOES.map(([icon, does]) => `<li>${icon}${does}</li>`).join(''));
+  /** What it is all about, what every key and button does, and what drivers ask each other on the wireless. can: as in show(), for whoever has no pass and so cannot speak with passengers yet. change: opens the page where they choose others. */
+  how(can, change) {
+    const keys = keyList(change), thumbs = el('ul', 'thumbs', DOES.map(([icon, does]) => `<li>${icon}${does}</li>`).join(''));
     keys.classList.add('whole');
     return [el('p', 'gist', `Ο πελάτης λέει πού πάει, τον δρόμο τον βρίσκετε εσείς. Γρήγορα και χωρίς τρακαρίσματα το τιπ μεγαλώνει. ${can ? 'Με πάσο του μιλάτε κιόλας: όσο' : 'Μιλήστε του: όσο'} πιο τρελή η ιστορία, τόσο περισσότερα πληρώνει.`), keys, thumbs, el('div', 'asked', `<h3>Ραδιόφωνο</h3><p><span class="for-keys">Με το ${kbd('N')} ανοίγει και αλλάζει σταθμό, με το ${kbd('0')} κλείνει.</span><span class="for-pad">Πατήστε το ${cap('l3')} και ανοίγει ή αλλάζει σταθμό.</span><span class="for-touch">Με το κουμπί του ανοίγει και αλλάζει σταθμό.</span> Ανοίγει και κλείνει και από το μενού, στον «Ήχο».</p>
       <h3>Χάρτης</h3><p>Ανοίγει από το μενού<span class="for-keys"> ή με το ${kbd('M')}</span><span class="for-pad"> ή με το ${cap('view')}</span><span class="for-touch"> ή από το κουμπί του</span>. Χωρίς GPS δείχνει μόνο περίπου πού είστε.</p>
