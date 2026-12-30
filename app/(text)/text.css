@@ -61,3 +61,7 @@ footer { display: flex; flex-wrap: wrap; gap: 4px 20px; max-width: 640px; margin
 .days thead td { padding-block: 0 6px; border: 0; }
 .posters { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 14px; margin: 0 0 22px; }
 .posters img { margin: 0; }
+@media (max-width: 480px) {
+  .days :is(td, th):nth-child(2) { display: none; } /* no room for a bar */
+  .narrow :is(th, td) { padding-left: 10px; font-size: 15px; } .narrow thead td { font-size: 12.5px; } .narrow th { padding-left: 0; }
+}

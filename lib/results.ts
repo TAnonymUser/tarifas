@@ -32,7 +32,7 @@ export async function results(p: Pack): Promise<Results> {
     rows<{ people: number; openers: number }>(sql`with ${out} select (select count(distinct player_id) from w join hearings using (at))::int as people, (select count(distinct player_id) from w join openings using (at))::int as openers`),
     rows<Omit<Guest, 'name'> & { guest: string }>(sql`
       select guest, count(m.ride)::int as met, count(distinct player_id)::int as people, (count(*) filter (where done))::int as done, coalesce(sum(opened), 0)::int as opened, (count(distinct player_id) filter (where opened > 0))::int as openers
-      from (select guest from pack_guests where pack_id = ${p.id} union select guest from meetings where pack_id = ${p.id}) g left join meetings m using (guest) where m.pack_id = ${p.id} or m.pack_id is null group by guest order by guest`),
+      from (select guest from pack_guests where pack_id = ${p.id} union select guest from meetings where pack_id = ${p.id}) g left join (select * from meetings where pack_id = ${p.id}) m using (guest) group by guest order by guest`),
     rows<{ people: number; openers: number }>(sql`select count(distinct player_id)::int as people, (count(distinct player_id) filter (where opened > 0))::int as openers from meetings where pack_id = ${p.id}`),
     rows<Results['days'][number]>(sql`
       with ${out}, e as (
@@ -54,7 +54,7 @@ const known = new Map<string, () => Promise<Results | null>>();
 export async function behind(key: string): Promise<Results | null> {
   const p = /^[\w-]{24}$/.test(key) && (await allPacks()).find((x) => x.key === key && x.shared);
   if (!p) return null;
-  const what = JSON.stringify([p.id, p.name, p.starts, p.ends, p.on, p.share]); // changed in the panel: counted anew
+  const what = JSON.stringify(p); // changed in the panel: counted anew
   if (!known.has(what)) {
     if (known.size > 200) known.clear();
     known.set(what, handy<Results | null>('results', () => results(p), null, FRESH));
