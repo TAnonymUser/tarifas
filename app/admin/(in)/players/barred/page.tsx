@@ -46,18 +46,22 @@ export default async function Page() {
           <header><h2>Πέφτουν πάνω σε άλλους</h2><span className="soft">{rams.length ? `οι ${rams.length} τελευταίοι σε ${DAYS} μέρες` : 'κανείς'}</span></header>
           {rams.length > 0 && <ul className="list">{rams.map((r) => (
             <li key={r.id} className="item">
-              <p><Who id={r.player}>Ταξί {r.licence}</Who>{many && `, ${SIGNS[r.city as Id]?.is || r.city}`}, {at(r.at, { day: 'numeric', month: 'short', ...CLOCK })}. {r.until ? (r.counts ? `Χωρίς ταξί ${r.until > now ? 'ως' : 'μέχρι'} ${at(r.until, { day: 'numeric', month: 'short', ...CLOCK })}.` : 'Το πήρατε πίσω.') : 'Μόνο δοκιμή: συνέχισε να οδηγεί.'}</p>
-              <p className="soft">{r.hits.map((h) => `${at(h.at, { ...CLOCK, second: '2-digit' })} στο ταξί ${h.licence}, ${HOW[h.why] || h.why}, ${Math.round(h.force * 3.6)} χλμ/ώ`).join(' · ')}</p>
+              <div>
+                <p><Who id={r.player}>Ταξί {r.licence}</Who>{many && `, ${SIGNS[r.city as Id]?.is || r.city}`}, {at(r.at, { day: 'numeric', month: 'short', ...CLOCK })}. {r.until ? (r.counts ? `Χωρίς ταξί ${r.until > now ? 'ως' : 'μέχρι'} ${at(r.until, { day: 'numeric', month: 'short', ...CLOCK })}.` : 'Το πήρατε πίσω.') : 'Μόνο δοκιμή: συνέχισε να οδηγεί.'}</p>
+                <p className="soft">{r.hits.map((h) => `${at(h.at, { ...CLOCK, second: '2-digit' })} στο ταξί ${h.licence}, ${HOW[h.why] || h.why}, ${Math.round(h.force * 3.6)} χλμ/ώ`).join(' · ')}</p>
+              </div>
               {r.counts && <Only><form action={unpark}><input type="hidden" name="id" value={r.id} /><button className="plain">{r.until && r.until > now ? 'Δώστε του πίσω το ταξί' : 'Να μη μετράει'}</button></form></Only>}
             </li>
           ))}</ul>}
         </section>
         <section className="c4">
           <header><h2>Τι γίνεται με αυτούς</h2><span className="soft">{IS[ramming]}</span></header>
-          <p>Δύο ταξί που συγκρούονται τρεις φορές σε τρία λεπτά περνάνε για 10 λεπτά το ένα μέσα από το άλλο, όποιος κι αν φταίει.</p>
-          <p>Όποιος φταίει ξανά και ξανά παίρνει πρώτα προειδοποίηση, και αν συνεχίσει μένει χωρίς ταξί: {STEPS[0].is} την πρώτη φορά, {STEPS[1].is} τη δεύτερη μέσα σε {SPAN} μέρες, {STEPS[2].is} κάθε επόμενη. Δεν μετράνε όσοι φρέναραν, οι ελαφριές συγκρούσεις, όσες γίνονται σε φανάρι ή διασταύρωση, και οι φίλοι μεταξύ τους.</p>
-          <p className="soft">Στη δοκιμή τα ταξί περνάνε το ένα μέσα από το άλλο, αλλά κανείς δεν προειδοποιείται και κανείς δεν χάνει το ταξί του. Γράφεται μόνο εδώ ποιος θα το έχανε.</p>
-          <Only><form action={choose}><div className="row">{([['on', 'Ενεργοποίηση'], ['watch', 'Μόνο δοκιμή'], ['off', 'Απενεργοποίηση']] as const).filter(([to]) => to !== ramming).map(([to, is]) => <button key={to} name="to" value={to} className={to === 'on' ? 'go' : 'plain'}>{is}</button>)}</div></form></Only>
+          <div className="stack">
+            <p>Δύο ταξί που συγκρούονται τρεις φορές σε τρία λεπτά περνάνε για 10 λεπτά το ένα μέσα από το άλλο, όποιος κι αν φταίει.</p>
+            <p>Όποιος φταίει ξανά και ξανά παίρνει πρώτα προειδοποίηση, και αν συνεχίσει μένει χωρίς ταξί: {STEPS[0].is} την πρώτη φορά, {STEPS[1].is} τη δεύτερη μέσα σε {SPAN} μέρες, {STEPS[2].is} κάθε επόμενη. Δεν μετράνε όσοι φρέναραν, οι ελαφριές συγκρούσεις, όσες γίνονται σε φανάρι ή διασταύρωση, και οι φίλοι μεταξύ τους.</p>
+            <p className="soft">Στη δοκιμή τα ταξί περνάνε το ένα μέσα από το άλλο, αλλά κανείς δεν προειδοποιείται και κανείς δεν χάνει το ταξί του. Γράφεται μόνο εδώ ποιος θα το έχανε.</p>
+          </div>
+          <Only><form action={choose} style={{ marginTop: 16 }}><div className="row">{([['on', 'Ενεργοποίηση'], ['watch', 'Μόνο δοκιμή'], ['off', 'Απενεργοποίηση']] as const).filter(([to]) => to !== ramming).map(([to, is]) => <button key={to} name="to" value={to} className={to === 'on' ? 'go' : 'plain'}>{is}</button>)}</div></form></Only>
         </section>
       </div>
     </>
