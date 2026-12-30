@@ -94,8 +94,9 @@ export class Police {
     if (!T || (T.t += dt) < SLOWLY) return;
     (this.ticket = null), (this.wrote = 0);
     this.st.sounds.whoop(T.by.x, T.by.z);
-    const more = this.charge(T.own ? 'Πρόστιμο, τρακάρατε περιπολικό' : 'Πρόστιμο, τρακάρατε μπροστά σε περιπολικό');
-    this.g.fares.hush = Math.max(this.g.fares.hush, 2.5); // the passenger lets them speak
+    const { fares } = this.g, told = fares.t - fares.toldAt < SLOWLY + 1 ? fares.told + ' ' : ''; // whose fault it was, and what comes of it, stays there
+    const more = this.charge(told + (T.own ? 'Πρόστιμο, τρακάρατε περιπολικό' : 'Πρόστιμο, τρακάρατε μπροστά σε περιπολικό'), told ? 9 : 4);
+    fares.hush = Math.max(fares.hush, 2.5); // the passenger lets them speak
     this.say({ voice: VOICES[0] }, !more.fine ? 'spared' : T.own ? 'ours' : 'crash', 0.9);
     this.g.record.note('check', { crash: true, ...(T.own && { own: true }), ...more });
   }
@@ -282,10 +283,10 @@ export class Police {
     this.g.record.note('check', { ...how, ...more });
   }
   /** Takes the fine, if there is anything to take. Returns it for the notes. */
-  charge(why) {
+  charge(why, secs = 4) {
     const { fares, hud } = this.g, euros = fine(fares.money);
     if (!euros) return {};
-    (fares.money -= euros), fares.save(), hud.stats(fares), hud.toast(`${why}: −${euros} €`, 4);
+    (fares.money -= euros), fares.save(), hud.stats(fares), hud.toast(`${why}: −${euros} €`, secs);
     return { fine: euros };
   }
   /** The passenger sees it too. Where they can be answered it is part of the conversation: see `saw` in talk.js. */

@@ -113,6 +113,11 @@ test('the fine stays to be read also while the passenger talks', () => {
     s.saw(own ? { them: s.patrol } : {}), s.wait(3), assert.deepEqual([s.which(), s.toasts.length, s.toasts[0].startsWith('Πρόστιμο')], [[own ? 'ours' : 'crash'], 1, true]);
   }
 });
+test('whose fault a crash with another player was stays to be read next to the fine', () => {
+  const s = crash(), { fares } = s.g;
+  Object.assign(fares, { t: 100, toldAt: 100, told: 'Φταίτε εσείς.' }), s.police.caught(), (fares.t = 101.5), s.wait(3);
+  assert.deepEqual(s.toasts, ['Φταίτε εσείς. Πρόστιμο, τρακάρατε μπροστά σε περιπολικό: −10 €']);
+});
 test('no fine where nobody saw it, or where it was nobody’s fault, or not ours', () => {
   for (const [why, more] of [['too far', { away: 60 }], ['no police', { look: 5 }], ['a touch', { hit: { own: 1 } }], ['they ran into us', { hit: { own: -4 } }], ['a wall', { hit: { kind: 'wall' } }], ['a player: the city decides', { hit: { by: {} } }]]) {
     const s = crash(more);
