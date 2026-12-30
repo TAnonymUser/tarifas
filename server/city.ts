@@ -1,5 +1,6 @@
 // The city: who holds a licence, who waits for one, and where the cabs are. All in memory, and with no sockets or clocks of its own, so that
 // a test can run a whole evening in a moment. server/index.ts connects it to the world.
+import { performance } from 'node:perf_hooks';
 import { type Driver, EDGE, type Fill, type Handover, type Place, type Trip } from '../lib/city';
 import { DEFAULTS, FREE, holds, type Mode, type Settings } from '../lib/settings';
 import type { Kind, Spoken } from '../lib/moderate';
@@ -15,6 +16,7 @@ import { Airtime, CHANNELS, type Channel, ROOM, ROOMS, TURN } from './turns';
 import { isFine } from '../src/game/adpcm.js';
 import { carOf, heard as worn } from '../src/game/cars.js';
 import { KEEP } from '../src/game/blame.js';
+import { spent } from './parts';
 import { BASE, TAPED } from '../src/game/wire.js';
 import { watched } from '../src/game/season.js';
 import { STANDS, Stands } from '../src/game/stands.js';
@@ -578,7 +580,7 @@ export class City {
 
   /** Once a second. */
   tick() {
-    const now = this.io.now();
+    const now = this.io.now(), began = performance.now();
     for (const p of [...this.people.values()]) if (p.lost && now - p.lost > (this.vip(p) ? T.tunnel : p.paying ? T.till : p.state === 'wait' ? T.nap : p.again && p.lost - p.again < T.blink ? T.again : T.lost)) this.people.delete(p.id);
     for (const [id, { until }] of this.missed) if (until <= now) this.missed.delete(id);
     // they are first in line again when they come back
@@ -594,15 +596,16 @@ export class City {
       else if (now - since > T.idle) (p.warned = now), this.io.send(p.id, { t: 'warn', secs: T.warning / S });
     }
     for (const a of [...this.airs]) if (now - a.since > (a.id === BASE ? T.base : T.speech) || now - (a.last || a.since) > T.hush) this.over(a.id);
-    this.widen(now);
-    this.leave3();
-    this.forget(now);
-    this.count();
-    this.spread();
-    this.hold();
-    this.look();
-    this.dress(now);
-    this.settle(true);
+    // each part under its own name, for the standstills that server/parts.ts explains: on 30 December 2026 this second took 152 and 282 ms in two of them, and nobody could say which part of it
+    spent('second people', began);
+    let from = performance.now();
+    const part = (what: string) => (spent(`second ${what}`, from), (from = performance.now()));
+    this.widen(now), this.leave3(), this.forget(now), part('radio');
+    this.count(), part('count');
+    this.spread(), this.hold(), part('hold');
+    this.look(), part('look');
+    this.dress(now), part('dress');
+    this.settle(true), part('settle');
   }
 
   /** For /admin: the taxi ranks where a cab or a passenger waits now. cabs: their numbers, the first in line first. folk: how many passengers stand there. */
