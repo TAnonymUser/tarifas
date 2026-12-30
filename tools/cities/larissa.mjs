@@ -166,6 +166,8 @@ export default {
   thinned: { streets: /^(Ανδρέα Παπανδρέου|Σάκη Καράγιωργα|Κίμωνος Σανδράκη)$/, strips: /^(Ανδρέα Παπανδρέου|Κίμωνος Σανδράκη)$/, islands: [[-1355, 222], [1586, 563], [1712, -415]] },
   /** In panoramas of August 2026 the strip between the two directions is some four metres wide, with a rail on either side: measured against the lanes. */
   shoulders: [[/^Ανδρέα Παπανδρέου$/, 4.2]],
+  /** Seven photographs of April 2026 along it have the barrier all the way. At the level crossing of Ηρώων Πολυτεχνείου there is none, and of the other streets by the railway no picture. */
+  railside: /^Λαττάμυας$/,
   openAir: ['Μύλος'],
   /** Streets that are otherwise than OpenStreetMap has them (tools/renew.mjs). Photographs of 2023 show one lane between two rows of cars on Παπαναστασίου up to Άγιος Νικόλαος, and those of April 2026 one lane on Νικηταρά, between bays and a bicycle path, and on Κύπρου beyond Παναγούλη.
    * A sign for 30 is in none of them: that Νικηταρά is meant to be driven slowly comes from a driver of the city. cabs: the way in to Μεγάλου Αλεξάνδρου is for buses and taxis alone, which the map takes for a street that nobody may enter. */

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 
 process.env.CITY_ID = 'larissa'; // before anything asks which city it is: every test file is a process of its own
-const [{ whole }, { stretch }, { PLACE }, { lines }] = await Promise.all(['halfup', 'renew', 'cities/index', 'halfup'].map((f) => import(`../../../tools/${f}.mjs`))), nav = whole();
+const [{ Town, whole }, { stretch }, { PLACE }, { lines }] = await Promise.all(['halfup', 'renew', 'cities/index', 'halfup'].map((f) => import(`../../../tools/${f}.mjs`))), nav = whole();
 
 test('streets have the lanes that photographs show, and no line where there is one lane only', () => {
   for (const s of PLACE.renewed) for (const e of stretch(nav, s)) {
@@ -36,7 +36,7 @@ test('the ring road does not go down between two bridges and up again, and the b
   for (const [x, z] of [[-1290, 70], [-745, -1550]]) { const { e, s } = nav.nearest(x, z, 25, (o) => o.up && o.cls === 0), v = [-30, 0, 30].map((d) => y(e, Math.min(e.len, Math.max(0, s + d)))); assert.ok(Math.abs(v[0] + v[2] - 2 * v[1]) < 0.4, `${v}`); }
 });
 test('nobody parks in the fields, nor on the avenues with a guard rail', async () => {
-  const [{ houses, lonely }, { open, Town }, { CHUNK, X0, Z0 }] = await Promise.all(['lonely', 'halfup', 'geo'].map((f) => import(`../../../tools/${f}.mjs`))), town = new Town(), none = new Set(lonely(nav, houses(town)));
+  const [{ houses, lonely }, { open }, { CHUNK, X0, Z0 }] = await Promise.all(['lonely', 'halfup', 'geo'].map((f) => import(`../../../tools/${f}.mjs`))), town = new Town(), none = new Set(lonely(nav, houses(town)));
   assert.ok(none.size > 1000 && [...none].every((e) => e.lone && !e.kerbside && !e.kerbleft), 'CITY_ID=larissa node tools/lonely.mjs, then halfup');
   let n = 0;
   for (const [k, [f]] of town.files) { const [i, j] = k.split('_').map(Number), C = open(f).s.cars || []; for (let q = 0; q < C.length; q += 4) n += none.has(nav.nearest(X0 + i * CHUNK + C[q] / 50, Z0 + j * CHUNK + C[q + 1] / 50, 9, (e) => e.cls < 6)?.e); }
@@ -45,11 +45,15 @@ test('nobody parks in the fields, nor on the avenues with a guard rail', async (
   assert.equal(n, 0, 'scooters');
 });
 test('no trees where photographs show a bare verge or a lawn', async () => {
-  const [{ goes, trees }, { Town }] = await Promise.all(['thinned', 'halfup'].map((f) => import(`../../../tools/${f}.mjs`))), gone = goes(nav, PLACE.thinned);
+  const { goes, trees } = await import('../../../tools/thinned.mjs'), gone = goes(nav, PLACE.thinned);
   let left = 0;
   for (const { at } of trees(new Town())) left += at.filter((t) => gone(...t)).length;
   assert.equal(left, 0, 'CITY_ID=larissa node tools/thinned.mjs');
 });
 test('the two directions of Ανδρέα Παπανδρέου are as wide as they are, and the strip between them is narrower', () => {
   for (const e of nav.edges) if (e.one && !e.up && e.cls < 3 && nav.names[e.name]?.[0] === 'Ανδρέα Παπανδρέου') assert.ok(e.hw >= 4.2, `${e.i}: CITY_ID=larissa node tools/widen.mjs --shoulders`);
+});
+test('the noise barrier of Λαττάμυας stands beside the street as it is', async () => {
+  const [{ lines }, { RAILSIDE }] = await Promise.all([import('../../../tools/railside.mjs'), import('./railside-map.js')]);
+  assert.deepEqual(RAILSIDE, lines(nav, new Town()), 'CITY_ID=larissa node tools/railside.mjs');
 });
