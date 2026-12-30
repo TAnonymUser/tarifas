@@ -101,6 +101,9 @@ body:not(.touch) .playing:has(> .air .ways:not([hidden])) > .toast { bottom: 132
   .touch .air .ways b:not(.on) { display: none; } /* only the one that they are on, and a press goes on to the next: all of them in this row lay over the GPS */
   .touch .air .ways::after { content: '›'; padding: 0 6px 2px 3px; font-size: 20px; line-height: 1; }
 }
+@media (orientation: landscape) and (max-height: 430px) {
+  .touch .playing:has(.map.on) > .air { visibility: hidden; } /* it lay over the button that puts the map away */
+}
 @media (orientation: landscape) and (min-height: 310px) and (max-height: 350px) and (max-width: 760px) {
   .gps.touch .air { bottom: 142px; } /* the whole row stays above the screen of the GPS */
 }
