@@ -7,6 +7,7 @@ process.env.CITY_ID = 'volos'; // before anything asks which city it is: every t
 const at = (f) => new URL(`../../../public/${f}`, import.meta.url), open = (f) => readFileSync(at(f));
 
 test('no wall stands in a lane', { skip: !existsSync(at('volos/map/graph.json')) && 'its map is not here yet' }, async () => {
+  const since = performance.now(), says = (what) => console.log(`# walls: ${what} after ${Math.round((performance.now() - since) / 1000)} s`); // on 30 December 2026 it once did not end on GitHub's machines: this tells how far it came
   // the worker that builds the map, without a page: its files come from the disk, and its canvas swallows everything
   const ctx = new Proxy({}, { get: (t, k) => (k === 'measureText' ? (s) => ({ width: s.length * 12 }) : `${String(k)}`.startsWith('create') ? () => ({ addColorStop() {} }) : (t[k] ?? (() => {}))), set: (t, k, v) => ((t[k] = v), true) });
   globalThis.ImageBitmap ??= class {};
@@ -18,11 +19,13 @@ test('no wall stands in a lane', { skip: !existsSync(at('volos/map/graph.json'))
   const add = ([a, b, c, d, top]) => (count++, walls.insert(Math.min(a, c), Math.min(b, d), Math.max(a, c), Math.max(b, d), [a, b, c, d, top]));
   await ask({ type: 'init', height: new Uint8Array(open('volos/map/height.bin')).buffer, look: true, squares: 3, fine: true });
   for (const f of readdirSync(at('volos/map/c'))) {
-    const [i, j] = f.split(/[_.]/).map(Number), col = (await ask({ type: 'base', i, j })).r?.bld?.col ?? [];
+    const [i, j] = f.split(/[_.]/).map(Number), { r, error } = await ask({ type: 'base', i, j }), col = r?.bld?.col ?? [];
+    assert.ok(!error, `${f}: ${error}`);
     for (let k = 0; k < col.length; k += 5) add(col.slice(k, k + 5));
   }
   globalThis.fetch = real;
   for (const l of JSON.parse(open('volos/map/landmarks.json'))) for (const w of l.solid ?? []) add([...w, 1e3]);
+  says(`${count} walls`);
   assert.ok(count > 100_000, `${count} walls`);
 
   const car = new Car({ H, around: () => [{ walls }] }, null), shut = [];
@@ -33,6 +36,7 @@ test('no wall stands in a lane', { skip: !existsSync(at('volos/map/graph.json'))
     // in a narrow lane the mirror may touch where the other cars drive, as long as there is a way past
     for (let s = 1; s < e.len - 1; s++) if (hits(e, s, dir, lane) && [0, -0.3, 0.3, -0.6, 0.6, -0.9, 0.9].every((off) => hits(e, s, dir, off))) { shut.push(`${nav.names[e.name]?.[0]} #${e.i} at ${nav.at(e, s).slice(0, 2).map(Math.round)}`); break; }
   }
+  says(`${lanes} lanes`);
   assert.ok(lanes > 15_000, `${lanes} lanes`);
   assert.deepEqual(shut, []);
 });
