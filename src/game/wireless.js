@@ -70,6 +70,7 @@ body:not(.touch) .playing:has(> .air:not([hidden])) > .toast { bottom: 84px; } /
 .air .ways kbd { margin: 0 5px 0 3px; }
 .air .ways b { min-width: 27px; padding: 4px 0; border-radius: 3px; color: #b9bec7; line-height: 1.15; text-align: center; }
 .air .ways b.on { background: #ffc400; color: #16150f; }
+.air .ways b.own { padding-inline: 7px; }
 .air .ways small { margin-left: 4px; color: #ffc400; font-size: 12px; } /* so many are there */
 .air .ways b:has(small:not(:empty)) { padding-inline: 6px; white-space: nowrap; }
 .air .ways small:not(:empty)::before { content: ''; display: inline-block; width: 9px; height: 10px; margin-right: 2px; background: currentColor; clip-path: path('M4.5 0a2.4 2.4 0 0 1 0 4.8a2.4 2.4 0 0 1 0-4.8zM0 10c0-2.7 1.6-4.3 4.5-4.3s4.5 1.6 4.5 4.3z'); } /* somebody: the number alone was read as a power, 2² */
@@ -437,6 +438,9 @@ export class Ear extends Listener {
   }
 }
 
+/** A code as one reads it aloud. */
+export const spaced = (code) => String(code).replace(/(\d{3})(?=\d)/g, '$1 ');
+
 export default class Wireless {
   /** seat: the Licence. since: when an admin switched it on. */
   constructor(seat, since) {
@@ -447,7 +451,7 @@ export default class Wireless {
     this.css = document.head.appendChild(Object.assign(document.createElement('style'), { textContent: LOOKS }));
     const e = (this.e = document.createElement('div'));
     e.className = 'air';
-    e.innerHTML = `<button class="key">${cap('y', 'C')}<p><span></span><small></small></p><i></i></button><button class="off" aria-label="Κλείστε τον ασύρματο">✕</button><button class="ways" hidden><kbd class="for-keys">Tab</kbd><b>1<em>Δουλειά</em></b><b>2<small class="there"></small><em>Κουβέντα</em></b><b>3<small class="elders"></small><em>Ταρίφες</em></b></button><button class="mute" hidden></button>`;
+    e.innerHTML = `<button class="key">${cap('y', 'C')}<p><span></span><small></small></p><i></i></button><button class="off" aria-label="Κλείστε τον ασύρματο">✕</button><button class="ways" hidden><kbd class="for-keys">Tab</kbd><b>1<em>Δουλειά</em></b><b>2<small class="there"></small><em>Κουβέντα</em></b><b>3<small class="elders"></small><em>Ταρίφες</em></b><b class="own">Παρέα</b></button><button class="mute" hidden></button>`;
     this.g.hud.root.append(e);
     this.key = e.querySelector('.key');
     this.ways = e.querySelector('.ways');
@@ -508,13 +512,13 @@ export default class Wireless {
   again() {
     this.stop();
     this.mark(null); // it says so itself, once it knows that we listen
-    if (this.on) this.seat.line.say({ t: 'radio', on: true, rules: RULES, two: true, three: true });
+    if (this.on) this.seat.line.say({ t: 'radio', on: true, rules: RULES, two: true, three: true, rooms: true });
   }
   tune(on) {
     if (!on) this.stop(), this.mark(null);
     this.on = on;
     aloud('wireless', on);
-    this.seat.line.say({ t: 'radio', on, two: true, three: true, ...(on && { rules: RULES }) }); // nobody has it on who has not agreed: it is what allows the city to record them. two, three: we know that there may be so many channels, and that a turn may take a moment
+    this.seat.line.say({ t: 'radio', on, two: true, three: true, rooms: true, ...(on && { rules: RULES }) }); // nobody has it on who has not agreed: it is what allows the city to record them. two, three: we know that there may be so many channels, and that a turn may take a moment
     this.show();
   }
   turn(on) {
@@ -715,7 +719,7 @@ export default class Wireless {
   }
   /** For the menu: the other channels, while there are any, for whoever has neither a mouse nor a finger to press the switch with. And one switch for each of those we do not hear. Until 27 Dec 2026 a mute could not be taken back, and drivers told each other to load the page again, which did not help. */
   get switches() {
-    const others = this.open.slice(1).map((n) => ({ name: `Κανάλι ${n}`, now: () => this.channel === n, turn: () => this.go(this.channel === n ? 1 : n) }));
+    const others = this.open.slice(1).map((n) => ({ name: n === 4 ? 'Κανάλι παρέας' : `Κανάλι ${n}`, now: () => this.channel === n, turn: () => this.go(this.channel === n ? 1 : n) }));
     return this.on ? [...others, ...[...this.muted].map((n) => ({ name: `Σίγαση στο ταξί ${n}`, now: () => this.muted.has(n), turn: () => this.hushes(n, !this.muted.has(n)) }))] : [];
   }
 
@@ -732,9 +736,9 @@ export default class Wireless {
   }
 
   // ---- the second channel, which the city opens while the first is full, and the third, which is always there for those who have driven for long
-  /** The channels that there are for us, if there is more than one. alone: the second is closed, and we have the third. */
+  /** The channels that there are for us, if there is more than one. alone: the second is closed, and we have the third or a room. code: that of the room with their friends, which is 4 here. */
   get open() {
-    return this.channel ? [1, ...(this.alone ? [] : [2]), ...(this.third ? [3] : [])] : [];
+    return this.channel ? [1, ...(this.alone ? [] : [2]), ...(this.third ? [3] : []), ...(this.code ? [4] : [])] : [];
   }
   /** Which number they have pressed. None: somewhere beside them. */
   aim(ev) {
@@ -747,24 +751,36 @@ export default class Wireless {
   }
   /** To that one, or to the next. Where there are only two it does not matter which number they have hit. Nothing changes here until the city says so: what is still on its way was said where we are now. */
   go(n) {
-    const to = n && this.open.length > 2 ? n : this.next;
-    if (this.channel && to !== this.channel) (this.went = performance.now()), this.seat.line.say({ t: 'channel', n: to });
+    const to = n && this.open.length > 2 ? n : this.next; // 4 is the room
+    if (this.channel && to !== this.channel) (this.went = performance.now()), this.seat.line.say({ t: 'channel', n: to === 4 ? 'room' : to });
   }
-  /** Which one we are on, says the city with every word about how things are, while there is more than one, and otherwise nothing. third, second: whether there are these. */
-  band(now, third = false, second = !!now) {
+  /** Which one we are on, says the city with every word about how things are, while there is more than one, and otherwise nothing. third, second: whether there are these. code: of their room, if they have one. */
+  band(now, third = false, second = !!now, code = undefined) {
     const { channel: was } = this, { hud, record } = this.g;
-    Object.assign(this, { channel: now, third, alone: !!now && !second });
+    Object.assign(this, { channel: now, third, alone: !!now && !second, code });
     if (now === was) return;
     const shut = was > 1 && !this.open.includes(was);
     if ((now || 1) !== (was || 1)) this.asking && was && now && !shut && this.pressed > this.went ? this.cease() : this.stop(); // whoever spoke there, and we ourselves, unless we have pressed the key since: that is for the new one
     if (!this.on || !this.seat.started) return;
+    if (shut && was === 4) return hud.toast('Είστε ξανά στο κανάλι 1.', 3), void hud.to.classList.add('aside');
     if (shut) return hud.toast(`Το κανάλι ${was} έκλεισε. Είστε ξανά στο 1.`, 4), void hud.to.classList.add('aside');
+    if (now === 4) return record.use('air room'), hud.toast(`Κανάλι παρέας. Κωδικός: ${spaced(code)}`, 5), void hud.to?.classList.add('aside');
     if (!was || !now) return;
     record.use(now === 3 ? 'air third' : 'air other');
     if (hud.to?.classList.contains('on')) return;
     // The line of `learn` waits for a quiet moment, and the switch does not: on the first evening three asked the others within four minutes why there are two
     if (now === 2 && !this.knows) (this.knows = true), hud.toast('Το κανάλι 2 είναι για κουβέντα. Τα νέα του δρόμου λέγονται στο 1.', 5), hud.to.classList.add('aside');
     if (now === 3 && !this.inside) (this.inside = true), hud.toast('Στο 3 μιλούν μόνο έμπειροι ταρίφες. Οι καινούριοι σας ακούν στο 1.', 5), hud.to.classList.add('aside'); // somebody has to answer them there
+  }
+
+  /** can: whether the city has rooms for friends now. wrong: the code that they have given is none ('code'), or they have tried too many ('wait'). */
+  rooms(can, wrong) {
+    (this.can = can), (this.wrong = wrong);
+  }
+  /** For the page about their friends (ui/company.js). */
+  get company() {
+    const say = (m) => ((this.wrong = undefined), (this.went = performance.now()), this.seat.line.say({ t: 'room', ...m })), { on, can, code, channel, wrong } = this;
+    return { on, can: !!can, code, inside: channel === 4, ears: this.seat.ears, wrong, make: () => say({ make: true }), enter: (is) => say({ code: is }), leave: () => say({}), go: () => this.go(channel === 4 ? 1 : 4) };
   }
 
   /** The third channel is theirs from now on, also for whoever had driven for long before there was one: once for each player, in a quiet moment, and also if they have the wireless off. */
@@ -791,8 +807,13 @@ export default class Wireless {
     hud.toast(!sings ? 'Ο ασύρματος έχει τώρα και κανάλι 2, για κουβέντα.' : this.all ? 'Η παρέα σας χωράει καλύτερα στο κανάλι 2. Το είπαμε και στους άλλους.' : 'Τραγούδι και κουβέντα χωράνε καλύτερα στο κανάλι 2.', 6);
     hud.to.classList.add('aside');
   }
-  /** They keep singing or chattering on the first channel, says the city, once in a shift. They read it in the next quiet moment, or if there is none for a while not at all. Nothing else comes of it. 'all': they and a few others chat with each other. Those read it as well, so it does not wait until the passenger has got out. */
+  /** They keep singing or chattering on the first channel, says the city, once in a shift. They read it in the next quiet moment, or if there is none for a while not at all. 'moved': they have read that and sung on, and are on the second now. That they read at once. 'all': they and a few others chat with each other. Those read it as well, so it does not wait until the passenger has got out. */
   roomy(who) {
+    if (who === 'moved') {
+      const { hud, pad, record, touch } = this.g;
+      (this.knows = true), (this.room = 0), record.use('air moved');
+      return hud.toast(`Σας περάσαμε στο κανάλι 2, που είναι και για τραγούδι. ${pad?.on ? 'Κανάλι αλλάζετε από το μενού.' : touch ? 'Για να γυρίσετε, πατήστε το 1.' : 'Κανάλι αλλάζετε με Tab.'}`, 7), void hud.to?.classList.add('aside');
+    }
     this.room = performance.now(), (this.all = who === 'all');
   }
 
@@ -916,12 +937,12 @@ export default class Wireless {
     else delete e.dataset.fresh;
     this.key.ariaLabel = shut ? 'Ανοίξτε τον ασύρματο' : null;
     off.hidden = this.asked || shut || now === 'mine' || now === 'lit';
-    ways.hidden = !this.on || !channel || !this.seat.started || now === 'mine' || now === 'lit' || (channel === 1 && !this.third && !this.g.fares.done); // somebody new is on the first, like everybody, and does not hear of another one before their first passenger has paid
+    ways.hidden = !this.on || !channel || !this.seat.started || now === 'mine' || now === 'lit' || (channel === 1 && !this.third && !this.code && !this.g.fares.done); // somebody new is on the first, like everybody, and does not hear of another one before their first passenger has paid
     if (!ways.hidden) {
       const more = { 2: there, 3: elders }[next];
       ways.querySelectorAll('b').forEach((b, i) => ((b.hidden = !open.includes(i + 1)), b.classList.toggle('on', channel === i + 1)));
       ways.dataset.of = open.length;
-      ways.ariaLabel = `Κανάλι ${channel}${this.third ? '' : ' από 2'}. Αλλάξτε στο ${next}, για ${FOR[next]}${more ? `. Εκεί ${hearing(more)}` : ''}`;
+      ways.ariaLabel = `Κανάλι ${channel === 4 ? 'παρέας' : channel}${this.third || this.code ? '' : ' από 2'}. Αλλάξτε στο ${next === 4 ? 'κανάλι της παρέας' : `${next}, για ${FOR[next]}`}${more ? `. Εκεί ${hearing(more)}` : ''}`;
       ways.querySelector('.there').textContent = there || ''; // so many are there: two who went one after the other called out to nobody, and came back
       ways.querySelector('.elders').textContent = elders || '';
     }

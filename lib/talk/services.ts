@@ -15,7 +15,7 @@ import { LOST, MARKS, OWN, WHICH, WHITHER, court, judge, noAsk, outAsk, passenge
 import { GANGS, type Gangs, SORTED, type Sorted, aimed, ganging, gangs, sorts, suspect } from './first';
 import { naturally } from './natural';
 import { type Used, type Who, bill as billed } from './prices';
-import { DOUBTS, EXTREME, GRIM, IDLE, INSULTS, JUDGED, PACKED, PRESSES, ROLE, RULING, SWAPS, YOUNG, appeal, asked, chatting, company, extreme, game, grim, idle, insults, numbered, often, pack, presses, sieve, swaps, talked, young, type Air, type Heard, type Judged, type Ruling } from './referee';
+import { DOUBTS, EXTREME, GRIM, IDLE, INSULTS, JUDGED, PACKED, PRESSES, ROLE, RULING, SONGS, SWAPS, YOUNG, appeal, asked, chatting, company, extreme, game, grim, idle, insults, numbered, often, pack, presses, sieve, swaps, talked, young, type Air, type Heard, type Judged, type Ruling } from './referee';
 import { CAREFUL, RATE, SPEAKS, VOICE } from './voices';
 
 export const MODEL = 'claude-opus-5-6';
@@ -236,11 +236,11 @@ export function services(key: (name: string) => string, spent: (what: string, n:
     swaps: (talk: Parameters<typeof talked>[0], again: string) => (spent('guard-swap', 1), large<{ friendly: boolean; why: string }>({ rules: swaps(there()), content: talked(talk, again), schema: SWAPS, what: 'swap' })),
     /** Whether several go for one: whom, and in which of these lines. */
     pack: (talk: Heard[]) => (spent('guard-pack', 1), large<{ target: number; lines: number[]; why: string }>({ rules: pack(there()), content: numbered(talk), schema: PACKED, what: 'pack' })),
-    /** Which of their last lines are songs or chatter, if somebody keeps at it on the first channel while there is a second one. The small one looks first: if it finds less than half of them there is nothing to say, and nobody comes to harm if that is wrong. */
-    async idle(talk: Parameters<typeof talked>[0]): Promise<{ lines: number[] }> {
-      const f = { rules: idle(there()), content: talked(talk), schema: IDLE, what: 'idle' };
+    /** Which of their last lines are songs or chatter, and which of those are songs, if somebody keeps at it on the first channel while there is a second one. The small one looks first: if it finds less than half of them there is nothing to say, and nobody comes to harm if that is wrong. */
+    async idle(talk: Parameters<typeof talked>[0]): Promise<{ lines: number[]; songs: number[] }> {
+      const f = { rules: idle(there()), content: talked(talk), schema: SONGS, what: 'idle' };
       spent('air-idle', 1);
-      return (await small<{ lines: number[] }>(f)).lines.length * 2 >= talk.filter((h) => h.mine).length ? large(f) : { lines: [] };
+      return (await small<{ lines: number[] }>(f)).lines.length * 2 >= talk.filter((h) => h.mine).length ? large(f) : { lines: [], songs: [] };
     },
     /** Which of these lines are the chatter of a few drivers among themselves. The small one says no nearly every time, for a twentieth of a cent. */
     async company(talk: Heard[]): Promise<{ lines: number[] }> {

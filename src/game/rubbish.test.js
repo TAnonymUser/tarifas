@@ -35,7 +35,7 @@ test('it crawls from set to set, stands there in its lane with its hazard lights
     let c = null, still = 0, was = 0, at = null;
     for (let k = 1; k <= 2400; k++) {
       (flow.time = NIGHT + k / 10), flow.fill([me], 18), flow.step(0.1, [me], 0);
-      if (k > 100 && !c && k < 900 && round.send(me, [me])) c = flow.cars.at(-1), trucks++, assert.ok(c.kind === REFUSE && !flow.watched(c.x, c.z, [me]), 'out of nothing');
+      if (k > 100 && !c && k < 900 && round.send(me, [me])) c = flow.cars.at(-1), trucks++, assert.ok(c.kind === REFUSE && !flow.watched(c.x, c.z), 'out of nothing');
       if (!c || !flow.cars.includes(c)) continue;
       const P = c.route[c.i];
       assert.ok(c.v < 8, `${c.v} m/s`);
@@ -67,6 +67,14 @@ test('a horn gets an answer and nothing else', () => {
   assert.ok(said.length === 1 && c.halt === 2 && c.left > 4);
   for (let k = 0; k < 120; k++) (flow.time += 0.1), flow.step(0.1, [{ x: c.x, z: c.z, h: 0 }], 0);
   assert.ok(c.halt === 0 && c.v > 1 && c.last === q, `${c.halt} ${c.v}`);
+});
+
+test('it does not empty the same bins twice, also when somebody is just going round it', () => {
+  const flow = new Flow(nav, 0), e = nav.edges.find((e) => e.len > 80 && flow.skips(flow.lane(e, 1, flow.lanes(e, 1).n - 1)).length && flow.leads(e, 1)), L = flow.lane(e, 1, flow.lanes(e, 1).n - 1), [q] = flow.skips(L);
+  const c = flow.make(L, q.s, { kind: REFUSE, halt: 2, quay: q, left: 0.05, shift: 1e9 }), o = flow.make(L, q.s + 14, { pass: 1, round: c });
+  for (const x of [c, o]) flow.plan(x), flow.add(x);
+  for (let k = 0; k < 20 && c.halt; k++) flow.idle(c, 0.1);
+  assert.ok(c.halt === 0 && c.last === q && c.quay !== q, `${c.halt}`);
 });
 
 test('one or two in the whole city, however many drive, and hardly any by day', { timeout: 120_000 }, () => {

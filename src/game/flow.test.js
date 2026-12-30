@@ -974,3 +974,28 @@ test('the scrap collector never drives into a dead end', () => {
   }
   assert.ok(came > 60, `it came ${came} times`);
 });
+
+test('a queue on an avenue stands across a small street, but not where another avenue comes in', () => {
+  // Μεσογείων, where Βασιλίσσης Σοφίας comes in, 30 December: the queue stood in the junction and nobody from there got into it any more
+  const N = [[0, 0], [2000, 0], [4000, 0], [1000, -1500]], street = (a, b, cls) => [a, b, cls, 0, 1, 60, 50, 1, 1, [...N[a], ...N[b]], 15, 0, 0];
+  for (const [other, inside] of [[4, true], [1, false]]) {
+    seed = 3;
+    const town = new Nav().read({ names: [['', '']], boundary: [], nodes: N, edges: [street(0, 1, 1), street(1, 2, 1), street(3, 1, other)] }), flow = new Flow(town, 0);
+    const [A, B] = [0, 1].map((k) => flow.lane(town.edges[k], 1, 0)), last = flow.make(B, 3.5, { think: 0 }), c = flow.make(A, A.len - 60, { think: 0 }); // the last one of the queue has its tail right behind the junction
+    for (const o of [last, c]) flow.plan(o), flow.pose(o, true), flow.add(o);
+    for (let k = 0; k < 200; k++) flow.time += 0.1, flow.step(0.1, [{ x: 150, z: 60, h: 0, has: 0, want: 0 }], 0), (last.s = 3.5), (last.v = 0);
+    assert.ok(c.v < 0.1 && c.route[c.i].len - c.s < 12, `it has come up to the junction: ${c.i}, ${c.s.toFixed(1)}`);
+    assert.equal(c.i > 0 || c.s + c.len / 2 > A.len, inside, `the other street is of class ${other}, and it stands ${(A.len - c.s - c.len / 2).toFixed(1)} m before the junction`);
+  }
+});
+
+test('no car starts behind a corner that a driver is about to pass', () => {
+  // one house on the right of a street that runs along x: from x = 40 on one sees into the street behind it
+  const walls = { between(ax, az, bx, bz) { for (let k = 1; k < 100; k++) { const x = ax + ((bx - ax) * k) / 100, z = az + ((bz - az) * k) / 100; if (x > 0 && x < 40 && z > 10 && z < 90) return true; } return false; } };
+  const flow = new Flow(Object.assign(Object.create(nav), { walls }), USUAL), me = (x, v, h = 0) => ({ x, z: 0, h, v }), [x, z] = [58, 100];
+  assert.equal(flow.behind(x, z, me(0, 11)), true, 'the house hides it now');
+  const watched = (p) => (flow.eyes.spread([p]), flow.watched(x, z));
+  assert.deepEqual([me(10, 11), me(0, 0), me(-140, 11)].map((p) => watched(p)), [true, false, false], 'whoever drives sees it in a moment, whoever stands or is far away does not');
+  assert.equal(watched(me(10, 11, Math.PI)), false, 'nor whoever drives away from it');
+  assert.equal(new Flow(Object.assign(Object.create(nav), { walls: null }), USUAL).bares(x, z, me(10, 11)), false, 'a page on its own does not know the houses');
+});

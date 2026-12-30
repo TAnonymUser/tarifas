@@ -304,6 +304,14 @@ export const waits = pgTable('waits', {
   city: city(),
 });
 
+/** Every map that has been online (tools/mapver.mjs), written by tools/db.mjs. n is for people to talk about: programs compare the hash. If an old map comes back, it is the old number again. */
+export const maps = pgTable('maps', {
+  city: text().notNull(),
+  hash: text().notNull(),
+  n: integer().notNull(),
+  createdAt: now('created_at'),
+}, (t) => [primaryKey({ columns: [t.city, t.hash] })]);
+
 /** How many were in the city, minute by minute: the city server notes it (server/past.ts), /admin draws it (lib/crowd.ts). */
 export const crowd = pgTable('crowd', {
   at: timestamp({ withTimezone: true }).primaryKey(), // a whole minute
@@ -318,8 +326,8 @@ export const afar = pgTable('afar', {
   far: smallint().array().notNull(),
 });
 
-/** A long moment in which the city stood still. All in milliseconds, but at (the clock when it was over) and open (how many seconds it had been the city by then). work: it had a processor. clearing: of that, about how long Node took to clear up its memory. queue: it was ready, but the processors had something else to do. What is left it waited for something, like the disk. Without work and queue the machine does not say. */
-export type Stood = { at: number; ms: number; open: number; work?: number; queue?: number; clearing: number };
+/** A long moment in which the city stood still. All in milliseconds, but at (the clock when it was over) and open (how many seconds it had been the city by then). work: it had a processor. clearing: of that, about how long Node took to clear up its memory. queue: it was ready, but the processors had something else to do. What is left it waited for something, like the disk. Without work and queue the machine does not say. what: the parts of the server that took the longest just then (server/parts.ts), threads being how long it waited for those of the traffic. */
+export type Stood = { at: number; ms: number; open: number; work?: number; queue?: number; clearing: number; what?: Record<string, number> };
 /** How the machine was doing, minute by minute, in megabytes: the city server notes it, get_server tells it (lib/box.ts). */
 export const box = pgTable('box', {
   at: timestamp({ withTimezone: true }).primaryKey(), // a whole minute

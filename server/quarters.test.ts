@@ -108,6 +108,7 @@ test('no car comes out of nothing in a street that belongs to another quarter by
   const aim = aims(nav), end = (e: any, dir: number) => aim[e.i * 2 + (dir > 0 ? 1 : 0)], middle = (e: any) => nav.at(e, e.len / 2);
   const [e, dir] = (nav.edges as any[]).filter((e) => e.main && e.cls < 5 && e.len > 100).flatMap((e) => (e.one ? [[e, 1]] : [[e, 1], [e, -1]])).find(([e, dir]) => Math.abs(end(e, dir) - middle(e)[1]) > 1000)!;
   const [x, z] = middle(e), { s, all, go } = city(2, [{ id: 'a', x, z, h: 0, v: 0, here: false }]), who = () => all.map((q) => (q.flow as any).survey(q.pages.get('a')).list.some((o: any) => o.e.i === e.i && o.dir === dir));
+  const wants = (k: number) => (all[k].pages.get('a') as any).want > 0, far = 'whose street it is puts cars there, however far the driver is from all its others';
   (s as any).balance = () => {};
   let born = 0;
   for (const q of all) {
@@ -122,11 +123,13 @@ test('no car comes out of nothing in a street that belongs to another quarter by
   s.borders = [end(e, dir) - 20]; // it ends in the south
   await go(5);
   assert.deepEqual(who(), [false, true]);
+  assert.ok(wants(1), far);
   s.borders = [end(e, dir) + 1]; // now in the north, by a metre
   await go(20);
   s.borders = [end(e, dir) + 40];
   await go(20);
   assert.deepEqual(who(), [true, false]);
+  assert.ok(wants(0), far);
   assert.ok(born > 20, `${born} have come`);
 });
 
@@ -250,6 +253,23 @@ test('a step that was due while the one before was still at work begins as soon 
   assert.deepEqual([began, told], [[0, 105, 200], 3]);
   steps(() => undefined, () => told++)(300); // streets without threads have done their step when they return
   assert.equal(told, 4);
+});
+
+test('a step that will be due while the pages are told begins before that, and there are as many steps as beats', () => {
+  /** Milliseconds from one step to the next, if a step takes so long and telling the pages of it so long, in which this thread hears of nothing. */
+  const pace = (step: number, tell: number) => {
+    let at = 0, ends: { at: number; ok: () => void } | null = null, beat = 0;
+    const began: number[] = [], tick = () => (began.push(at), { finally: (f: () => void) => ({ then: (g: (yes: boolean) => void) => void (ends = { at: at + step, ok: () => (f(), g(true)) }) }) }) as unknown as Promise<boolean>;
+    const go = steps(tick, () => (at += tell), () => at);
+    while (at < 60_000) {
+      const end = ends as { at: number; ok: () => void } | null;
+      if (end && end.at <= beat) (at = Math.max(at, end.at)), (ends = null), end.ok();
+      else (at = Math.max(at, beat)), (beat = Math.max(beat + 100, at)), go(at); // as `beats` does it
+    }
+    return Math.round((began.at(-1)! - began[100]) / (began.length - 101));
+  };
+  assert.deepEqual([[82, 30], [92, 35], [82, 10], [50, 30], [10, 60], [30, 0]].map(([step, tell]) => pace(step, tell)), [100, 100, 100, 100, 100, 100]);
+  assert.equal(pace(120, 30), 120); // what takes longer than a beat follows at once
 });
 
 test('the streets become emptier when a step as a whole no longer fits into a beat, and not as long as it does', () => {
