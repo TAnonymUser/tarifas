@@ -33,12 +33,12 @@ export class Weather {
         void main(){
           vec3 fall = vec3(.9, -9.2 - seed.w * 2., .5);
           vec3 p = mod(seed.xyz * BOX + fall * time - cameraPosition, BOX) - BOX * .5 + cameraPosition;
-          vec3 streak = (fall - vel) * .021;
+          vec3 streak = (fall - vel) * .028;
           vec4 a = viewMatrix * vec4(p, 1.), b = viewMatrix * vec4(p + streak, 1.);
           vec2 d = normalize(b.xy / max(-b.z, .1) - a.xy / max(-a.z, .1) + 1e-5);
           vec4 v = mix(a, b, position.y);
           float w = max(.0032, -v.z * 1.1 / res);
-          v.xy += vec2(-d.y, d.x) * position.x * w;
+          v.xy += vec2(d.y, -d.x) * position.x * w; // the other way round it shows its back, and is not drawn
           float dist = length(a.xyz);
           vA = step(seed.w, amt * 1.15) * smoothstep(1.9, 3.4, dist) * smoothstep(14., 7., dist);
           // Hidden is a whole drop or none of it. Beside the eye one end is before us and the other behind: with only that one hidden, a broken line runs across the picture.
@@ -109,7 +109,7 @@ export class Weather {
     if (!this.drops.visible) return;
     const c = Math.cos(car.h), s = Math.sin(car.h);
     this.uni.vel.value.set(c * car.v, 0, s * car.v);
-    this.uni.res.value = innerHeight * 0.9;
+    this.uni.res.value = U.tall.value * 0.9;
     this.uni.col.value.copy(sky.scene.fog.color).multiplyScalar(1.5).addScalar(0.02 + U.night.value * 0.05);
     const A = this.sp.array;
     for (let i = 0; i < this.M; i++) {
