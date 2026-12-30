@@ -357,6 +357,10 @@ test('on the telephone they speak in turn, the name of the other one stands befo
   assert.ok(under.includes('Δανάη: Θείε, πού είσαι;') && !under.some((t) => t.startsWith(': ')));
   assert.equal(r.said.filter((l) => l === calls[0][0]).length, 1);
 });
+test('whoever hears from how little one can start hears in the same call that one can lose', () => {
+  const call = GUESTS.kyrios.road.find((l) => l.call?.some(([, t]) => t.includes('ένα ευρώ'))).call.map((c) => c[1]).join(' ');
+  assert.match(call, /να χάσεις λεφτά/);
+});
 test('at the end he says what suits the place, and what he says there is recorded', () => {
   for (const to of ['στη Σοφοκλέους', 'στα ΚΤΕΛ']) assert.ok(lines('kyrios').includes(GUESTS.kyrios.here(to)) && lines('kyrios').includes(where('kyrios', to)));
   assert.notEqual(GUESTS.kyrios.here('στη Σοφοκλέους'), GUESTS.kyrios.here('στα ΚΤΕΛ'));
