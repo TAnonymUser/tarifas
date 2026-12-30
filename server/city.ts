@@ -641,14 +641,14 @@ export class City {
     // each part under its own name, for the standstills that server/parts.ts explains: on 30 December 2026 this second took 152 and 282 ms in two of them, and nobody could say which part of it
     spent('second people', began);
     let from = performance.now();
-    const part = (what: string) => (spent(`second ${what}`, from), (from = performance.now()));
-    this.widen(now), this.leave3(), this.forget(now), part('radio');
-    this.count(), part('count');
-    this.spread(), this.hold(), part('hold');
-    this.look(), part('look');
-    this.rams.tidy(), this.part(), part('rams');
-    this.dress(now), part('dress');
-    this.settle(true), part('settle');
+    const took = (what: string) => (spent(`second ${what}`, from), (from = performance.now()));
+    this.widen(now), this.leave3(), this.forget(now), took('radio');
+    this.count(), took('count');
+    this.spread(), this.hold(), took('hold');
+    this.look(), took('look');
+    this.rams.tidy(), this.part(), took('rams');
+    this.dress(now), took('dress');
+    this.settle(true), took('settle');
   }
 
   /** For /admin: the taxi ranks where a cab or a passenger waits now. cabs: their numbers, the first in line first. folk: how many passengers stand there. */
