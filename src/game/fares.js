@@ -1,5 +1,6 @@
 // People hail you, tell you where they are going, and you have to know the way.
-import { ROADS } from '#here';
+import { CITY, ROADS } from '#here';
+import { PARTS } from '../cities/parts.js';
 import { TALK } from '#talk';
 import { Answers } from './answers.js';
 import { bought, RIGGED } from './bought.js';
@@ -93,6 +94,7 @@ export const OUCH = [
 // Getting out. Whoever stops a little short of the place has arrived as well, unless it is only a red light.
 const SEATED = 15; // seconds with a passenger after which whoever stands at a taxi rank is told that they wait in vain
 const SHORT = 60, HINT = 260; // metres past the circle round the destination where they still get out; metres from it at which they say how far it is
+const PART = 200; // the same for a whole part of the city (PARTS), where nobody knows which corner is meant: on 30 Dec 2026 every second ride to the old walls of Thessaloniki was given up, by drivers who went round and round up there
 const REST = 9, WALLET = 5; // seconds: the longest that a passenger goes on talking in a cab that has arrived, and that they wait for the verdict on a story
 const UNPAID = 'Ο πελάτης κατέβηκε χωρίς να πληρώσει', STARRED = ' και σας έβαλε ένα αστέρι';
 const CLOSE = 150, ORDER = 60, AGAIN = 12; // metres from the destination within which whoever is told to get out pays; seconds until such a word is forgotten, and until a passenger who wants to get out says so again
@@ -543,7 +545,7 @@ export class Fares {
       const e = nav.edges[i], hit = nav.nearest(x / 10, z / 10, 25, (q) => q === e);
       return { x: x / 10, z: z / 10, px: (px ?? x) / 10, pz: (pz ?? z) / 10, e, s: hit ? hit.s : e.len / 2, el, en, radius, ask };
     };
-    const known = ([to, en, x, z, i, px, pz, off = 80, walk]) => ({ ...mk(x, z, i, to, en, off, null, px, pz), walk, forms: asks(to), seen: en });
+    const known = ([to, en, x, z, i, px, pz, off = 80, walk]) => ({ ...mk(x, z, i, to, en, off, null, px, pz), walk, forms: asks(to), seen: en, ...(PARTS[CITY.id]?.includes(en) && { more: PART }) });
     // each of these says which it may be, what becomes of the one that it is, and where in a row x, z and the street stand
     const famous = () => {
       const all = P.famous.filter((f) => !SIGHTS.includes(f[1])), l = this.seldom(all.filter((f) => ok(f[2], f[3], f[4])), all.filter((f) => ok(f[2], f[3], f[4], 1.6)), (f) => f[1]);
@@ -900,19 +902,19 @@ export class Fares {
       Object.assign(R, { shown, tariff });
       cabin.drawMeter(shown, tariff, true);
     }
-    const d = Math.min(Math.hypot(R.dest.x - car.x, R.dest.z - car.z), Math.hypot(R.dest.px - car.x, R.dest.pz - car.z));
-    if (d < R.dest.radius && !R.told && !R.quits) {
+    const d = Math.min(Math.hypot(R.dest.x - car.x, R.dest.z - car.z), Math.hypot(R.dest.px - car.x, R.dest.pz - car.z)), there = R.dest.radius + (R.dest.more || 0); // there: from where on they say that this is the place
+    if (d < there && !R.told && !R.quits) {
       R.told = true;
       const side = this.bearing(R.dest.px, R.dest.pz);
       if (R.p.guest) this.sign(side[0]), this.cut(...this.rare.here(R));
       else this.cut(`Εδώ είμαστε! ${side[0]}. Σταματήστε όπου μπορείτε.`, `Here we are! ${side[1]}. Stop anywhere you can.`);
-    } else if (d > R.dest.radius * 2.2) R.told = false;
+    } else if (d > there + R.dest.radius * 1.2) R.told = false;
     if (d < 200) this.talk.weigh(); // so that the verdict is there when the cab stops
     this.refusal.update(dt);
     if (this.sure && this.answers.now !== this.sure) this.answers.lapse(this.sure); // somebody is at the window
     if (R.out && !R.quits && this.t - R.out > ORDER) R.out = 0;
     if (R.out && this.stopFor > 0.2 && (R.quits || d > this.close(R))) return this.putOut();
-    const short = d > R.dest.radius && d < R.dest.radius + SHORT;
+    const short = d > R.dest.radius && d < R.dest.radius + (R.dest.more || SHORT);
     if (R.out ? this.stopFor > 0.2 : d < R.dest.radius ? this.stopFor > 0.9 : short && this.stopFor > 2 && !this.stuck()) {
       hud.prompt('');
       this.signFor = 0;
@@ -924,7 +926,7 @@ export class Fares {
       return;
     }
     // stopped nearly there, and wondering why nobody gets out
-    if (d < HINT && this.stopFor > 2.5 && this.stopFor - dt <= 2.5 && !this.stuck()) this.sign(`Λίγο ακόμα: ${Math.round(d / 10) * 10} μέτρα, ${side(this.bearing(R.dest.px, R.dest.pz)[0])}`, 7);
+    if (d < HINT && d > there && this.stopFor > 2.5 && this.stopFor - dt <= 2.5 && !this.stuck()) this.sign(`Λίγο ακόμα: ${Math.round(d / 10) * 10} μέτρα, ${side(this.bearing(R.dest.px, R.dest.pz)[0])}`, 7);
     if (d > HINT && R.t > SEATED && this.stopFor > 2.5 && this.g.street?.piatsa?.here) this.sign('Έχετε ήδη πελάτη. Στην ουρά μπαίνουν μόνο άδεια ταξί', 1); // for as long as they stand there
     if (this.signFor > 0 && (this.signFor -= dt) <= 0) hud.prompt('');
     this.talk.update(dt, d);
@@ -1005,7 +1007,7 @@ export class Fares {
   }
   /** How near to the destination it counts as having brought them there. */
   close(R) {
-    return Math.max(CLOSE, R.dest.radius + SHORT);
+    return Math.max(CLOSE, R.dest.radius + (R.dest.more || SHORT));
   }
   /** Whether the destination is close enough for that. */
   get here() {
@@ -1131,7 +1133,7 @@ export class Fares {
   arrow(given = false) {
     const R = this.ride;
     if (this.state !== 'ride' || R.arrow || (bought.guided && !given)) return; // nobody pays half a ride for what the GPS says anyway
-    if (!given && !R.first && !help()) return this.g.hud.toast(`${HELPS} φορές τη μέρα, και τις ζητήσατε. Αύριο πάλι. Με δικό σας GPS δεν έχει όριο.`, 6);
+    if (!given && !R.first && !help()) return this.g.hud.toast(`Ως ${HELPS} φορές τη μέρα, και με πάσο. Αύριο πάλι. Με GPS δεν έχει όριο: το πουλάνε τα γκαράζ, με λεφτά του παιχνιδιού.`, 9);
     R.arrow = true;
     R.given = given;
     this.g.record.note('arrow', { ...(given && { given }), t: Math.round(R.t), left: Math.round(R.left) });
@@ -1257,7 +1259,7 @@ export class Fares {
     if (!w) return;
     R.left = w.dist;
     if (!w.back) R.best = Math.min(R.best, w.dist);
-    if (d < R.dest.radius) return;
+    if (d < R.dest.radius + (R.dest.more || 0)) return;
     if (this.rank < 2 && R.t > 8 && !R.p.guest && !R.host && !w.back) {
       // a beginner hears it when things go well
       const once = (k, el, en) => !R.said.has(k) && !this.queue.length && (R.said.add(k), this.tell([[el, en]]));
