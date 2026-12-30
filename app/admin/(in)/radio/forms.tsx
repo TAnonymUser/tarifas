@@ -74,8 +74,8 @@ export function Breaks({ now }: { now: number }) {
     </form>
   );
 }
-/** A new advert, or other settings and another recording for one that is there. */
-export function Upload({ ad, towns }: { ad?: { id: string; name: string; link: string; city: string | null }; towns: Towns }) {
+/** A new advert, or other settings and another recording for one that is there. pack: where a new one belongs. */
+export function Upload({ ad, towns, pack }: { pack?: string; ad?: { id: string; name: string; link: string; city: string | null }; towns: Towns }) {
   const [clip, set] = useState<AudioBuffer | null>(null), [bad, setBad] = useState(''), latest = useRef(0), form = useRef<HTMLFormElement>(null);
   const [told, act, busy] = useActionState(async (was: Told, f: FormData) => {
     const r = await radioAd(was, f).catch((): Told => ({ error: 'Δεν έφτασε στον διακομιστή. Δοκιμάστε ξανά.' }));
@@ -96,7 +96,8 @@ export function Upload({ ad, towns }: { ad?: { id: string; name: string; link: s
   const gain = clip ? gainOf(clip) : 1;
   return (
     <form className="form" ref={form} onSubmit={(e) => { e.preventDefault(); const f = new FormData(e.currentTarget); startTransition(() => act(f)); }}>
-      {!ad && <h2>Ανεβάστε μία</h2>}
+      {!ad && (pack ? <h4>Νέο σποτ</h4> : <h2>Ανεβάστε μία</h2>)}
+      {pack && <input type="hidden" name="pack" value={pack} />}
       {ad && <input type="hidden" name="id" value={ad.id} />}
       <input type="hidden" name="gain" value={gain} />
       <label>{ad ? 'Άλλη ηχογράφηση' : 'Ηχογράφηση'} <span>MP3, ως {LONGEST} δευτερόλεπτα. Η ένταση διορθώνεται μόνη της, για να ακούγεται όσο ο σταθμός.</span><input name="sound" type="file" accept=".mp3,audio/mpeg" required={!ad} onChange={(e) => pick(e.target.files?.[0])} /></label>

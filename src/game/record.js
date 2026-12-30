@@ -152,7 +152,7 @@ export class Record {
   /** The page is about to start over because they have chosen other graphics: to us that is still the same visit and the same shift. On 26 Dec 2026 half of all shifts on computers were people trying one level after the other. */
   goesOn() {
     try {
-      sessionStorage.setItem(SAME, JSON.stringify({ visit: this.visit, session: this.session ?? before?.session, tutorial: this.session ? this.tutorial : before?.tutorial, secs: this.now, at: Date.now() }));
+      sessionStorage.setItem(SAME, JSON.stringify({ visit: this.visit, session: this.session ?? before?.session, tutorial: this.session ? this.tutorial : before?.tutorial, sponsors: this.session ? this.sponsors : before?.sponsors, secs: this.now, at: Date.now() }));
     } catch {}
   }
   /** Something went wrong. */
@@ -203,6 +203,7 @@ export class Record {
     this.note('start', { hour: data.hour, weather: data.weather, ...(done && { done }) });
     this.session = again ? before?.session : undefined;
     this.tutorial = this.session ? before?.tutorial : undefined; // 'on': their first passenger says how things are done, see host.js
+    this.sponsors = this.session ? before?.sponsors : undefined;
     for (const pause of this.session ? [] : [1000, 3000, 0]) {
       if (await this.enrol(data)) break;
       await new Promise((ok) => setTimeout(ok, pause));
@@ -216,7 +217,7 @@ export class Record {
     this.late = null;
     try {
       const is = await send('start', { ...data, ...(!allowed() && { quality: '', loadMs: 0 }), ...this.place, city: here(), visit: this.visit, by: { ...came(), friend: friend() || undefined } });
-      ({ session: this.session, tutorial: this.tutorial, drivers: this.drivers } = is);
+      ({ session: this.session, tutorial: this.tutorial, drivers: this.drivers, sponsors: this.sponsors } = is); // sponsors: which passengers of advertisers may come to them, see rare.js
       if (!this.session) this.late = data; // its database is away
       arrived();
       return true;
@@ -306,6 +307,10 @@ export class Record {
   }
   boards(R) {
     quiet(send('board', { session: this.session, ride: R.key, passenger: R.person?.name || '', voice: R.p.voice || '', tourist: !!R.tourist, destination: R.dest.el }));
+  }
+  /** They have opened the link of the advertiser whose passenger this is. */
+  visit(R) {
+    if (this.session && R.key) this.pass('visit', { ride: R.key });
   }
   /** then: what to do with the answer, as in pass. */
   end(R, outcome, paid, last, then) {

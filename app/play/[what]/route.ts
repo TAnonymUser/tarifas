@@ -13,6 +13,7 @@ import { PLAYER, cookie, count, crowded, limited, ours, sweep, seal, signed } fr
 import { secret } from '@/lib/keys';
 import { Log, keep } from '@/lib/log';
 import { drop } from '@/lib/own';
+import { openedTheirs, sponsors } from '@/lib/packs';
 import { held } from '@/lib/hours';
 import { copy, prune } from '@/lib/kept';
 import { type Asked, DOES, answer, ask as befriend, call, hide, list as mates } from '@/lib/mates';
@@ -81,7 +82,8 @@ export async function POST(req: Request, { params }: RouteContext<'/play/[what]'
       if (q.by) await count({ [`began:${source(q.by)}`]: 1 }).catch(() => {});
       const friend = friendly(String(q.by?.friend || ''));
       await (friend ? bind(s.player, friend, 'link', req.headers) : Promise.resolve()).then(() => began(s.player)).catch((e) => console.warn('[play] friend:', why(e)));
-      return ok({ session: s.session, ...(tutorial && { tutorial }), ...(tutorial === 'on' && { drivers: await driving() }) });
+      const theirs = await sponsors(s.player).catch((e) => (console.warn('[play] sponsors:', why(e)), [])); // passengers of advertisers whom they have not met yet
+      return ok({ session: s.session, ...(theirs.length && { sponsors: theirs }), ...(tutorial && { tutorial }), ...(tutorial === 'on' && { drivers: await driving() }) });
     }
     const known = (id: string) => jar.set(PLAYER, seal(id, 'player'), { ...cookie, maxAge: 365 * 86400 });
     if (what === 'save') { // what they have, src/game/save.js
@@ -137,6 +139,7 @@ export async function POST(req: Request, { params }: RouteContext<'/play/[what]'
       return ok({ ...(updates.length && { updates }), ...(friends && { friends }), ...(given && { gift: true }) });
     }
     else if (what === 'gifted') await heard(player);
+    else if (what === 'visit') await openedTheirs(player, z.uuid().parse(q.ride)); // they have opened the link of the advertiser whose passenger they drive
     else if (what === 'board') await board(player, Board.parse(q));
     else if (what === 'ride') {
       const r = Ride.parse(q);

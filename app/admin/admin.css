@@ -949,3 +949,14 @@ section > .upload { margin-top: 30px; }
   .player { bottom: 61px; }
 }
 @media (max-width: 360px) { .side .full > i { display: none; } .side .is { overflow: hidden; } .side { grid-template-columns: 28px minmax(76px, 1fr) minmax(0, 40%) 34px; } }
+
+/* ---- packages of adverts */
+.pack { scroll-margin: 20px 0 80px; }
+.pack > header { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
+.pack > header form { margin-left: auto; }
+.pack h3 { margin: 26px 0 4px; font-size: 15px; } .pack h3 .soft { font-weight: 400; font-size: 13px; }
+.pack .table { margin-top: 12px; }
+.pack .link { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-top: 16px; } .pack .link a.plain { text-decoration: none; }
+.pack > details { margin-top: 18px; } .pack > details[open] > :is(.two, .form) { padding: 16px 0 8px; } .pack > details > .form { max-width: 640px; }
+.pack .two .form + .form { margin-top: 18px; }
+.form fieldset.form { border: 0; border-left: 3px solid var(--rule); padding: 0 0 0 14px; margin: 0; min-width: 0; } .form legend { padding: 0; margin-bottom: 10px; font-size: 14px; color: var(--soft); }

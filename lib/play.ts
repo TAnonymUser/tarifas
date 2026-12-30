@@ -9,6 +9,7 @@ import { forget as forgetFriends } from './friends';
 import { EDGE, cityOf } from './city';
 import { db } from './db';
 import { alone } from './hours';
+import { droveThem, gotIn } from './packs';
 import { LEVELS } from './levels';
 import { Log } from './log';
 import { turns } from './mates';
@@ -18,6 +19,7 @@ import { RHYTHMS, type Question } from './talk/ask';
 import type { Quick, Verdict } from './talk/services';
 import { HOSTS } from './talk/roles';
 import { LIVE } from './talk/voices';
+import { why } from './why';
 
 const words = (max: number) => z.string().transform((s) => s.slice(0, max)), num = (max: number) => z.number().transform((n) => (n < 1e-6 ? 0 : Math.min(max, n))); // a cab that has all but stopped drives 5e-108 km, and a `real` in the database refuses that
 /** What a machine is like. Whoever has switched the notes off sends '' and 0 (src/allow.js), and nothing is kept. */
@@ -79,11 +81,13 @@ const mine = (player: string, id: string) => and(eq(rides.id, id), eq(rides.play
 export async function board(player: string, b: z.infer<typeof Board>) {
   if (!(await open(player, b))) return;
   await (await db()).update(rides).set({ passenger: b.passenger, voice: b.voice, tourist: b.tourist, destination: b.destination }).where(mine(player, b.ride));
+  await gotIn(player, b.ride, b.voice).catch((e) => console.warn('[play] sponsor:', why(e)));
 }
 export async function finish(player: string, r: z.infer<typeof Ride>) {
   if (!(await open(player, r))) return;
   // once paid, a ride stays paid
   await (await db()).update(rides).set({ outcome: r.outcome, endedAt: sql`now()`, seconds: Math.round(r.seconds), km: r.km, transcript: r.talk, ...r.paid }).where(and(mine(player, r.ride), sql`${rides.outcome} <> 'paid'`));
+  if (r.outcome === 'paid') await droveThem(player, r.ride).catch((e) => console.warn('[play] sponsor:', why(e)));
 }
 
 /** What the driver is answering: the subject the passenger brought up, or else the last question. Remarks about the driving may have come after it. */

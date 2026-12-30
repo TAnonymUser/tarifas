@@ -279,15 +279,26 @@ export class Hud {
   }
   /** Whose advert the car radio plays, for as long as it does: one line that opens their page. what: { name, link }, or nothing. */
   advert(what) {
-    const a = this.kb.children[2];
+    this.spot = what || null;
+    this.whose();
+  }
+  /** The passenger in the back is an advert: whose, in the same line for all of the ride, except while the radio has one. what: { name, link, small: small print }, or nothing. then: they have opened the link. */
+  sponsor(what, then) {
+    this.rider = what && { ...what, then };
+    this.whose();
+  }
+  whose() {
+    const a = this.kb.children[2], { spot, rider } = this, what = spot || rider;
     a.hidden = !what;
     if (!what) return this.lines();
-    const site = brief(what.link);
-    a.href = what.link;
-    a.innerHTML = `<kbd>O</kbd>${LOUD}${site === what.name ? '' : `<b>${esc(what.name)}</b>`}<span>${esc(site)}</span>`;
-    a.setAttribute('aria-label', `Διαφήμιση: ${what.name}. Ανοίγει το ${site} σε νέα καρτέλα`);
+    const site = what.link && brief(what.link), name = what.name && site !== what.name ? `<b>${esc(what.name)}</b>` : '', key = site ? '<kbd>O</kbd>' : '', url = site ? `<span>${esc(site)}</span>` : '';
+    a.classList.toggle('rider', !spot);
+    site ? (a.href = what.link) : a.removeAttribute('href');
+    a.innerHTML = spot ? `${key}${LOUD}${name}${url}` : `${key}<i><em>Διαφήμιση</em>${name}${url}${what.small ? `<small>${esc(what.small)}</small>` : ''}</i>`;
+    a.setAttribute('aria-label', `Διαφήμιση: ${what.name}.${site ? ` Ανοίγει το ${site} σε νέα καρτέλα.` : ''}${what.small ? ` ${what.small}` : ''}`);
     this.lines();
-    this.opens(a, () => this.onVisit?.());
+    if (site) this.opens(a, spot ? () => this.onVisit?.() : what.then);
+    else a.onclick = a.onpointerup = null;
   }
   /** Our Instagram, after a long drive: a line like that, and the same key. on: whether it stands there. */
   follow(on) {

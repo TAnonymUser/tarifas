@@ -372,6 +372,41 @@ export const towns = pgTable('towns', {
   pace: real(),
 }, (t) => [primaryKey({ columns: [t.town, t.at] })]);
 
+/** Everything of one advertiser together: posters, radio adverts and passengers of theirs, from one moment to another. See lib/packs.ts. */
+export const packs = pgTable('packs', {
+  id: text().primaryKey(),
+  name: text().notNull(), // as drivers see it beside a passenger of theirs, and the advertiser over their numbers
+  link: text().notNull().default(''), // what a passenger of theirs opens. A radio advert has one of its own
+  small: text().notNull().default(''), // small print beside that, such as a warning that the law asks for
+  adults: boolean().notNull().default(false), // their passengers come only to who has said that they are 18
+  on: boolean('running').notNull().default(false),
+  starts: timestamp({ withTimezone: true }), // null: as soon as it is on
+  ends: timestamp({ withTimezone: true }), // null: until it is switched off
+  share: integer(), // percentage of the shelters, for all their posters together. Without one they take turns with the others
+  key: text().notNull(), // the end of the address where the advertiser sees their numbers. Another one, and the address of before is dead
+  shared: boolean().notNull().default(true), // whether that page opens
+  createdAt: now('created_at'),
+  updatedAt: now('updated_at'),
+}, (t) => [uniqueIndex('packs_key').on(t.key)]);
+
+/** Which passengers of those with a `sponsor` in src/game/guests.js belong to which: each to one at the most. */
+export const packGuests = pgTable('pack_guests', {
+  guest: text().primaryKey(),
+  packId: text('pack_id').notNull().references(() => packs.id, { onDelete: 'cascade' }),
+}, (t) => [index('pack_guests_pack').on(t.packId)]);
+
+/** Every time one of these got into somebody's cab. */
+export const meetings = pgTable('meetings', {
+  ride: uuid().primaryKey(), // no reference: a story that an admin deletes takes its ride along, and it was a meeting all the same
+  packId: text('pack_id').notNull().references(() => packs.id, { onDelete: 'cascade' }),
+  guest: text().notNull(),
+  playerId: uuid('player_id').notNull().references(() => players.id, { onDelete: 'cascade' }),
+  city: city(),
+  at: now('at'),
+  done: boolean().notNull().default(false), // they were driven to where they wanted to go
+  opened: integer().notNull().default(0), // how often the driver opened the link
+}, (t) => [index('meetings_pack').on(t.packId, t.at), index('meetings_player').on(t.playerId)]);
+
 /** Adverts in the bus shelters. The game's own are here only once somebody has switched them: they have no picture and no hash. See lib/ads.ts. */
 export const ads = pgTable('ads', {
   id: text().primaryKey(),
@@ -381,6 +416,7 @@ export const ads = pgTable('ads', {
   type: text(), // image/jpeg and so on
   hash: text(), // of the picture: its address changes with it
   picture: bytes(),
+  packId: text('pack_id').references(() => packs.id, { onDelete: 'set null' }), // hangs only while that runs, and has its part of what that has
   createdAt: now('created_at'),
   updatedAt: now('updated_at'),
 }, (t) => [index('ads_hash').on(t.hash)]);
@@ -396,6 +432,7 @@ export const radioAds = pgTable('radio_ads', {
   hash: text().notNull(), // of the recording: its address changes with it
   sound: bytes().notNull(),
   city: text('only_in'), // only heard there. Null: in every city. Not called `city` as in `airings`: the version before joins the two and asks for `city`, without saying whose
+  packId: text('pack_id').references(() => packs.id, { onDelete: 'set null' }), // plays only while that runs, and takes turns with the others of it
   createdAt: now('created_at'),
   updatedAt: now('updated_at'),
 }, (t) => [index('radio_ads_hash').on(t.hash)]);
