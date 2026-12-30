@@ -42,6 +42,14 @@ export const ROLE = {
     false: 'Asking, explaining or complaining how the game works, also in the words of the job: how to pick up or drop off somebody, why a passenger does not get out, being stuck, how to see where one is, the map, the receipt, buttons, faults; what the game has, lacks or should get, its makers, money and computers; a hello, good wishes or thanks that call nobody a colleague, or whether anybody hears; a scrap of a sentence or an answer that shows nothing of the job; arranging to meet, race or crash into each other; insults meant for another player or for how a customer looks, and swearing about nothing; sex; singing and noises; private talk without anything of the job in it',
   },
 };
+/** And whether there is anything in it. For a star some only said «ελάτε στην πιάτσα» or «καλησπέρα συνάδελφοι», which is all in role. A question of its own, because ROLE also says who sings and chatters (`idle` in lib/moderate.ts), and a short hello is neither. */
+export const TELLS = {
+  type: 'noul', instructions: `${SCENE} Whoever sounds like a real taxi driver there is rewarded. Does \`said\` tell or ask the others something particular from a shift, and not only a stock phrase that anybody could say at any time to get the reward?`,
+  criteria: {
+    true: 'It has at least one concrete thing in it: a named street, square, neighbourhood or place together with what goes on there or who is heading there; what a certain customer said, did, wanted or paid; how the shift has gone, with a number, a time or a reason; something that happened to the speaker on the road; a question that a colleague could answer, such as the way to a named place',
+    false: 'Nothing particular: a call to come to the taxi rank without saying which one or why, a hello, good wishes or cheering on colleagues, that one is a taxi driver or is working, single words of the job such as «κίνηση», «πελάτες», «μπλόκο», that there is traffic, rain or a customer without where or what of it, the same words over and over, asking for a star or for the reward',
+  },
+};
 /** And whether it is about the game, which counts against it. A question of its own, because talk of the game is full of streets and customers too: «today the south opened, you can go to Piraeus». */
 export const game = ({ city }: Air) => ({
   type: 'noul' as const, instructions: `${SCENE} Does \`said\` talk about the game, and not about driving a taxi in ${city}?`,
