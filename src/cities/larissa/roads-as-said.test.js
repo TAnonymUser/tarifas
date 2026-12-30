@@ -28,3 +28,10 @@ test('the traffic keeps out of the streets that are for buses and cabs, and a ca
     for (const o of nav.nodes[e.a].all) if (o !== e && o.cls < 5) for (const d of [1, -1]) assert.ok(!flow.goes(o, d).some((g) => g === e || g?.e === e), name);
   }
 });
+test('the ring road does not go down between two bridges and up again, and the bridges over the river stay as level as they are', async () => {
+  const [{ makeHeight, CENTRE }, { readHeights }, { heightOf, steepness }, { inPublic }] = await Promise.all(['geo', 'gentle', 'even', 'whole'].map((f) => import(`../../../tools/${f}.mjs`))), H = makeHeight(readHeights(inPublic('map/height.bin')), CENTRE), y = heightOf(nav, H);
+  const { most } = steepness(nav, H);
+  assert.ok(most < 0.09, `${most}: CITY_ID=larissa node tools/even.mjs`);
+  for (const [x, z] of [[-1127, 2529], [-991, 2608]]) { const { e, s } = nav.nearest(x, z, 12, (o) => o.cls === 0); assert.ok(y(e, s) > 14.2, `${y(e, s)} m at ${x}, ${z}`); }
+  for (const [x, z] of [[-1290, 70], [-745, -1550]]) { const { e, s } = nav.nearest(x, z, 25, (o) => o.up && o.cls === 0), v = [-30, 0, 30].map((d) => y(e, Math.min(e.len, Math.max(0, s + d)))); assert.ok(Math.abs(v[0] + v[2] - 2 * v[1]) < 0.4, `${v}`); }
+});

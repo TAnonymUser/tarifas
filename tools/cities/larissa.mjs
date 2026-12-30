@@ -158,6 +158,8 @@ export default {
     { name: /^(Περιφερειακή Οδός Λάρισας|Λάρισας - (Ελασσόνας|Τρικάλων|Λεπτοκαρυάς))$/, kind: 0 },
     { name: /^(Ηρώων Πολυτεχνείου|Αθανασίου Λαγού|Κίμωνος Σανδράκη|Γρηγορίου Λαμπράκη|Κωνσταντίνου Καραμανλή)$/, kind: 0 },
   ],
+  /** The old national road, the road to Volos and Farsala and the one to Sykourio go over railways and other roads: in the photographs of 2025 Διακλάδωση lies level where ours went up five metres and down again within a hundred. */
+  evened: /^(Διακλάδωση Λάρισας|Κωνσταντίνου Καραμανλή|Φαρσάλων|Λάρισας - Συκουρίου|Ιλιάδος)$/,
   openAir: ['Μύλος'],
   /** Streets that are otherwise than OpenStreetMap has them (tools/renew.mjs). Photographs of 2023 show one lane between two rows of cars on Παπαναστασίου up to Άγιος Νικόλαος, and those of April 2026 one lane on Νικηταρά, between bays and a bicycle path, and on Κύπρου beyond Παναγούλη.
    * A sign for 30 is in none of them: that Νικηταρά is meant to be driven slowly comes from a driver of the city. cabs: the way in to Μεγάλου Αλεξάνδρου is for buses and taxis alone, which the map takes for a street that nobody may enter. */
