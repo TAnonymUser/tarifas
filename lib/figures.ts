@@ -7,12 +7,15 @@ export type Place = { is: 'radio' | 'guests' | 'posters'; title: string; figures
 const of = (n: number, one: string, many: string): Figure => [n, n === 1 ? one : many], opened = (n: number) => of(n, 'φορά άνοιξε ο σύνδεσμος', 'φορές άνοιξε ο σύνδεσμος');
 const HANG: Record<Results['state'], string> = { wait: 'στάσεις θα έχουν τις αφίσες', runs: 'στάσεις έχουν τώρα τις αφίσες', off: 'στάσεις είναι για τις αφίσες', over: 'στάσεις είχαν τις αφίσες' };
 
+/** Where it stands for the advertiser. One that is still switched off has not begun for them, as long as its first moment is to come. */
+export const phase = ({ state, starts, at }: Pick<Results, 'state' | 'starts' | 'at'>): Results['state'] => (state === 'off' && starts !== null && starts > at ? 'wait' : state);
 /** The three places where somebody can meet it. */
-export function places({ state, link, radio, guests, posters }: Results): Place[] {
+export function places(r: Results): Place[] {
+  const { link, radio, guests, posters } = r;
   return [
     { is: 'radio', title: 'Ραδιόφωνο', figures: [of(radio.people, 'παίκτης άκουσε το σποτ', 'παίκτες άκουσαν το σποτ'), of(radio.heard, 'φορά ακούστηκε συνολικά', 'φορές ακούστηκε συνολικά'), ...(radio.spots.some((s) => s.link || s.opened) ? [opened(radio.opened)] : [])], note: 'Μετράμε μόνο όσους το άκουσαν ολόκληρο. Ο ίδιος παίκτης μπορεί να το ακούσει πολλές φορές.' },
     { is: 'guests', title: 'Ειδικός επιβάτης', figures: [of(guests.people, 'παίκτης τον πήρε στο ταξί του', 'παίκτες τον πήραν στο ταξί τους'), of(guests.list.reduce((n, g) => n + g.done, 0), 'τον πήγε ως τον προορισμό του', 'τον πήγαν ως τον προορισμό του'), ...(link || guests.opened ? [opened(guests.opened)] : [])], note: 'Μπαίνει μία φορά στο ταξί κάθε παίκτη.' },
-    { is: 'posters', title: 'Στάσεις λεωφορείων', figures: posters.shelters ? [[posters.shelters, HANG[state]], [posters.percent!, '% όλων των στάσεων']] : [], note: posters.shelters ? 'Πόσοι είδαν τις αφίσες δεν το μετράμε.' : 'Οι αφίσες παίρνουν σειρά με τις άλλες στις στάσεις. Πόσοι τις είδαν δεν το μετράμε.' },
+    { is: 'posters', title: 'Στάσεις λεωφορείων', figures: posters.shelters ? [[posters.shelters, HANG[phase(r)]], [posters.percent!, '% όλων των στάσεων']] : [], note: posters.shelters ? 'Πόσοι είδαν τις αφίσες δεν το μετράμε.' : 'Οι αφίσες παίρνουν σειρά με τις άλλες στις στάσεις. Πόσοι τις είδαν δεν το μετράμε.' },
   ];
 }
 /** Over the days, in the order of their columns: how many times each. */
@@ -28,5 +31,6 @@ export function length(ms: number): string {
 export function standing({ state, starts, ends, at }: Pick<Results, 'state' | 'starts' | 'ends' | 'at'>): { is: string; left: string } {
   if (state === 'runs') return { is: 'Παίζει τώρα', left: ends ? `Τελειώνει σε ${length(ends - at)}` : 'Δεν έχει οριστεί τέλος' };
   if (state === 'wait') return { is: 'Δεν έχει αρχίσει ακόμα', left: `Αρχίζει σε ${length(starts! - at)}` };
+  if (phase({ state, starts, at }) === 'wait') return { is: 'Δεν έχει αρχίσει ακόμα', left: 'Προγραμματισμένη' }; // switched off: nobody can promise the moment
   return state === 'over' ? { is: 'Τελείωσε', left: '' } : { is: 'Δεν παίζει τώρα', left: 'Είναι κλειστή' };
 }
