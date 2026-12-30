@@ -285,12 +285,6 @@ export class Overview extends PaperMap {
       path(pts, '#fff', Math.max(8, 4.4 * k)), path(pts, TRAM, Math.max(5, 2.6 * k));
     }
     for (const o of trams) if (o.held >= HELD) this.tag(g, `Τραμ, στέκεται ${minutes(o.held * 1000)}΄`, X(o.x), Z(o.z) - 16, TRAM);
-    for (const j of jams) {
-      const on = picked?.jam === j.id;
-      if (on) g.beginPath(), g.arc(X(j.x), Z(j.z), 24, 0, 7), (g.fillStyle = 'rgba(29,63,174,.28)'), g.fill();
-      g.beginPath(), g.arc(X(j.x), Z(j.z), 8, 0, 7), (g.fillStyle = STUCK), (g.strokeStyle = '#fff'), (g.lineWidth = 3), g.fill(), g.stroke();
-      this.label(g, `Κολλημένα ${j.cars}, ${minutes(now - j.since)}΄`, X(j.x), Z(j.z) + 26, on ? BLUE : STUCK);
-    }
     if (chosen?.trip && this.mark) {
       const { x, z, el } = this.mark;
       path([[chosen.x, chosen.z], [x, z]], BLUE, 2.5, [1, 8]), this.label(g, el, X(x), Z(z) - 42, BLUE); // the word once more, over the line
@@ -320,6 +314,12 @@ export class Overview extends PaperMap {
       g.font = `800 13px ${FONT}`;
       (g.fillStyle = !gone && t.ride ? '#ffc400' : INK), g.fillText(t.licence, 0, 1);
       g.restore();
+    }
+    for (const j of jams) { // over the cabs: they gather just where it is
+      const on = picked?.jam === j.id;
+      if (on) g.beginPath(), g.arc(X(j.x), Z(j.z), 24, 0, 7), (g.fillStyle = 'rgba(29,63,174,.28)'), g.fill();
+      g.beginPath(), g.arc(X(j.x), Z(j.z), 8, 0, 7), (g.fillStyle = STUCK), (g.strokeStyle = '#fff'), (g.lineWidth = 3), g.fill(), g.stroke();
+      this.label(g, `Κολλημένα ${j.cars}, ${minutes(now - j.since)}΄`, X(j.x), Z(j.z) - 27, on ? BLUE : STUCK);
     }
     if (picked?.spot) { // a cab would stand here, and look that way
       const { spot } = picked;
