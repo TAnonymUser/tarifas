@@ -4,7 +4,7 @@ import { U } from './materials.js';
 import { roads } from './roads.js';
 import { LOOK } from '#look';
 import { airAt, skyAt, SLUSH } from '../game/clock.js';
-import { Flakes } from './flakes.js';
+import { aim, Flakes, SHINE, shines } from './flakes.js';
 import { snow } from './snow.js';
 import { FALLING } from '../picture/rebuild.js';
 
@@ -25,11 +25,12 @@ export class Weather {
     g.setIndex([0, 1, 2, 0, 2, 3]);
     g.setAttribute('seed', new THREE.InstancedBufferAttribute(Float32Array.from({ length: N * 4 }, Math.random), 4));
     g.instanceCount = N;
-    this.uni = { amt: U.rain, time: U.time, vel: { value: new THREE.Vector3() }, col: { value: new THREE.Color() }, res: { value: 900 } };
+    this.uni = { amt: U.rain, time: U.time, vel: { value: new THREE.Vector3() }, col: { value: new THREE.Color() }, res: { value: 900 }, ...shines() };
     this.drops = new THREE.Mesh(g, new THREE.ShaderMaterial({
       ...FALLING, uniforms: this.uni,
       vertexShader: /* glsl */ `
-        attribute vec4 seed; uniform float amt, time, res; uniform vec3 vel; varying float vA; varying vec2 vU;
+        attribute vec4 seed; uniform float amt, time, res; uniform vec3 vel, col; varying vec3 vC; varying float vA; varying vec2 vU;
+        ${SHINE}
         const vec3 BOX = vec3(26., 15., 26.);
         void main(){
           vec3 fall = vec3(.9, -9.2 - seed.w * 2., .5);
@@ -46,10 +47,12 @@ export class Weather {
           bool gone = vA < .01 || max(a.z, b.z) > -.1;
           vA *= min(1., .0032 * res / (-v.z * 1.1) + .25);
           vU = vec2(position.x, position.y);
+          vC = col;
+          if (!gone) vC += shine(p) * .6, vA *= unroofed(p);
           gl_Position = projectionMatrix * v;
           if (gone) gl_Position = vec4(2., 2., 2., 1.);
         }`,
-      fragmentShader: 'uniform vec3 col; varying float vA; varying vec2 vU; void main(){ float a = vA * .34 * (1. - vU.x * vU.x) * smoothstep(0., .25, vU.y) * smoothstep(1., .7, vU.y); if (a < .02) discard; gl_FragColor = vec4(col, a); }',
+      fragmentShader: 'varying vec3 vC; varying float vA; varying vec2 vU; void main(){ float a = vA * .34 * (1. - vU.x * vU.x) * smoothstep(0., .25, vU.y) * smoothstep(1., .7, vU.y); if (a < .02) discard; gl_FragColor = vec4(vC, a); }',
     }));
     this.drops.frustumCulled = false;
     this.drops.renderOrder = 5;
@@ -112,6 +115,7 @@ export class Weather {
     this.uni.vel.value.set(c * car.v, 0, s * car.v);
     this.uni.res.value = U.tall.value * 0.9;
     this.uni.col.value.copy(sky.scene.fog.color).multiplyScalar(1.5).addScalar(0.02 + U.night.value * 0.05);
+    aim(this.uni, car, U.night.value);
     const A = this.sp.array;
     for (let i = 0; i < this.M; i++) {
       const o = i * 4;
