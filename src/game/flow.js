@@ -218,6 +218,7 @@ export class Flow {
     this.rush = 1e9; // how many tries at once for the cars around somebody who has just got here, and how many times
     this.turns = 4;
     this.until = Infinity; // not after this moment
+    this.surveys = 0; // how many drivers may still have their streets looked up again in this step
     this.thrift = false; // whoever is far from every driver, or stands, is worked out less often
     this.beat = this.born = 0;
     this.cars = [];
@@ -923,7 +924,8 @@ export class Flow {
   /** The lanes around a driver, each as often as it is long and busy, and how much that is altogether. all: with those that others look after. */
   survey(p) {
     const { shut, checks } = this.nav, turn = shut.turn + checks.turn, mark = this.part?.mark(p, p.streets?.wide);
-    if (p.streets && p.streets.turn === turn && p.streets.mark === mark && Math.abs(p.x - p.streets.x) < 40 && Math.abs(p.z - p.streets.z) < 40) return p.streets;
+    // Not for all of them at once when a street closes or a border moves: with 140 drivers that made one step take about twice as long, and everybody's cars stood still for it. Until it is their turn `spawn` looks whether the street is still open and ours
+    if (p.streets && Math.abs(p.x - p.streets.x) < 40 && Math.abs(p.z - p.streets.z) < 40 && ((p.streets.turn === turn && p.streets.mark === mark) || (this.thrift && this.surveys-- <= 0))) return p.streets;
     const R = FAR - 40, list = [], cum = [];
     let sum = 0, theirs = 0, wide = 0;
     for (const e of this.mains(p.x - R, p.z - R, p.x + R, p.z + R)) {
@@ -974,6 +976,7 @@ export class Flow {
   fill(drivers, hour) {
     const share = this.usual * busy(hour) * this.thin;
     this.sort();
+    this.surveys = Math.max(4, drivers.length / 20); // so many again in this step: all within two seconds
     for (const p of drivers) {
       const { sum, all } = this.survey(p);
       if (!sum && all) { p.want = p.has = 0, p.fresh = false; continue; } // others look after everything there
@@ -1049,7 +1052,7 @@ export class Flow {
       while (a < b) cum[(a + b) >> 1] < r ? (a = ((a + b) >> 1) + 1) : (b = (a + b) >> 1);
       const { e, dir, from = 0, long: bit = e.len } = list[a];
       if (!this.mine(e, dir)) continue; // the border has moved a little since the streets were looked at: we do not see who stands there, and they came out of nothing on top of each other
-      if (!this.leads(e, dir) && !(dir < 0 && e.one)) continue;
+      if ((!this.leads(e, dir) && !(dir < 0 && e.one)) || nav.shut.has(e)) continue;
       const l = from + Math.random() * bit, [x, z, ex, ez] = nav.at(e, l, dir), dx = player.x - x, dz = player.z - z, d2 = dx * dx + dz * dz;
       if (d2 > (spots ? RIM * RIM : FAR * FAR) || d2 < (start ? 484 : 4900)) continue;
       if (fast && dx * Math.cos(player.h) + dz * Math.sin(player.h) > 0) continue; // they are gone from there already
