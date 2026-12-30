@@ -12,6 +12,12 @@ test('streets have the lanes that photographs show, and no line where there is o
     if (s.cabs) assert.ok(e.main, s.name);
   }
 });
+test('the Φρούριο is as high as in the survey, and the yard of Άγιος Αχίλλιος level', async () => {
+  const [{ makeHeight, CENTRE }, { readHeights }, { inPublic }] = await Promise.all(['geo', 'gentle', 'whole'].map((f) => import(`../../../tools/${f}.mjs`))), H = makeHeight(readHeights(inPublic('map/height.bin')), CENTRE), way = 'CITY_ID=larissa node tools/hill.mjs';
+  assert.ok(H(-140, -335) > 16.5, way);
+  const yard = [[-281, -336], [-247, -336], [-281, -305], [-247, -305], [-264, -320]].map((p) => H(...p));
+  assert.ok(Math.max(...yard) - Math.min(...yard) < 1, `${yard}`);
+});
 test('five ranks are in the street where a driver of the city has them, and not in the next one', async () => {
   const [{ STANDS }, { default: real }, { toX, toZ }] = await Promise.all(['../../game/stands.js', '../../../tools/cities/larissa-stands.mjs', '../../../tools/geo.mjs'].map((f) => import(f))), told = real.filter((r) => r[3]);
   assert.equal(told.length, 5);

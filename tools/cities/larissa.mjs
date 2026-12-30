@@ -1,7 +1,9 @@
 // Larissa, for the tools that make its map: what no map data says, and what this city has that others do not. What each of these is: athens.mjs.
 import * as G from '../geo.mjs';
+import { SURVEY, YARD } from './larissa-hill.mjs';
 import { LANDMARKS } from './larissa-landmarks.mjs';
 import { SPELT, latin } from './larissa-names.mjs';
+import { THEATRE } from '../../src/cities/larissa/digs-plan.js';
 import { SQUARES, STREETS } from '../../src/cities/larissa/squares-plan.js';
 
 const inside = (ring) => (x, z) => G.pointInRing(x, z, ring);
@@ -160,6 +162,8 @@ export default {
   ],
   /** The old national road, the road to Volos and Farsala and the one to Sykourio go over railways and other roads, with ramps as steep as in a side street. */
   evened: /^(Διακλάδωση Λάρισας|Κωνσταντίνου Καραμανλή|Φαρσάλων|Λάρισας - Συκουρίου|Ιλιάδος)$/,
+  /** The Φρούριο: 16.9 m above the river in a survey, 13.8 in ours, with streets of 5 to 8 % that rose by 1.4 to 5. The ancient theatre was dug and built for the ground round it. */
+  hill: { survey: SURVEY, yard: YARD, spare: [THEATRE] },
   /** Avenues with a guard rail along the carriageway: in the photographs of 2022 to 2026 nobody parks there. */
   unparked: /^(Ανδρέα Παπανδρέου|Σάκη Καράγιωργα|Κίμωνος Σανδράκη)$/,
   /** Photographs of 2022 to 2026: beside the ring to the north a rail and a bare verge, between its directions dry grass, but shrubs on Σάκη Καράγιωργα; and on the roundabouts of the roads to Ioannina, Volos and Agia nothing but a lawn. */
