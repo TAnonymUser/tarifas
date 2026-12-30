@@ -21,6 +21,7 @@ import { drop as dropAd, turnOn } from '@/lib/radio';
 import { UNGIVEN, give, restore } from '@/lib/saves';
 import { keepPass as holdPass } from '@/lib/refunds';
 import { GIFTS, HOLDERS, LEAST, MODES, MONTHS, SECONDS, THIRDS, DAILY as MOST_REWARDS, type Mode, STANDS, TASTES, TUTORIALS } from '@/lib/settings';
+import { unpark as giveBack } from '@/lib/rams';
 import { GUARDS } from '@/lib/shield';
 import { type Term, isTerm, until } from '@/lib/terms';
 import { hold as holdStretch, release as letGo } from '@/lib/tapes';
@@ -280,6 +281,20 @@ export async function courting(f: FormData) {
   const to = GUARDS.find((g) => g === text(f, 'to'));
   if (to) await changeCity({ courting: to });
   revalidatePath('/admin/wireless/settings');
+}
+/** Whether the city does something about those who go on driving into others (lib/rams.ts): not at all, only on paper, or really. */
+export async function ramming(f: FormData) {
+  await requireAdmin();
+  const to = GUARDS.find((g) => g === text(f, 'to'));
+  if (to) await changeCity({ ramming: to });
+  revalidatePath('/admin/players/barred');
+}
+/** One of them does not count, and whoever has no cab because of it gets one again. */
+export async function unpark(f: FormData) {
+  await requireAdmin();
+  const id = text(f, 'id', 36);
+  if (/^[\da-f-]{36}$/.test(id)) await giveBack(id);
+  revalidatePath('/admin/players/barred');
 }
 /** Whether the wireless has a second channel: only while the first is full, always, or never. */
 export async function second(f: FormData) {

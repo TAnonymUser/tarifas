@@ -5,6 +5,7 @@ import { BACK, GONE, NOTES } from '@/lib/kept';
 import { mails } from '@/lib/letters';
 import { CUTS, HASTY, KEEP, KNOWN, SOON, SPAN, WORST } from '@/lib/moderate';
 import { sells } from '@/lib/pay';
+import { DAYS as RAMMED } from '@/lib/rams';
 import { settled } from '@/lib/settings';
 import { CHILD } from '@/lib/shield';
 import { MAIL } from '@/lib/site';
@@ -19,7 +20,7 @@ const YEAR = GONE === 365 ? 'έναν χρόνο' : `${GONE} μέρες`;
 // Every line here has to be true of the code: what is kept is in db/schema.ts, for how long in lib/kept.ts, lib/bans.ts, lib/moderate.ts and lib/tapes.ts, and what the browser remembers in src/.
 export default async function Page() {
   await connection(); // an admin may have switched something on since the last build
-  const { radio, moderate, guard, courting, tape, thanks, friends, mates } = await settled().catch(() => ({ radio: 0, moderate: false, guard: 'off', courting: 'off', tape: false, thanks: 'off', friends: 'on', mates: 'on' })), sold = sells(), letters = sold && mails();
+  const { radio, moderate, guard, courting, tape, thanks, friends, mates, ramming } = await settled().catch(() => ({ radio: 0, moderate: false, guard: 'off', courting: 'off', tape: false, thanks: 'off', friends: 'on', mates: 'on', ramming: 'off' })), sold = sells(), letters = sold && mails();
   const recorded = !!radio && moderate && tape;
   return (
     <main>
@@ -59,6 +60,7 @@ export default async function Page() {
       <p>Κρατάμε πότε παίξατε και για πόση ώρα, αν παίζετε με οθόνη αφής, αν οδηγεί ταξιτζής ή ταξιτζού, πού βρίσκεται το ταξί στην πόλη του παιχνιδιού, τις κούρσες και τις εισπράξεις, ποιες διαφημίσεις του ραδιοφώνου ακούσατε ολόκληρες ή ανοίξατε, και σε ποια νέα του παιχνιδιού πατήσατε «Μου αρέσει». Οι διαφημιζόμενοι βλέπουν μόνο σύνολα. Πού βρίσκεστε στ’ αλήθεια δεν το ξέρουμε.</p>
       <p id="progress">Κρατάμε και την πρόοδό σας, για να μη χαθεί αν ο browser σας αδειάσει τη μνήμη του: λεφτά, κούρσες και αστέρια, ό,τι έχετε στο ταξί, ποιους δρόμους ξέρετε, ποιους «Ιδιαίτερους» γνωρίσατε και τι έχετε κάνει στον δρόμο, για παράδειγμα πόσες φορές πήρατε φρέντο, τι σας ρώτησαν τελευταία και τις καλύτερες ιστορίες σας. Όταν ξεκινάτε νέο παιχνίδι, η προηγούμενη μένει εδώ άλλες {BACK} μέρες. Αν τη μεταφέρετε σε άλλη συσκευή, παίρνετε εκεί νέο τυχαίο αριθμό, και κρατάμε για {YEAR} ποιος ήταν ο παλιός.</p>
       <p>Όσο οδηγείτε, οι άλλοι παίκτες βλέπουν το ταξί σας στον δρόμο και στον χάρτη, με τον αριθμό της άδειας. Στην κατάταξη βλέπουν δίπλα στον αριθμό πόσα εισπράξατε σήμερα και τα αστέρια σας, αν είστε στους 10 πρώτους. Όταν παίζουν τουλάχιστον τρεις, η αρχική σελίδα δείχνει με μια κουκκίδα πού οδηγεί ο καθένας.</p>
+      {ramming !== 'off' && <p>Αν συγκρουστείτε ξανά και ξανά με άλλα ταξί και φταίτε εσείς, κρατάμε για {RAMMED} μέρες πότε έγινε, με ποιους αριθμούς ταξί και πώς.{ramming === 'on' && ' Ο υπολογιστής αποφασίζει μόνος του ποιος φταίει, και μπορεί να σας αφήσει για λίγο χωρίς ταξί. Όσο κρατάει, δεν μπαίνει κανείς καινούργιος από την ίδια διεύθυνση IP. Αν έγινε λάθος, γράψτε μας και το ξαναβλέπουμε εμείς.'}</p>}
       <p>Σβήνονται {YEAR} αφού παίξετε για τελευταία φορά.</p>
 
       <h2>Όσα λέτε στους πελάτες</h2>

@@ -6,6 +6,7 @@ import { answers, events, logs, moves, passes, players, prompts, rides, sessions
 import { worth } from '../src/game/tales.js';
 import { forget as forgetAddresses } from './bans';
 import { forget as forgetFriends } from './friends';
+import { forget as forgetRammings } from './rams';
 import { EDGE, cityOf } from './city';
 import { db } from './db';
 import { alone } from './hours';
@@ -129,12 +130,13 @@ export async function forget(player: string) {
 async function drop(player: string) {
   const d = await db();
   await unlog(player);
-  const { quiet, banned } = await settled(), nobody = Math.max(quiet[player] || 0, banned[player] || 0) > Date.now() ? player : randomUUID(); // who is off the air or kept out is still so, and what we keep for that is this number: with another one the code would bring them back as if nothing had been
+  const { quiet, banned, parked } = await settled(), nobody = Math.max(quiet[player] || 0, banned[player] || 0, parked[player] || 0) > Date.now() ? player : randomUUID(); // who is off the air or kept out is still so, and what we keep for that is this number: with another one the code would bring them back as if nothing had been
   await alone((t) => t.update(passes).set({ playerId: nobody }).where(eq(passes.playerId, player))); // the books only say that somebody paid. All that they had stays together: the code from the menu still brings it back
   await d.update(passes).set({ thingsTo: null }).where(eq(passes.thingsTo, player));
   await forgetFriends(player); // before their shifts are gone
   await d.transaction(async (t) => (await turns(t, player), await t.delete(players).where(eq(players.id, player)))); // not while somebody asks them to be friends
   await forgetAddresses(player);
+  await forgetRammings(player);
   await d.delete(trials).where(eq(trials.playerId, player));
   await d.delete(moves).where(eq(moves.to, player));
   await d.update(moves).set({ from: randomUUID() }).where(eq(moves.from, player)); // whoever has it now has still got it from somewhere

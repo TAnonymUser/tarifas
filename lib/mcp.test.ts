@@ -336,8 +336,8 @@ test('prices: first what it costs, then with that amount, and it is written down
   await d.delete(s.rebates), await d.delete(s.prices), await d.delete(s.passes).where(eq(s.passes.id, 'cs_test_priced'));
 });
 test('the city', async () => {
-  const { now } = await good('change_settings', { licences: 9, driver_radio: true, wireless_mode: 'paid', wireless_moderation: true, wireless_recording: true, wireless_thanks: 'on', wireless_guard: 'watch', wireless_courting: 'off', wireless_first_look: 'off', wireless_second_channel: 'off', wireless_third_channel: 'on', finer_pass_for_sale: false, minutes_between_radio_breaks: 12, friends_for_a_pass: 'ending', friend_passes_a_day: 5, friends_in_the_game: 'off', gift_passes_a_day: 12, pass_holders_at_most: 600, refund_from_days: 7, free_answers_a_day: 1000, tutorial_passenger: 'trial', tutorial_share: 50, tutorial_answers_a_day: 700, sonnet_passengers: 'trial', business_address: 'Οδός 1, Αθήνα' });
-  assert.deepEqual(now, { licences: 9, finer_pass_for_sale: false, driver_radio: true, wireless_mode: 'paid', wireless_moderation: true, wireless_recording: true, wireless_thanks: 'on', wireless_guard: 'watch', wireless_courting: 'off', wireless_first_look: 'off', wireless_second_channel: 'off', wireless_third_channel: 'on', minutes_between_radio_breaks: 12, friends_for_a_pass: 'ending', friend_passes_a_day: 5, friends_in_the_game: 'off', gift_passes_a_day: 12, pass_holders_at_most: 600, refund_from_days: 7, free_answers_a_day: 1000, tutorial_passenger: 'trial', tutorial_share: 50, tutorial_answers_a_day: 700, sonnet_passengers: 'trial', business_address: 'Οδός 1, Αθήνα' });
+  const { now } = await good('change_settings', { licences: 9, driver_radio: true, wireless_mode: 'paid', wireless_moderation: true, wireless_recording: true, wireless_thanks: 'on', wireless_guard: 'watch', wireless_courting: 'off', wireless_first_look: 'off', wireless_second_channel: 'off', wireless_third_channel: 'on', finer_pass_for_sale: false, minutes_between_radio_breaks: 12, friends_for_a_pass: 'ending', friend_passes_a_day: 5, friends_in_the_game: 'off', ramming: 'watch', gift_passes_a_day: 12, pass_holders_at_most: 600, refund_from_days: 7, free_answers_a_day: 1000, tutorial_passenger: 'trial', tutorial_share: 50, tutorial_answers_a_day: 700, sonnet_passengers: 'trial', business_address: 'Οδός 1, Αθήνα' });
+  assert.deepEqual(now, { licences: 9, finer_pass_for_sale: false, driver_radio: true, wireless_mode: 'paid', wireless_moderation: true, wireless_recording: true, wireless_thanks: 'on', wireless_guard: 'watch', wireless_courting: 'off', wireless_first_look: 'off', wireless_second_channel: 'off', wireless_third_channel: 'on', minutes_between_radio_breaks: 12, friends_for_a_pass: 'ending', friend_passes_a_day: 5, friends_in_the_game: 'off', ramming: 'watch', gift_passes_a_day: 12, pass_holders_at_most: 600, refund_from_days: 7, free_answers_a_day: 1000, tutorial_passenger: 'trial', tutorial_share: 50, tutorial_answers_a_day: 700, sonnet_passengers: 'trial', business_address: 'Οδός 1, Αθήνα' });
   // a door of its own, for one city: the other cities' pages go on by the front
   assert.equal((await good('change_settings', { city: 'patra', own_door: true })).now.own_door, true);
   assert.deepEqual([(await settled()).direct, (await good('get_city')).settings.own_door, (await good('get_city', { city: 'patra' })).settings.own_door], [['patra'], undefined, true]);
@@ -444,6 +444,15 @@ test('what is connected is listed, and can be ended, but not by itself', async (
   assert.match((await good('disconnect', { id: one.id })).ok, /Another one/);
   await bad('disconnect', { id: one.id }, /Δεν υπάρχει/);
   assert.deepEqual((await good('list_connections')).connections.map((c: Got) => c.name), ['test']);
+});
+test('who drove into others again and again is listed with the crashes, and gets the taxi back', async () => {
+  const { park } = await import('./rams'), hits = [{ at: Date.now(), licence: 9, why: 'behind', force: 7.25 }];
+  assert.equal((await good('change_settings', { ramming: 'on' })).now.ramming, 'on');
+  await park({ id: ME, licence: 7, kind: 'same', hits, mild: true }, 'athens'), await park({ id: ME, licence: 7, kind: 'many', hits, mild: false }, 'athens');
+  const got = await good('list_rammings'), [last, first] = got.list;
+  assert.deepEqual([got.ramming, got.without_a_taxi_now.length, last.kind, last.crashes[0].into_taxi, !!last.without_a_taxi_until, first.only_watched], ['on', 1, 'several taxis', 9, true, true]);
+  await good('forgive_ramming', { id: last.id }), await bad('forgive_ramming', { id: last.id }, /δεν μετράει/), await bad('forgive_ramming', { id: first.id }, /δεν μετράει/);
+  assert.deepEqual([(await good('list_rammings')).without_a_taxi_now, (await good('change_settings', { ramming: 'watch' })).now.ramming], [[], 'watch']);
 });
 test('what drivers said on the radio, and what came of it', async () => {
   const YOU = '11111111-0000-4000-8000-000000000001', d = await db(), said = { licence: 7, secs: 2 }, ago = (hours: number) => new Date(Date.now() - hours * 3600e3);
