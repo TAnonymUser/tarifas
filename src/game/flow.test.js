@@ -1004,6 +1004,23 @@ test('two motorcycles side by side do not wait for each other at every green lig
   }
 });
 
+test('a motorcycle does not wait at the lights where those from another street come past', () => {
+  // the small street that runs from Αμαλίας up beside Βασιλίσσης Σοφίας, before Syntagma: to the left of its lane those from Σοφίας come out of the junction (30 December)
+  const flow = new Flow(nav, 0), find = (x, z, h) => { const e = nav.nearest(x, z, 8, (e) => e.main && e.one && e.pts[0][0] < x === h > 0).e; return flow.lane(e, 1, 0); };
+  const small = find(105, -70, 1), wide = find(105, -73.5, -1);
+  assert.deepEqual([small.sig ? 1 : 0, flow.lanes(small.e, 1).n, flow.lanes(wide.e, 1).n], [1, 1, 3]);
+  assert.equal(flow.gap(small, -1), null, 'not on its left');
+  assert.ok(nav.edges.some((e) => e.main && e.one && flow.lanes(e, 1).n === 1 && flow.gap(flow.lane(e, 1, 0), -1) === -1.4), 'elsewhere they do');
+  // three cars before the red light, a motorcycle behind them, and those from Σοφίας have to get out of the junction
+  flow.time = 1000;
+  while (flow.state(small) !== 2 || (flow.time -= 0.5, flow.state(small) === 2)) flow.time += 1;
+  for (const [s, kind] of [[small.sig.s - 3, 0], [small.sig.s - 9.5, 0], [small.sig.s - 14, MOTO]]) { const c = flow.make(small, s, { kind, think: 0 }); flow.plan(c), flow.pose(c, true), flow.add(c); }
+  const [, , rider] = flow.cars;
+  let most = 0;
+  for (let k = 0; k < 150; k++) (flow.time += 0.1), flow.step(0.1, [{ x: 140, z: -20, h: 0, has: 0, want: 0 }], 0), (most = Math.max(most, Math.abs(rider.side)));
+  assert.ok(most < 0.5, `it moved ${most.toFixed(1)} m to the side`);
+});
+
 test('no car starts behind a corner that a driver is about to pass', () => {
   // one house on the right of a street that runs along x: from x = 40 on one sees into the street behind it
   const walls = { between(ax, az, bx, bz) { for (let k = 1; k < 100; k++) { const x = ax + ((bx - ax) * k) / 100, z = az + ((bz - az) * k) / 100; if (x > 0 && x < 40 && z > 10 && z < 90) return true; } return false; } };

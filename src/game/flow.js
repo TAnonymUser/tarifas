@@ -1261,9 +1261,27 @@ export class Flow {
     if (!L.e.one) {
       if (to > 0) return null;
       const half = (off + (L.dir > 0 ? L.e.bwd : L.e.fwd)[0]) / 2; // to the middle of what the parked cars leave
-      return half > ASTRIDE + 1.4 ? -Math.min(half - ASTRIDE, 1.5) : null; // those who come the other way need all of their side
+      return half > ASTRIDE + 1.4 && !this.juts(L, -Math.min(half - ASTRIDE, 1.5)) ? -Math.min(half - ASTRIDE, 1.5) : null; // those who come the other way need all of their side
     }
-    return to <= 0 && off - 1.4 > lo - 0.5 ? -1.4 : to >= 0 && off + 1.4 < hi + 0.5 ? 1.4 : null;
+    return to <= 0 && off - 1.4 > lo - 0.5 && !this.juts(L, -1.4) ? -1.4 : to >= 0 && off + 1.4 < hi + 0.5 && !this.juts(L, 1.4) ? 1.4 : null;
+  }
+
+  /** Would somebody who waits at the end of a lane, so far to the side, stand where those from another street come past? Where the small street from Αμαλίας runs up beside Βασιλίσσης Σοφίας, motorcycles stood in front of whoever came out of that one, who stopped in the middle of the junction. Neither could go until the lights had changed, and Σοφίας and Ακαδημίας were full for an hour (30 Dec 2026). */
+  juts(L, side) {
+    const { grown } = this.nav, N = this.nav.nodes[L.node];
+    if (!L.jut || L.jutsAt !== grown) (L.jutsAt = grown), (L.jut = new Map()); // on a page the other streets may come in later
+    if (L.jut.has(side) || !N) return !!L.jut.get(side);
+    const near = [], from = [], into = [], p = [0, 0, 0, 0];
+    for (const e of N.deg > 2 ? N.all : []) if (e !== L.e) for (const dir of [1, -1]) for (let k = 0, { n } = this.lanes(e, dir); k < n; k++) ((dir > 0 ? e.b : e.a) === L.node ? from : into).push(this.lane(e, dir, k));
+    near.push(...from, ...into);
+    for (const A of from) for (const B of into) if (A.e !== B.e && this.onward(A.e, A.dir).some((o) => o.e === B.e && o.dir === B.dir)) near.push(this.turn(A, B));
+    let yes = false;
+    for (let s = Math.max(0, L.len - 9); s <= L.len && !yes; s += 1.5) {
+      const [x, z, dx, dz] = L.at(s, p);
+      yes = near.some((M) => { const d = nearestOn(M, x - dz * side, z + dx * side).d; return d < 1.4 && d < nearestOn(M, x, z).d - 0.2; });
+    }
+    L.jut.set(side, yes);
+    return yes;
   }
 
   // ---------------------------------------------------------------- junctions
