@@ -78,6 +78,17 @@ test('whoever still has a cab or a place on one goes back there, also if their p
   assert.equal(await place(id(9), { ...me, was: B }), B);
   old = false;
 });
+test('while a server changes to a new version nobody loses their place in its queue, and after five minutes it counts as gone', async () => {
+  let t = later + 60_000;
+  mock.method(Date, 'now', () => t);
+  const me = { at: A, was: A, paid: false, friend: null } as const;
+  assert.equal(await place(id(8), me), A);
+  now.athens = null, t += 60_000; // and what everybody shares is old by then
+  assert.equal(await place(id(8), me), A, 'it does not answer for a moment');
+  t += 300_000;
+  await place(id(8), me), await new Promise((r) => setTimeout(r, 50));
+  assert.equal(await place(id(8), me), B, 'it is gone');
+});
 test('news for Athens are for both of its servers', () => {
   const n = { city: A, at: Date.now() };
   assert.deepEqual([isFor(n, undefined, A), isFor(n, undefined, B), isFor(n, undefined, 'patra'), isFor({ ...n, city: B }, undefined, A)], [true, true, false, false]);

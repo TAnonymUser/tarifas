@@ -10,9 +10,14 @@ import { HERE } from './live';
 
 /** free: how many could drive there at once for nothing. waiting: how many stand in its queue. driving: with and without a pass. */
 export type Seats = { free: number; waiting: number; driving: number };
+const LOST = 300_000; // milliseconds without an answer until a server counts as gone. A release changes it within seconds, and a place in its queue is kept for ten minutes
+const born = Date.now(), heard = new Map<string, number>(); // when each last answered this copy of the web
+/** Whether one that does not answer now did so a moment ago. After a start of the web nobody has been heard yet, and that is no reason to give one up. */
+const lately = (id: string) => Date.now() - (heard.get(id) ?? born) < LOST;
 /** Of every city that answers. The same answer serves everybody for a few seconds. */
 export const seats = handy('seats', async (): Promise<Partial<Record<Id, Seats>>> => Object.fromEntries((await Promise.all(built().map(async (id) => {
   const c = await headcount(id);
+  if (c) heard.set(id, Date.now());
   return c ? [[id, { free: room(c), waiting: c.waiting, driving: c.free + c.paid + c.offered }]] : [];
 }))).flat()), {});
 
@@ -46,5 +51,6 @@ export async function place(player: string, { at, was, paid, friend }: { at: Id;
     if (said.some((s) => s.has === undefined) && (await seats())[ids[0]]) return ids[0]; // for the minutes in which a release has changed the web and not yet every city: the first one is where such a page was. Whoever is new there and has to wait is moved by the queue itself
   }
   const now = await seats();
+  if (was && !now[was as Id] && ids.includes(was as Id) && lately(was)) return was as Id; // it is changing to a new version, and has their place. Until 30 Dec 2026 whoever asked in that moment was sent to the end of the other queue
   return choose(ids, now, { was, paid, friends: was && now[was as Id] ? {} : await company(player, ids, friend).catch(() => ({})) });
 }
