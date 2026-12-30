@@ -3,6 +3,7 @@ import { sql } from 'drizzle-orm';
 import { NAMES as athens } from '../src/cities/athens/stands-names.js';
 import { NAMES as patra } from '../src/cities/patra/stands-names.js';
 import { NAMES as larissa } from '../src/cities/larissa/stands-names.js';
+import { NAMES as volos } from '../src/cities/volos/stands-names.js';
 import { NAMES as thessaloniki } from '../src/cities/thessaloniki/stands-names.js';
 import type { Id } from './city';
 import { rows } from './db';

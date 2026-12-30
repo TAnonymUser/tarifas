@@ -7,6 +7,7 @@ export const SIGNS = {
   athens2: { sign: 'ΔΕΥΤΕΡΗ ΑΘΗΝΑ', latin: 'DEFTERI ATHINA', is: 'Δεύτερη Αθήνα', path: '/', short: 'ath2', like: 'athens' }, // like: the same streets and the same page once more, with a city server, drivers, a queue and a wireless of its own (src/game/room.js)
   thessaloniki2: { sign: 'ΔΕΥΤΕΡΗ ΘΕΣΣΑΛΟΝΙΚΗ', latin: 'DEFTERI THESSALONIKI', is: 'Δεύτερη Θεσσαλονίκη', path: '/thessaloniki', short: 'skg2', like: 'thessaloniki' }, // new ones go to the end: the ports go by the order
   larissa: { sign: 'ΛΑΡΙΣΑ', latin: 'LARISA', is: 'Λάρισα', path: '/larissa', short: 'lra' },
+  volos: { sign: 'ΒΟΛΟΣ', latin: 'VOLOS', is: 'Βόλος', him: 'Βόλο', path: '/volos', short: 'vol' },
 };
 export const FIRST = 'athens'; // the one at the address of the game itself
 /** «στην Αθήνα», «στη Θεσσαλονίκη», «στον Βόλο». */
@@ -33,6 +34,10 @@ const ROADS = [
   { ends: ['athens', 'larissa'], km: 355, past: [['Θήβα', 88], ['Λαμία', 214]] },
   { ends: ['larissa', 'thessaloniki'], km: 147, past: [['Κατερίνη', 79]] },
   { ends: ['patra', 'larissa'], km: 321, past: [['Ναύπακτος', 16], ['Ιτέα', 112], ['Λαμία', 180]] },
+  { ends: ['athens', 'volos'], km: 330, past: [['Θήβα', 88], ['Λαμία', 214], ['Αλμυρός', 293]] },
+  { ends: ['volos', 'thessaloniki'], km: 210, past: [['Βελεστίνο', 18], ['Κατερίνη', 142]] },
+  { ends: ['patra', 'volos'], km: 297, past: [['Ναύπακτος', 16], ['Ιτέα', 112], ['Λαμία', 180], ['Αλμυρός', 260]] },
+  { ends: ['larissa', 'volos'], km: 62, past: [['Βελεστίνο', 44]] },
 ];
 /** The way from one to the other, or null if there is no road yet: { km, past: [[town, how far it is from where one started]] }. */
 export function way(from, to) {
