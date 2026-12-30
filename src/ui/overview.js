@@ -38,7 +38,7 @@ export class Overview extends PaperMap {
   ranks = () => STANDS;
   /** @type {{ key: string, cabs: number[], folk: number }[]} the taxi ranks where a cab or a passenger waits now, as the city says */
   queues = [];
-  /** @type {import('../../server/jams').Traffic | null} where the other cars are slow or stand still, and which trams are late, as the city says */
+  /** @type {import('../../server/jam').Traffic | null} where the other cars are slow or stand still, and which trams are late, as the city says */
   traffic = null;
   /** @type {{ taxi?: string, event?: number, jam?: number, x?: number, z?: number, spot?: { x: number, z: number, h: number, street: string } | null } | null} what somebody has picked */
   picked = null;

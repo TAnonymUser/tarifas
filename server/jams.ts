@@ -1,33 +1,21 @@
 // Where the traffic of a city stands still, for how long, and where its trams are: for /admin (lib/city.ts asks for it). On 30 December 2026 Amalias in Athens was jammed for two hours, and we heard of it from the drivers: the panel only knew the cabs.
 // It looks at all cars every few seconds, not at every step, and changes nothing about how they drive. There are only cars where somebody drives: where nobody does it knows nothing.
 import type { Nav } from '../src/game/nav.js';
+import { FEW, type Jam, LASTS, type Over, SLOW, STUCK, type Slow, type Traffic, type Tram } from './jam';
 import type { Car, Driver } from './traffic';
 
 export const EVERY = 5000; // milliseconds from one look to the next
 const FREE = 12; // metres: whoever has got further than that has moved. A car that only closes up behind the one in front has not
-export const STUCK = 120_000; // milliseconds in the same place: longer than any red light
-export const LASTS = 5 * 60_000; // a jam that is as old as that is one that somebody should look at
-export const FEW = 4; // cars that make a jam
-const NEAR = 25; // and how close they are to each other, in metres
+const NEAR = 25; // metres: how close the cars of a jam are to each other
 const BESIDE = 20, WAITS = 60_000; // metres from a car that is stuck, and how long a cab has stood there to be caught in it as well
 const SAME = 90, AGAIN = STUCK + 60_000; // metres that a jam moves between two looks at the most, and how long it may be gone and still be the same one: when half of it gets away, those who come after count only once they have stood for STUCK
-export const SLOW = 2.5; // metres a second: less than that is slow
 const PACE = 60_000, STILL = 0.7; // milliseconds over which we take the speed of a car, so that a red light alone does not make it slow, and metres a second at which it hardly moves
 const PAST = 40, KEPT = 24 * 3600e3; // jams that are over: how many we remember, and for how long
-const BIG = 8; // BUS in src/game/flow.js, which the web that reads this file has no use for: from here on it is a bus, a trolley or a coach
+const BIG = 8; // BUS in src/game/flow.js: from here on it is a bus, a trolley or a coach
 const USUAL = 8; // metres a second: what we believe of a car that we see for the first time
 
 type Mark = { x: number; z: number; since: number; pace: number; look: number };
 type Street = { i: number; name: number; pts: [number, number][]; one: number };
-/** since: when its first car stopped. x, z: where the one stands that has been there the longest. cars: that have been stuck for longer than STUCK, most: the most there ever were, big: how many of them are buses. taxis: the cabs caught in it. */
-export type Jam = { id: number; street: string; x: number; z: number; since: number; cars: number; most: number; big: number; taxis: number[] };
-/** One that is over. until: when it was last seen. That may also mean that nobody drives there any more. */
-export type Over = Omit<Jam, 'taxis' | 'big' | 'cars'> & { until: number };
-/** way: the line on the map, level 1 slow, 2 it hardly moves, or one of its lanes does not. kmh: how fast the cars there have been over the last minute. */
-export type Slow = { street: string; level: 1 | 2; cars: number; kmh: number; way: [number, number][] };
-/** One tram. no, to: its line and where it goes. late: seconds. held: how many it has stood for somebody who is in its way. */
-export type Tram = { id: number; no: number; to: string; street: string; x: number; z: number; kmh: number; stop: string; late: number; held: number };
-export type Traffic = { at: number; cars: number; kmh: number | null; stuck: number; jams: Jam[]; past: Over[]; slow: Slow[]; trams: Tram[]; told?: [number, number, number, number][] };
 export type SavedJams = { at: number; next: number; marks: [n: number, x: number, z: number, since: number][]; jams: (Jam & { seen: number })[]; past: Over[] };
 
 export class Jams {

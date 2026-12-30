@@ -5,7 +5,7 @@ import { type FormEvent, type KeyboardEvent, useEffect, useLayoutEffect, useRef,
 import { flushSync } from 'react-dom';
 import type { AtRank, Driver, Id } from '@/lib/city';
 import type { Done } from '@/lib/stats';
-import type { Jam, Traffic, Tram } from '@/server/jams';
+import type { Jam, Traffic, Tram } from '@/server/jam';
 import { MAP } from '@/src/cities/load.js';
 import { NAME } from '@/src/game/fine.js';
 import { FIRST, remember } from '@/src/cities/signs.js';

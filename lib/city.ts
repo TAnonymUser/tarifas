@@ -1,7 +1,7 @@
 // What the web asks of the city servers (server/index.ts), for /admin: there is one for each city. A city believes a request that is signed and a few seconds old at most.
 import { existsSync } from 'node:fs';
 import { FIRST, SIGNS, doorOf, isCity, mapOf } from '../src/cities/signs.js';
-import type { Jam, Traffic } from '../server/jams';
+import type { Jam, Traffic } from '../server/jam';
 import { seal } from './guard';
 
 export type Id = keyof typeof SIGNS;

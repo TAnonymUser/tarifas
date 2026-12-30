@@ -46,7 +46,7 @@ import { key } from './keys';
 import { live } from './live';
 import { GUIDE, counts, shifts, visits } from './log';
 import { around } from '../app/admin/(in)/wireless/to';
-import { FEW, type Jam, LASTS, SLOW as CRAWL, STUCK } from '../server/jams';
+import { FEW, type Jam, LASTS, SLOW as CRAWL, STUCK } from '../server/jam';
 import { ROOM, ROOMS } from '../server/turns';
 import { CUTS, DOUBT, HASTY, KEEP, KNOWN, ONLY, RUDE, SOON, SPAN, SURE, type Talk, WORST, chatter, forgive as takeBack, grave, quarrel, quarters, transcript, wireless } from './moderate';
 import { kept } from './minute';

@@ -1,7 +1,7 @@
 // Today so far beside yesterday up to the same time of day, and what happened last: the first page of /admin. Days are Athens days.
 import { sql } from 'drizzle-orm';
 import { FIRST } from '../src/cities/signs.js';
-import type { Jam } from '../server/jams';
+import type { Jam } from '../server/jam';
 import { type Ails, ails, copied, lately, look } from './box';
 import type { Handover, Id } from './city';
 import { type Left, left, short } from './credits';

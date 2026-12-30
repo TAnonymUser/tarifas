@@ -3,7 +3,7 @@ import { sql } from 'drizzle-orm';
 import { FIRST, SIGNS } from '../src/cities/signs.js';
 import { type Headcount, type Id, built, count, everywhere } from './city';
 import { rows } from './db';
-import type { Jam } from '../server/jams';
+import type { Jam } from '../server/jam';
 import { type Doors, doors } from './doors';
 import { today } from './guard';
 import { TODAY } from './period';
