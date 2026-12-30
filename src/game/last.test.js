@@ -25,7 +25,7 @@ function page() {
   f.talk = Object.assign(Object.create(Talk.prototype), { f, g: f.g, can: {}, tales: [], state: 'idle', mic: { open: none }, leave: none, stop: none, update: none, weigh: () => null, streets: async () => {} });
   Object.defineProperties(f.talk, { on: { value: false }, busy: { value: false } });
   f.answers = new Answers(f), f.refusal = new Refusal(f);
-  f.host = { board() {} }, f.rare = { left() {} }, f.workshop = { board() {}, update() {}, waits() {}, arrive() {}, end() {} };
+  f.host = { board() {} }, f.workshop = { board() {}, update() {}, waits() {}, arrive() {}, end() {} };
   f.treat = f.smell = f.sugar = f.admire = { update() {} };
   const go = (secs, v = 0) => {
     for (let i = 0; i < secs * 10 && f.state === 'ride'; i++) (car.v = v), (f.t += 0.1), (f.stopFor = v < 0.6 ? f.stopFor + 0.1 : 0), f.riding(0.1, v);
@@ -67,6 +67,11 @@ test('a passenger who has had enough still gets out when the page was loaded aga
   more.go(1);
   assert.deepEqual([more.f.state, more.f.ride, more.ends, more.f.money, more.f.stars, more.said, more.toasts], ['leaving', null, ['left'], 10, [1], [ENOUGH[0][0]], [UNPAID]]);
   assert.equal(more.notes.at(-1), 'had enough');
+});
+test('one who is no longer in the game is not there either when the page is opened again', () => {
+  const p = ride(), kept = JSON.parse(JSON.stringify(Last.prototype.ride(p.f.ride)));
+  kept.p.guest = 'frapes', assert.ok(revive(structuredClone(kept), p.f.g.nav));
+  kept.p.guest = 'whoever advertised last month', assert.equal(revive(kept, p.f.g.nav), null);
 });
 test('anybody else rides on', () => {
   const more = again(ride());

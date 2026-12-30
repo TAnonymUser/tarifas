@@ -70,7 +70,7 @@ function One({ p, r, all: { posters, spots, towns }, admin }: { p: Pack; r: Resu
         </details>
         <details>
           <summary>Αλλάξτε τις ρυθμίσεις</summary>
-          <Settings key={JSON.stringify([p.name, p.link, p.small, p.adults, p.starts, p.ends, p.share])} passengers={known.length > 0} pack={{ id: p.id, name: p.name, link: p.link, small: p.small, adults: p.adults, starts: p.starts ? typed(p.starts) : '', ends: p.ends ? typed(p.ends) : '', share: p.share }} />
+          <Settings passengers={known.length > 0} pack={{ id: p.id, name: p.name, link: p.link, small: p.small, adults: p.adults, starts: p.starts ? typed(p.starts) : '', ends: p.ends ? typed(p.ends) : '', share: p.share }} />
           <form action={dropPack}><input type="hidden" name="id" value={p.id} /><Sure ask={`Να σβηστεί το πακέτο «${p.name}»; Οι αφίσες και τα σποτ μένουν, σβηστά. Η σελίδα του διαφημιστή και όσα μετρήθηκαν για τους επιβάτες χάνονται.`}>Σβήστε το</Sure></form>
         </details>
       </Only>

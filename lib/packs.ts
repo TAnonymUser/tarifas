@@ -92,21 +92,26 @@ export async function putIn(what: What, id: string, pack: string | null): Promis
 
 // ---- for the game
 export type Sponsor = { guest: string; pack: string; name: string; link: string; small?: string; adults?: true; until?: number };
+/** Whether any package that runs has a passenger: every page asks every half a minute, and on most days there is none. */
+const some = () => rows(sql`select 1 from pack_guests g join packs p on p.id = g.pack_id where ${RUNS} limit 1`).then((l) => l.length > 0);
 /** Which passengers of advertisers may come to this player now: those of the packages that run, without whom they have met in the same one. */
 export async function sponsors(player: string): Promise<Sponsor[]> {
   const known = new Set(sponsored().map((g) => g.id));
-  if (!known.size) return [];
+  if (!known.size || !(await some())) return [];
   const l = await rows<{ guest: string; pack: string; name: string; link: string; small: string; adults: boolean; ends: number | null }>(sql`
     select g.guest, p.id as pack, p.name, p.link, p.small, p.adults, ${ms('ends')} as ends from pack_guests g join packs p on p.id = g.pack_id
     where ${RUNS} and not exists (select 1 from meetings m where m.pack_id = p.id and m.guest = g.guest and m.player_id = ${player}::uuid) order by g.guest`);
   return l.filter((g) => known.has(g.guest)).map(({ small, adults, ends, ...g }) => ({ ...g, ...(small && { small }), ...(adults && { adults }), ...(ends !== null && { until: ends }) }));
 }
-/** One of them has got in. The page only says who sits in the back, as for every ride: which package that is, and whether it runs, we know ourselves. */
+/** One of them has got in. The page only says who sits in the back, as for every ride: which package that is, and whether it runs, we know ourselves. Whoever opens the page anew on the way tells us again, under another name for the ride: that is the same meeting, also when the package is over by then. */
 export async function gotIn(player: string, ride: string, guest: string) {
   if (!book[guest]?.sponsor) return;
-  await rows(sql`
+  const met = await rows(sql`
     insert into meetings (ride, pack_id, guest, player_id, city) select r.id, p.id, g.guest, r.player_id, s.city from rides r join sessions s on s.id = r.session_id, pack_guests g join packs p on p.id = g.pack_id
-    where r.id = ${ride}::uuid and r.player_id = ${player}::uuid and g.guest = ${guest} and ${RUNS} on conflict do nothing`);
+    where r.id = ${ride}::uuid and r.player_id = ${player}::uuid and g.guest = ${guest} and ${RUNS} on conflict (pack_id, guest, player_id) do update set ride = excluded.ride returning 1`);
+  if (!met.length) await rows(sql`
+    update meetings m set ride = r.id from rides r where r.id = ${ride}::uuid and r.player_id = ${player}::uuid and m.player_id = r.player_id and m.guest = ${guest} and not m.done and m.at > now() - interval '1 day'
+      and m.at = (select max(at) from meetings where player_id = r.player_id and guest = ${guest})`);
 }
 /** They have paid. */
 export const droveThem = async (player: string, ride: string) => void (await rows(sql`update meetings set done = true where ride = ${ride}::uuid and player_id = ${player}::uuid and not done`));

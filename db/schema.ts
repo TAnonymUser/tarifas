@@ -395,9 +395,9 @@ export const packGuests = pgTable('pack_guests', {
   packId: text('pack_id').notNull().references(() => packs.id, { onDelete: 'cascade' }),
 }, (t) => [index('pack_guests_pack').on(t.packId)]);
 
-/** Every time one of these got into somebody's cab. */
+/** Who has had one of these in their cab. Each player once in a package, however often the page is opened anew on the way. */
 export const meetings = pgTable('meetings', {
-  ride: uuid().primaryKey(), // no reference: a story that an admin deletes takes its ride along, and it was a meeting all the same
+  ride: uuid().notNull(), // the last part of that ride: a page that is opened anew gives it another name. No reference: a story that an admin deletes takes its ride along, and it was a meeting all the same
   packId: text('pack_id').notNull().references(() => packs.id, { onDelete: 'cascade' }),
   guest: text().notNull(),
   playerId: uuid('player_id').notNull().references(() => players.id, { onDelete: 'cascade' }),
@@ -405,7 +405,7 @@ export const meetings = pgTable('meetings', {
   at: now('at'),
   done: boolean().notNull().default(false), // they were driven to where they wanted to go
   opened: integer().notNull().default(0), // how often the driver opened the link
-}, (t) => [index('meetings_pack').on(t.packId, t.at), index('meetings_player').on(t.playerId)]);
+}, (t) => [primaryKey({ columns: [t.packId, t.guest, t.playerId] }), index('meetings_ride').on(t.ride), index('meetings_player').on(t.playerId)]);
 
 /** Adverts in the bus shelters. The game's own are here only once somebody has switched them: they have no picture and no hash. See lib/ads.ts. */
 export const ads = pgTable('ads', {
@@ -444,7 +444,8 @@ export const airings = pgTable('airings', {
   city: city(), // each has breaks of its own
   byHand: boolean('by_hand').notNull().default(false),
   radios: integer().notNull(), // how many were on
-}, (t) => [index('airings_ad').on(t.adId)]);
+  packId: text('pack_id').references(() => packs.id, { onDelete: 'set null' }), // for which package: an advert may be in another one tomorrow, and what was counted stays with the one that it was for
+}, (t) => [index('airings_ad').on(t.adId), index('airings_pack').on(t.packId)]);
 
 /** And everybody who heard it from beginning to end. */
 export const hearings = pgTable('hearings', {

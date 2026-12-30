@@ -1,5 +1,5 @@
 {
-  "id": "4c053857-626e-40c1-8922-4f008887f8c2",
+  "id": "d90b1ca4-ca4c-4f6d-8b66-1a8e99ba061f",
   "prevId": "c211b788-c228-44d9-bd8d-8941bc2e643d",
   "version": "7",
   "dialect": "postgresql",
@@ -314,6 +314,12 @@
           "type": "integer",
           "primaryKey": false,
           "notNull": true
+        },
+        "pack_id": {
+          "name": "pack_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
         }
       },
       "indexes": {
@@ -322,6 +328,21 @@
           "columns": [
             {
               "expression": "ad_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "airings_pack": {
+          "name": "airings_pack",
+          "columns": [
+            {
+              "expression": "pack_id",
               "isExpression": false,
               "asc": true,
               "nulls": "last"
@@ -345,6 +366,19 @@
             "id"
           ],
           "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "airings_pack_id_packs_id_fk": {
+          "name": "airings_pack_id_packs_id_fk",
+          "tableFrom": "airings",
+          "tableTo": "packs",
+          "columnsFrom": [
+            "pack_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
           "onUpdate": "no action"
         }
       },
@@ -1834,7 +1868,7 @@
         "ride": {
           "name": "ride",
           "type": "uuid",
-          "primaryKey": true,
+          "primaryKey": false,
           "notNull": true
         },
         "pack_id": {
@@ -1885,17 +1919,11 @@
         }
       },
       "indexes": {
-        "meetings_pack": {
-          "name": "meetings_pack",
+        "meetings_ride": {
+          "name": "meetings_ride",
           "columns": [
             {
-              "expression": "pack_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "at",
+              "expression": "ride",
               "isExpression": false,
               "asc": true,
               "nulls": "last"
@@ -1950,7 +1978,16 @@
           "onUpdate": "no action"
         }
       },
-      "compositePrimaryKeys": {},
+      "compositePrimaryKeys": {
+        "meetings_pack_id_guest_player_id_pk": {
+          "name": "meetings_pack_id_guest_player_id_pk",
+          "columns": [
+            "pack_id",
+            "guest",
+            "player_id"
+          ]
+        }
+      },
       "uniqueConstraints": {},
       "policies": {},
       "checkConstraints": {},

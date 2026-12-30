@@ -21,14 +21,14 @@ export type Results = {
   days: { day: string; heard: number; met: number; opened: number }[]; // of Athens, those on which there was anything
 };
 
-/** Without what an admin has played by hand, and without what a radio advert did before the package began. */
+/** Without what an admin has played by hand, and without what a radio advert did while it was in no package or in another one. */
 export async function results(p: Pack): Promise<Results> {
-  const from = p.starts === null ? sql`true` : sql`r.at >= to_timestamp(${p.starts / 1000}::float8)`, out = sql`w as (select r.at, r.ad_id from airings r join radio_ads a on a.id = r.ad_id where a.pack_id = ${p.id} and not r.by_hand and ${from})`;
+  const out = sql`w as (select at, ad_id from airings where pack_id = ${p.id} and not by_hand)`; // what went out for this package, wherever the advert was before and is now
   const [spots, [air], guests, [all], days, posters] = await Promise.all([
     rows<Spot>(sql`
       with ${out}, h as (select ad_id, count(*)::int as heard, count(distinct player_id)::int as people from w join hearings using (at) group by 1), o as (select ad_id, sum(times)::int as opened, count(distinct player_id)::int as openers from w join openings using (at) group by 1)
       select a.name, a.link <> '' as link, a.secs::float8 as secs, (select count(*) from w where ad_id = a.id)::int as times, coalesce(h.heard, 0) as heard, coalesce(h.people, 0) as people, coalesce(o.opened, 0) as opened, coalesce(o.openers, 0) as openers
-      from radio_ads a left join h on h.ad_id = a.id left join o on o.ad_id = a.id where a.pack_id = ${p.id} order by a.created_at, a.id`),
+      from radio_ads a left join h on h.ad_id = a.id left join o on o.ad_id = a.id where a.pack_id = ${p.id} or a.id in (select ad_id from w) order by a.created_at, a.id`),
     rows<{ people: number; openers: number }>(sql`with ${out} select (select count(distinct player_id) from w join hearings using (at))::int as people, (select count(distinct player_id) from w join openings using (at))::int as openers`),
     rows<Omit<Guest, 'name'> & { guest: string }>(sql`
       select guest, count(m.ride)::int as met, count(distinct player_id)::int as people, (count(*) filter (where done))::int as done, coalesce(sum(opened), 0)::int as opened, (count(distinct player_id) filter (where opened > 0))::int as openers

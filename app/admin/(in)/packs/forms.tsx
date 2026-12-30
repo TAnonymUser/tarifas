@@ -1,18 +1,23 @@
 'use client';
 import { useActionState } from 'react';
-import { packUp, savePack } from '../../actions';
+import { packUp, savePack, type Told } from '../../actions';
 import { useEdits } from '../only';
 
-const Says = ({ told }: { told: { ok?: string; error?: string } | null }) => <p className={'note' + (told?.error ? ' bad' : '')} role="status">{told?.error || told?.ok}</p>;
+const Says = ({ told }: { told: Told }) => <p className={'note' + (told?.error ? ' bad' : '')} role="status">{told?.error || told?.ok}</p>;
 export type Fields = { id: string; name: string; link: string; small: string; adults: boolean; starts: string; ends: string; share: number | null };
 
-/** A new one, or other settings for one that is there. */
-export function Settings({ pack: p, passengers }: { pack?: Fields; passengers: boolean }) {
-  const [told, act, busy] = useActionState(savePack, null);
+type Typed = { [k in keyof Fields]?: Fields[k] | string };
+type Now = { told: Told; was?: Typed; n: number };
+/** A new one, or other settings for one that is there. When something is wrong what was typed stays in the form, which React would empty. */
+export function Settings({ pack, passengers }: { pack?: Fields; passengers: boolean }) {
+  const [{ told, was: p, n }, act, busy] = useActionState(async ({ n }: Now, f: FormData): Promise<Now> => {
+    const told = await savePack(null, f).catch((): Told => ({ error: 'Δεν έφτασε στον διακομιστή. Δοκιμάστε ξανά.' })), text = (k: string) => String(f.get(k) || '');
+    return { told, was: told?.error || pack ? { name: text('name'), link: text('link'), small: text('small'), adults: f.get('adults') === 'on', starts: text('starts'), ends: text('ends'), share: text('share') } : undefined, n: n + 1 };
+  }, { told: null, was: pack, n: 0 });
   return (
-    <form className="form" action={act}>
-      {!p && <h2>Νέο πακέτο</h2>}
-      {p && <input type="hidden" name="id" value={p.id} />}
+    <form className="form" action={act} key={n}>
+      {!pack && <h2>Νέο πακέτο</h2>}
+      {pack && <input type="hidden" name="id" value={pack.id} />}
       <label>Διαφημιζόμενος <span>Το βλέπει στη σελίδα του, και οι οδηγοί όταν οδηγούν ειδικό επιβάτη του.</span><input name="name" defaultValue={p?.name} maxLength={60} required /></label>
       <div className="row">
         <label>Αρχή <span>Ώρα Ελλάδας. Κενό: μόλις ανάψει.</span><input name="starts" type="datetime-local" defaultValue={p?.starts} /></label>
@@ -23,10 +28,10 @@ export function Settings({ pack: p, passengers }: { pack?: Fields; passengers: b
         <legend>Για τους ειδικούς επιβάτες του</legend>
         <label>Σύνδεσμος <span>Ανοίγει από τη γραμμή «Διαφήμιση», σε όλη την κούρσα. Τα σποτ έχουν δικό τους.</span><input name="link" inputMode="url" autoCapitalize="off" spellCheck={false} placeholder="althyna.com" defaultValue={p?.link} maxLength={300} /></label>
         <label>Ψιλά γράμματα <span>Μια μικρή γραμμή από κάτω, π.χ. μια προειδοποίηση που ζητάει ο νόμος.</span><input name="small" defaultValue={p?.small} maxLength={90} /></label>
-        <Adults on={p?.adults} />
+        <Adults on={!!p?.adults} />
         <input type="hidden" name="adults" value="off" />{/* after the box: the first of a name counts */}
       </fieldset>}
-      <button className="go" disabled={busy}>{busy ? 'Αποθηκεύεται…' : p ? 'Αποθηκεύστε' : 'Φτιάξτε το'}</button>
+      <button className="go" disabled={busy}>{busy ? 'Αποθηκεύεται…' : pack ? 'Αποθηκεύστε' : 'Φτιάξτε το'}</button>
       <Says told={told} />
     </form>
   );
