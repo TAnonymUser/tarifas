@@ -69,6 +69,14 @@ test('a horn gets an answer and nothing else', () => {
   assert.ok(c.halt === 0 && c.v > 1 && c.last === q, `${c.halt} ${c.v}`);
 });
 
+test('it does not empty the same bins twice, also when somebody is just going round it', () => {
+  const flow = new Flow(nav, 0), e = nav.edges.find((e) => e.len > 80 && flow.skips(flow.lane(e, 1, flow.lanes(e, 1).n - 1)).length && flow.leads(e, 1)), L = flow.lane(e, 1, flow.lanes(e, 1).n - 1), [q] = flow.skips(L);
+  const c = flow.make(L, q.s, { kind: REFUSE, halt: 2, quay: q, left: 0.05, shift: 1e9 }), o = flow.make(L, q.s + 14, { pass: 1, round: c });
+  for (const x of [c, o]) flow.plan(x), flow.add(x);
+  for (let k = 0; k < 20 && c.halt; k++) flow.idle(c, 0.1);
+  assert.ok(c.halt === 0 && c.last === q && c.quay !== q, `${c.halt}`);
+});
+
 test('one or two in the whole city, however many drive, and hardly any by day', { timeout: 120_000 }, () => {
   const many = Array.from({ length: 60 }, (_, i) => ({ id: `d${i}`, here: true })), count = (drivers, hour, slots = 2000) => {
     let n = 0, by = new Set();
