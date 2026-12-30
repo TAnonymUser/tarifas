@@ -57,3 +57,7 @@ test('the noise barrier of Λαττάμυας stands beside the street as it is'
   const [{ lines }, { RAILSIDE }] = await Promise.all([import('../../../tools/railside.mjs'), import('./railside-map.js')]);
   assert.deepEqual(RAILSIDE, lines(nav, new Town()), 'CITY_ID=larissa node tools/railside.mjs');
 });
+test('the bridge of Διακλάδωση over the river is a low one', async () => {
+  const { bridge } = await import('../../../tools/lower.mjs');
+  for (const [x, z, high] of PLACE.lower) { const { all, top } = bridge(nav, x, z); assert.ok(all.size && top <= high + 0.05, `${top} m: CITY_ID=larissa node tools/lower.mjs`); }
+});
