@@ -326,7 +326,7 @@ export class Police {
     if (!V.quiet) fares.hush = Math.max(fares.hush, 0.6); // the passenger listens as well
     if (V.step === 'greet' && V.t > 0.2) return (V.step = 'blow'), (V.t = 0), this.blow(car);
     if (V.step === 'blow' && V.t > 2.6) {
-      V.meter ??= bought.has.has('meter') && Math.random() < SEEN; // that comes first, and then nothing else is written down
+      V.meter ??= bought.seen.has('meter') && Math.random() < SEEN; // that comes first, and then nothing else is written down
       V.caught ??= V.meter || Math.random() < SHARE;
       if (V.caught && V.quiet && others && V.t < 2.6 + LATE) return; // that they have to hear
       const more = V.meter ? this.charge('Πρόστιμο για το ταξίμετρο', DEAR) : V.caught ? this.charge('Πρόστιμο') : {}, dear = !V.caught ? '' : !more.fine ? 'broke' : V.meter ? 'meter' : this.reason(R);

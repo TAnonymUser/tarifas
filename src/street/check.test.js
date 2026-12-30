@@ -48,6 +48,10 @@ test('a meter that shows too much is seen now and then, costs more than anything
   assert.deepEqual([seen, missed, broke].map((s) => [s.g.fares.money, s.which().at(-1), s.toasts, s.notes[0][1].fine, s.notes[0][1].meter]), [
     [30, 'meter', ['Πρόστιμο για το ταξίμετρο: −20 €'], 20, true], [50, 'zero', [], undefined, undefined], [1.5, 'broke', [], undefined, undefined]]);
   assert.equal(poor.notes[0][1].fine, 8, 'never more than half of what they have');
+  bought.stow('meter', true);
+  const out = street({ luck: 0.39 });
+  out.drive(8, 9, -1), out.drive(0, 12), assert.deepEqual([out.g.fares.money, out.which().at(-1)], [50, 'zero'], 'in the drawer of the garage nobody sees it');
+  bought.stow('meter', false);
   ran.drive(9, 9), assert.deepEqual([ran.g.fares.money, ran.which().at(-1), ran.notes[0][1].meter], [40, 'gone', undefined]);
 });
 test('whoever drives through is shouted at, and pays for certain', () => {
