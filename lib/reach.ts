@@ -42,8 +42,8 @@ export async function measure(): Promise<Reach> {
   const [[{ n }], [day], days, ads] = await Promise.all([
     rows<{ n: number }>(sql`select count(distinct player_id)::int as n from sessions where ${HERE}`),
     rows<Reach['day']>(sql`
-      select count(distinct player_id)::int as players, coalesce(sum(seconds), 0)::float8 / 3600 as hours, coalesce((select max(n) from (select sum(free + paid) as n from (select at, free, paid from crowd union all select at, free, paid from towns) c where at > now() - interval '24 hours' group by at) m), 0)::int as most
-      from sessions where started_at > now() - interval '24 hours'`),
+      select count(distinct player_id)::int as players, coalesce(sum(seconds) filter (where started_at > now() - interval '24 hours'), 0)::float8 / 3600 as hours, coalesce((select max(n) from (select sum(free + paid) as n from (select at, free, paid from crowd union all select at, free, paid from towns) c where at > now() - interval '24 hours' group by at) m), 0)::int as most
+      from sessions where seen_at > now() - interval '24 hours'`),
     daily(DAYS),
     radio(),
   ]), first = days.findIndex((d) => d.players);
