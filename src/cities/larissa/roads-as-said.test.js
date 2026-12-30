@@ -35,3 +35,12 @@ test('the ring road does not go down between two bridges and up again, and the b
   for (const [x, z] of [[-1127, 2529], [-991, 2608]]) { const { e, s } = nav.nearest(x, z, 12, (o) => o.cls === 0); assert.ok(y(e, s) > 14.2, `${y(e, s)} m at ${x}, ${z}`); }
   for (const [x, z] of [[-1290, 70], [-745, -1550]]) { const { e, s } = nav.nearest(x, z, 25, (o) => o.up && o.cls === 0), v = [-30, 0, 30].map((d) => y(e, Math.min(e.len, Math.max(0, s + d)))); assert.ok(Math.abs(v[0] + v[2] - 2 * v[1]) < 0.4, `${v}`); }
 });
+test('nobody parks in the fields, nor on the avenues with a guard rail', async () => {
+  const [{ houses, lonely }, { open, Town }, { CHUNK, X0, Z0 }] = await Promise.all(['lonely', 'halfup', 'geo'].map((f) => import(`../../../tools/${f}.mjs`))), town = new Town(), none = new Set(lonely(nav, houses(town)));
+  assert.ok(none.size > 1000 && [...none].every((e) => e.lone && !e.kerbside && !e.kerbleft), 'CITY_ID=larissa node tools/lonely.mjs, then halfup');
+  let n = 0;
+  for (const [k, [f]] of town.files) { const [i, j] = k.split('_').map(Number), C = open(f).s.cars || []; for (let q = 0; q < C.length; q += 4) n += none.has(nav.nearest(X0 + i * CHUNK + C[q] / 50, Z0 + j * CHUNK + C[q + 1] / 50, 9, (e) => e.cls < 6)?.e); }
+  assert.equal(n, 0);
+  for (const [k, [f]] of town.files) { const [i, j] = k.split('_').map(Number), S = open(f).s.stuff || []; for (let q = 0; q < S.length; q += 4) n += S[q + 3] === 0 && none.has(nav.nearest(X0 + i * CHUNK + S[q] / 50, Z0 + j * CHUNK + S[q + 1] / 50, 12, (e) => e.cls < 6)?.e); }
+  assert.equal(n, 0, 'scooters');
+});
