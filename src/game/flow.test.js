@@ -989,6 +989,21 @@ test('a queue on an avenue stands across a small street, but not where another a
   }
 });
 
+test('two motorcycles side by side do not wait for each other at every green light', () => {
+  // Αμαλίας, before the tram, 30 December: one had swung in beside the other, a hand's breadth ahead, and pointed across it
+  const N = [[0, 0], [4000, 0], [8000, 0], [4000, -4000]], street = (a, b) => [a, b, 1, 0, 1, 90, 50, 1, 2, [...N[a], ...N[b]], 15, 0, 0];
+  const town = new Nav().read({ names: [['', '']], boundary: [], nodes: N, edges: [street(0, 1), street(1, 2), street(3, 1)] });
+  for (const ahead of [0.02, 0]) {
+    const flow = new Flow(town, 0), L = flow.lane(town.edges[0], 1, 1), first = flow.make(L, 200 + ahead, { kind: MOTO, think: -1e9 }), second = flow.make(L, 200, { kind: MOTO, think: -1e9 });
+    for (const c of [first, second]) flow.plan(c), flow.pose(c, true), flow.add(c);
+    (first.side = -1.02), (second.side = second.slip = -1.46), (second.slipOn = L);
+    for (const c of [first, second]) flow.pose(c, true);
+    (first.h -= 0.32), (second.x += 0.25); // as they stood where the street bends
+    for (let k = 0; k < 100; k++) flow.time += 0.1, flow.step(0.1, [{ x: 150, z: 60, h: 0, has: 0, want: 0 }], 0);
+    assert.ok(first.x > 215 && second.x > 215, `after ten seconds they are ${(first.x - 200).toFixed(1)} and ${(second.x - 200).toFixed(1)} m further on`);
+  }
+});
+
 test('no car starts behind a corner that a driver is about to pass', () => {
   // one house on the right of a street that runs along x: from x = 40 on one sees into the street behind it
   const walls = { between(ax, az, bx, bz) { for (let k = 1; k < 100; k++) { const x = ax + ((bx - ax) * k) / 100, z = az + ((bz - az) * k) / 100; if (x > 0 && x < 40 && z > 10 && z < 90) return true; } return false; } };
