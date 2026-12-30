@@ -236,7 +236,6 @@ export class Flow {
     this.many = MANY;
     this.boxes = new Map(); // node -> cars allowed into the junction
     this.touched = [];
-    this.bends = new Map(); // node -> the ways through that junction that somebody is on
     this.onHonk = null;
     this.people = null; // { walkers }: those who are `on` a crossing
     this.cells = new Squares(CELL); // which cars are in which square of the city
@@ -1844,14 +1843,7 @@ export class Flow {
     // who is on which piece, tails included
     for (const p of this.touched) p.cars.length = p.on.length = 0;
     this.touched.length = 0;
-    this.bends.clear();
-    const put = (p, c, s) => {
-      if (!p.cars.length) {
-        this.touched.push(p);
-        if (!p.lane) this.bends.has(p.node) ? this.bends.get(p.node).push(p) : this.bends.set(p.node, [p]);
-      }
-      p.cars.push(c), p.on.push(s);
-    };
+    const put = (p, c, s) => (p.cars.length || this.touched.push(p), p.cars.push(c), p.on.push(s));
     for (const all of [cars, guests]) for (const c of all) {
       put(c.route[c.i], c, c.s);
       for (let i = c.i - 1, s = c.s; i >= 0 && s < c.len / 2 + 0.5; i--) (s += c.route[i].len), put(c.route[i], c, s);
@@ -1970,17 +1962,6 @@ export class Flow {
           if (d < best && !((moto || o.kind === MOTO) && this.past(c, o))) (best = d), (lead = o);
         }
         if (lead) gapTo = best - half - lead.len / 2;
-      }
-      // and in a junction whoever is ahead on another way through it that has just parted from ours, or comes into the same lane: they drove into each other there (30 Dec 2026)
-      if (!Q.lane) for (const R of this.bends.get(Q.node) ?? []) {
-        const parts = R.from === Q.from;
-        if (R === Q || (!parts && R.to !== Q.to)) continue;
-        for (let q = 0; q < R.cars.length; q++) {
-          const o = R.cars[q], at = parts ? R.on[q] : Q.len - R.len + R.on[q], d = run + at;
-          if (o === c || o.halt || d > reach + half || d < 0 || (d === 0 && o.n > c.n)) continue;
-          const [x, z, dx, dz] = Q.at(clamp(at, 0, Q.len), (this.p5 ??= [0, 0, 0, 0]));
-          if (Math.abs((o.z - z) * dx - (o.x - x) * dz - c.side) < c.hw + o.hw) follow(Math.max(d - half - o.len / 2, 0.05), o.v, 1.3, 'turns', behind(d - half - o.len / 2, o.v, o.a));
-        }
       }
       if (Q.lane) {
         const left = run + Q.len;
