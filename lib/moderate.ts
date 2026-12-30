@@ -122,7 +122,7 @@ export class Moderator {
     if (line.id && minor(text, at, recent.map((l) => ({ text: l.text, at: l.at, own: l.id === id })))) this.ages.set(id, line);
     return { line, before: recent.filter((l) => at - l.at < TALK).slice(-LINES) };
   }
-  /** Whether it is a strike. Without Jev Claude hears all of it. Before anybody is cut off it is written down once more, without a hint of what to expect, and the large one decides on both: nobody gets a strike for a word that was misheard. role: how much it sounds like a real cabbie, if we want to know and Jev has said. twice: it is none by itself, but their second insult. Without Jev that is looked for where the small one alone saw an attack. shields: it matters whether somebody there may be under 18. Then Claude hears all of it as well: a hint has no word that Jev would notice. early: whether the small one may already look if several go for one (`pack`). */
+  /** Whether it is a strike. Without Jev Claude hears all of it. Before anybody is cut off it is written down once more, without a hint of what to expect, and the large one decides on both: nobody gets a strike for a word that was misheard. role: how much it sounds like a real cabbie, if we want to know and Jev has said. twice: it is none by itself, but their second insult. That is looked for where Jev or the small one saw an attack. shields: it matters whether somebody there may be under 18. Then Claude hears all of it as well: a hint has no word that Jev would notice. early: whether the small one may already look if several go for one (`pack`). */
   private async rule(said: Line, before: Line[], cabbies: boolean, again: () => Promise<string>, shields: boolean, early: boolean): Promise<Ruled> {
     const { ears } = this.o, none = { verdict: 'none', why: '' } as const;
     const jev = await ears.doubt(said.text, cabbies).catch((e) => console.warn('[wireless] Jev:', why(e).slice(0, 40))); // no more of it: it could have the words in it
@@ -140,7 +140,7 @@ export class Moderator {
       if (r.verdict !== 'none') return { ...r, worst: !!r.worst && !hunted && r.verdict !== 'contact', role }; // whoever shouts back at several who go for them is not off for a day
       if (text && grave(doubt, null)) void ears.doubted(said, heard, hunted, !!young).catch((e) => console.warn('[wireless] doubted:', why(e))); // only counted, and nobody waits for it
     }
-    const insult = (jev ? jev.doubt.attack >= RUDE : small === 'attack') && !hunted ? await this.insulted(said, again) : null;
+    const insult = (small === 'attack' || (jev?.doubt.attack ?? 0) >= RUDE) && !hunted ? await this.insulted(said, again) : null;
     return insult === null ? { ...none, role } : { verdict: 'attack', why: `Δεύτερη προσβολή μέσα σε ${TWICE / 60e3} λεπτά. ${insult}`.trim(), role, twice: true };
   }
   /** Asks the large Claude only if the small one thinks that there may be something (`first` in lib/settings.ts). null: it does not, and nobody has looked again. While that only watches both are asked, and the large one alone counts. looks: never fails, see `glance` in lib/talk/services.ts. */
