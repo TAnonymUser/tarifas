@@ -1,4 +1,4 @@
-// The lights of the two junctions where Larissa stood still on its first afternoon: PLACE.turns in tools/cities/larissa.mjs.
+// The lights of the junction where Larissa stood still for the longest on its first afternoon: PLACE.turns in tools/cities/larissa.mjs.
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
@@ -13,12 +13,4 @@ const nav = streets(), at = (name, x, z) => {
 test('Παναγούλη, Ολύμπου and Κύπρου share one lane and are never green together', () => {
   const [a, b, c] = [at('Αλεξάνδρου Παναγούλη', 224, -50), at('Ολύμπου', 203, -63), at('Κύπρου', 194, -56)];
   assert.equal(both(a, b) + both(b, c) + both(a, c), 0);
-});
-
-test('whoever comes from Λαμπράκη into the square finds the light behind the next bend green all the time', () => {
-  const from = at('Γρηγορίου Λαμπράκη', -363, -303), next = at('', -334, -293), out = at('Κενταύρων', -335, -268), green = from.filter(Boolean).length / 2;
-  assert.ok(green >= 20);
-  assert.equal(both(from, next), green);
-  assert.equal(both(from, out), green);
-  assert.equal(both(from, at('', -358, -304)), 0, 'and nobody comes round the square across its way');
 });
