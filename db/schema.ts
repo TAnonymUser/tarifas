@@ -264,6 +264,18 @@ export const updates = pgTable('updates', {
   updatedAt: now('updated_at'),
 }, (t) => [index('updates_at').on(t.at)]);
 
+/** What an admin has said about the newest version of each of our own apps: one row for each time, and the last one of an app counts. See lib/releases.ts. */
+export const releases = pgTable('releases', {
+  id: serial().primaryKey(),
+  app: text({ enum: ['mac', 'windows', 'linux', 'android', 'ios'] }).notNull(),
+  version: text().notNull(),
+  url: text().notNull(), // of the file, or of its page in a store
+  news: text().notNull().default(''),
+  lowest: text(), // an older one than this does not play any more. Null: all of them do
+  unchecked: boolean().notNull().default(false), // Apple has not looked at this file, so a Mac opens it only by a way round, which /app then explains
+  at: now('at'),
+});
+
 /** Who likes which of those. */
 export const likes = pgTable('likes', {
   updateId: text('update_id').notNull().references(() => updates.id, { onDelete: 'cascade' }),
@@ -278,6 +290,19 @@ export const trials = pgTable('trials', {
   arm: text().$type<'on' | 'off'>().notNull(),
   at: now('at'),
 }, (t) => [primaryKey({ columns: [t.name, t.playerId] }), index('trials_at').on(t.name, t.at), index('trials_player').on(t.playerId)]);
+
+/** Something that a passenger is to bring up. at: on which ride of theirs at the earliest, as `rides` counts them. told, ride: on which they had the chance. tries: in how many answers. */
+export type Beat = { at: number; who: string; what: string; city: string; told?: number; ride?: string; tries?: number };
+/** The story that goes on between the rides of one player (lib/story.ts): only what they made up, never anything about them. */
+export const stories = pgTable('stories', {
+  playerId: uuid('player_id').primaryKey().references(() => players.id, { onDelete: 'cascade' }),
+  notebook: text().notNull().default(''), // what the storyteller has written down for itself
+  beats: jsonb().$type<Beat[]>().notNull().default([]),
+  rides: integer().notNull().default(0), // since it began
+  readTo: timestamp('read_to', { withTimezone: true }), // when the last ride began that it has read
+  busy: timestamp({ withTimezone: true }), // it reads, since then
+  at: now('at'), // their last ride
+}, (t) => [index('stories_at').on(t.at)]);
 
 /** Counts by day: what the conversations used, for the limits, and how often the page was opened. */
 export const usage = pgTable('usage', {
@@ -575,7 +600,20 @@ export const saves = pgTable('saves', {
   savedAt: now('saved_at'),
 }, (t) => [index('saves_v').on(t.v)]);
 
-/** The same on its way from one browser to another: a code, and once somebody has typed it in there, what came of it. See lib/moves.ts. Not tied to `players`: one of these numbers may be gone. */
+/** Who went on driving into others, and what came of it: see lib/rams.ts. Not tied to `players`, like `addresses`. They are deleted after 30 days. */
+export const rammings = pgTable('rammings', {
+  id: uuid().primaryKey().defaultRandom(),
+  city: text().notNull(),
+  playerId: uuid('player_id').notNull(),
+  licence: integer().notNull(), // their cab
+  at: now('at'),
+  kind: text({ enum: ['same', 'many'] }).notNull(), // into one cab, or into several
+  hits: jsonb().$type<{ at: number; licence: number; why: string; force: number }[]>().notNull(), // the crashes that it was for. licence: of the other cab. Whose that was is not kept
+  until: timestamp({ withTimezone: true }), // when they get a cab again. null: it was only being watched
+  counts: boolean().notNull().default(true), // false: only watched, or an admin has taken it back
+}, (t) => [index('rammings_player').on(t.playerId, t.at), index('rammings_at').on(t.at)]);
+
+/** What `saves` keeps, on its way from one browser to another: a code, and once somebody has typed it in there, what came of it. See lib/moves.ts. Not tied to `players`: one of these numbers may be gone. */
 export const moves = pgTable('moves', {
   id: uuid().primaryKey().defaultRandom(),
   hash: text().notNull().unique(), // of the code, which nobody can read back

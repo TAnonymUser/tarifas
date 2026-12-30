@@ -4,15 +4,16 @@ import { cookies } from 'next/headers';
 import { after } from 'next/server';
 import { z } from 'zod';
 import { tidy } from '@/lib/bans';
+import { tidy as tidyRammings } from '@/lib/rams';
 import { Career, career } from '@/lib/career';
 import { cityOf, everywhere, whom } from '@/lib/city';
 import { maybeDb } from '@/lib/db';
 import { began, bind, check, due, friendly, invite, news, opened, state } from '@/lib/friends';
 import { gift, told as heard, untold } from '@/lib/gift';
-import { PLAYER, cookie, count, crowded, limited, ours, sweep, seal, signed } from '@/lib/guard';
-import { secret } from '@/lib/keys';
+import { PLAYER, cookie, count, crowded, dry, heard as answered, limited, ours, sweep, seal, signed } from '@/lib/guard';
+import { key, secret } from '@/lib/keys';
 import { Log, keep } from '@/lib/log';
-import { drop } from '@/lib/own';
+import { drop, own } from '@/lib/own';
 import { openedTheirs, sponsors } from '@/lib/packs';
 import { held } from '@/lib/hours';
 import { copy, prune } from '@/lib/kept';
@@ -23,12 +24,17 @@ import { Save, save } from '@/lib/saves';
 import { settled } from '@/lib/settings';
 import { Code, Sent, came, share, slip } from '@/lib/share';
 import { SITE, VIA, source } from '@/lib/site';
+import { credit } from '@/lib/spent';
+import { boards } from '@/lib/story';
+import { services } from '@/lib/talk/services';
 import { driving, hosted } from '@/lib/tutorial';
 import { told } from '@/lib/updates';
 import { why } from '@/lib/why';
 
 /** cab: the number of a taxi in `city`, heard or seen so many milliseconds ago. */
 const Asks = z.object({ cab: z.number().int().min(1).max(999).optional(), city: z.string().optional().transform(cityOf), ago: z.number().min(0).max(864e5).default(0), id: z.uuid().optional(), does: z.enum(DOES).optional(), says: z.string().max(200).optional(), shy: z.boolean().optional() });
+/** Only for the storyteller. */
+const HOUSE = services(key, (what, n) => void count({ ['used:' + what]: n }).catch(() => {}), undefined, undefined, credit);
 const ok = (v: object = {}) => Response.json(v, { headers: { 'cache-control': 'no-store' } });
 
 export async function POST(req: Request, { params }: RouteContext<'/play/[what]'>) {
@@ -77,7 +83,7 @@ export async function POST(req: Request, { params }: RouteContext<'/play/[what]'
       if (await crowded(req.headers)) return Response.json({ error: 'enough' }, { status: 429 });
       const how = Start.parse(q), s = await start(player, how), tutorial = await hosted(s.player, how.fresh).catch((e) => (console.warn('[play] tutorial:', why(e)), null));
       jar.set(PLAYER, seal(s.player, 'player'), { ...cookie, maxAge: 365 * 86400 });
-      after(sweep), after(() => tidy().catch((e) => console.warn('[play] addresses:', why(e)))), after(() => prune().catch((e) => console.warn('[play] old:', why(e))));
+      after(sweep), after(() => tidy().catch((e) => console.warn('[play] addresses:', why(e)))), after(() => tidyRammings().catch((e) => console.warn('[play] rams:', why(e)))), after(() => prune().catch((e) => console.warn('[play] old:', why(e))));
       after(() => due().catch((e) => console.warn('[play] friends:', why(e))));
       if (q.by) await count({ [`began:${source(q.by)}`]: 1 }).catch(() => {});
       const friend = friendly(String(q.by?.friend || ''));
@@ -141,7 +147,14 @@ export async function POST(req: Request, { params }: RouteContext<'/play/[what]'
     }
     else if (what === 'gifted') await heard(player);
     else if (what === 'visit') await openedTheirs(player, z.uuid().parse(q.ride)); // they have opened the link of the advertiser whose passenger they drive
-    else if (what === 'board') await board(player, Board.parse(q));
+    else if (what === 'board') {
+      const b = Board.parse(q);
+      await board(player, b);
+      if (own(jar) || dry() || !answered(await held(player))) return ok(); // all others hear recordings
+      const { next, read } = await boards(player, b.city, HOUSE).catch((e) => (console.warn('[story]', why(e)), {} as Awaited<ReturnType<typeof boards>>));
+      if (read) after(read);
+      return ok(next ? { next } : {});
+    }
     else if (what === 'ride') {
       const r = Ride.parse(q);
       await finish(player, r), after(() => check(player, req.headers).catch((e) => console.warn('[play] friends:', why(e))));

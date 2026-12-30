@@ -11,9 +11,10 @@ import { called } from './driver.js';
 import { walk } from '../actors/gait.js';
 import { look } from '../actors/people.js';
 import { atOnce } from '../breathe.js';
+import { spell } from './lasts.js';
 import { EASILY, ENOUGH, HEAVY, KEPT, LAST, LIGHT, SAME, SLOW, STOP, UNSEEN, cost, feel } from './bumps.js';
 import { nextTalk } from './chat.js';
-import { voiceFor } from './audio.js';
+import { castFor, voiceFor } from './audio.js';
 import { Detour } from './detour.js';
 import { SIGHTS, asks, asksDoor, asksEn, asksPlace, beside, goes, hurried, named, town, unrecorded } from './doors.js';
 import { kept } from './kept.js';
@@ -215,12 +216,13 @@ export class Fares {
     this.g.hud.stats(this);
     return true;
   }
-  /** Another player and we have run into each other, and the city says whose fault it was (blame.js). share: how much of it ours. Both read it. Whoever is to blame loses stars, on each of the rides that are kept, and with a passenger also tip and patience, as in any crash. */
-  blamed({ licence, force, share, why }) {
+  /** Another player and we have run into each other, and the city says whose fault it was (blame.js). share: how much of it ours. Both read it. Whoever is to blame loses stars, on each of the rides that are kept, and with a passenger also tip and patience, as in any crash. last: it was nearly one too many (server/rams.ts), and the next time they are out for so many seconds. apart: from now on the two drive through each other. */
+  blamed({ licence, force, share, why, last, apart }) {
     const { hud, record } = this.g, met = (this.met ??= new Map()), was = met.get(licence), again = was?.until > this.t, [ours, theirs] = BLAMED[why] || [];
     if (!(force > SLOW)) return;
+    const warning = [last && `Αν ξαναπέσετε πάνω σε ταξί, η Τροχαία σάς παίρνει τις πινακίδες για ${spell(last)}.`, apart && 'Για 10 λεπτά θα περνάτε ο ένας μέσα από τον άλλον.'].filter(Boolean).join(' ');
     const all = share === 1 ? cost(force) * LOSES : 0, more = all - (again ? was.all : 0), before = this.rating;
-    if (again && more <= 0) return; // still the same crash
+    if (again && more <= 0) return void (warning && hud.toast(warning, 7)); // still the same crash
     met.set(licence, { until: again ? was.until : this.t + SAME, all });
     if (all) {
       this.stars = this.stars.slice(-30).map((n) => Math.round(Math.max(Math.min(n, STAR), n - more) * 1000) / 1000);
@@ -228,10 +230,11 @@ export class Fares {
       if (this.ride) this.fault = { own: force, force, kind: 'car', fault: true, of: this.ride };
     }
     const lost = before - this.rating;
-    record.note('blame', { share, why, force, ...(lost > 0 && { lost: +lost.toFixed(3) }) });
+    record.note('blame', { share, why, force, ...(lost > 0 && { lost: +lost.toFixed(3) }), ...(last && { last }), ...(apart && { apart }) });
     this.told = share === 1 ? `Φταίτε εσείς${ours ? `: ${ours}` : ''}.${lost >= 0.005 ? ` Χάνετε ${lost.toFixed(2).replace('.', ',')} αστέρια.` : ''}` : share ? 'Δεν φαίνεται ποιος φταίει. Δεν χάνει κανείς τίποτα.' : `Φταίει το ταξί ${licence}${theirs ? `: ${theirs}` : ''}. Δεν χάνετε τίποτα.`;
     this.toldAt = this.t;
-    hud.toast(this.told, 5);
+    if (warning) this.told += ` ${warning}`;
+    hud.toast(this.told, warning ? 9 : 5);
   }
   /** The first two passengers speak Greek: there is enough to learn already. */
   get fresh() {
@@ -420,11 +423,18 @@ export class Fares {
       if (this.hail.some((h) => Math.hypot(h.x - x, h.z - z) < 60) || Math.hypot(x - car.x, z - car.z) < min * 0.6 || this.g.city?.barred(car.x, car.z, x, z) || this.g.street?.night?.near(x, z) || this.g.street?.piatsa?.near(x, z) || (fits && !fits(e, s, x, z))) continue;
       const h = Math.atan2(-dx * sgn, dz * sgn), [u, v] = [Math.cos(h), Math.sin(h)];
       if (this.g.street?.places?.stage.walls(x - u, z - v, u, v, 2.2, (t, top) => top < this.g.city.H(x, z) + 1.5)) continue; // nor behind a railing (src/world/edges.js)
-      const p = { x, z, h, look: dressed(look(), quarter(x, z), theirs(x, z).wear), wave: 0, phase: 0, stride: 0, umbrella: false, hail: true, street: e.name, ...this.rare?.next({ x, z }) };
+      const p = { x, z, h, look: dressed(this.awaited() || look(), quarter(x, z), theirs(x, z).wear), wave: 0, phase: 0, stride: 0, umbrella: false, hail: true, street: e.name, ...this.rare?.next({ x, z }) };
       this.hail.push(p);
       this.g.people.actors.push(p);
       return p;
     }
+  }
+  /** Somebody has something to tell on this ride: the look that goes with their voice, unless whoever has it waits already. */
+  awaited() {
+    const { next } = this.g.record, who = next && TALK.people.find((p) => p.name === next);
+    if (!who || this.hail.some((p) => castFor({ look: p.look }) === who.is)) return null;
+    for (let i = 0; i < 60; i++) { const as = look(); if (castFor({ look: as }) === who.is) return as; }
+    return null;
   }
   /** Somebody new has just been paid, and the next one waves already: further down the road and in plain sight if there is such a place, or else round the bend. Returns whoever it is, and whether they are in sight. */
   beckon() {
@@ -695,7 +705,7 @@ export class Fares {
       if (rank?.next || (near && speed < 10 && bd < 70)) void this.expect(rank?.next || near);
       if (this.stopFor > 2.5 && this.stopFor - dt <= 2.5 && bd < 80) this.g.record.note('nobody', { metres: Math.round(bd) });
       const comes = rank?.fare || (near && !near.rank && this.comes(near, bd) && near); // at a rank it is the queue that says whose turn it is
-      if (comes && speed < 0.6) {
+      if (comes && speed < 0.6 && !this.g.newer?.last) {
         this.state = 'boarding';
         this.p = comes;
         this.hail = this.hail.filter((q) => q !== comes);

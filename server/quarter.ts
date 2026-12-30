@@ -132,6 +132,8 @@ export class Sheet {
     for (let q = 0, o = 1; q < a[0]; q++, o += WIDTH) f(a, o);
   }
 }
+/** The street that it is in, or is turning into, as `streetOf` in traffic.ts says it: the one in the middle of the five. */
+export const wayOf = (a: Float64Array, o: number) => a[o + 23] >> 3;
 /** What a page has to hear of a car, from its line on the sheet. */
 export function look(c: Car, a: Float64Array, o: number) {
   (c.x = a[o + 1]), (c.z = a[o + 2]), (c.h = a[o + 3]), (c.v = a[o + 4]), (c.look = a[o + 6]), (c.deck = a[o + 7]), (c.brake = a[o + 8]), (c.blink = a[o + 9]), (c.honk = a[o + 10]);

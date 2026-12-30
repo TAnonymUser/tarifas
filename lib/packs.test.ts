@@ -7,7 +7,7 @@ import { fresh } from './fresh';
 Object.assign(process.env, { LOCAL_DB: 'memory://', DATABASE_URL: '' });
 const { db } = await import('./db'), s = await import('../db/schema'), { GUESTS } = await import('../src/game/guests.js'), { H, W, hang, spread } = await import('../src/world/posters.js');
 const { adverts, divide, hanging, hangUp, light, showing, takeDown } = await import('./ads'), { keep, radioAdverts, spots, turnOn, wasHeard, wasOpened, wentOut } = await import('./radio'), { board, finish, forget, start } = await import('./play');
-const { allPacks, called, dropPack, gotIn, keepPack, instant, newKey, openedTheirs, putIn, sponsors, typed } = await import('./packs'), { behind, results } = await import('./results'), { places } = await import('./figures'), { reserved, state } = await import('./runs'), { hold } = await import('./settings'), { MINOR } = await import('./terms');
+const { allPacks, called, dropPack, gotIn, keepPack, instant, newKey, openedTheirs, putIn, sponsors, typed } = await import('./packs'), { behind, results } = await import('./results'), { length, places, standing } = await import('./figures'), { reserved, state } = await import('./runs'), { hold } = await import('./settings'), { MINOR } = await import('./terms');
 
 const HOUR = 3600e3, book = GUESTS as Record<string, object>;
 before(async () => {
@@ -110,7 +110,7 @@ test('the radio has its adverts only while it runs, and knows which belong toget
   await dropPack(p), assert.deepEqual((await radioAdverts()).map((x) => x.on), [true, false, false]);
 });
 test('a passenger comes to those who have not met them in this package, and is counted once, by us alone', async () => {
-  const p = await made({ name: 'Φούρνος', link: 'fournos.gr', small: 'Με σουσάμι', adults: true, ends: Date.now() + HOUR }), { player, session } = await drive(), ride = id(), b = { session, ride, passenger: 'Μάκης', voice: 'lent', tourist: false, destination: 'εκεί', sponsor: p };
+  const p = await made({ name: 'Φούρνος', link: 'fournos.gr', small: 'Με σουσάμι', adults: true, ends: Date.now() + HOUR }), { player, session } = await drive(), ride = id(), b = { session, ride, passenger: 'Μάκης', voice: 'lent', tourist: false, destination: 'εκεί', city: 'athens' as const, sponsor: p };
   assert.match((await putIn('guest', 'airbnb', p))!, /ειδικός/);
   await putIn('guest', 'lent', p);
   assert.deepEqual(await sponsors(player), []);
@@ -154,7 +154,7 @@ test('the advertiser sees sums of their own and nothing else, for as long as the
   await putIn('radio', await ad('Σποτ'), null), await wentOut({ id: await ad('Σποτ'), at: t - 1000, byHand: false, radios: 2 }), await wasHeard(t - 1000, one.player), await putIn('radio', await ad('Σποτ'), p); // before it was in there
   for (const [name, at, byHand] of outs) await wentOut({ id: await ad(name), at, byHand, radios: 2 }), await wasHeard(at, one.player);
   await wasHeard(t, two.player), await wasOpened(t, two.player), await wasOpened(t, two.player);
-  for (const d of [one, one, two]) await board(d.player, { session: d.session, ride: id(), passenger: '', voice: 'lent', tourist: false, destination: '', sponsor: p });
+  for (const d of [one, one, two]) await board(d.player, { session: d.session, ride: id(), passenger: '', voice: 'lent', tourist: false, destination: '', city: 'athens' as const, sponsor: p });
   const { key } = (await allPacks()).find((x) => x.id === p)!, r = (await behind(key))!;
   assert.deepEqual(r.radio, { spots: [{ name: 'Σποτ', link: true, secs: r.radio.spots[0].secs, times: 2, heard: 3, people: 2, opened: 2, openers: 1 }], heard: 3, people: 2, opened: 2, openers: 1 }, 'not by hand, and not from before it was in there');
   assert.deepEqual(r.guests, { list: [{ name: called('lent'), met: 2, people: 2, done: 0, opened: 0, openers: 0 }], met: 2, people: 2, opened: 0, openers: 0 });
@@ -173,4 +173,13 @@ test('the advertiser sees sums of their own and nothing else, for as long as the
   const next = (await newKey(p))!;
   assert.deepEqual([await behind(key), (await behind(next))?.name, await newKey('pnone')], [null, 'Φούρνος', null]);
   await wipe(), assert.equal(await behind(next), null);
+});
+
+test('the advertiser reads whether it plays and how long is left', () => {
+  const M = 60_000, H = 60 * M, D = 24 * H, at = Date.UTC(2027, 0, 4), of = (state: 'off' | 'wait' | 'runs' | 'over', starts: number | null, ends: number | null) => Object.values(standing({ state, starts, ends, at }));
+  assert.deepEqual([1, 5 * M, H, H + M, 23 * H + 30 * M, D, D + 2 * H + 5 * M, 3 * D].map(length), ['1 λεπτό', '5 λεπτά', '1 ώρα', '1 ώρα και 1 λεπτό', '23 ώρες και 30 λεπτά', '1 ημέρα', '1 ημέρα και 2 ώρες', '3 ημέρες']);
+  assert.deepEqual(of('wait', at + D, at + 4 * D), ['Δεν έχει αρχίσει ακόμα', 'Αρχίζει σε 1 ημέρα']);
+  assert.deepEqual(of('runs', at - D, at + 2 * D), ['Παίζει τώρα', 'Τελειώνει σε 2 ημέρες']);
+  assert.deepEqual(of('runs', null, null), ['Παίζει τώρα', 'Δεν έχει οριστεί τέλος']);
+  assert.deepEqual([of('over', at - D, at - H), of('off', at + D, null)], [['Τελείωσε', ''], ['Δεν παίζει τώρα', 'Είναι κλειστή']]);
 });
