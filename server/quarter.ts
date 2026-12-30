@@ -42,7 +42,7 @@ export function aims(nav: Nav): Float64Array {
   }
   return out;
 }
-const WIDE = 900, MARK = 15; // metres: a border further away than that changes nothing for a driver, and how far it has to move until their streets are looked at again
+const WIDE = 900, MARK = 15; // metres: a border further away than that changes nothing for a driver, unless a street near them leads further, and how far it has to move until their streets are looked at again
 /** What belongs to one quarter: see `part` in flow.js. */
 export class Part {
   from = -Infinity;
@@ -67,8 +67,14 @@ export class Part {
   close(z: number) {
     return z >= this.from - 60 && z < this.to + 60;
   }
-  mark(p: { z: number }) {
-    const near = (b: number) => (Math.abs(p.z - b) < WIDE ? Math.round(b / MARK) : p.z < b ? 1e6 : -1e6);
+  /** How far south the junction is that decides whose this street is. */
+  end(e: Edge, dir: number) {
+    return this.aim[e.i * 2 + (dir > 0 ? 1 : 0)];
+  }
+  /** Something else as soon as the streets around a driver may belong to others. wide: how far north or south the furthest of their ends is. Μικρή Περιμετρική in Patra goes on for a kilometre without a junction: the border moved past its end, nobody looked again, and one quarter
+      went on putting cars into a street of the other, where it did not see them, all in the same place (29 Dec 2026). */
+  mark(p: { z: number }, wide = 0) {
+    const far = Math.max(WIDE, wide + 60), near = (b: number) => (Math.abs(p.z - b) < far ? Math.round(b / MARK) : p.z < b ? 1e6 : -1e6);
     return near(this.from) * 3e6 + near(this.to);
   }
 }

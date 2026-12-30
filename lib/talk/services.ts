@@ -15,7 +15,7 @@ import { LOST, MARKS, OWN, WHICH, WHITHER, court, judge, noAsk, outAsk, passenge
 import { GANGS, type Gangs, SORTED, type Sorted, aimed, ganging, gangs, sorts, suspect } from './first';
 import { naturally } from './natural';
 import { type Used, type Who, bill as billed } from './prices';
-import { DOUBTS, EXTREME, GRIM, IDLE, INSULTS, PACKED, PRESSES, ROLE, RULING, SWAPS, YOUNG, appeal, asked, chatting, company, extreme, game, grim, idle, insults, numbered, often, pack, presses, sieve, swaps, talked, young, type Air, type Heard, type Ruling } from './referee';
+import { DOUBTS, EXTREME, GRIM, IDLE, INSULTS, JUDGED, PACKED, PRESSES, ROLE, RULING, SWAPS, YOUNG, appeal, asked, chatting, company, extreme, game, grim, idle, insults, numbered, often, pack, presses, sieve, swaps, talked, young, type Air, type Heard, type Judged, type Ruling } from './referee';
 import { CAREFUL, RATE, SPEAKS, VOICE } from './voices';
 
 export const MODEL = 'claude-opus-5-6';
@@ -203,14 +203,14 @@ export function services(key: (name: string) => string, spent: (what: string, n:
     },
     /** Whether it could be a strike. before: what was said just before it. youth: somebody else there may be under 18 (lib/shield.ts). */
     referee: (said: Heard, before: Heard[], youth = false) => (youth && spent('guard-youth', 1), small<Ruling>({ rules: sieve(there()), content: asked(said, before, undefined, false, youth), schema: RULING, what: 'ruling' })),
-    /** Whether it is one: the large one has the last word. again: the same recording, written down once more. If the large one does not answer the small one has to do. */
+    /** Whether it is one: the large one has the last word, and says whether it is one of the worst. again: the same recording, written down once more. If the large one does not answer the small one has to do, which is not sure enough for a day. */
     appeal(said: Heard, again: string, before: Heard[], hunted = false, youth = false) {
-      const f = { rules: appeal(there()), content: asked(said, before, again, hunted, youth), schema: RULING, what: 'appeal' };
-      return large<Ruling>(f).catch(() => small<Ruling>(f));
+      const f = { rules: appeal(there()), content: asked(said, before, again, hunted, youth), schema: JUDGED, what: 'appeal' };
+      return large<Judged>(f).catch(async (): Promise<Judged> => ({ ...(await small<Judged>(f)), worst: false }));
     },
     /** For the counts: the large one has let pass what looked bad. Would it have been a strike if the second writing had said the same as the first? missed: it would, so it passed because of what the second one heard. Nobody gets a strike for it and no words are kept. */
     async doubted(said: Heard, before: Heard[], hunted = false, youth = false) {
-      const { verdict } = await large<Ruling>({ rules: appeal(there()), content: asked(said, before, said.text, hunted, youth), schema: RULING, what: 'doubted' });
+      const { verdict } = await large<Judged>({ rules: appeal(there()), content: asked(said, before, said.text, hunted, youth), schema: JUDGED, what: 'doubted' });
       spent(`again:${verdict === 'none' ? 'none' : 'missed'}`, 1);
     },
     /** In which of their last lines somebody insults another driver: the large one only. talk, again: see `talked`. */

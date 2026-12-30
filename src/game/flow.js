@@ -220,7 +220,7 @@ export class Flow {
     this.beat = this.born = 0;
     this.cars = [];
     this.cabs = []; // driven by people: everybody here has to mind them
-    this.part = null; // { mine(e, dir), holds(z), mark(p) }: the streets that this one looks after, if several share the city, see server/quarter.ts
+    this.part = null; // { mine(e, dir), end(e, dir), holds(z), mark(p, wide) }: the streets that this one looks after, if several share the city, see server/quarter.ts
     this.guests = []; // the cars of the others that are near ours: ours mind them, and somebody else drives them
     this.halts = []; // who stops at the kerb, or is about to
     this.called = []; // the buses that stand at a stop
@@ -911,23 +911,24 @@ export class Flow {
   }
   /** The lanes around a driver, each as often as it is long and busy, and how much that is altogether. all: with those that others look after. */
   survey(p) {
-    const { shut, checks } = this.nav, turn = shut.turn + checks.turn, mark = this.part?.mark(p);
+    const { shut, checks } = this.nav, turn = shut.turn + checks.turn, mark = this.part?.mark(p, p.streets?.wide);
     // Not for all of them at once when a street closes or a border moves: with 140 drivers that made one step take about twice as long, and everybody's cars stood still for it. Until it is their turn `spawn` looks whether the street is still open and ours
     if (p.streets && Math.abs(p.x - p.streets.x) < 40 && Math.abs(p.z - p.streets.z) < 40 && ((p.streets.turn === turn && p.streets.mark === mark) || (this.thrift && this.surveys-- <= 0))) return p.streets;
     const R = FAR - 40, list = [], cum = [];
-    let sum = 0, theirs = 0;
+    let sum = 0, theirs = 0, wide = 0;
     for (const e of this.mains(p.x - R, p.z - R, p.x + R, p.z + R)) {
       if (shut.has(e)) continue;
       const [x, z] = this.nav.at(e, e.len / 2);
       if (Math.hypot(x - p.x, z - p.z) > R + e.len / 2) continue;
       for (const dir of e.one ? [1] : [1, -1]) {
         const { n } = this.lanes(e, dir), o = checks.lines.get(id(e, dir));
+        if (this.part) wide = Math.max(wide, Math.abs(this.part.end(e, dir) - p.z));
         if (!this.mine(e, dir)) theirs += o ? Math.max(o.s * crowd(e), DRAW) * n : e.len * n * crowd(e);
         else if (o) list.push({ e, dir, long: o.s }), cum.push((sum += Math.max(o.s * crowd(e), DRAW) * n)); // there is a queue, also where hardly anybody comes by at night
         else list.push({ e, dir }), cum.push((sum += e.len * n * crowd(e)));
       }
     }
-    return (p.streets = { x: p.x, z: p.z, turn, mark, list, cum, sum, all: sum + theirs });
+    return (p.streets = { x: p.x, z: p.z, turn, wide, mark: this.part?.mark(p, wide), list, cum, sum, all: sum + theirs });
   }
   /** The lanes just beyond what somebody who drives fast can see. */
   rim(p) {
@@ -1039,7 +1040,8 @@ export class Flow {
       let a = 0, b = cum.length - 1;
       while (a < b) cum[(a + b) >> 1] < r ? (a = ((a + b) >> 1) + 1) : (b = (a + b) >> 1);
       const { e, dir, from = 0, long: bit = e.len } = list[a];
-      if ((!this.leads(e, dir) && !(dir < 0 && e.one)) || nav.shut.has(e) || !this.mine(e, dir)) continue;
+      if (!this.mine(e, dir)) continue; // the border has moved a little since the streets were looked at: we do not see who stands there, and they came out of nothing on top of each other
+      if ((!this.leads(e, dir) && !(dir < 0 && e.one)) || nav.shut.has(e)) continue;
       const l = from + Math.random() * bit, [x, z, ex, ez] = nav.at(e, l, dir), dx = player.x - x, dz = player.z - z, d2 = dx * dx + dz * dz;
       if (d2 > (spots ? RIM * RIM : FAR * FAR) || d2 < (start ? 484 : 4900)) continue;
       if (fast && dx * Math.cos(player.h) + dz * Math.sin(player.h) > 0) continue; // they are gone from there already
