@@ -914,7 +914,7 @@ const licence = (game.licence = new Licence(game, door, {
 }));
 onWay = () => (hud.mn ? hud.mn.going : licence.state !== 'out');
 const newer = (game.newer = new Newer({
-  record, show: (what) => hud.newer(what),
+  show: (what) => hud.newer(what),
   where: () => (hud.mn ? (hud.mn.going || hud.mn.sheets.e ? null : { at: 'menu' }) : { at: 'street', still: Math.abs(car.v) < 0.5, calm: playing && !door.open && lull(game), quiet: quiet(game), free: fares.state === 'free' && !(fares.paper > 0) && !hud.card, done: fares.done }),
 }));
 hud.onNewer = (what) => newer[what]();

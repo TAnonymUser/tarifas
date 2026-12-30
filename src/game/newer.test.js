@@ -11,8 +11,8 @@ const FROM = 'https://example.com/a.dmg', LAST = { version: '1.10.0', url: FROM,
 
 /** An app of this version. says: what the server answers. steps(n, is): so many seconds there. */
 async function set(says = { mac: LAST }, version = '1.9.0') {
-  const s = { notes: [], shown: [], time: 1e12, is: MENU, says };
-  s.newer = new Newer({ shell: { app: 'mac', version }, record: { note: (...a) => s.notes.push(a) }, where: () => s.is, show: (w) => s.shown.push(w), ask: async () => { if (s.says instanceof Error) throw s.says; return s.says; }, now: () => s.time });
+  const s = { shown: [], time: 1e12, is: MENU, says };
+  s.newer = new Newer({ shell: { app: 'mac', version }, where: () => s.is, show: (w) => s.shown.push(w), ask: async () => { if (s.says instanceof Error) throw s.says; return s.says; }, now: () => s.time });
   s.steps = (n, is = s.is) => { s.is = is; for (let i = 0; i < n; i++) s.newer.step(); };
   await s.newer.look();
   return s;
@@ -33,12 +33,12 @@ test('only an answer that makes sense says anything', () => {
 test('on the first page it is said once, and after «Αργότερα» not before the next day', async () => {
   const s = await set();
   s.steps(9, null), assert.deepEqual(s.shown, []); // something else is open
-  s.steps(9, MENU), assert.deepEqual([s.shown.length, s.shown[0].to, s.notes], [1, '1.10.0', [['newer', { to: '1.10.0', at: 'menu' }]]]);
+  s.steps(9, MENU), assert.deepEqual([s.shown.length, s.shown[0].to, s.shown[0].at], [1, '1.10.0', 'menu']);
   s.newer.later(), s.steps(9), assert.deepEqual([s.shown.length, s.shown[1]], [2, null]);
   const next = await set();
   next.time += DAY - 1e4, next.steps(9), assert.deepEqual(next.shown, []);
   next.time += 1e4, next.steps(9), assert.equal(next.shown.length, 1);
-  next.newer.open(), assert.deepEqual([next.shown[1], next.notes.at(-1)], [null, ['newer', { to: '1.10.0', at: 'menu', opened: true }]]);
+  next.newer.open(), assert.equal(next.shown[1], null);
 });
 test('in the street only where a ride has just ended, never while driving or with a passenger', async () => {
   const s = await set();
@@ -64,7 +64,6 @@ test('below the lowest version nobody plays on, until an admin takes it back', a
   s.steps(9, { ...STREET, free: false }), assert.deepEqual([s.shown, s.newer.last], [[], true]); // the ride under way is driven to its end, and nobody else gets in
   s.steps(2, { ...STREET, still: false, calm: false, quiet: false }), assert.equal(s.shown[0].must, true); // driving on is no way round it
   s.newer.later(), s.newer.open(), assert.equal(s.shown.length, 1);
-  assert.deepEqual(s.notes.at(-1)[1], { to: '1.10.0', at: 'street', must: true, opened: true });
   s.says = new Error('no network'), await s.newer.look(), assert.equal(s.shown.length, 1);
   s.says = { mac: LAST }, await s.newer.look(), assert.deepEqual([s.shown.slice(1), s.newer.last], [[null], false]);
   const next = await set({ mac: { ...LAST, lowest: '1.10.0' } });
@@ -79,7 +78,7 @@ test('whoever comes back to the app is told of what was set meanwhile, and a qui
 });
 test('a question without an answer is asked again soon, each time a little later and not by all at once, and then only every hour', async () => {
   let asks = 0, all = null, chance = 0;
-  const newer = new Newer({ shell: { app: 'mac', version: '1.9.0' }, record: {}, where: () => null, show() {}, ask: async () => (asks++, all), chance: () => chance }), pass = async (ms) => { mock.timers.tick(ms); await new Promise(setImmediate); return asks; };
+  const newer = new Newer({ shell: { app: 'mac', version: '1.9.0' }, where: () => null, show() {}, ask: async () => (asks++, all), chance: () => chance }), pass = async (ms) => { mock.timers.tick(ms); await new Promise(setImmediate); return asks; };
   await newer.look();
   for (const [k, wait] of AGAIN.entries()) assert.deepEqual([await pass(wait - 1), await pass(1)], [k + 1, k + 2]);
   assert.equal(await pass(3000e3), 5);
@@ -88,5 +87,5 @@ test('a question without an answer is asked again soon, each time a little later
   assert.deepEqual([newer.last, await pass(AGAIN[0] * 1.5 - 1), await pass(1)], [true, 7, 8]); // what it knew still counts
 });
 test('without an answer, or with a wrong one, one plays on', async () => {
-  for (const says of [new Error('no network'), null, 'x', { error: 'off' }, { mac: { version: 'x' } }]) { const s = await set(says); s.steps(9), assert.deepEqual([s.shown, s.notes], [[], []]); }
+  for (const says of [new Error('no network'), null, 'x', { error: 'off' }, { mac: { version: 'x' } }]) { const s = await set(says); s.steps(9), assert.deepEqual(s.shown, []); }
 });

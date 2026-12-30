@@ -20,8 +20,8 @@ export const quiet = ({ fares, street }) => !fares.sees && fares.empty >= 0 && !
 
 export class Newer {
   /** where(): { at: 'menu' } if the first page has nothing else open, { at: 'street', still, calm, quiet, free, done } from there on (calm: lull() in follow.js, free: nobody is in the cab or getting in and nothing covers the street, done: rides so far), or null. show(what): the notice, or null. */
-  constructor({ record, where, show, shell = globalThis.shell, ask = () => fetch('/app/newest', { signal: globalThis.AbortSignal?.timeout?.(PATIENCE) }).then((r) => (r.ok ? r.json() : null)), now = Date.now, chance = Math.random }) {
-    Object.assign(this, { record, where, show, shell, ask, now, chance, failed: 0, what: null, on: null, done: null, ended: false, calm: 0, asked: -Infinity });
+  constructor({ where, show, shell = globalThis.shell, ask = () => fetch('/app/newest', { signal: globalThis.AbortSignal?.timeout?.(PATIENCE) }).then((r) => (r.ok ? r.json() : null)), now = Date.now, chance = Math.random }) {
+    Object.assign(this, { where, show, shell, ask, now, chance, failed: 0, what: null, on: null, done: null, ended: false, calm: 0, asked: -Infinity });
   }
   start() {
     if (!this.shell) return;
@@ -75,13 +75,11 @@ export class Newer {
     try {
       localStorage.setItem(STORE, this.now());
     } catch {}
-    this.note();
     this.show(this.on);
   }
   /** They have pressed the button. Who may not play on without the new one keeps the page in front of them. */
   open() {
     if (!this.on) return;
-    this.note({ opened: true });
     if (!this.on.must) this.hide();
   }
   later() {
@@ -90,9 +88,5 @@ export class Newer {
   hide() {
     this.on = null;
     this.show(null);
-  }
-  note(more) {
-    const { to, at, must } = this.on;
-    this.record.note('newer', { to, at, ...(must && { must }), ...more });
   }
 }

@@ -16,7 +16,7 @@ export default async function Page() {
   const all = await said(), out = now(all);
   return (
     <>
-      <Head title="Περιεχόμενο" />
+      <Head title="Σύστημα" />
       <p className="soft" style={{ maxWidth: '86ch' }}>Μια εφαρμογή δεν ανανεώνεται μόνη της όπως η σελίδα. Μόλις γράψετε εδώ νεότερη έκδοση, όποιος έχει παλιότερη το διαβάζει μέσα στην ώρα, στην αρχική ή μετά από κούρσα, το πολύ μία φορά τη μέρα. Από εδώ παίρνει τα αρχεία και η σελίδα <a href="/app" target="_blank">/app</a>.</p>
       <div className="board">{(APPS as App[]).map((app) => { const is = out.find((r) => r.app === app); return (
         <section key={app} className="c6">
