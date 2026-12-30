@@ -19,7 +19,7 @@ const YEAR = GONE === 365 ? 'έναν χρόνο' : `${GONE} μέρες`;
 // Every line here has to be true of the code: what is kept is in db/schema.ts, for how long in lib/kept.ts, lib/bans.ts, lib/moderate.ts and lib/tapes.ts, and what the browser remembers in src/.
 export default async function Page() {
   await connection(); // an admin may have switched something on since the last build
-  const { radio, moderate, guard, courting, tape, thanks, friends, mates, story, storyFor } = await settled().catch(() => ({ radio: 0, moderate: false, guard: 'off', courting: 'off', tape: false, thanks: 'off', friends: 'on', mates: 'on', story: 'off', storyFor: [] as string[] })), sold = sells(), letters = sold && mails();
+  const { radio, moderate, guard, courting, tape, thanks, friends, mates, story } = await settled().catch(() => ({ radio: 0, moderate: false, guard: 'off', courting: 'off', tape: false, thanks: 'off', friends: 'on', mates: 'on', story: 'off' })), sold = sells(), letters = sold && mails();
   const recorded = !!radio && moderate && tape;
   return (
     <main>
@@ -65,7 +65,7 @@ export default async function Page() {
       <p>Το μικρόφωνο είναι ανοιχτό όσο έχετε πελάτη, αλλά φεύγει μόνο ό,τι πείτε με πατημένο το «Μιλήστε» και μια στιγμή πριν. Ο ήχος πηγαίνει κατευθείαν από τον browser σας στην ElevenLabs, που τον κάνει κείμενο και βλέπει έτσι και τη διεύθυνση IP σας. Αν κάτι τον εμποδίζει, περνάει από τον διακομιστή μας. Τις απαντήσεις τις γράφει τεχνητή νοημοσύνη της Anthropic και της TypeSafe και τις εκφωνεί η ElevenLabs. Σε αυτές στέλνουμε μόνο την κουβέντα, όχι ποιοι είστε.</p>
       <p>Κρατάμε το κείμενο της κουβέντας και τη βαθμολογία, όσο και τις βάρδιες. Τα διαβάζουμε για να βελτιώνουμε το παιχνίδι. Μια αστεία ατάκα μπορεί να τη δημοσιεύσουμε ανώνυμα, για παράδειγμα στο Instagram. Αν δεν το θέλετε, γράψτε μας.</p>
 
-      {(story !== 'off' || storyFor.length > 0) && <p>Αν έχετε πάσο, η τεχνητή νοημοσύνη της Anthropic διαβάζει κάθε λίγες κούρσες τι είπατε με τους πελάτες και γράφει ένα μικρό σημείωμα με όσα φανταστικά ακούστηκαν, για να τα θυμηθεί κάποιος επόμενος πελάτης. Της ζητάμε να μη γράφει τίποτα αληθινό για εσάς. Το σημείωμα σβήνεται {STORY} μέρες μετά την τελευταία σας κούρσα.</p>}
+      {story !== 'off' && <p>Αν έχετε πάσο, η τεχνητή νοημοσύνη της Anthropic διαβάζει κάθε λίγες κούρσες τι είπατε με τους πελάτες και γράφει ένα μικρό σημείωμα με όσα φανταστικά ακούστηκαν, για να τα θυμηθεί κάποιος επόμενος πελάτης. Της ζητάμε να μη γράφει τίποτα αληθινό για εσάς. Το σημείωμα σβήνεται {STORY} μέρες μετά την τελευταία σας κούρσα.</p>}
 
       {!!radio && (
         <>

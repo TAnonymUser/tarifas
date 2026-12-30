@@ -119,8 +119,8 @@ export async function told() {
         count(*) filter (where s.next and ${DAY('t.at')} < ${today} - 1)::int as next, count(*) filter (where ${DAY('t.at')} < ${today} - 1)::int as due
       from t left join r using (player) left join s using (player) group by 1`),
     till('story'),
-    rows<{ readings: number; brought: number; cost: number }>(sql`select coalesce(sum(n) filter (where key = 'all:story'), 0)::int as readings, coalesce(sum(n) filter (where key = 'story:brought'), 0)::int as brought, coalesce(sum(n) filter (where key = 'used:for:story'), 0)::float / 1e6 as cost from usage where day = ${today}`),
-    current(),
+    rows<{ readings: number; brought: number; cost: number }>(sql`select coalesce(sum(n) filter (where key = 'all:story'), 0)::int as readings, coalesce(sum(n) filter (where key = 'used:story:brought'), 0)::int as brought, coalesce(sum(n) filter (where key = 'used:for:story'), 0)::float / 1e6 as cost from usage where day = ${today}`),
+    settled(),
   ]);
   const of = (arm: Arm): Half => { const { people = 0, rides = 0, minutes = 0, next = 0, due = 0 } = list.find((r) => r.arm === arm) || {}; return { people, rides, minutes, next, due, buyers: paid[arm].buyers, cents: paid[arm].cents }; };
   const on = of('on'), off = of('off'), back = (h: Half) => ({ n: h.next, of: h.due });

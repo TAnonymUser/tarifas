@@ -25,8 +25,8 @@ export default async function Page() {
       <div className="board">
         <section>
           <header><h2>Τι κάνει</h2></header>
-          <p className="lead">Πριν από την τρίτη κούρσα με κουβέντα, και μετά κάθε πέντε, το Claude διαβάζει τι ειπώθηκε και αφήνει ένα ή δύο μικρά πράγματα για επόμενους πελάτες. Κάποιος τα αναφέρει στο περίπου, με μία πρόταση, και ποτέ σε δύο κούρσες στη σειρά.</p>
-          <p>Σήμερα διάβασε {n1(today.readings)} φορές, από {n1(t.most)} το πολύ, και {today.brought === 1 ? '1 πελάτης είχε' : `${n1(today.brought)} πελάτες είχαν`} κάτι να πει{today.brought === 1 ? '' : ' ο καθένας'}. Κόστισε {today.cost.toLocaleString('el', { style: 'currency', currency: 'USD' })}.</p>
+          <p className="lead">Πριν από την τρίτη κούρσα με κουβέντα, και μετά κάθε πέντε, το Claude διαβάζει τι ειπώθηκε και αφήνει ένα ή δύο μικρά πράγματα για επόμενους πελάτες. Κάποιος τα αναφέρει μέσα στην κουβέντα, με μία πρόταση, και ποτέ σε δύο κούρσες στη σειρά.</p>
+          <p>Σήμερα διάβασε {today.readings === 1 ? '1 φορά' : `${n1(today.readings)} φορές`}, από {n1(t.most)} το πολύ, και {today.brought === 1 ? '1 πελάτης είχε κάτι να πει' : `${n1(today.brought)} πελάτες είχαν κάτι να πουν`}. Κόστισε {today.cost.toLocaleString('el', { style: 'currency', currency: 'USD' })}.</p>
           <Gauge part={full} warn={full > 0.8} />
         </section>
         <Mine key={String(!!me && s.storyFor.includes(me))} known={!!me} on={!!me && s.storyFor.includes(me)} />
