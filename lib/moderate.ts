@@ -13,7 +13,7 @@ import { CHANNELS, type Channel, ROOM } from '../server/turns';
 import { holds } from './find';
 import { owe } from './owed';
 import { GOOD, hold, settled } from './settings';
-import { APART as QUIET, EVENING, type Guard, HARD, JOINS, MORE, READ, WITHIN, childish, courting, courts, crowded, deadly, extremist, hunters, lower, minor, refuses, youths } from './shield';
+import { APART as QUIET, EVENING, type Guard, HARD, JOINS, MORE, READ, WITHIN, childish, courting, courts, crowded, deadly, extremist, hunters, lower, minor, refuses, slurs, youths } from './shield';
 import { behind, retire } from './strikes';
 import { KEEP, drop as dropTapes, sheet, silent, tape, wav, young } from './tapes';
 import { CHATS, type Heard, ROLE, type Judged, type Ruling, chatting, second } from './talk/referee';
@@ -123,7 +123,7 @@ export class Moderator {
     if (line.id && minor(text, at, recent.map((l) => ({ text: l.text, at: l.at, own: l.id === id })))) this.ages.set(id, line);
     return { line, before: recent.filter((l) => at - l.at < TALK).slice(-LINES) };
   }
-  /** Whether it is a strike. Without Jev Claude hears all of it. Before anybody is cut off it is written down once more, without a hint of what to expect, and the large one decides on both: nobody gets a strike for a word that was misheard. role: how much it sounds like a real cabbie, if we want to know and Jev has said. twice: it is none by itself, but their second insult. That is looked for where Jev or the small one saw an attack. shields: it matters whether somebody there may be under 18. Then Claude hears all of it as well: a hint has no word that Jev would notice. early: whether the small one may already look if several go for one (`pack`). */
+  /** Whether it is a strike. Without Jev Claude hears all of it. Before anybody is cut off it is written down once more, without a hint of what to expect, and the large one decides on both: nobody gets a strike for a word that was misheard. role: how much it sounds like a real cabbie, if we want to know and Jev has said. twice: it is none by itself, but their second insult. That is looked for where Jev or the small one saw an attack. shields: it matters whether somebody there may be under 18. Then Claude hears all of it as well: a hint has no word that Jev would notice. The same goes for a disability as an insult (`slurs`). early: whether the small one may already look if several go for one (`pack`). */
   private async rule(said: Line, before: Line[], cabbies: boolean, again: () => Promise<string>, shields: boolean, early: boolean): Promise<Ruled> {
     const { ears } = this.o, none = { verdict: 'none', why: '' } as const;
     const jev = await ears.doubt(said.text, cabbies).catch((e) => console.warn('[wireless] Jev:', why(e).slice(0, 40))); // no more of it: it could have the words in it
@@ -135,8 +135,10 @@ export class Moderator {
     const several = early ? this.crowd(said) : null;
     if (several) said.gang = ears.ganging(several); // beside the ruling: nobody is cut off later because of it
     const young = shields ? youths(said, this.lines.filter((l) => l.at <= said.at && said.at - l.at < TWICE && near(l, said.channel)), [...this.ages.values()]) : null, heard = young ? [...new Set([...young, ...before])].sort((a, b) => a.at - b.at) : before;
-    if (doubt !== null && doubt < DOUBT && !young) return { ...none, role };
+    const slur = slurs(said.text);
+    if (doubt !== null && doubt < DOUBT && !young && !slur) return { ...none, role };
     const small = grave(doubt, null) ? null : (await ears.referee(said, heard, !!young)).verdict;
+    if (slur && small !== null && small !== 'none') said.scorn = true; // if it is no strike in the end, it is not thanked either
     if (grave(doubt, small)) {
       const text = await again(), r = text ? await ears.appeal(said, text, heard, hunted, !!young) : none;
       if (r.verdict !== 'none') return { ...r, worst: !!r.worst && !hunted && r.verdict !== 'contact', role }; // whoever shouts back at several who go for them is not off for a day
