@@ -549,7 +549,20 @@ export const saves = pgTable('saves', {
   savedAt: now('saved_at'),
 }, (t) => [index('saves_v').on(t.v)]);
 
-/** The same on its way from one browser to another: a code, and once somebody has typed it in there, what came of it. See lib/moves.ts. Not tied to `players`: one of these numbers may be gone. */
+/** Who went on driving into others, and what came of it: see lib/rams.ts. Not tied to `players`, like `addresses`. They are deleted after 30 days. */
+export const rammings = pgTable('rammings', {
+  id: uuid().primaryKey().defaultRandom(),
+  city: text().notNull(),
+  playerId: uuid('player_id').notNull(),
+  licence: integer().notNull(), // their cab
+  at: now('at'),
+  kind: text({ enum: ['same', 'many'] }).notNull(), // into one cab, or into several
+  hits: jsonb().$type<{ at: number; licence: number; why: string; force: number }[]>().notNull(), // the crashes that it was for. licence: of the other cab. Whose that was is not kept
+  until: timestamp({ withTimezone: true }), // when they get a cab again. null: it was only being watched
+  counts: boolean().notNull().default(true), // false: only watched, or an admin has taken it back
+}, (t) => [index('rammings_player').on(t.playerId, t.at), index('rammings_at').on(t.at)]);
+
+/** What `saves` keeps, on its way from one browser to another: a code, and once somebody has typed it in there, what came of it. See lib/moves.ts. Not tied to `players`: one of these numbers may be gone. */
 export const moves = pgTable('moves', {
   id: uuid().primaryKey().defaultRandom(),
   hash: text().notNull().unique(), // of the code, which nobody can read back
