@@ -1,7 +1,7 @@
 // Number plates: what they say, and that the number survives its journey in the paint.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { CABS } from '../game/wire.js';
+import { CABS, KNOWN } from '../game/wire.js';
 import { ABOVE, CAB, FORCE, LAMPS, MANY, PLATE_GLSL, POLICE, PRIVATE, mount, plate, read, table } from './plates.js';
 import { MAKE_OF, MAKES_GLSL } from './makes.js';
 
@@ -12,8 +12,10 @@ test('each sort of car has plates of its own form', () => {
     assert.match(read(plate(i, POLICE)), /^EA-[1-4][1-9]\d{3}$/);
   }
 });
-test('no two cabs have the same plate, and in a street hardly any two cars', () => {
-  assert.equal(new Set(Array.from({ length: CABS }, (_, i) => read(plate(i + 1, CAB)))).size, CABS);
+test('of the first 220 cabs no two have the same plate, of all of them some, and in a street hardly any two cars', () => {
+  const plates = (n) => new Set(Array.from({ length: n }, (_, i) => read(plate(i + 1, CAB)))).size;
+  assert.equal(plates(KNOWN), KNOWN);
+  assert.ok(plates(CABS) > CABS * 0.8); // there are 1024 for them, picked by chance: with a list without doubles the cabs would have other plates on a page from before
   assert.ok(new Set(Array.from({ length: 200 }, (_, i) => read(plate(i + 1)))).size > 170);
 });
 test('no cab has the number by which the shaders know the police', () => {

@@ -46,7 +46,7 @@ test('a page from before hears of the numbers that it cannot draw with a minus, 
 });
 test('the roof sign of such a cab is blank on that page: neither the police nor a number', () => {
   // as the shaders read the last number of iState, before 30 Dec 2026 and since
-  for (const n of [221, 254, 255, 256, 600, 660]) for (const bits of [0, 8, 16, 24, 30]) {
+  for (const n of [221, 254, 255, 256, 660, 1100]) for (const bits of [0, 8, 16, 24, 30]) {
     const w = 1 + 32 * -n + bits, licence = Math.floor(w / 32), mod = (a: number, b: number) => a - b * Math.floor(a / b);
     assert.deepEqual([licence, mod(w, 2), mod(Math.floor(w / 8), 2) * 8 + mod(Math.floor(w / 16), 2) * 16], [-n, 1, bits & 24]);
     assert.ok(w < 31.5 && licence < 0.5);
