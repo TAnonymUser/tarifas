@@ -51,7 +51,7 @@ const ears = new Set<Line>(); // who only listens to the radio: no place in the 
 let doors = new Map<string, number>(); // the addresses from which nobody new gets in, and until when
 let desk: Line | null = null; // the one of them on which an admin speaks, or was the last to
 /** Which channel somebody on the menu or in /admin hears: the first as long as there is no other. Who only watches another sees nothing then, because they watch the first as well. */
-const chosen = (l: Line, n: unknown): Channel => ((n === 2 && (city.two || l.still)) || (n === 3 && (city.third || l.still)) ? n : 1), tuned = (l: Line) => chosen(l, l.channel);
+const chosen = (l: Line, n: unknown): Channel => ((n === 2 && (city.two || l.still)) || (n === 3 && (city.third || l.still)) ? (n as number) : 1), tuned = (l: Line) => chosen(l, l.channel);
 /** They have just come, or gone over to the other one: how things are there, and who speaks. That it is nobody only matters to whoever may have heard somebody on the one they left. */
 const onto = (l: Line, over = true) => [city.set(undefined, tuned(l)), city.speaks(tuned(l)) ?? (over && ({ t: 'air', licence: null } satisfies ToPlayer))].forEach((m) => m && post(l, JSON.stringify(m)));
 const post = (l: Line | undefined, text: string) => void (l?.ws.readyState === 1 && l.ws.send(text));
@@ -287,7 +287,7 @@ function connected(ws: WebSocket, id: string, ip: string) {
       m = JSON.parse(String(data));
     } catch {}
     if (Array.isArray(m)) return void (here.get(id) === l && city.at(id, m)); // where the cab is: the only thing that comes often
-    const { t, ticket, paid, first, near, stands, top, mates, voice, on, two, licence, car, n, mean, back, at, way, three, force, seen: saw, from, to, name, rules, garage, fit } = (m || {}) as Record<'ticket' | 'paid' | 'first' | 'near' | 'stands' | 'top' | 'mates' | 'voice' | 'on' | 'two' | 'licence' | 'car' | 'n' | 'mean' | 'back' | 'at' | 'way' | 'three' | 'force' | 'seen' | 'from' | 'to' | 'name' | 'rules' | 'garage' | 'fit', unknown> & { t?: string };
+    const { t, ticket, paid, first, near, stands, top, mates, voice, on, two, licence, car, n, mean, back, at, way, three, force, seen: saw, from, to, name, rules, garage, fit, rooms, make, code } = (m || {}) as Record<'ticket' | 'paid' | 'first' | 'near' | 'stands' | 'top' | 'mates' | 'voice' | 'on' | 'two' | 'licence' | 'car' | 'n' | 'mean' | 'back' | 'at' | 'way' | 'three' | 'force' | 'seen' | 'from' | 'to' | 'name' | 'rules' | 'rooms' | 'make' | 'code' | 'garage' | 'fit', unknown> & { t?: string };
     if (t === 'join' && !l.joined) {
       const other = here.get(id);
       l.joined = true;
@@ -331,7 +331,8 @@ function connected(ws: WebSocket, id: string, ip: string) {
     else if (t === 'again') city.again(id);
     else if (t === 'leave') city.leave(id);
     else if (t === 'pay') city.pay(id, typeof on === 'boolean' ? on : undefined);
-    else if (t === 'radio') city.radio(id, on === true, Number.isInteger(rules) && (rules as number) < 1000 ? (rules as number) : undefined, two === true, three === true);
+    else if (t === 'radio') city.radio(id, on === true, Number.isInteger(rules) && (rules as number) < 1000 ? (rules as number) : undefined, two === true, three === true, rooms === true);
+    else if (t === 'room') city.apart(id, { open: make === true, code });
     else if (t === 'talk') city.talk(id);
     else if (t === 'want') city.want(id);
     else if (t === 'channel') city.channel(id, n);

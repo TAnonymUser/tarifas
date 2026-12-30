@@ -154,6 +154,18 @@ test('an insult passes once, and the second one within ten minutes is a strike',
   await say(A, 85, 'rude 6');
   assert.deepEqual(r.told.slice(1), [[A, 720, 10080, 'attack']]);
 });
+test('without Jev a second insult is looked for where the small one alone saw an attack', async () => {
+  const from = Date.now();
+  let t = from;
+  const r = radio({ jev: false, now: () => t }), say = (min: number, words: string) => ((t = from + min * MIN), r.say(A, 7, t, words));
+  await say(0, 'bad teasing rude 1'), await say(1, 'rude, but nobody thought so'), await say(2, 'hello');
+  assert.deepEqual([r.told, r.read], [[], []], 'the first one passes');
+  await say(3, 'bad teasing rude 2');
+  assert.deepEqual([r.told, r.read.length], [[[A, 60, 720, 'attack']], 1]);
+  const other = radio({ now: () => t });
+  t = from, await other.say(B, 9, t, 'bad teasing rude 1'), t = from + MIN, await other.say(B, 9, t, 'bad teasing rude 2');
+  assert.equal(other.told.length, 1, 'and with Jev as before');
+});
 test('what else was said before they were cut off is no first insult, and a sign says that it was the second', async () => {
   const from = Date.now(), t = { now: from }, signs: object[] = [], said = (at: number, m: InstanceType<typeof Moderator>) => m.heard({ id: A, licence: 7, at, pieces: voice(1) });
   const m = new Moderator({
