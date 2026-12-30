@@ -327,10 +327,10 @@ test('the licences are for all who drive: with a pass one gets in also when they
   c.city.change({ licences: 5, radio: 0, moderate: false, quiet: {} });
   assert.equal(c.state('g'), 'offer');
 });
-test('how long the queue takes goes by all who drive, for each of them makes room', () => {
-  const c = open(2);
+test('how long the queue takes goes by all who drive, for each of them makes room, as long as few of them have a pass', () => {
+  const c = open(4);
   c.city.shifts = Array.from({ length: 300 }, (_, i) => 10 + (i % 5));
-  for (const id of ['p', 'q']) c.city.join(id, undefined, { until: c.t + DAY, which: id }), c.city.take(id);
+  c.city.join('p', undefined, { until: c.t + DAY, which: 'p' }), c.city.take('p'), c.drive('q', 'r', 's');
   c.city.join('a'), c.wait(30);
   assert.deepEqual(c.last('a', 'wait'), { t: 'wait', place: 1, of: 1, eta: [5, 10] });
 });
@@ -743,6 +743,15 @@ test('the queue is told how long it will take, and afterwards we know whether it
   assert.deepEqual(waited, [[1, [5, 10], 7]]);
   c.city.take('b'), c.city.leave('b'), c.city.join('e');
   assert.equal(waited.length, 1); // walked straight in
+});
+test('where many drive with a pass the queue is told nothing until the city has seen how it moves', () => {
+  for (const [passes, tells] of [[1, true], [2, false]] as const) {
+    const c = open(4);
+    c.city.shifts = Array.from({ length: 300 }, (_, i) => 5 + (i % 40));
+    for (let i = 0; i < 4; i++) c.city.join(`p${i}`, undefined, i < passes ? { until: c.t + DAY, which: `p${i}` } : undefined), c.city.take(`p${i}`);
+    c.city.join('q'), c.wait(20);
+    assert.equal(!!c.last('q', 'wait')?.eta, tells, `${passes} of 4`);
+  }
 });
 test('the city notes who of the queue gets in and who gives up, and a new version of it knows that', () => {
   const c = open(1), noted = () => (c.city.save().pace as { in: number; left: number }[]).reduce((s, m) => [s[0] + m.in, s[1] + m.left], [0, 0]);

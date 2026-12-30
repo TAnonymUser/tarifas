@@ -565,7 +565,8 @@ export class City {
     if (this.settings.members) return; // nobody gets in by waiting
     if (!queue.length || (!due && (ago < T.soon || queue.every((p) => p.eta !== undefined)))) return;
     this.guessed = now;
-    const told = this.pace.etas(now, queue.map((p) => (now - p.since) / 60_000)) || etas(this.all('drive', 'offer').map((p) => (p.state === 'drive' ? (now - p.started) / 60_000 : 0)), queue.length, this.settings.licences, this.shifts, this.io.chance); // whoever leaves makes room, with a pass or without
+    const cabs = this.all('drive', 'offer'), passed = cabs.filter(this.vip).length > this.settings.licences / 4; // then a cab that comes free is mostly for the next one with a pass, and by the shifts alone we would promise far too little. On 30 Dec 2026, after the first Athens had got fewer licences, 9 of 105 were right
+    const told = this.pace.etas(now, queue.map((p) => (now - p.since) / 60_000)) || (passed ? [] : etas(cabs.map((p) => (p.state === 'drive' ? (now - p.started) / 60_000 : 0)), queue.length, this.settings.licences, this.shifts, this.io.chance)); // whoever leaves makes room, with a pass or without
     queue.forEach((p, i) => {
       if (!due && p.eta !== undefined) return;
       p.eta = told[i] || null;
