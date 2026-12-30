@@ -35,7 +35,8 @@ eye.position.set(...AT);
 eye.lookAt(...TO);
 Math.random = () => 0.5; // the same picture every time
 window.sit = async (id) => {
-  const { look } = LOOKS[id], c = THREE.Color;
+  const { look, who } = LOOKS[id], c = THREE.Color;
+  who.wears = who.wears?.filter((k) => k !== 'belt'); // they stand in this picture
   if (!window.p) {
     await ready();
     window.p = new Passenger(scene);

@@ -646,6 +646,7 @@ async function masks(blob) {
   return { data, t };
 }
 
+const aim = new THREE.Vector3(), LEANS = 0.27; // radians by which whoever reaches forward leans that way
 export class Passenger {
   /** other: the one who sits there already. Then this is the second, on the left, and what the first has fetched is good for both. */
   constructor(cabin, other = null) {
@@ -662,7 +663,7 @@ export class Passenger {
     this.mesh.receiveShadow = true;
     this.u = this.mesh.material.userData.u;
     // what the face does just now. to: where they look; head and eyes: how far they have turned there
-    this.now = { t: 0, next: 0, to: this.sights.road, off: [0, 0], head: [0, 0], eyes: [0, 0], blink: 2, open: 0, smile: 0, raise: 0, fright: 0, talk: 0, lean: 0, bow: 0 };
+    this.now = { t: 0, next: 0, to: this.sights.road, off: [0, 0], head: [0, 0], eyes: [0, 0], blink: 2, reach: 0, holds: 0, brace: 0, open: 0, smile: 0, raise: 0, fright: 0, talk: 0, lean: 0, bow: 0 };
     cabin.add(this.mesh);
   }
   /** Fetches the model. Until it is there, and if it never comes, the plain figure sits there: src/actors/people.js */
@@ -709,11 +710,12 @@ export class Passenger {
     if (arm) u.uElbow.value.copy(arm.elbow), u.uRaise.value.copy(arm.up);
     u.uShine.value.set(0, 0, 0, 0);
     if (arm?.light) u.uShine.value.set(...new THREE.Vector3(...arm.light).sub(arm.elbow).applyAxisAngle(arm.held.clone().normalize(), arm.held.length()).add(arm.elbow).add(arm.up), 1);
-    Object.assign(this.now, { sip: 0, thirst: 9, foam: 0 });
+    Object.assign(this.now, { sip: 0, thirst: 9, foam: 0, reach: 0, holds: 0, brace: 0 });
     this.mesh.visible = true;
   }
-  /** voice: how loud they speak, 0 to 1. heard: the driver speaks to them. beside: the other one on the seat speaks to them, or they to that one. mood: how they like the ride, about -2 to 3. accel, lateral: of the cab, m/s². seat: how far a bump presses them into it, metres. */
-  update(dt, { voice = 0, heard = false, beside = false, mood = 0, accel = 0, lateral = 0, seat = 0 }) {
+  /** voice: how loud they speak, 0 to 1. heard: the driver speaks to them. beside: the other one on the seat speaks to them, or they to that one. mood: how they like the ride, about -2 to 3. accel, lateral: of the cab, m/s². seat: how far a bump presses them into it, metres.
+      shows: whoever sits in front points at the road. kept: the driver's hand is over there, so theirs stays where it is. */
+  update(dt, { voice = 0, heard = false, beside = false, mood = 0, accel = 0, lateral = 0, seat = 0, shows = false, kept = false }) {
     if (this.work) for (const end = performance.now() + 3; this.work && performance.now() < end; ) if (this.work.next().done) this.work = null; // a few ms of each picture, or the cab would jerk
     if (!this.mesh.visible) return;
     const n = this.now, u = this.u, S = this.sights, to = (k) => 1 - Math.exp(-dt * k), any = (a, b) => a + Math.random() * (b - a);
@@ -744,11 +746,12 @@ export class Passenger {
     // the body goes with the bends and the brakes, and the head stays upright
     n.lean += (Math.max(-7, Math.min(7, -lateral)) * 0.016 * this.room - n.lean) * to(5);
     n.bow += (Math.max(-8, Math.min(5, accel)) * -0.011 - n.bow) * to(5);
-    this.mesh.rotation.set(n.lean * 0.8, 0, -n.bow * 0.8);
-    this.mesh.position.set(this.at[0] + n.bow * 0.7, this.at[1] - (1 - this.small) * LAP + 0.0012 * Math.sin(n.t * 1.7) - seat, this.at[2] + n.lean * 0.7);
-    u.uTurn.value.set(-n.lean * 0.7 + 0.05 * Math.sin(n.t * 0.37), -n.head[0], n.head[1] + n.bow * 0.5);
+    const bow = n.bow + LEANS * n.reach * (1 - 0.3 * n.holds); // whoever sits upright does not reach that far
+    this.mesh.rotation.set(n.lean * 0.8, 0, -bow * 0.8);
+    this.mesh.position.set(this.at[0] + bow * 0.7, this.at[1] - (1 - this.small) * LAP + 0.0012 * Math.sin(n.t * 1.7) - seat, this.at[2] + n.lean * 0.7);
+    u.uTurn.value.set(-n.lean * 0.7 + 0.05 * Math.sin(n.t * 0.37), -n.head[0], n.head[1] + bow * 0.5);
     if (this.arm) {
-      const { held, sip } = this.arm;
+      const { held, sip, reach } = this.arm;
       n.thirst -= dt;
       if (sip && (n.talk > 0 && n.thirst > -0.9)) n.thirst = Math.max(n.thirst, 2.5); // not in the middle of a word
       if (n.thirst < -3.4) n.thirst = any(14, 30), (n.foam = 1);
@@ -757,6 +760,14 @@ export class Passenger {
       if (sip) u.uFoam.value += ((n.sip > 0.7 ? 1 : n.foam) - u.uFoam.value) * to(3);
       u.uArm.value.copy(held);
       if (sip) u.uArm.value.lerp(sip, n.sip);
+      if (reach) {
+        n.brace = accel < -6 ? 1.1 : n.brace - dt;
+        const braces = n.brace > 0;
+        n.reach += ((!kept && (braces || shows) ? 1 : 0) - n.reach) * to(braces ? 12 : 4);
+        n.holds += ((braces ? 1 : 0) - n.holds) * to(8);
+        u.uArm.value.lerp(aim.lerpVectors(reach.shows.turn, reach.braces.turn, n.holds), n.reach);
+        u.uRaise.value.copy(this.arm.up).lerp(aim.lerpVectors(reach.shows.up, reach.braces.up, n.holds), n.reach);
+      }
       u.uArm.value.x += 0.012 * Math.sin(n.t * 0.9) + n.lean * 0.5, (u.uArm.value.z += 0.010 * Math.sin(n.t * 1.3) + 0.05 * voice * Math.sin(n.t * 5.1) * (1 - n.sip) - n.bow * 0.6);
     }
     const [y, p] = n.eyes;
