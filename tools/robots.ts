@@ -70,7 +70,7 @@ class Robot {
 
   call() {
     this.ws = new WebSocket(o.url!, { headers: { cookie: `${PLAYER}=${seal(this.id, 'player')}`, origin: o.url!.replace(/^ws/, 'http').replace(/\/city.*$/, '') } });
-    this.ws.on('open', () => ((this.tries = 0), this.say({ t: 'join', ticket: this.ticket, near: true, ...(!o.words && { cabs: 1 }) }), (this.asked ||= Date.now())));
+    this.ws.on('open', () => ((this.tries = 0), this.say({ t: 'join', ticket: this.ticket, near: true, ...(!o.words && { cabs: 2 }) }), (this.asked ||= Date.now())));
     this.ws.on('message', (d, binary) => (binary ? this.watch(d as Buffer) : this.hear(d as Buffer)));
     this.ws.on('error', () => {});
     this.ws.on('close', () => {

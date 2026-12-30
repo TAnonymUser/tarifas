@@ -11,6 +11,7 @@ export const DECK = 4;
 const FINE = 80; // steps in a metre: 16 bits reach 409 m to either side
 export const REACH = 400;
 export const CABS = 220; // 170 until 29 Dec 2026. Below 255, which is a police car's (FORCE in actors/plates.js). The highest number of a cab: that many can drive in a city at once (LAST in lib/settings.ts), each has its sign for the roof and its place among what is drawn
+export const KNOWN = 220; // the highest number of a cab that a page from before 30 Dec 2026 can draw: with a higher one it paints the marks of the cars on the roof, and from 255 on it takes it for the police (server/cabs.ts)
 const TURN = 65536 / (2 * Math.PI);
 // A page from before there were buses knows five kinds, and stops for good at any other. So the first byte always holds one of those, and what it really is
 // goes where such a page does not look: above the ten bits of the look. In the same way a page of today shows a van for whatever comes after it.
