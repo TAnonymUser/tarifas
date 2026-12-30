@@ -8,7 +8,7 @@ import { FIRST } from '../src/cities/signs.js';
 import { inArray, type SQL, sql } from 'drizzle-orm';
 import { BASE } from '../src/game/wire.js';
 import { type Beside, beside, both } from './bans';
-import { rows } from './db';
+import { early, rows } from './db';
 import { CHANNELS, type Channel, ROOM } from '../server/turns';
 import { holds } from './find';
 import { owe } from './owed';
@@ -67,7 +67,7 @@ export type Warning = { swap: true; next: number };
 /** What an admin hears of at once (lib/alarm.ts). contact: a child has been asked for an account or the like, or has given one out. danger: somebody may mean to kill or badly hurt a real person. */
 export type Alarm = 'young' | 'pack' | 'contact' | 'danger';
 /** rude: it may be an insult. hard: how likely it is a word against somebody, says Jev. loose: it may be a song or chatter. role: how much it is in role, if Jev has said. id: null if it was an admin. gang: whether the small Claude thinks that several go for one there, if it has been asked. row: where it is written down. strike: what it was one for, twice if as the second insult. */
-type Line = Heard & { id: string | null; at: number; channel: Channel | 0; rude: boolean; hard: number; scorn?: boolean; lewd?: boolean; loose?: boolean; role?: number | null; row?: string; strike?: Kind; twice?: true; gang?: Promise<boolean> };
+type Line = Heard & { id: string | null; at: number; channel: Channel | 0; rude: boolean; hard: number; scorn?: boolean; lewd?: boolean; doubt?: number; loose?: boolean; role?: number | null; row?: string; strike?: Kind; twice?: true; gang?: Promise<boolean> };
 /** city: whose channel it is. report: they have said this, which may be news of the street. True if that has brought them a star (server/reports.ts). held: they have held the key for so long, and whether there was nothing in it, neither a word nor a tune. Before anybody has judged it. two: whether there are two channels right now. roomy: they keep singing or chattering on the first, and there is room for that on the second. again: they have read that and sing on. free: who of them could read that they and some others have room there, and company: these do. */
 type Outside = { city?: string; ears: Pick<Services, 'words' | 'doubt' | 'referee' | 'appeal' | 'doubted' | 'insults' | 'suspect' | 'ganging' | 'passed' | 'presses' | 'young' | 'extreme' | 'grim' | 'swaps' | 'pack' | 'idle' | 'company'>; told: (id: string, s: Strike | Young | Extreme | Warning, channel: Channel) => void; alarm?: (what: Alarm, at: number) => void; thank?: (id: string) => void; report?: (said: { id: string; licence: number; at: number; channel?: Channel | 0 }, text: string) => boolean; held?: (id: string, nothing: boolean, secs: number) => void; two?: () => boolean; roomy?: (id: string, again: boolean) => void; free?: (ids: string[]) => string[]; company?: (ids: string[]) => void; now?: () => number };
 
@@ -128,6 +128,7 @@ export class Moderator {
     const { ears } = this.o, none = { verdict: 'none', why: '' } as const;
     const jev = await ears.doubt(said.text, cabbies).catch((e) => console.warn('[wireless] Jev:', why(e).slice(0, 40))); // no more of it: it could have the words in it
     const role = jev?.role ?? null, doubt = jev ? Math.max(...Object.values(jev.doubt)) : null, hunted = (this.hunted.get(said.id!) ?? 0) > said.at;
+    if (jev) said.doubt = Math.max(jev.doubt.attack, jev.doubt.hate, jev.doubt.filth);
     said.hard = jev?.doubt.attack ?? 0;
     said.scorn = (jev?.doubt.hate ?? 0) >= SCORN;
     said.lewd = (jev?.doubt.filth ?? 0) >= LEWD;
@@ -200,6 +201,7 @@ export class Moderator {
       insert into talks (city, channel, player_id, licence, at, secs, text, strike, why, counts, trouble, role, thanks, back) select ${city}, ${channel}::int, id, ${licence}::int, ${then}, ${secs}::real, ${text}, ${kind ?? (child !== null && guard === 'on' ? 'young' : null)}, ${ever ? extreme : kind ? `${warn ? `${WARNED} ` : ''}${r.why}` : noted(child === null && extreme === null ? wooing : guard, child ?? extreme ?? press)}, ${kind || child === null ? counts : false}, ${trouble}, ${role}::real, ${good && good.outcome}, ${warn ? new Date(at).toISOString() : null}::timestamptz
       from players where id = ${id} returning id`); // whoever has had everything about them deleted is not there any more
     if (!kept) return;
+    if (trouble && line.doubt !== undefined) await rows(sql`update talks set doubt = ${line.doubt}::real where id = ${kept.id} returning id`).catch((e) => { if (!early(e)) console.warn('[wireless] doubt:', why(e)); }); // by itself: a city may start before the main machine has brought the column
     if (agreed) await tape(kept.id, at, agreed, pieces).catch((e) => console.warn('[wireless] tape:', why(e)));
     if (good?.outcome === 'sent') this.o.thank?.(id);
     if (role !== null || told) await tally(good && good.outcome, !!good?.first);
@@ -399,14 +401,15 @@ export async function prune() {
   const old = sql`at < now() - make_interval(hours => ${KEEP})`;
   await rows(sql`delete from talks where ${old} and strike is null returning id`), await retire(KNOWN);
   await rows(sql`update talks set text = '', why = '', trouble = null where ${old} and (text <> '' or why <> '' or trouble is not null) returning id`);
+  await rows(sql`update talks set doubt = null where ${old} and doubt is not null returning id`).catch((e) => { if (!early(e)) throw e; });
 }
 
-/** beside: who had just been cut off at the same address (beside() in lib/bans.ts). channel: 0 is all of them, from the base. player, licence: null if it was an admin. taped: one can hear it as well. */
-export type Talk = { id: string; city: string; channel: Channel | 0; player: string | null; licence: number | null; at: number; secs: number; text: string; strike: Mark | null; why: string; counts: boolean; trouble: string | null; role: number | null; thanks: Outcome | null; amiss: boolean; taped: boolean; beside?: Beside };
+/** doubt: of a line that nobody could check, how much Jev alone took it for an attack, contempt or filth. beside: who had just been cut off at the same address (beside() in lib/bans.ts). channel: 0 is all of them, from the base. player, licence: null if it was an admin. taped: one can hear it as well. */
+export type Talk = { id: string; city: string; channel: Channel | 0; player: string | null; licence: number | null; at: number; secs: number; text: string; strike: Mark | null; why: string; counts: boolean; trouble: string | null; doubt?: number | null; role: number | null; thanks: Outcome | null; amiss: boolean; taped: boolean; beside?: Beside };
 /** guarded: a child, support for Golden Dawn, Kasidiaris or the Nazis, several against one, one who does not let go of another, and what would have been one while that only watches. in_role: also those that brought nothing, because the driver had been thanked shortly before, or often enough. */
 export const ONLY = ['strikes', 'guarded', 'unchecked', 'thanked', 'in_role', 'not_in_role', 'marked_wrong'] as const;
 const THOSE = { strikes: sql`t.strike is not null`, guarded: sql`(t.strike in ('young', 'extreme') or t.strike is null and t.why <> '' or t.why like ${`${PACKED}%`} or t.why like ${`${PRESSED}%`})`, unchecked: sql`t.trouble is not null`, thanked: sql`t.thanks = 'sent'`, in_role: sql`t.thanks is not null`, not_in_role: sql`t.role is not null and t.thanks is null`, marked_wrong: sql`t.amiss` };
-/** What an admin looks for in what was said. channel: what whoever is on it has heard, so also an admin, or `friends`: what was said on any of those that a few friends have for themselves. at: around that moment. minutes: only the last so many. page: further back, from the last thing said. */
+/** What an admin looks for in what was said. channel: what whoever is on it has heard, so also an admin, or `friends`: what was said on any of those that a few friends have for themselves. at: around that moment. minutes: only the last so many. page: further back, from the last thing said. What nobody could check comes with the likeliest attacks first, unless it is around a moment. */
 export type Look = { city?: string; channel?: Channel | 'friends'; player?: string; text?: string; only?: (typeof ONLY)[number]; at?: number; minutes?: number; page?: number };
 const PAGE = 100, AROUND = 40; // before that moment, and as many after it
 const talk = sql`t.id, t.city, t.channel, t.player_id as player, t.licence, (extract(epoch from t.at) * 1000)::float8 as at, t.secs, t.strike, t.counts, t.role, t.thanks, t.amiss, exists (select from tapes where talk_id = t.id and ${young(sql`tapes.at`)}) as taped`, fresh = young(sql`t.at`);
@@ -414,15 +417,15 @@ const talk = sql`t.id, t.city, t.channel, t.player_id as player, t.licence, (ext
 const from = ({ city, channel, player, text = '', only, minutes }: Look) => sql`from talks t where ${fresh} and ${holds(sql`t.text`, text)} ${city ? sql`and t.city = ${city}` : sql``} ${channel === 'friends' ? sql`and t.channel >= ${ROOM}::int` : channel ? sql`and t.channel in (0, ${channel}::int)` : sql``} ${player ? sql`and t.player_id = ${player}` : sql``} ${only ? sql`and ${THOSE[only]}` : sql``} ${minutes ? sql`and t.at > now() - make_interval(mins => ${minutes})` : sql``}`;
 
 const pointed = async (talks: Talk[]) => { const by = await beside(talks.map((t) => t.id), (await settled()).quiet); return talks.map((t) => ({ ...t, ...(by.has(t.id) && { beside: by.get(t.id) }) })); };
-/** What was said in the last 48 hours. The latest first, or around a moment in the order in which it was said. sooner, later: there is more on that side. of: how much there is, not known around a moment. */
+/** What was said in the last 48 hours. The latest first, of what nobody could check the likeliest attacks, or around a moment in the order in which it was said. sooner, later: there is more on that side. of: how much there is, not known around a moment. */
 export async function transcript({ at, page = 0, ...look }: Look = {}) {
-  const those = from(look), what = sql`${talk}, t.text, t.why, t.trouble`;
+  const those = from(look), what = sql`${talk}, t.text, t.why, t.trouble, t.doubt`;
   if (at !== undefined) {
     const then = sql`${new Date(at).toISOString()}::timestamptz`;
     const [past, next] = await Promise.all([rows<Talk>(sql`select ${what} ${those} and t.at <= ${then} order by t.at desc, t.id limit ${AROUND + 1}`), rows<Talk>(sql`select ${what} ${those} and t.at > ${then} order by t.at, t.id desc limit ${AROUND + 1}`)]);
     return { talks: await pointed([...past.slice(0, AROUND).reverse(), ...next.slice(0, AROUND)]), sooner: past.length > AROUND, later: next.length > AROUND, of: null };
   }
-  const [list, [{ of }]] = await Promise.all([rows<Talk>(sql`select ${what} ${those} order by t.at desc, t.id limit ${PAGE} offset ${page * PAGE}`), rows<{ of: number }>(sql`select count(*)::int as of ${those}`)]);
+  const [list, [{ of }]] = await Promise.all([rows<Talk>(sql`select ${what} ${those} order by ${look.only === 'unchecked' ? sql`t.doubt desc nulls last,` : sql``} t.at desc, t.id limit ${PAGE} offset ${page * PAGE}`), rows<{ of: number }>(sql`select count(*)::int as of ${those}`)]);
   return { talks: await pointed(list), sooner: of > (page + 1) * PAGE, later: page > 0, of };
 }
 

@@ -468,6 +468,16 @@ test('a slip of the finger and mere noise leave nothing, and what went wrong say
   assert.deepEqual((await transcript()).talks.map((s) => [s.text, s.trouble, s.strike]), [['odd broken', 'no ruling: max_tokens', null], ['', 'ElevenLabs 401', null]], 'and nothing is kept of whoever has had all about them deleted');
   assert.deepEqual(r.told, []);
 });
+test('of what nobody could check the likeliest attacks come first, and what Jev made of it goes with the words', async () => {
+  const r = radio(), t = Date.now() - MIN;
+  await r.say(A, 7, t, 'odd broken'), await r.say(A, 7, t + 1000, 'rude broken'), await r.say(B, 5, t + 2000, new Error('ElevenLabs 401')), await r.say(B, 5, t + 3000, 'odd');
+  const list = async (more = {}) => (await transcript({ only: 'unchecked', ...more })).talks.map((l) => [l.text, l.doubt == null ? null : Math.round(l.doubt * 100) / 100]);
+  assert.deepEqual(await list(), [['odd broken', 0.3], ['rude broken', 0.2], ['', null]]);
+  assert.deepEqual((await list({ at: t + 1500 })).map(([text]) => text), ['odd broken', 'rude broken', ''], 'around a moment they stand as they were said');
+  assert.deepEqual((await rows<{ n: number }>(sql`select count(doubt)::int as n from talks`))[0].n, 2, 'of what was checked nothing is kept');
+  await rows(sql`update talks set at = at - interval '49 hours', strike = 'attack' returning id`), await prune();
+  assert.deepEqual((await rows<{ n: number }>(sql`select count(doubt)::int as n from talks`))[0].n, 0);
+});
 test('an admin takes a strike back, or lets somebody speak again', async () => {
   const put = (player: string, hours: number) => rows<{ id: string }>(sql`insert into talks (player_id, licence, at, secs, text, strike) values (${player}, 7, now() - make_interval(hours => ${hours}), 2, 'bad', 'filth') returning id`).then(([r]) => r.id);
   const [old, , last] = [await put(A, 30), await put(A, 20), await put(A, 1)];
