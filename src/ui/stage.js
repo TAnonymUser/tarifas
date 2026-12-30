@@ -2,10 +2,10 @@
 // What a car is made of is what it is made of in the street (actors/models.js), without the sun, the shadows and the light of the houses, which there are none of in here. All of it goes again with the page.
 import * as THREE from 'three';
 import { FullScreenQuad } from 'three/examples/jsm/postprocessing/Pass.js';
+import { cabPaint } from '../actors/cab-paint.js';
 import { staged } from '../actors/fits.js';
 import { first } from '../actors/models.js';
 import { CAB, plate } from '../actors/plates.js';
-import { TAXI } from '../actors/vehicles.js';
 import { carOf } from '../game/cars.js';
 import { LEAN, LEVEL, LEVELS, PLATES } from '../level.js';
 import { FS } from '../picture/quad.js';
@@ -138,7 +138,7 @@ export class Stage {
     if (!model) throw new Error(`${id} did not come`);
     let came;
     this.models[id] = Object.assign(model, { finer: (v) => (came = finer.call(model, v)) });
-    const mesh = await staged(this.fleet, id, { paint: TAXI, no: PLATES ? plate(7, CAB) : 0, licence: this.licence, version: FINE });
+    const mesh = await staged(this.fleet, id, { paint: cabPaint(id, this.licence), no: PLATES ? plate(7, CAB) : 0, licence: this.licence, version: FINE });
     if (!mesh) throw new Error(`${id} has nothing to wear`);
     await came?.catch(() => {}); // the plainest one is a car as well
     if (carOf(id)?.pass) mesh.geometry.attributes.iState.array[2] = 32 * Math.PI + 0.001; // the finer cab and its line, see wheels() in sway.js
