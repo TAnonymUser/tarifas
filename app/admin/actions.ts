@@ -18,9 +18,11 @@ import { KINDS, type Prices } from '@/lib/passes';
 import { voiced } from '@/lib/prompts';
 import { type Plan, again, setPrices } from '@/lib/prices';
 import { drop as dropAd, turnOn } from '@/lib/radio';
+import { bringOut, isApp } from '@/lib/releases';
 import { UNGIVEN, give, restore } from '@/lib/saves';
 import { keepPass as holdPass } from '@/lib/refunds';
 import { GIFTS, HOLDERS, LEAST, MODES, MONTHS, SECONDS, THIRDS, DAILY as MOST_REWARDS, type Mode, READINGS, STANDS, STORIES, TASTES, TUTORIALS } from '@/lib/settings';
+import { unpark as giveBack } from '@/lib/rams';
 import { GUARDS } from '@/lib/shield';
 import { tries as tryStory } from '@/lib/story';
 import { type Term, isTerm, until } from '@/lib/terms';
@@ -282,6 +284,20 @@ export async function courting(f: FormData) {
   if (to) await changeCity({ courting: to });
   revalidatePath('/admin/wireless/settings');
 }
+/** Whether the city does something about those who go on driving into others (lib/rams.ts): not at all, only on paper, or really. */
+export async function ramming(f: FormData) {
+  await requireAdmin();
+  const to = GUARDS.find((g) => g === text(f, 'to'));
+  if (to) await changeCity({ ramming: to });
+  revalidatePath('/admin/players/barred');
+}
+/** One of them does not count, and whoever has no cab because of it gets one again. */
+export async function unpark(f: FormData) {
+  await requireAdmin();
+  const id = text(f, 'id', 36);
+  if (/^[\da-f-]{36}$/.test(id)) await giveBack(id);
+  revalidatePath('/admin/players/barred');
+}
 /** Whether the wireless has a second channel: only while the first is full, always, or never. */
 export async function second(f: FormData) {
   await requireAdmin();
@@ -402,6 +418,16 @@ export async function dropUpdate(f: FormData) {
   await requireAdmin();
   await eraseUpdate(text(f, 'id', 20));
   revalidatePath('/admin/updates');
+}
+
+/** The newest version of one of our own apps. sure: they have ticked that older ones may be shut out. */
+export async function nameRelease(_: Told, f: FormData): Promise<Told> {
+  await requireAdmin();
+  const app = text(f, 'app', 10);
+  if (!isApp(app)) return { error: 'Διαλέξτε εφαρμογή.' };
+  const told = await bringOut(app, { version: text(f, 'version', 20), url: text(f, 'url', 1000), news: String(f.get('news') || '').slice(0, 1000), lowest: text(f, 'lowest', 20), unchecked: f.get('unchecked') === 'on' }, f.get('sure') === 'on');
+  revalidatePath('/admin/updates/apps');
+  return told;
 }
 
 export async function advertise(_: Told, f: FormData): Promise<Told> {

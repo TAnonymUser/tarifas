@@ -4,6 +4,7 @@ import { cookies } from 'next/headers';
 import { after } from 'next/server';
 import { z } from 'zod';
 import { tidy } from '@/lib/bans';
+import { tidy as tidyRammings } from '@/lib/rams';
 import { Career, career } from '@/lib/career';
 import { cityOf, everywhere, whom } from '@/lib/city';
 import { maybeDb } from '@/lib/db';
@@ -81,7 +82,7 @@ export async function POST(req: Request, { params }: RouteContext<'/play/[what]'
       if (await crowded(req.headers)) return Response.json({ error: 'enough' }, { status: 429 });
       const how = Start.parse(q), s = await start(player, how), tutorial = await hosted(s.player, how.fresh).catch((e) => (console.warn('[play] tutorial:', why(e)), null));
       jar.set(PLAYER, seal(s.player, 'player'), { ...cookie, maxAge: 365 * 86400 });
-      after(sweep), after(() => tidy().catch((e) => console.warn('[play] addresses:', why(e)))), after(() => prune().catch((e) => console.warn('[play] old:', why(e))));
+      after(sweep), after(() => tidy().catch((e) => console.warn('[play] addresses:', why(e)))), after(() => tidyRammings().catch((e) => console.warn('[play] rams:', why(e)))), after(() => prune().catch((e) => console.warn('[play] old:', why(e))));
       after(() => due().catch((e) => console.warn('[play] friends:', why(e))));
       if (q.by) await count({ [`began:${source(q.by)}`]: 1 }).catch(() => {});
       const friend = friendly(String(q.by?.friend || ''));
