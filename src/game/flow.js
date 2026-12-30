@@ -2033,11 +2033,13 @@ export class Flow {
       return true;
     };
     if (mine && c.pass === null) follow(Math.max(mine.gap, 0.05), mine.v, !stands(cab) ? 2.2 : !cab.halt || !long(c.kind) ? 3.6 : c.halt ? 1.4 : 8, 'cab', behind(mine.gap, mine.v, cab.slows)); // a bus needs more room to get out from behind one at the kerb, unless it stops there as well
+    // of two motorcycles side by side in one lane the one further along goes first, whichever way they point: one that had just swung aside took the other for the one in front, which waited for it as well, and at every red light they began to count anew. Behind two of them before the tracks in Αμαλίας everybody stood for twenty minutes (30 Dec 2026)
+    const after = (o) => { const q = moto && o.kind === MOTO ? P.cars.indexOf(o) : -1; return q >= 0 && (P.on[q] < c.s || (P.on[q] === c.s && o.n > c.n)); };
     for (const o of odd) if (o !== c && o !== lead && !(o.halt > PULL)) {
       // of two next to each other the one in front goes, and a motorcycle lets the others go
       const u = (o.x - c.x) * Math.cos(c.h) + (o.z - c.z) * Math.sin(c.h);
       if (Math.cos(o.h - c.h) > 0.7 && u < (o.kind === MOTO && !moto ? half - 0.6 : 0)) continue;
-      if (nobody(o)) continue;
+      if (after(o) || nobody(o)) continue;
       const b = this.blockage(c, o, o.len, reach, 0);
       // leave someone going round the cab enough space to get back in
       if (b && b.gap > -c.len) follow(Math.max(b.gap, 0.05), b.v, o.pass !== null && Math.cos(o.h - c.h) < -0.4 ? 11 : 2, 'loose');
@@ -2049,7 +2051,7 @@ export class Flow {
     }
     // half way into the next lane: mind whoever is still in front in this one
     if (c.pass === null && Math.abs(c.side) > 0.3) for (const o of this.around(c.x, c.z)) if (o !== c && o !== lead && Math.abs(o.x - c.x) < 18 + half && Math.abs(o.z - c.z) < 18 + half) {
-      if (nobody(o)) continue;
+      if (after(o) || nobody(o)) continue;
       const b = this.blockage(c, o, o.len, 16, -0.1);
       if (b && b.gap > -half) follow(Math.max(b.gap, 0.05), b.v, 1.2, 'beside');
     }
@@ -2091,7 +2093,7 @@ export class Flow {
         wish = Math.min(wish, c.slip * to < 0 && ahead ? ahead.v : Math.max(5, (ahead?.v ?? 0) + 4)); // on the wrong side for its turn it stays with the queue, until there is room to get back in
         if (c.slipOn !== P) (c.slipOn = P), (c.slip = queues ? null : P.lane ? this.gap(P, to) : this.nav.nodes[P.node].deg > 2 ? null : c.slip);
         if (c.slip !== null && !(room < 12) && !P.cars.some((o, q) => o !== c && !this.past(o, { kind: MOTO, side: 0, hw: 0.35 }) && P.on[q] - c.s < 3.7 + o.len / 2 && c.s - P.on[q] < 3 + o.len / 2)) c.slip = null;
-      } else if (c.pass === null && !queues && ahead && ahead.kind !== MOTO && P.lane && room < 15 && room > 1.5 && ahead.v < 3.5 && c.v > 1 && (Math.abs(c.side) < 0.2 || (c.out && this.gap(P, to) * c.side > 0)) && ahead.route[ahead.i] === P) (c.slip = this.gap(P, to)), (c.slipOn = P);
+      } else if (c.pass === null && !queues && ahead && ahead.kind !== MOTO && P.lane && room < 15 && room > 1.5 && ahead.v < 3.5 && c.v > 1 && (Math.abs(c.side) < 0.2 || (c.out && this.gap(P, to) * c.side > 0)) && ahead.route[ahead.i] === P && !P.cars.some((o, q) => o !== c && o.kind === MOTO && Math.abs(P.on[q] - c.s) < 2.5 && Math.abs(o.side - this.gap(P, to)) < 0.8)) (c.slip = this.gap(P, to)), (c.slipOn = P); // not where another one rides already
     }
 
     if (a > 1e8) a = pull * (1 - (c.v / Math.max(wish, 0.5)) ** 4);
