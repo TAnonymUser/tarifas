@@ -47,7 +47,7 @@ import { key } from './keys';
 import { live } from './live';
 import { GUIDE, counts, shifts, visits } from './log';
 import { around } from '../app/admin/(in)/wireless/to';
-import { FEW, type Jam, LASTS, MANY, SLOW as CRAWL, STUCK } from '../server/jam';
+import { FEW, type Jam, LASTS, MANY as CROWD, SLOW as CRAWL, STUCK } from '../server/jam';
 import { ROOM, ROOMS } from '../server/turns';
 import { CUTS, DOUBT, HASTY, KEEP, KNOWN, ONLY, RUDE, SOON, SPAN, SURE, type Talk, WORST, chatter, forgive as takeBack, grave, quarrel, quarters, transcript, wireless } from './moderate';
 import { kept } from './minute';
@@ -404,7 +404,7 @@ export const TOOLS: Record<string, Tool> = {
   }),
   get_traffic: tool({
     title: 'The traffic of a city', reads: true,
-    about: `How the other cars get on, and where the trams are, right now. jams: where at least ${FEW} cars close to each other have not moved for ${STUCK / 60_000} minutes or more, the oldest first (jammed_since: when it began, though in a queue the cars change. stands_since, minutes: for how long the one that has been there the longest has not moved, buses: how many of the cars are buses, trolleys or coaches, taxis_caught: the drivers who stand there as well, at_metres…: where the car stands that has been there the longest, so look there for what holds them up). jams_that_are_over: those of the last 24 hours that lasted ${LASTS / 60_000} minutes or more. slow_streets: each direction of a street in which they made less than ${CRAWL * 3.6} km/h over the last minute; hardly_moves: next to nothing, or one lane of it stands. trams: all of them with where they are; late_seconds, and held_up_seconds: for how long one has stood because somebody is in its way, which is not a stop. A stop or the end of the line is under stop. A city has cars only near those who drive: where nobody does there is no traffic to see, and a jam also ends when the last driver leaves. get_today names under look_at the jams that matter: at least ${FEW} cars there have not moved for ${LASTS / 60_000} minutes, or ${MANY} and more stand`,
+    about: `How the other cars get on, and where the trams are, right now. jams: where at least ${FEW} cars close to each other have not moved for ${STUCK / 60_000} minutes or more, the oldest first (jammed_since: when it began, though in a queue the cars change. stands_since, minutes: for how long the one that has been there the longest has not moved, buses: how many of the cars are buses, trolleys or coaches, taxis_caught: the drivers who stand there as well, at_metres…: where the car stands that has been there the longest, so look there for what holds them up). jams_that_are_over: those of the last 24 hours that lasted ${LASTS / 60_000} minutes or more. slow_streets: each direction of a street in which they made less than ${CRAWL * 3.6} km/h over the last minute; hardly_moves: next to nothing, or one lane of it stands. trams: all of them with where they are; late_seconds, and held_up_seconds: for how long one has stood because somebody is in its way, which is not a stop. A stop or the end of the line is under stop. A city has cars only near those who drive: where nobody does there is no traffic to see, and a jam also ends when the last driver leaves. get_today names under look_at the jams that matter: at least ${FEW} cars there have not moved for ${LASTS / 60_000} minutes, or ${CROWD} and more stand`,
     takes: z.strictObject({ city: Where }),
     async run({ city: id }) {
       const t = await traffic(id);
