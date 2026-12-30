@@ -1696,6 +1696,7 @@ test('a few friends have a channel of their own with a code, and nobody else hea
   c.city.apart('b', { code: '12' }), assert.deepEqual([set('b').wrong, set('b').room, c.on('b')], ['code', undefined, 1]);
   c.city.apart('b', { code }), assert.deepEqual([set('b').inside, set('b').room, set('b').ears, c.on('b') === c.on('a')], [true, code, 1, true]);
   c.wait(3), assert.equal(c.city.people.get('a')!.ears, 1);
+  assert.deepEqual(c.city.drivers.map((d) => [d.channel, d.room && d.room === c.on('a')]).slice(0, 3), [[4, true], [4, true], [undefined, undefined]], 'the panel sees who is there');
   c.heard.length = 0, c.city.talk('a'), c.city.sound('a', SOME), c.city.talk('c'), c.city.sound('c', SOME);
   assert.deepEqual(c.heard, ['b', 'def'], 'at the same time as somebody on the first');
   c.city.over('a'), c.city.over('c'), assert.ok((c.spoken.at(-2)?.channel ?? 0) >= 1000, 'and it is written down and checked');
@@ -1704,6 +1705,20 @@ test('a few friends have a channel of their own with a code, and nobody else hea
   c.city.apart('b', {}), assert.deepEqual([set('b').inside, set('b').room, c.on('b')], [undefined, undefined, 1]);
   c.city.channel('b', 'room'), assert.equal(c.on('b'), 1);
   c.city.apart('a', {}), c.city.apart('b', { code }), assert.equal(set('b').wrong, 'code', 'it is gone with the last one');
+});
+test('whoever is off the wireless is off it in a room as well, however that came, and may still come in and listen', () => {
+  for (const until of [(c: { t: number }) => c.t + 3600_000, () => MINOR, () => EXTREME, (c: { t: number }) => shelter(c.t + 7 * 86400_000)]) {
+    const c = talkers('abc'), set = (id: string) => c.last(id, 'set')!;
+    for (const id of 'abc') c.city.radio(id, true, 2, true, true, true);
+    c.city.apart('a', { open: true });
+    const { room: code } = set('a');
+    c.city.change({ ...c.city.settings, quiet: { b: until(c) } }), c.wait(1);
+    c.city.apart('b', { code }), assert.deepEqual([set('b').inside, c.on('b') === c.on('a')], [true, true]);
+    c.heard.length = 0, c.city.talk('b'), c.city.sound('b', SOME);
+    assert.deepEqual([c.heard, c.last('b', 'quiet') !== undefined], [[], true], 'nobody hears them');
+    c.wait(3), c.city.talk('a'), c.city.sound('a', SOME), assert.deepEqual(c.heard, ['b'], 'and they hear their friends');
+    c.city.change({ ...c.city.settings, quiet: { a: until(c) } }), c.city.sound('a', SOME), assert.deepEqual(c.heard, ['b'], 'it counts at once, also in the middle of a word');
+  }
 });
 test('nobody finds a room by trying, it outlives a new version of the city, and there is none while nobody checks what is said', () => {
   const c = talkers('abcd'), set = (id: string) => c.last(id, 'set')!;
