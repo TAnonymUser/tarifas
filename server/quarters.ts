@@ -10,6 +10,7 @@ import { blame } from '../src/game/blame.js';
 import { LENS } from '../src/game/flow.js';
 import type { Nav } from '../src/game/nav.js';
 import type { Fault, Step } from './city';
+import { spent } from './parts';
 import { answers, type Asks, type Call, type Done, look, type Order, Quarter, type Saved, Sheet, strip, aims } from './quarter';
 import { type Car, closed, crossing, type Driver, type Ear, Numbers, standing, type Streets, Telling, there, thinner, touches } from './traffic';
 
@@ -87,7 +88,10 @@ export class Quarters {
     this.nav.tell(now);
     this.beat++, (this.calls = []);
     const order = { now, beat: this.beat, thin: this.thin, borders: [...this.borders], drivers: drivers.map((d) => { const { walkers, walked } = pages.get(d.id)!; return { ...d, walkers, walked }; }), late: this.late, calls };
-    const before = performance.now() - from, done = await Promise.all(this.crews.map((c, k) => c.ask('go', { ...order, come: this.come[k] }))), then = performance.now();
+    const asked = this.crews.map((c, k) => c.ask('go', { ...order, come: this.come[k] })), before = performance.now() - from;
+    spent('order', from);
+    const done = await Promise.all(asked), then = performance.now();
+    spent('threads', from + before);
     this.last = now;
     this.late = { clock: now / 1000, late: done.flatMap((d) => d.late) };
     this.nav.trams?.load(this.late);
@@ -100,6 +104,7 @@ export class Quarters {
       else this.calls.push({ what: 'elsewhere', id: c.id, at }); // whoever followed them until now does no more
     });
     for (const [id, m] of done.flatMap((d) => d.said) as [string, { car?: number }][]) this.say(id, m.car === undefined ? m : { ...m, car: this.seen.get(m.car)?.id });
+    spent('read', then);
     this.balance(done, before, performance.now() - then);
     return true;
   }
