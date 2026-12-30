@@ -364,7 +364,7 @@ export const TOOLS: Record<string, Tool> = {
         ...(row && { quarrel_on_the_radio: { city: row.city, strikes: row.strikes, drivers: row.drivers, from: when(row.from), until: when(row.to), means: 'The last one in 6 hours, in any city, with 3 strikes or more in 10 minutes. read_wireless says who and what' } }),
         ...(out.length && { kept_out: out.map((o) => ({ driver: o.player.slice(0, 8), until: ends(o.until) })) }),
         in_the_game: {
-          time: `${Math.floor(hour)}:${String(Math.floor((hour % 1) * 60)).padStart(2, '0')}`, raining: skyAt(now).rain > 0, means: `A day there takes ${minutesOf(now)} real minutes. The streets are those of this day and the next. closed_from, until: in real time`,
+          time: `${Math.floor(hour)}:${String(Math.floor((hour % 1) * 60)).padStart(2, '0')}`, raining: skyAt(now).rain > 0, snowing: skyAt(now).snow > 0, means: `A day there takes ${minutesOf(now)} real minutes. The streets are those of this day and the next. closed_from, until: in real time`,
           closed_streets: [today, today + 1].flatMap((day) => agenda(day, CITIES[id].roads)).filter((o) => o.open > now).sort((x, y) => x.shut - y.shut).map((o) => ({ what: o.title, where: o.where, closed_from: when(o.shut), until: when(o.open), closed_now: now >= o.shut })),
         },
         today: { players: day.players, new_players: day.fresh, ...(built().length > 1 && { also_drove_in_another_city: day.also }), hours: n1(day.hours), paid_rides: day.rides, median_minutes_of_a_shift: n1(day.shift), waited_in_the_queue: day.waited, median_minutes_waited: n1(day.wait), longest_minutes_waited: n1(day.longest), promised_waiting_time_was_right: day.right },
