@@ -37,7 +37,7 @@ function radio({ jev = true, now = Date.now, report, held, two, free }: { jev?: 
     now, told: (id, s, channel) => void (where.push(channel), 'swap' in s ? warned.push([id, s.next / 60]) : 'young' in s ? kind.push([id, s.who, s.secs > 70 * 365 * 86400]) : 'extreme' in s ? barred.push([id, s.who, s.secs > 70 * 365 * 86400]) : told.push([id, s.secs / 60, s.next / 60, s.pack ? 'pack' : s.press ? 'press' : s.kind])), alarm: (what) => void alarms.push(what), thank: (id) => void thanks.push(id), report, held, two, roomy: (id, again) => void (again ? moved : roomy).push(id), free, company: (ids) => void companies.push(ids),
     ears: {
       async words(file, _, how) { const w = how ? (again ?? was.get(file)!) : next; if (!how) was.set(file, next); if (w instanceof Error) throw w; return w; },
-      async doubt(text, ask) { if (!jev) throw new Error('Jev 500'); const n = text.includes('faint') ? 0.17 : text.includes('worst') ? 0.95 : /bad|odd|mild/.test(text) ? 0.3 : text.includes('rude') ? 0.2 : 0.02; return { doubt: { attack: n, hate: text.includes('those people') ? 0.35 : 0, filth: text.includes('naughty') ? 0.28 : 0, contact: 0 }, role: ask ? (text.includes('rain') ? 0.9 : text.includes('so-so') ? 0.45 : 0.2) : null }; },
+      async doubt(text, ask) { if (!jev) throw new Error('Jev 500'); const n = text.includes('faint') ? 0.17 : text.includes('worst') ? 0.95 : /bad|odd|mild/.test(text) ? 0.3 : text.includes('rude') ? 0.2 : 0.02; return { doubt: { attack: n, hate: text.includes('those people') ? 0.35 : 0, filth: text.includes('naughty') ? 0.28 : 0, contact: 0 }, role: ask ? (text.includes('rain') ? 0.9 : text.includes('so-so') ? 0.45 : 0.2) : null, tells: ask ? (text.includes('only') ? 0.1 : 0.9) : null }; },
       async referee(said, before, youth) {
         claude.push({ text: said.text, before: before.map((b) => `${b.licence} ${b.text}`) });
         if (youth && said.text.includes('hint')) return { verdict: 'filth', why: 'Μίλησε σεξουαλικά σε ανήλικο.' };
@@ -124,7 +124,7 @@ test('in a quarrel nobody waits until the others have been judged, but all know 
   const slow = new Promise<void>((ok) => (go = ok)), m = new Moderator({
     told: (id) => void cut.push(id),
     ears: {
-      async words(_, __, how) { return how ? 'bad' : texts[i++]; }, async doubt() { return { doubt: { attack: 0.95, hate: 0, filth: 0, contact: 0 }, role: null }; }, async referee() { throw new Error('nobody asks it'); },
+      async words(_, __, how) { return how ? 'bad' : texts[i++]; }, async doubt() { return { doubt: { attack: 0.95, hate: 0, filth: 0, contact: 0 }, role: null, tells: null }; }, async referee() { throw new Error('nobody asks it'); },
       async appeal({ text }, _, before) { seen.push([text, ...before.map((b) => b.text)].join('|')); if (text === 'bad 1') await slow; return { verdict: 'attack', why: '' }; },
       async insults() { throw new Error('nobody asks it'); }, async suspect() { return true; }, async ganging() { return true; }, passed() {}, async doubted() {}, async presses() { throw new Error('nobody asks it'); }, async young() { throw new Error('nobody asks it'); }, async extreme() { throw new Error('nobody asks it'); }, async grim() { throw new Error('nobody asks it'); }, async swaps() { throw new Error('nobody asks it'); }, async pack() { return { target: 0, lines: [], why: '' }; }, async idle() { throw new Error('nobody asks it'); }, async company() { throw new Error('nobody asks it'); },
     },
@@ -180,7 +180,7 @@ test('what else was said before they were cut off is no first insult, and a sign
   const m = new Moderator({
     now: () => t.now, told: (_, s) => void signs.push(s),
     ears: {
-      async words() { return 'rude'; }, async doubt() { return { doubt: { attack: 0.25, hate: 0, filth: 0, contact: 0 }, role: null }; }, async referee() { return { verdict: 'none', why: '' }; }, async appeal() { throw new Error('nobody asks it'); }, async suspect() { return true; }, async ganging() { return true; }, passed() {}, async doubted() {}, async presses() { throw new Error('nobody asks it'); }, async young() { throw new Error('nobody asks it'); }, async extreme() { throw new Error('nobody asks it'); }, async grim() { throw new Error('nobody asks it'); }, async swaps() { throw new Error('nobody asks it'); }, async pack() { throw new Error('nobody asks it'); }, async idle() { throw new Error('nobody asks it'); }, async company() { throw new Error('nobody asks it'); },
+      async words() { return 'rude'; }, async doubt() { return { doubt: { attack: 0.25, hate: 0, filth: 0, contact: 0 }, role: null, tells: null }; }, async referee() { return { verdict: 'none', why: '' }; }, async appeal() { throw new Error('nobody asks it'); }, async suspect() { return true; }, async ganging() { return true; }, passed() {}, async doubted() {}, async presses() { throw new Error('nobody asks it'); }, async young() { throw new Error('nobody asks it'); }, async extreme() { throw new Error('nobody asks it'); }, async grim() { throw new Error('nobody asks it'); }, async swaps() { throw new Error('nobody asks it'); }, async pack() { throw new Error('nobody asks it'); }, async idle() { throw new Error('nobody asks it'); }, async company() { throw new Error('nobody asks it'); },
       async insults(talk) { return { lines: talk.map((_, i) => i + 1), why: '' }; },
     },
   });
@@ -278,7 +278,7 @@ test('one of the worst is a day the first time, and says so, and what is longer 
   const m = new Moderator({
     now: () => t, told: (_, s) => void signs.push(s as Strike),
     ears: {
-      async words() { return 'bad'; }, async doubt() { return { doubt: { attack: 0.95, hate: 0, filth: 0, contact: 0 }, role: null }; }, async referee() { throw new Error('nobody asks it'); }, async appeal() { return { verdict, why: '', worst }; },
+      async words() { return 'bad'; }, async doubt() { return { doubt: { attack: 0.95, hate: 0, filth: 0, contact: 0 }, role: null, tells: null }; }, async referee() { throw new Error('nobody asks it'); }, async appeal() { return { verdict, why: '', worst }; },
       async insults() { throw new Error('nobody asks it'); }, async suspect() { return true; }, async ganging() { return true; }, passed() {}, async doubted() {}, async presses() { throw new Error('nobody asks it'); }, async young() { throw new Error('nobody asks it'); }, async extreme() { throw new Error('nobody asks it'); }, async grim() { throw new Error('nobody asks it'); }, async swaps() { throw new Error('nobody asks it'); }, async pack() { return { target: 0, lines: [], why: '' }; }, async idle() { throw new Error('nobody asks it'); }, async company() { throw new Error('nobody asks it'); },
     },
   });
@@ -300,7 +300,7 @@ test('whoever does it again in the first two minutes after they are back is off 
   const make = () => new Moderator({
     now: () => t, told: (_, s) => void signs.push(s as Strike),
     ears: {
-      async words() { return 'bad'; }, async doubt() { return { doubt: { attack: 0.95, hate: 0, filth: 0, contact: 0 }, role: null }; }, async referee() { throw new Error('nobody asks it'); }, async appeal() { return { verdict: 'attack', why: '' }; },
+      async words() { return 'bad'; }, async doubt() { return { doubt: { attack: 0.95, hate: 0, filth: 0, contact: 0 }, role: null, tells: null }; }, async referee() { throw new Error('nobody asks it'); }, async appeal() { return { verdict: 'attack', why: '' }; },
       async insults() { throw new Error('nobody asks it'); }, async suspect() { return true; }, async ganging() { return true; }, passed() {}, async doubted() {}, async presses() { throw new Error('nobody asks it'); }, async young() { throw new Error('nobody asks it'); }, async extreme() { throw new Error('nobody asks it'); }, async grim() { throw new Error('nobody asks it'); }, async swaps() { throw new Error('nobody asks it'); }, async pack() { return { target: 0, lines: [], why: '' }; }, async idle() { throw new Error('nobody asks it'); }, async company() { throw new Error('nobody asks it'); },
     },
   });
@@ -382,6 +382,13 @@ test('who talks like a cabbie is thanked: at once, then not for a while, and thr
   const [bad] = [await say(12 * 60 + 40, 'bad rain')];
   assert.deepEqual([bad, r.thanks.length, r.told.length], [{ thanks: null, role: null }, 5, 1], 'but not with a strike');
 });
+test('who sounds like a cabbie but says nothing particular gets nothing, and may still be thanked for the next line', async () => {
+  const r = radio(), t = Date.now() - 20e3;
+  await r.say(A, 7, t, 'only rain'), await r.say(A, 7, t + 1e3, 'rain');
+  assert.deepEqual([r.told, r.thanks, (await transcript()).talks.map((l) => [l.role, l.thanks])], [[], [A], [[0.9, 'sent'], [0.9, 'bare']]]);
+  const [{ role, sent, bare }] = await thanked();
+  assert.deepEqual([role, sent, bare], [2, 1, 1]);
+});
 test('a line that looks down on some people is not thanked, also if it is no strike and sounds like a cabbie, and what it tells of the street brings nothing', async () => {
   const heard: string[] = [], r = radio({ report: (_, text) => (heard.push(text), text.includes('check')) }), t = Date.now() - 20e3;
   await r.say(A, 7, t, 'rain, those people'), await r.say(A, 7, t + 1e3, 'a check, those people'), await r.say(A, 7, t + 2e3, 'rain');
@@ -456,7 +463,7 @@ test('an admin sees what came of every line, says what was wrong, and the counts
   assert.deepEqual([await correct(one.slice(0, 8), true), await correct(one, true), await correct(hello, true), await correct(bad, true), await correct('%', true)], [true, false, true, false, false], 'once each, and only what was judged');
   assert.deepEqual(await texts({ only: 'marked_wrong' }), ['hello', 'rain 1']);
   const [{ day, ...today }, ...more] = await thanked();
-  assert.deepEqual([today, more], [{ lines: 3, role: 2, sent: 1, soon: 1, most: 0, told: 0, drivers: 1, wrong: 1, missed: 1 }, []]);
+  assert.deepEqual([today, more], [{ lines: 3, role: 2, sent: 1, soon: 1, most: 0, told: 0, bare: 0, drivers: 1, wrong: 1, missed: 1 }, []]);
   await correct(hello, false), await rows(sql`delete from talks returning id`);
   assert.deepEqual((await thanked()).map((d) => [d.day, d.wrong, d.missed]), [[day, 1, 0]]);
 });
