@@ -44,6 +44,7 @@ import { People } from './actors/people.js';
 import { GAVE_UP, TOO_MUCH } from './ui/graphics.js';
 import { Atlas, KINDS } from './ui/atlas.js';
 import { Held } from './ui/held.js';
+import { hear, keyFor, moved } from './ui/keys.js';
 import { Hud, PaperMap } from './ui/hud.js';
 import { Door } from './ui/door.js';
 import { APPLE, BELOW, choose, chosen, earn, FEW, FILMS, found, goesOn, half, HANDS, holds, LEAN, LEVEL, LEVELS, LIGHT, lower, meant, noFilm, PROVED, REAL_CARS, restart, restarted, shed, SIXTY, SMALL, spent, TRIAL, without, yields } from './level.js';
@@ -127,6 +128,7 @@ record.loads = () => ({ files: arriving.names });
 const looks = setInterval(() => record.step() || clearInterval(looks), 2e3);
 const hud = new Hud(root);
 let helm = () => {}; // until there is a shift nobody steers. Whoever presses a button of their controller while the page loads is heard before what this says further down
+hear();
 const pad = (hud.pad = new Pad({ used: () => (record.input = performance.now()), first: (what) => (record.note('pad', what), helm()) })); // it works in the menu already
 const was = recall(); // the shift to go back to, if there is one
 hud.onUse = (what) => (what === 'sale deal' ? record.note('less', { opened: true }) : record.use(what));
@@ -597,7 +599,7 @@ const nextStation = () => {
 };
 /** Off at once. Before 25 Dec 2026 it was only behind the last of the twelve stations, and four in ten who had it on went through all of them for it. */
 const silence = () => {
-  if (!station?.st) return hud.toast('Το ραδιόφωνο είναι κλειστό. Με το N ανοίγει');
+  if (!station?.st) return hud.toast(`Το ραδιόφωνο είναι κλειστό. Με το ${keyFor('N')} ανοίγει`);
   dial.ask('volume', -1, () => {
     if (!station.st) return; // pressed twice, while the hand was on its way
     record.use('radio off');
@@ -616,7 +618,7 @@ const radioSwitch = () => {
 /** by: steps from where it is. Or to: where it should be. */
 const volume = (by, to) => {
   if (shop.sheets.kind === 'options' && !sound.fixedVolume) return sound.setVolume(to ?? sound.volume + by), face(), hud.options.tell?.(); // the menu shows it itself, no hand has to reach for the knob, and it can be set before the radio is on
-  if (!station?.st) return hud.toast('Το ραδιόφωνο είναι κλειστό. Με το N ανοίγει');
+  if (!station?.st) return hud.toast(`Το ραδιόφωνο είναι κλειστό. Με το ${keyFor('N')} ανοίγει`);
   if (sound.fixedVolume) return hud.toast('Εδώ η ένταση αλλάζει μόνο από τα κουμπιά της συσκευής');
   tips.used('volume');
   dial.ask('volume', Math.sign(to === undefined ? by : to - sound.volume), () => {
@@ -766,7 +768,7 @@ picture.keep = () => playing && last.keep();
 hud.graphics.now = () => ({ level: about, share: view.scale / view.pace.most, short: view.scale < 0.95, fps: playing && 1000 / stats.ms });
 addEventListener('keydown', (e) => {
   if (e.metaKey || e.ctrlKey || e.altKey) return;
-  if (/^(Arrow|Space)/.test(e.code) && playing && !hud.card) e.preventDefault();
+  if ((moved(e) || /^(Arrow|Space)/.test(e.code)) && playing && !hud.card) e.preventDefault();
   const louder = { '+': 1, '=': 1, '-': -1, _: -1 }[e.key]; // what is printed on it: these keys are not in the same place everywhere
   if (louder && playing) return volume(louder);
   keys.hear(e);
@@ -844,7 +846,7 @@ const onPane = (e) => e.pointerType !== 'mouse' && onIt(smoke, e);
 const presses = (e, more) => (onGps(e, more) ? (pressGps(), true) : onLights(e, more) && own.dim());
 const pressGps = () => own.press() && (tips.used('gps'), canvas.title && over(true));
 const over = (on, strip) => {
-  const title = on ? `${bought.off ? 'Άνοιγμα' : 'Σβήσιμο'} (G)` : '', hand = on || strip ? 'pointer' : '';
+  const title = on ? `${bought.off ? 'Άνοιγμα' : 'Σβήσιμο'} (${keyFor('G')})` : '', hand = on || strip ? 'pointer' : '';
   if (title !== canvas.title) canvas.title = title;
   if (hand !== canvas.style.cursor) canvas.style.cursor = hand;
 };

@@ -1,6 +1,7 @@
 import { CITY } from '#here';
 import { sign } from './atlas.js';
-import { FONT, GAME, around, bare, cap, el, esc, euro, partOf, presses } from './bits.js';
+import { FONT, GAME, around, bare, cap, el, esc, euro, kbd, partOf, presses } from './bits.js';
+import { keyFor } from './keys.js';
 import { arrow, far } from './turn.js';
 import { Graphics } from './graphics.js';
 import { LOUD, knob } from './knob.js';
@@ -58,7 +59,7 @@ export class Hud {
     this.graphics = new Graphics((level) => this.onGraphics?.(level));
     this.options = new Options(this);
     this.kb = el('div', 'keys', `<button class="help">${cap('menu', 'Esc')}Μενού</button><a class="onair insta update" target="_blank" hidden></a><a class="onair" target="_blank" rel="noopener" hidden></a>` +
-      `<a class="onair insta" href="${PAGE}" target="_blank" rel="me noopener" hidden><kbd>O</kbd><i>Ακολουθήστε αυτό το ταξί στο <span>Instagram</span></i></a><div class="hint"></div>`);
+      `<a class="onair insta" href="${PAGE}" target="_blank" rel="me noopener" hidden>${kbd('O')}<i>Ακολουθήστε αυτό το ταξί στο <span>Instagram</span></i></a><div class="hint"></div>`);
     this.hint = this.kb.lastChild;
     const help = this.kb.firstChild;
     help.onclick = () => (help.blur(), this.onMenu?.(help));
@@ -109,7 +110,8 @@ export class Hud {
     const tap = key === 'Tap', new_ = !this.spoken; // spelled out until it has been done once
     this.spoken ||= state === 'answering';
     const say = { unpaid: 'Μιλήστε στον πελάτη <i>με πάσο</i>', small: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${BUBBLE}"/></svg>`, new: tap ? 'Μιλήστε στον πελάτη' : 'Κρατήστε και μιλήστε στον πελάτη', asked: tap ? 'Απαντήστε στον πελάτη' : 'Κρατήστε και απαντήστε', invited: tap ? 'Μιλήστε στον πελάτη' : 'Κρατήστε και μιλήστε στον πελάτη', quiet: 'Δώστε μικρόφωνο', listening: new_ ? (tap ? 'Σας ακούει, πατήστε στο τέλος' : 'Σας ακούει, αφήστε το στο τέλος') : 'Σας ακούει', thinking: '…' }[state] || (!new_ || tap ? 'Μιλήστε' : 'Κρατήστε και μιλήστε');
-    this.tk.querySelector('kbd').textContent = key;
+    const b = this.tk.querySelector('kbd');
+    (b.dataset.key = key), (b.textContent = keyFor(key));
     this.tk.querySelector('.hold b').innerHTML = say;
   }
   /** In the same place, for somebody whom no passenger hears: what it takes, and one press opens the page about it (game/shop.js). price: null when the moment is over, asked: the passenger has just brought something up. */
@@ -234,10 +236,10 @@ export class Hud {
     this.toast(text, 4);
     if (!this.vo) {
       this.vo = this.to.appendChild(knob({ name: 'Ένταση ραδιοφώνου', most, set: (v) => this.onVolume?.(v) }));
-      this.vo.insertAdjacentHTML('beforeend', '<kbd class="for-keys">−</kbd><kbd class="for-keys">+</kbd>');
+      this.vo.insertAdjacentHTML('beforeend', kbd('−', 'for-keys') + kbd('+', 'for-keys'));
     }
     if (!this.shut) {
-      this.shut = this.to.appendChild(el('button', 'shut', `✕<kbd class="for-keys">0</kbd><span class="for-pad">${cap('b')}</span>`));
+      this.shut = this.to.appendChild(el('button', 'shut', `✕${kbd('0', 'for-keys')}<span class="for-pad">${cap('b')}</span>`));
       this.shut.ariaLabel = 'Κλείστε το ραδιόφωνο';
       this.shut.onclick = () => (this.shut.blur(), this.onSilence?.()); // or Enter would press it again
     }
@@ -292,7 +294,7 @@ export class Hud {
     const a = this.kb.children[2], { spot, rider } = this, what = spot || rider;
     a.hidden = !what;
     if (!what) return this.lines();
-    const site = what.link && brief(what.link), name = what.name && site !== what.name ? `<b>${esc(what.name)}</b>` : '', key = site ? '<kbd>O</kbd>' : '', url = site ? `<span>${esc(site)}</span>` : '';
+    const site = what.link && brief(what.link), name = what.name && site !== what.name ? `<b>${esc(what.name)}</b>` : '', key = site ? kbd('O') : '', url = site ? `<span>${esc(site)}</span>` : '';
     a.classList.toggle('rider', !spot);
     site ? (a.href = what.link) : a.removeAttribute('href');
     a.innerHTML = spot ? `${key}${LOUD}${name}${url}` : `${key}<i><em>Διαφήμιση</em>${name}${url}${what.small ? `<small>${esc(what.small)}</small>` : ''}</i>`;
@@ -314,7 +316,7 @@ export class Hud {
     a.hidden = !what;
     if (!what) return this.lines();
     a.classList.toggle('late', !!what.late), a.classList.toggle('big', !!what.big);
-    a.innerHTML = `<kbd>O</kbd><i>${what.page || what.sells ? '' : '<b>Νέο</b> '}${what.late ? `${esc(what.title)}<br><span>Ανανεώστε τη σελίδα</span>. Η βάρδια σας μένει.` : `<span>${esc(what.title)}</span>`}</i>`;
+    a.innerHTML = `${kbd('O')}<i>${what.page || what.sells ? '' : '<b>Νέο</b> '}${what.late ? `${esc(what.title)}<br><span>Ανανεώστε τη σελίδα</span>. Η βάρδια σας μένει.` : `<span>${esc(what.title)}</span>`}</i>`;
     this.lines();
     if (!what.late && !what.sells) return (a.href = pageOf(what)), this.opens(a, () => this.onUpdate?.());
     a.removeAttribute('href');
@@ -341,7 +343,7 @@ export class Hud {
   }
   /** Something worth knowing, under the button for the menu. pad: the button of a controller, for whoever drives with one. */
   tip(key, text, pad) {
-    this.hint.innerHTML = `<span>${pad ? cap(pad, key) : key ? `<kbd>${key}</kbd>` : ''}<i>${text}</i></span>`;
+    this.hint.innerHTML = `<span>${pad ? cap(pad, key) : key ? kbd(key) : ''}<i>${text}</i></span>`;
     this.hint.classList.add('on');
     clearTimeout(this.hintT);
     this.hintT = setTimeout(() => this.hint.classList.remove('on'), 9000);
@@ -369,7 +371,7 @@ export class Hud {
       <div class="total"><span>ΣΥΝΟΛΟ</span><span>${euro(r.fare + r.tip + (r.proper || 0) + (r.extra || 0) + (story?.sum || 0) - r.cut - (r.bumps || 0) - r.half - (r.swap || 0))}</span></div>${r.swap ? SWAP.seen.map(([a, b]) => row(a, b)).join('') : ''}
       <p class="stars" aria-label="${r.stars} στα 5">${'★'.repeat(Math.floor(r.stars))}${r.stars % 1 ? '<span>★</span>' : ''}</p></section><section>
       ${r.rank ? `<p class="rank"><b>${r.rank.el}</b><br>${r.rank.what}</p>` : ''}${story?.el ? `<div class="tale"><b>«${esc(story.el)}»</b>${story.remark ? `<i>${esc(story.remark)}</i>` : ''}</div>` : r.remark ? `<div class="tale"><b>«${esc(r.remark)}»</b></div>` : ''}
-      ${!r.rank && r.next?.fares === 1 ? `<p class="next">Μία καλή κούρσα ακόμη για «${r.next.el}»</p>` : ''}${r.deal ? `<p class="charge deal">Δύο ώρες στο τιμόνι. Πάσο ${r.deal.days} ημερών για εσάς: <b>${r.deal.price}</b> αντί για ${r.deal.was}. <button>${cap('lb', 'Enter')}Δείτε το</button></p>` : r.pass ? `<p class="charge">${r.tasted ? 'Η πρώτη κουβέντα ήταν κερασμένη.' : 'Η κουβέντα χρεώνεται χωριστά.'} <button>${cap('lb', 'Enter')}Πάσο από ${r.pass}</button></p>` : ''}${r.onward ? `<button class="onward">Επόμενος πελάτης<span>${r.onward}</span></button>` : ''}${r.sends ? `<button class="share"><kbd>P</kbd>${SENDS[r.sends]}</button>` : ''}</section>`;
+      ${!r.rank && r.next?.fares === 1 ? `<p class="next">Μία καλή κούρσα ακόμη για «${r.next.el}»</p>` : ''}${r.deal ? `<p class="charge deal">Δύο ώρες στο τιμόνι. Πάσο ${r.deal.days} ημερών για εσάς: <b>${r.deal.price}</b> αντί για ${r.deal.was}. <button>${cap('lb', 'Enter')}Δείτε το</button></p>` : r.pass ? `<p class="charge">${r.tasted ? 'Η πρώτη κουβέντα ήταν κερασμένη.' : 'Η κουβέντα χρεώνεται χωριστά.'} <button>${cap('lb', 'Enter')}Πάσο από ${r.pass}</button></p>` : ''}${r.onward ? `<button class="onward">Επόμενος πελάτης<span>${r.onward}</span></button>` : ''}${r.sends ? `<button class="share">${kbd('P')}${SENDS[r.sends]}</button>` : ''}</section>`;
     const b = this.rc.querySelector('.share'), on = this.rc.querySelector('.onward'), pass = this.rc.querySelector('.charge button');
     if (b) b.onclick = () => (b.blur(), this.onSend?.());
     if (b) this.onSoon?.(r.sends !== 'slip');

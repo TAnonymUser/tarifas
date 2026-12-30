@@ -8,13 +8,13 @@ import { driver } from '../game/driver.js';
 import { habit } from '../game/habit.js';
 import { here } from '../game/room.js';
 import { steering } from '../game/steering.js';
-import { cap, el, keyList } from './bits.js';
+import { cap, el, kbd, keyList } from './bits.js';
 import { driving } from './driving.js';
 import { knob } from './knob.js';
 import { other } from './other.js';
 import { plainOne, ticket } from './pay.js';
 import { DOES } from './touch.js';
-import { CLUTCH, HOW, wheel } from './wheel.js';
+import { CLUTCH, how as shifting, wheel } from './wheel.js';
 import { CAN, turn, whole } from './whole.js';
 
 const BEAT = 500; // milliseconds between two looks at what may have changed: the pictures a second, or a switch that has a key as well
@@ -22,7 +22,7 @@ const AGAIN = 30_000; // the same between two questions how many drive
 
 /** Something that is on or off. key: does the same. now(): whether it is on. */
 function toggle({ name, key, now, turn }, tell) {
-  const b = el('button', 'switch', `<span>${name}${key ? ` <kbd class="for-keys">${key}</kbd>` : ''}</span><i></i>`);
+  const b = el('button', 'switch', `<span>${name}${key ? ` ${kbd(key, 'for-keys')}` : ''}</span><i></i>`);
   b.setAttribute('role', 'switch');
   b.tell = () => b.setAttribute('aria-checked', !!now());
   b.onclick = () => (turn(), tell());
@@ -30,7 +30,7 @@ function toggle({ name, key, now, turn }, tell) {
 }
 /** How loud something is. With − and +, because a controller only goes from button to button (pad.js). there(): whether there is anything to hear. */
 function loudness({ name, key, least, most, there, now, set }, tell) {
-  const e = el('div', 'loudness', `<span>${name}${key ? ` <kbd class="for-keys">${key}</kbd>` : ''}</span>`), to = (v) => (set(Math.min(most, Math.max(least, v))), tell()), bars = knob({ name, least, most, scrolls: true, set: to });
+  const e = el('div', 'loudness', `<span>${name}${key ? ` ${kbd(key, 'for-keys')}` : ''}</span>`), to = (v) => (set(Math.min(most, Math.max(least, v))), tell()), bars = knob({ name, least, most, scrolls: true, set: to });
   const [less, more] = [['−', -1, 'Πιο σιγά'], ['+', 1, 'Πιο δυνατά']].map(([sign, by, says]) => {
     const b = el('button', '', sign);
     b.ariaLabel = `${name}: ${says}`;
@@ -72,7 +72,7 @@ function steers() {
 
 /** Whether they change gears by hand (cab/gears.js), with a line that says how, as soon as it is on. */
 function gears(hud, tell) {
-  const e = el('div', 'gears-part'), b = toggle({ name: 'Χειροκίνητες ταχύτητες', now: () => hand.on, turn: () => hud.onGears?.((hand.on = !hand.on)) }, tell), how = el('div', '', HOW), was = b.tell;
+  const e = el('div', 'gears-part'), b = toggle({ name: 'Χειροκίνητες ταχύτητες', now: () => hand.on, turn: () => hud.onGears?.((hand.on = !hand.on)) }, tell), how = el('div', '', shifting()), was = b.tell;
   const c = toggle({ name: 'Με συμπλέκτη', now: () => hand.clutch, turn: () => ((hand.clutch = !hand.clutch), hud.onGears?.(hand.on)) }, tell), says = el('p', 'gearing'), { pad } = hud, tells = c.tell;
   b.tell = () => {
     was(), tells();
@@ -165,7 +165,7 @@ export class Options {
       b.onclick = () => open(b);
       tiles.append(b);
     };
-    tile('Χάρτης', 'Δρόμοι και πιάτσες', map, ' <kbd class="for-keys">M</kbd>');
+    tile('Χάρτης', 'Δρόμοι και πιάτσες', map, ` ${kbd('M', 'for-keys')}`);
     if (mates) tile('Φίλοι', mates.asks ? (mates.asks === 1 ? 'Ένα αίτημα' : `${mates.asks} αιτήματα`) : mates.here ? (mates.here === 1 ? 'Ένας οδηγεί εδώ τώρα' : `${mates.here} οδηγούν εδώ τώρα`) : 'Ποιοι οδηγούν τώρα', mates.open, mates.asks ? ` <b>${mates.asks}</b>` : '');
     if (career) tile('Η καριέρα σας', rides ? (rides === 1 ? 'Μία κούρσα' : `${rides.toLocaleString('el-GR')} κούρσες`) : 'Κούρσες, επιβάτες, δρόμοι', career);
     if (top) tile('Κατάταξη', place ? `${place}ος στις εισπράξεις` : 'Εισπράξεις και αστέρια', top);
@@ -190,9 +190,9 @@ export class Options {
   how(can) {
     const keys = keyList(), thumbs = el('ul', 'thumbs', DOES.map(([icon, does]) => `<li>${icon}${does}</li>`).join(''));
     keys.classList.add('whole');
-    return [el('p', 'gist', `Ο πελάτης λέει πού πάει, τον δρόμο τον βρίσκετε εσείς. Γρήγορα και χωρίς τρακαρίσματα το τιπ μεγαλώνει. ${can ? 'Με πάσο του μιλάτε κιόλας: όσο' : 'Μιλήστε του: όσο'} πιο τρελή η ιστορία, τόσο περισσότερα πληρώνει.`), keys, thumbs, el('div', 'asked', `<h3>Ραδιόφωνο</h3><p><span class="for-keys">Με το <kbd>N</kbd> ανοίγει και αλλάζει σταθμό, με το <kbd>0</kbd> κλείνει.</span><span class="for-pad">Πατήστε το ${cap('l3')} και ανοίγει ή αλλάζει σταθμό.</span><span class="for-touch">Με το κουμπί του ανοίγει και αλλάζει σταθμό.</span> Ανοίγει και κλείνει και από το μενού, στον «Ήχο».</p>
-      <h3>Χάρτης</h3><p>Ανοίγει από το μενού<span class="for-keys"> ή με το <kbd>M</kbd></span><span class="for-pad"> ή με το ${cap('view')}</span><span class="for-touch"> ή από το κουμπί του</span>. Χωρίς GPS δείχνει μόνο περίπου πού είστε.</p>
-      <h3>GPS</h3><p>Το πουλάνε τα γκαράζ, και πότε πότε κάποιος επιβάτης, ${PRICES.gps} €. Το αγοράζετε μία φορά και μένει στο ταξί, όχι μόνο για μία κούρσα. <span class="for-keys">Με το <kbd>G</kbd> σβήνει και ανοίγει.</span><span class="for-pad">Κρατήστε το ${cap('r3')} και σβήνει ή ανοίγει.</span><span class="for-touch">Πατήστε το και σβήνει ή ανοίγει.</span></p>
+    return [el('p', 'gist', `Ο πελάτης λέει πού πάει, τον δρόμο τον βρίσκετε εσείς. Γρήγορα και χωρίς τρακαρίσματα το τιπ μεγαλώνει. ${can ? 'Με πάσο του μιλάτε κιόλας: όσο' : 'Μιλήστε του: όσο'} πιο τρελή η ιστορία, τόσο περισσότερα πληρώνει.`), keys, thumbs, el('div', 'asked', `<h3>Ραδιόφωνο</h3><p><span class="for-keys">Με το ${kbd('N')} ανοίγει και αλλάζει σταθμό, με το ${kbd('0')} κλείνει.</span><span class="for-pad">Πατήστε το ${cap('l3')} και ανοίγει ή αλλάζει σταθμό.</span><span class="for-touch">Με το κουμπί του ανοίγει και αλλάζει σταθμό.</span> Ανοίγει και κλείνει και από το μενού, στον «Ήχο».</p>
+      <h3>Χάρτης</h3><p>Ανοίγει από το μενού<span class="for-keys"> ή με το ${kbd('M')}</span><span class="for-pad"> ή με το ${cap('view')}</span><span class="for-touch"> ή από το κουμπί του</span>. Χωρίς GPS δείχνει μόνο περίπου πού είστε.</p>
+      <h3>GPS</h3><p>Το πουλάνε τα γκαράζ, και πότε πότε κάποιος επιβάτης, ${PRICES.gps} €. Το αγοράζετε μία φορά και μένει στο ταξί, όχι μόνο για μία κούρσα. <span class="for-keys">Με το ${kbd('G')} σβήνει και ανοίγει.</span><span class="for-pad">Κρατήστε το ${cap('r3')} και σβήνει ή ανοίγει.</span><span class="for-touch">Πατήστε το και σβήνει ή ανοίγει.</span></p>
       <h3>Βενζίνη</h3><p>Είναι η μπάρα δίπλα στη μικρή αντλία, στο καντράν. Όταν πέσει χαμηλά γίνεται πορτοκαλί και σας λέμε πού είναι το πιο κοντινό βενζινάδικο. Σταματήστε δίπλα στις αντλίες και έρχεται ο βενζινάς.</p>`)];
   }
 }
