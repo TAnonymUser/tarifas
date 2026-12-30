@@ -1368,10 +1368,10 @@ export class Flow {
     N.top ??= N.all.reduce((m, e) => Math.min(m, e.cls), 9);
     return N.top <= 2 && L.e.cls - N.top >= 2;
   }
-  /** Is this the way straight on along an avenue, past small streets only? */
+  /** Is this the way straight on along an avenue, past small streets only? Not where another avenue comes in: its cars found the junction full of a queue for minutes, and theirs reached back into the next ones, until Αλεξάνδρας, Μεσογείων and Βασιλίσσης Σοφίας stood still (30 Dec 2026). */
   over(N, T) {
     N.top ??= N.all.reduce((m, e) => Math.min(m, e.cls), 9);
-    return N.top <= 2 && !T.from.sig && T.from.e.cls === N.top && T.to.e.cls === N.top && Math.abs(T.ang) < 0.5 && N.all.every((e) => e.cls === N.top || e.cls - N.top >= 2);
+    return N.top <= 2 && !T.from.sig && T.from.e.cls === N.top && T.to.e.cls === N.top && Math.abs(T.ang) < 0.5 && N.all.every((e) => e === T.from.e || e === T.to.e || (e.cls === N.top ? e.one && e.a === T.node : e.cls - N.top >= 2));
   }
   /** The streets of the small roundabout that a street is a part of, or null. */
   ring(e) {
