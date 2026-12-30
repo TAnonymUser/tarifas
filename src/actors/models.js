@@ -5,7 +5,7 @@ import { PEEL } from '../world/grain.js';
 import { U } from '../world/materials.js';
 import { AMBER } from './coat.js';
 import { KIND, MAKES_GLSL, PLAIN, SHIFT, file, painter } from './makes.js';
-import { ABOVE, PLATE_GLSL, UNMOUNT } from './plates.js';
+import { ABOVE, LAMPS, PLATE_GLSL, UNMOUNT } from './plates.js';
 import { share } from './share.js';
 import { FINER, RUBBER, TURNS, WHEEL, WHEEL_GLSL } from './sway.js';
 import { file as address, load, whole } from '../files.js';
@@ -178,7 +178,7 @@ export function coat(mats, sign, SIGNS, more) {
         ${TURNS.wheels}
         if (abs(surf.z - ${KIND.sign}.) < .5) {
           vec3 foot = vec3(-.1, lines.x - .065, 0.);
-          if (iState.w > 4000.) transformed = (transformed - foot) * vec3(1.2, 1., 2.7) + foot;
+          if (iState.w > ${LAMPS}) transformed = (transformed - foot) * vec3(1.2, 1., 2.7) + foot;
           else if (iState.w > 31.5) transformed = (transformed - foot) * vec3(1.3, 2., 1.7) + foot;
           transformed = mix(vec3(-.1, .9, 0.), transformed, step(.5, mod(iState.w, 2.)));
         }

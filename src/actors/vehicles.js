@@ -9,7 +9,7 @@ import { BMW, MAKE_OF, MAKES_GLSL, MERCEDES, PLAIN, REAL, ROWS, SKODA, badges, f
 import { coat, first, improve, tops } from './models.js';
 import { Bikes } from './bikes.js';
 import { MOTOS } from './motos.js';
-import { ABOVE, FORCE, PLATE_GLSL, POLICE as FORCED, PRIVATE, UNMOUNT, letters, mount, plate } from './plates.js';
+import { ABOVE, FORCE, LAMPS, PLATE_GLSL, POLICE as FORCED, PRIVATE, UNMOUNT, letters, mount, plate } from './plates.js';
 import { casts, CLOSE, MIDDLE } from '../world/rings.js';
 import { KEEN, LEAN, PLATES, REAL_CARS, SMALL } from '../level.js';
 import { spent } from '../world/photo.js';
@@ -300,7 +300,7 @@ export class Vehicles {
           ${TURNS.wheels}
           if (abs(surf.z - 3.) < .5) {
             // hidden on private cars, and larger where a player drives
-            if (iState.w > 4000.) transformed = (transformed - vec3(-.1, SIGN - .07, 0.)) * vec3(1.2, 1., 2.7) + vec3(-.1, SIGN - .07, 0.);
+            if (iState.w > ${LAMPS}) transformed = (transformed - vec3(-.1, SIGN - .07, 0.)) * vec3(1.2, 1., 2.7) + vec3(-.1, SIGN - .07, 0.);
             else if (iState.w > 31.5) transformed = (transformed - vec3(-.1, SIGN - .065, 0.)) * vec3(1.3, 2., 1.7) + vec3(-.1, SIGN - .065, 0.);
             transformed = mix(vec3(-.1, .9, 0.), transformed, step(.5, mod(iState.w, 2.)));
           }
