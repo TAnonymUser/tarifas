@@ -93,7 +93,7 @@ export async function look(text: string, player: string): Promise<Seen> {
 }
 
 /** What stands under the number of a player, and goes to the new one with them. */
-const THEIRS = ['sessions', 'rides', 'answers', 'talks', 'likes', 'hearings', 'openings', 'invites', 'invited', 'trials', 'stories'];
+const THEIRS = ['sessions', 'rides', 'answers', 'talks', 'likes', 'hearings', 'openings', 'meetings', 'invites', 'invited', 'trials', 'stories'];
 export type Taken = No | { is: 'ok'; to: string; v: string; take: Record<string, string> };
 /** It goes to this player's browser, all in one step. Two who type it in at the same moment come one after the other, and the second is too late. Whoever did not hear the answer asks again and gets the same. */
 export async function take(text: string, player: string): Promise<Taken> {

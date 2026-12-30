@@ -1054,6 +1054,7 @@ export class Fares {
     if (star) this.stars.push(STAR), this.save();
     record.note(what, { ...this.progress(R), ...(star && { stars: STAR, rating: +this.rating.toFixed(2) }) });
     this.freeAt = this.t;
+    this.rare?.left(R);
     record.end(R, 'left');
     this.say(...line);
     hud.prompt('');
@@ -1379,6 +1380,7 @@ export class Fares {
     this.tape.clear();
     this.hold(false, true);
     this.refusal.end();
+    this.rare?.left(R);
     this.workshop.end(R);
     this.g.map.ride(null, null);
     hud.job(null);

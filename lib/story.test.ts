@@ -131,3 +131,11 @@ test('it goes with the player, into what they download, and 30 days after their 
   await prune();
   assert.equal(await row(who), undefined);
 });
+
+test("it never reads a ride with an advertiser's passenger", async () => {
+  const d = await driver();
+  await ask(sql`insert into packs (id, name, key) values ('ad', 'Φούρνος', 'k')`);
+  for (let i = 0; i < 3; i++) await ask(sql`insert into meetings (ride, pack_id, guest, player_id) values (${(await ride(d)).one}, 'ad', ${`lent${i}`}, ${d.who})`);
+  await ride(d);
+  assert.equal(given.length, 0);
+});

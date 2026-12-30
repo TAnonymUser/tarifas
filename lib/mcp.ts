@@ -16,7 +16,7 @@ import { MOMENTS } from '../src/game/moments.js';
 import { EVERY, LIMIT as LOUD, LONGEST } from '../src/game/onair.js';
 import { ALL as SHELTERS, MOST as PANELS, spread } from '../src/world/posters.js';
 import { everybody } from './accounts';
-import { KEPT, adverts, light, picture, takeDown, words } from './ads';
+import { KEPT, adverts, hanging, light, picture, takeDown, words } from './ads';
 import { came, cohorts, reach, week, type Crowd } from './back';
 import { ails, copied, elsewhere, filled, full, lately, lent, look, mark, meter, past, stood, ticks, used, weight, worries, type Lately } from './box';
 import { FIRST, mapOf } from '../src/cities/signs.js';
@@ -53,7 +53,10 @@ import { CUTS, DOUBT, HASTY, KEEP, KNOWN, ONLY, RUDE, SOON, SPAN, SURE, type Tal
 import { kept } from './minute';
 import { COPIES, type Day, EMAILS, FEE, MAKING, PLAN, RATE, SERVER, money, spent, total } from './money';
 import { LATELY, VAT, answer } from './money'; // a line of its own for now: the one above stands beside a line that another change touches
-import { GONE, ban, breaks, change, dropQuestion, eraseRide, everyQuestion, giveCodes, givePass, headlines, invent, license, newsroom, openCity, ownDoor, playNow, poster, radioAd, saveQuestion, shares, silence, speaks, stories, turnQuestion, type Told } from './panel';
+import { GONE, ban, breaks, change, dropQuestion, eraseRide, everyQuestion, fillPack, giveCodes, givePass, headlines, invent, license, newsroom, openCity, ownDoor, playNow, poster, radioAd, savePack, saveQuestion, shares, silence, speaks, stories, turnQuestion, type Told } from './panel';
+import { allPacks, called as rider, dropPack, newKey, sponsored, typed } from './packs';
+import { results } from './results';
+import { runs, state } from './runs';
 import { DRIVEN, KINDS as SORTS, type Prices, priced } from './passes';
 import { CALM, again as retry, changes, onSale, setPrices } from './prices';
 import { holding, sales, sells, testing } from './pay';
@@ -595,11 +598,11 @@ export const TOOLS: Record<string, Tool> = {
   }),
   list_posters: tool({
     title: 'Adverts at the bus stops', reads: true,
-    about: `What hangs in the bus shelters: the game's own twelve and up to ${KEPT} pictures of the admin, which are on, and how the shelters are shared out, those of the southern suburbs included. A poster without a share takes turns with the others.`,
+    about: `What hangs in the bus shelters: the game's own twelve and up to ${KEPT} pictures of the admin, which are on, and how the shelters are shared out, those of the southern suburbs included. A poster without a share takes turns with the others. package: it belongs to that one (list_ad_packages), hangs only while that runs, and has its part of what that has.`,
     takes: z.strictObject({}),
     async run() {
-      const all = await adverts(), on = all.filter((a) => a.on), at: Record<string, number> = spread(on.map((a) => a.id), Object.fromEntries(on.flatMap((a) => (a.share ? [[a.id, a.share]] : []))));
-      return { on: on.length, at_most_on: PANELS, shelters: SHELTERS, posters: all.map((a) => ({ id: a.id, name: a.name, on: a.on, ...(a.share && { share_percent: a.share }), ...(a.on && { shelters: Math.round(at[a.id]) }), ...(a.hash ? { picture: `${HOME}/posters/${a.hash}` } : { drawn_by_the_game: true }) })) };
+      const all = await adverts(), on = hanging(all), at: Record<string, number> = spread(on.map((a) => a.id), Object.fromEntries(on.flatMap((a) => (a.part ? [[a.id, a.part]] : []))));
+      return { on: on.length, at_most_on: PANELS, shelters: SHELTERS, posters: all.map((a) => ({ id: a.id, name: a.name, on: a.on, ...(a.pack && { package: { id: a.pack.id, name: a.pack.name, state: state(a.pack) } }), ...(a.share && { share_percent: a.share }), ...(at[a.id] !== undefined && { shelters: Math.round(at[a.id]) }), ...(a.hash ? { picture: `${HOME}/posters/${a.hash}` } : { drawn_by_the_game: true }) })) };
     },
   }),
   see_poster: tool({
@@ -613,17 +616,79 @@ export const TOOLS: Record<string, Tool> = {
   }),
   list_radio_adverts: tool({
     title: 'Adverts on the radio', reads: true,
-    about: 'The adverts of the cars\' radios: which are on, how often each went out, was heard to the end and had its link opened, what is on the air or when the next break is, the last 20 airings and the last two weeks by day. only_in: it is for that city alone. Each city has breaks of its own; now is that of Athens.',
+    about: 'The adverts of the cars\' radios: which are on, how often each went out, was heard to the end and had its link opened, what is on the air or when the next break is, the last 20 airings and the last two weeks by day. only_in: it is for that city alone. Each city has breaks of its own; now is that of Athens. package: it belongs to that one (list_ad_packages), plays only while that runs, and takes turns with the others of it: one in each break.',
     takes: z.strictObject({}),
     async run() {
       const [all, last, days, now, { breaks }] = await Promise.all([radioAdverts(), aired(), daily(), onAir(), settled()]), name = (id: string) => all.find((a) => a.id === id)?.name;
       return {
         now: now ? { radios_on: now.radios, on_the_air: now.air && name(now.air.id), next_break: when(now.next?.at) } : CITY, minutes_between_breaks: breaks,
-        adverts: all.map((a) => ({ id: a.id, name: a.name, on: a.on, ...brief({ link: a.link, only_in: a.city }), seconds: n1(a.secs), recording: `${HOME}/onair/${a.hash}`, went_out: a.times, heard_to_the_end: a.heard, by_drivers: a.people, link_opened: a.opened, opened_by_drivers: a.openers, last: when(a.last) })),
+        adverts: all.map((a) => ({ id: a.id, name: a.name, on: a.on, ...(a.pack && { plays_now: a.on && runs(a.pack), package: { id: a.pack.id, name: a.pack.name, state: state(a.pack) } }), ...brief({ link: a.link, only_in: a.city }), seconds: n1(a.secs), recording: `${HOME}/onair/${a.hash}`, went_out: a.times, heard_to_the_end: a.heard, by_drivers: a.people, link_opened: a.opened, opened_by_drivers: a.openers, last: when(a.last) })),
         last: { columns: ['at', 'advert', 'by hand', 'radios', 'heard to the end', 'link opened'], rows: last.map((r) => [when(r.at), r.name, r.byHand, r.radios, r.heard, r.opened]) },
         by_day: { columns: ['day', 'advert', 'went out', 'heard to the end', 'drivers', 'link opened'], rows: days.map((d) => [d.day, d.name, d.times, d.heard, d.people, d.opened]) },
       };
     },
+  }),
+  list_ad_packages: tool({
+    title: 'Packages of adverts', reads: true,
+    about: 'Everything of one advertiser together: posters, radio adverts and special passengers, from one moment to another. state: off, wait (on, and still to begin), runs or over. What it has so far: whole hearings of its radio adverts and meetings with its passengers since it began, without what an admin played by hand, by how many different players, and how often they opened the link. The advertiser sees the same on a page of their own (their_page, only for admins), as sums and never who. passengers_in_the_game: those written in the code that can be put into one; each belongs to one at the most.',
+    takes: z.strictObject({}),
+    async run(_, { who }) {
+      const [all, posters, spots] = await Promise.all([allPacks(), adverts(), radioAdverts()]), sums = await Promise.all(all.map(results)), clock = (t: number | null) => (t === null ? null : typed(t).replace('T', ' '));
+      return {
+        packages: all.map((p, i) => {
+          const { radio, guests, days, posters: { shelters } } = sums[i];
+          return {
+            id: p.id, name: p.name, state: state(p), on: p.on, starts: clock(p.starts), ends: clock(p.ends), shelters_percent: p.share, ...brief({ link: p.link, small_print: p.small, adults_only: p.adults }), ...(who.role === 'admin' && { page_open: p.shared, their_page: `${HOME}/apotelesmata/${p.key}` }),
+            posters: { shelters, list: posters.filter((a) => a.pack?.id === p.id).map((a) => ({ id: a.id, name: a.name, on: a.on })) },
+            radio: { heard_to_the_end: radio.heard, by_players: radio.people, link_opened: radio.opened, opened_by_players: radio.openers, adverts: spots.filter((a) => a.pack?.id === p.id).map((a) => ({ id: a.id, name: a.name, on: a.on })) },
+            passengers: { met: guests.met, by_players: guests.people, link_opened: guests.opened, opened_by_players: guests.openers, in_it: p.guests.map((id) => ({ id, name: rider(id) })), counted: guests.list.map((g) => ({ name: g.name, met: g.met, by_players: g.people, driven_to_the_end: g.done, link_opened: g.opened })) },
+            by_day: { columns: ['day', 'heard to the end', 'met a passenger', 'link opened'], rows: days.map((d) => [d.day, d.heard, d.met, d.opened]) },
+          };
+        }),
+        passengers_in_the_game: sponsored(),
+      };
+    },
+  }),
+  save_ad_package: tool({
+    title: 'Make or change a package of adverts', does: ['savePack'], ends: true, again: true,
+    about: 'A new package for one advertiser, switched off unless `on` says so, or with an id other settings for one that is there; what is left out stays as it is. Put things into it with fill_ad_package. It begins and ends by itself at the moments given, in the time of Athens.',
+    takes: z.strictObject({
+      id: Id.optional().describe('Of the one to change. Leave it out for a new one'), name: z.string().max(60).optional().describe('The advertiser. Needed for a new one. Drivers see it beside a passenger of theirs'), on: z.boolean().optional(),
+      starts: z.string().max(20).nullable().optional().describe('For example 2027-01-04 09:00. null: as soon as it is on'), ends: z.string().max(20).nullable().optional().describe('null: when it is switched off'),
+      shelters_percent: z.number().int().min(1).max(100).nullable().optional().describe('Of the shelters, for all its posters together. null: they take turns with the others'),
+      link: z.string().max(300).optional().describe('What a passenger of theirs opens. Radio adverts have their own'), small_print: z.string().max(90).optional().describe('A line under that link, such as a warning that the law asks for'), adults_only: z.boolean().optional().describe('Their passengers come only to who has said on the wireless that they are 18'),
+      page_open: z.boolean().optional().describe('Whether the page with the numbers opens for the advertiser'),
+    }),
+    async run({ name, link: to, small_print, adults_only, shelters_percent, page_open, ...i }) {
+      const told = (await savePack({ ...i, ...(name !== undefined && { name: clean(name) }), ...(to !== undefined && { link: clean(to) }), ...(small_print !== undefined && { small: clean(small_print) }), adults: adults_only, share: shelters_percent, shared: page_open }))!, now = told.id && (await allPacks()).find((p) => p.id === told.id);
+      return { ...told, ...(now && { state: state(now), their_page: `${HOME}/apotelesmata/${now.key}` }) };
+    },
+  }),
+  fill_ad_package: tool({
+    title: 'Put something into a package of adverts', does: ['packUp'], ends: true, again: true,
+    about: 'Puts posters, radio adverts and special passengers into a package, out of any other one, or with package null takes them out. A poster or radio advert that comes out is switched off. The game\'s own posters cannot go in. A radio advert plays only if it is switched on itself as well (switch_item).',
+    takes: z.strictObject({ package: Id.nullable(), posters: z.array(Id).max(60).default([]), radio_adverts: z.array(Id).max(60).default([]), passengers: z.array(Id).max(60).default([]).describe('As list_ad_packages names them in passengers_in_the_game') }),
+    async run({ package: p, posters, radio_adverts, passengers }) {
+      const wrong: Record<string, string> = {}, all = [...posters.map((id) => ['poster', id] as const), ...radio_adverts.map((id) => ['radio', id] as const), ...passengers.map((id) => ['guest', id] as const)];
+      if (!all.length) return { error: 'Δεν δόθηκε τίποτα.' };
+      for (const [what, id] of all) { const r = await fillPack(what, id, p); if (r?.error) wrong[id] = r.error; }
+      return { ...(Object.keys(wrong).length < all.length ? { ok: p ? 'Μπήκαν στο πακέτο.' : 'Βγήκαν από το πακέτο.', changed: all.map(([, id]) => id).filter((id) => !wrong[id]) } : { error: 'Δεν άλλαξε τίποτα.' }), ...(Object.keys(wrong).length && { not_changed: wrong }) };
+    },
+  }),
+  renew_ad_package_page: tool({
+    title: 'Another address for an advertiser', does: ['renewPack'], ends: true,
+    about: 'Gives the page with the numbers of a package another address and opens it. The one of before opens nothing any more, wherever it was sent.',
+    takes: z.strictObject({ id: Id }),
+    async run({ id }) {
+      const k = await newKey(id);
+      return k ? { ok: 'Άλλαξε. Ο παλιός σύνδεσμος δεν ανοίγει πια.', their_page: `${HOME}/apotelesmata/${k}` } : { error: GONE };
+    },
+  }),
+  delete_ad_package: tool({
+    title: 'Delete a package of adverts', does: ['dropPack'], ends: true, again: true,
+    about: 'Deletes a package for good, with the page of the advertiser and what was counted for its passengers. Its posters and radio adverts stay, with their numbers, switched off and in no package. To end one and keep its numbers, switch it off or give it an end instead (save_ad_package).',
+    takes: z.strictObject({ id: Id }),
+    run: async ({ id }) => ((await dropPack(id)) ? { ok: 'Σβήστηκε.' } : { error: GONE }),
   }),
   list_updates: tool({
     title: 'What is new in the game', reads: true,
@@ -1100,13 +1165,13 @@ export const TOOLS: Record<string, Tool> = {
     title: 'Hang or change a poster', does: ['advertise'], ends: true, world: true,
     about: `Puts a picture into the bus shelters, or with an id gives one that is there another name or picture. A new one is on at once if fewer than ${PANELS} are. The panel is upright, 512 × 789: any PNG, JPEG or WebP is cut to fit.`,
     takes: z.strictObject({
-      id: Id.optional().describe('Of the one to change. Leave it out for a new one'), name: z.string().max(60).optional().describe('Needed for a new one'),
+      id: Id.optional().describe('Of the one to change. Leave it out for a new one'), name: z.string().max(60).optional().describe('Needed for a new one'), package: Id.optional().describe('For a new one: the package of adverts it belongs to (list_ad_packages)'), 
       picture: File.extend({ whole: z.boolean().default(false).describe('Show all of the picture with empty bars, instead of cutting what does not fit'), background: z.string().regex(/^#[\da-f]{6}$/i).default('#ffffff').describe('Colour of the bars') }).optional(),
     }),
-    async run({ id, name, picture: p }) {
+    async run({ id, name, picture: p, package: pack }) {
       const was = id ? (await adverts()).find((a) => a.id === id) : undefined;
       if (id && !was?.hash) return { error: was ? 'Αυτή τη ζωγραφίζει το παιχνίδι, και μόνο ανάβει ή σβήνει.' : GONE };
-      const told = await poster({ id, name: clean(name ?? was?.name ?? ''), picture: p && (await fit(await file(p, HEAVY), { whole: p.whole, back: p.background })) }), now = told?.id && (await adverts()).find((a) => a.id === told.id);
+      const told = await poster({ id, pack, name: clean(name ?? was?.name ?? ''), picture: p && (await fit(await file(p, HEAVY), { whole: p.whole, back: p.background })) }), now = told?.id && (await adverts()).find((a) => a.id === told.id);
       return { ...told, ...(now && { name: now.name, on: now.on, picture: `${HOME}/posters/${now.hash}` }) };
     },
   }),
@@ -1122,12 +1187,12 @@ export const TOOLS: Record<string, Tool> = {
   save_radio_advert: tool({
     title: 'Add or change a radio advert', does: ['radioAd'], ends: true, world: true,
     about: `Adds an advert for the cars' radios, switched off until switch_item turns it on, or with an id changes one that is there; what is left out stays as it is. MP3, up to ${LONGEST} seconds and ${LOUD / 1e6} MB. It is made as loud as the others by itself.`,
-    takes: z.strictObject({ id: Id.optional().describe('Of the one to change. Leave it out for a new one'), name: z.string().max(60).optional().describe('Needed for a new one. With a link drivers see it'), link: z.string().max(300).optional().describe('Drivers can open it while the advert plays. Empty for none'), sound: File.optional(), only_in: z.enum(['everywhere', ...IDS]).optional().describe('The only city in which it plays. everywhere, as for a new one that does not say: in all of them') }),
-    async run({ id, name, link: to, sound: s, only_in }) {
+    takes: z.strictObject({ id: Id.optional().describe('Of the one to change. Leave it out for a new one'), name: z.string().max(60).optional().describe('Needed for a new one. With a link drivers see it'), package: Id.optional().describe('For a new one: the package of adverts it belongs to (list_ad_packages)'), link: z.string().max(300).optional().describe('Drivers can open it while the advert plays. Empty for none'), sound: File.optional(), only_in: z.enum(['everywhere', ...IDS]).optional().describe('The only city in which it plays. everywhere, as for a new one that does not say: in all of them') }),
+    async run({ id, name, link: to, sound: s, only_in, package: pack }) {
       const was = id ? (await radioAdverts()).find((a) => a.id === id) : undefined;
       if (id && !was) return { error: GONE };
       const sound = s && (await file(s, LOUD)), called = clean(name ?? was?.name ?? '');
-      const told = await radioAd({ id, name: called, link: clean(to ?? was?.link ?? ''), sound, ...(only_in && { city: only_in === 'everywhere' ? null : only_in }), ...(sound && { gain: await loudness(sound) }) }), now = told?.ok ? (await radioAdverts()).findLast((a) => (id ? a.id === id : a.name === called)) : undefined;
+      const told = await radioAd({ id, pack, name: called, link: clean(to ?? was?.link ?? ''), sound, ...(only_in && { city: only_in === 'everywhere' ? null : only_in }), ...(sound && { gain: await loudness(sound) }) }), now = told?.ok ? (await radioAdverts()).findLast((a) => (id ? a.id === id : a.name === called)) : undefined;
       return { ...told, ...(now && { id: now.id, name: now.name, on: now.on, ...brief({ only_in: now.city }), seconds: n1(now.secs), recording: `${HOME}/onair/${now.hash}` }) };
     },
   }),
