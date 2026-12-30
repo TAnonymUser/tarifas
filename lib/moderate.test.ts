@@ -28,13 +28,13 @@ const finer = new Coder(true), noise = (secs: number, loud: number) => Array.fro
 
 /** Says things one after the other. The words come with them: 'bad' is a strike, 'odd' makes only Jev wonder, 'worst' makes it as good as sure, 'teasing' is none for the large one, 'rude' is an insult, unless they laugh about it, 'rain' is what a cabbie would say. */
 function radio({ jev = true, now = Date.now, report, held, two, free }: { jev?: boolean; now?: () => number; two?: () => boolean; free?: (ids: string[]) => string[]; report?: (said: { id: string }, text: string) => boolean; held?: (id: string, nothing: boolean, secs: number) => void } = {}) {
-  const told: [string, number, number, string][] = [], swaps: string[] = [], warned: [string, number][] = [], was = new Map<object, string | Error>(), claude: { text: string; before: string[] }[] = [], large: string[] = [], shields: string[] = [], thanks: string[] = [], where: number[] = [], read: string[] = [], kind: [string, string, boolean][] = [], barred: [string, string, boolean][] = [], asked: string[] = [], alarms: string[] = [], packs: string[][] = [], shouted: string[] = [], roomy: string[] = [], idled: string[] = [], companies: string[][] = [], chats: string[] = [], wooed: string[] = [];
+  const told: [string, number, number, string][] = [], swaps: string[] = [], warned: [string, number][] = [], was = new Map<object, string | Error>(), claude: { text: string; before: string[] }[] = [], large: string[] = [], shields: string[] = [], thanks: string[] = [], where: number[] = [], read: string[] = [], kind: [string, string, boolean][] = [], barred: [string, string, boolean][] = [], asked: string[] = [], alarms: string[] = [], packs: string[][] = [], shouted: string[] = [], roomy: string[] = [], moved: string[] = [], idled: string[] = [], companies: string[][] = [], chats: string[] = [], wooed: string[] = [];
   let gang = { target: 0, lines: [] as number[] }; // what the large one says about several against one
   const doubted: string[] = []; // what the large one let pass, though it looked bad
   const first = { finds: true, looks: [] as string[], passed: [] as string[] }; // and the small one, whether it has to be asked at all
   let next: string | Error = '', again: string | Error | null = null; // again: the second time, if not the same
   const m = new Moderator({
-    now, told: (id, s, channel) => void (where.push(channel), 'swap' in s ? warned.push([id, s.next / 60]) : 'young' in s ? kind.push([id, s.who, s.secs > 70 * 365 * 86400]) : 'extreme' in s ? barred.push([id, s.who, s.secs > 70 * 365 * 86400]) : told.push([id, s.secs / 60, s.next / 60, s.pack ? 'pack' : s.press ? 'press' : s.kind])), alarm: (what) => void alarms.push(what), thank: (id) => void thanks.push(id), report, held, two, roomy: (id) => void roomy.push(id), free, company: (ids) => void companies.push(ids),
+    now, told: (id, s, channel) => void (where.push(channel), 'swap' in s ? warned.push([id, s.next / 60]) : 'young' in s ? kind.push([id, s.who, s.secs > 70 * 365 * 86400]) : 'extreme' in s ? barred.push([id, s.who, s.secs > 70 * 365 * 86400]) : told.push([id, s.secs / 60, s.next / 60, s.pack ? 'pack' : s.press ? 'press' : s.kind])), alarm: (what) => void alarms.push(what), thank: (id) => void thanks.push(id), report, held, two, roomy: (id, again) => void (again ? moved : roomy).push(id), free, company: (ids) => void companies.push(ids),
     ears: {
       async words(file, _, how) { const w = how ? (again ?? was.get(file)!) : next; if (!how) was.set(file, next); if (w instanceof Error) throw w; return w; },
       async doubt(text, ask) { if (!jev) throw new Error('Jev 500'); const n = text.includes('worst') ? 0.95 : /bad|odd|mild/.test(text) ? 0.3 : text.includes('rude') ? 0.2 : 0.02; return { doubt: { attack: n, hate: text.includes('those people') ? 0.35 : 0, filth: text.includes('naughty') ? 0.28 : 0, contact: 0 }, role: ask ? (text.includes('rain') ? 0.9 : text.includes('so-so') ? 0.45 : 0.2) : null }; },
@@ -58,7 +58,7 @@ function radio({ jev = true, now = Date.now, report, held, two, free }: { jev?: 
       },
       async suspect(talk) { first.looks.push(`list ${talk.at(-1)!.text}`); return first.finds; }, async ganging(talk) { first.looks.push(`pack ${talk.at(-1)!.text}`); return first.finds; }, passed: (what, missed) => void first.passed.push(what + (missed ? ' missed' : '')), async doubted({ text }) { doubted.push(text); },
       async presses(talk, again) { wooed.push(talk.map((l) => (l.mine ? '' : `${l.licence} `) + l.text).join('|')); const own = talk.filter((l) => l.mine); return { lines: own.flatMap((l, i) => (/κούκλα/.test(i === own.length - 1 ? again : l.text) ? [i + 1] : [])), pressing: !talk.some((l) => !l.mine && l.text.includes('κούκλε')), why: 'Δεν αφήνει το 9.' }; },
-      async idle(talk) { idled.push(talk.map((l) => (l.mine ? '' : `${l.licence} `) + l.text).join('|')); return { lines: talk.filter((l) => l.mine).flatMap((l, i) => (l.text.includes('la la') ? [i + 1] : [])) }; },
+      async idle(talk) { idled.push(talk.map((l) => (l.mine ? '' : `${l.licence} `) + l.text).join('|')); const of = (what: RegExp) => talk.filter((l) => l.mine).flatMap((l, i) => (what.test(l.text) ? [i + 1] : [])); return { lines: of(/la la|blah/), songs: of(/la la/) }; },
       async company(talk) { chats.push(talk.map((l) => `${l.licence} ${l.text}`).join('|')); return { lines: talk.flatMap((l, i) => (l.text.includes('joke') ? [i + 1] : [])) }; },
       async insults(talk, again) {
         read.push(talk.map((l) => (l.mine ? '' : `${l.licence} `) + l.text).join('|'));
@@ -68,7 +68,7 @@ function radio({ jev = true, now = Date.now, report, held, two, free }: { jev?: 
     },
   });
   const say = (id: string, licence: number | typeof BASE, at: number, words: string | Error, secs: number | Uint8Array[] = 2, twice: string | Error | null = null, channel?: 0 | 1 | 2 | 3) => ((next = words), (again = twice), m.heard({ id, licence, at, ...(channel !== undefined && { channel }), pieces: typeof secs === 'number' ? voice(secs) : secs }));
-  return { say, told, swaps, warned, where, claude, large, doubted, shields, thanks, read, kind, alarms, packs, shouted, roomy, barred, asked, idled, companies, chats, wooed, first, gang: (target: number, ...lines: number[]) => void (gang = { target, lines }) };
+  return { say, told, swaps, warned, where, claude, large, doubted, shields, thanks, read, kind, alarms, packs, shouted, roomy, moved, barred, asked, idled, companies, chats, wooed, first, gang: (target: number, ...lines: number[]) => void (gang = { target, lines }) };
 }
 const off = async (id: string, now = Date.now()) => { const till = (await settled()).quiet[id]; return till ? Math.max(0, Math.round((till - now) / MIN)) : 0; }; // minutes
 
@@ -410,7 +410,11 @@ test('whoever keeps singing or chattering on the first channel hears of the seco
   assert.deepEqual([r.idled, r.roomy], [[], []], 'four are not enough');
   await say(A, 170, 'la la song 5');
   assert.deepEqual([r.idled, r.roomy, r.told], [['9 where are you|la la song 0|la la song 1|la la song 2|la la song 3|la la song 5'], [A], []], 'and it is no strike');
-  await say(A, 200, 'la la song 6'), assert.equal(r.idled.length, 1, 'not asked again for ten minutes');
+  await say(A, 200, 'la la song 6'), assert.equal(r.idled.length, 1, 'what they have sung before they could read it does not count again');
+  await song(210, 5), assert.deepEqual([r.idled.length, r.roomy, r.moved, r.told], [2, [A], [A], []], 'and whoever sings on is taken there');
+  const chats = radio({ two: () => open, now: () => clock.t });
+  for (let i = 0; i < 12; i++) (clock.t = from + i * 40e3), await chats.say(A, 7, clock.t, `blah blah ${i}`, 2);
+  assert.deepEqual([chats.idled.length, chats.roomy, chats.moved], [2, [A], []], 'chatter alone moves nobody');
   const none = async (what: string, does: (say: (id: string, secs: number, words: string, channel?: 1 | 2) => Promise<void>) => Promise<unknown>, asked = 0) => {
     const o = radio({ two: () => open, now: () => clock.t });
     await does((id, secs, words, channel) => ((clock.t = from + secs * 1000), o.say(id, 7, clock.t, words, 2, null, channel)));

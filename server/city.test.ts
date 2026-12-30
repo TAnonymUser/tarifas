@@ -1405,6 +1405,16 @@ test('whoever sings on the first channel hears once in a shift that there is roo
   for (const id of ['a', 'a', 'b', 'nobody']) c.city.roomy(id);
   assert.deepEqual([roomy('a'), roomy('b'), roomy('c'), c.on('a')], [1, 0, 0, 1], 'only they, only once, and they stay where they are');
 });
+test('whoever has read that and sings on is taken to the second, reads why, and may come back', () => {
+  const c = talkers('abcdef'), moved = (id: string) => c.got[id].filter((m) => m.t === 'set' && m.roomy === 'moved').length;
+  c.chat('abcdef', 290, 1), assert.ok(c.city.two);
+  c.city.roomy('a', true), assert.deepEqual([moved('a'), c.on('a')], [0, 1], 'nobody without having read it first');
+  c.city.roomy('a', true), assert.deepEqual([moved('a'), c.on('a'), c.last('a', 'set')?.channel], [1, 2, 2]);
+  c.city.roomy('a', true), assert.equal(moved('a'), 1, 'they are there already');
+  c.city.channel('a', 1), assert.equal(c.on('a'), 1);
+  c.city.roomy('b'), c.city.channel('b', 2), c.city.roomy('b', true), assert.equal(moved('b'), 0, 'they have gone by themselves');
+  c.city.change({ ...c.city.settings, second: 'off' }), c.city.roomy('a', true), assert.deepEqual([moved('a'), c.on('a')], [1, 1], 'there is none any more');
+});
 test('a few who chat with each other all read at once that they have room on the second, which opens for them', () => {
   const c = talkers('abcdefghi', 'c'), all = (id: string) => c.got[id].filter((m) => m.t === 'set' && m.roomy === 'all').length, read = () => [...'abcdefghi'].map(all).join('');
   assert.deepEqual(c.city.free([...'abcd', 'nobody']), [...'abd'], 'the page of c knows of one channel');
