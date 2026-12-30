@@ -359,12 +359,23 @@ test('on the telephone they speak in turn, the name of the other one stands befo
   r.f.ride.dest.x = r.f.ride.dest.px = 1e5, (r.f.ride.left = 3000);
   r.go(400);
   for (const call of calls) { const at = r.said.indexOf(call[0]); assert.ok(at >= 0, call[0]), assert.deepEqual(r.said.slice(at, at + call.length), call); }
-  assert.ok(under.includes('Δανάη: Θείε, πού είσαι;') && !under.some((t) => t.startsWith(': ')));
+  assert.ok(under.includes('Δανάη: Θείε, το Χρηματιστήριο έφυγε από εκεί το 2007.') && !under.some((t) => t.startsWith(': ')));
   assert.equal(r.said.filter((l) => l === calls[0][0]).length, 1);
 });
-test('whoever hears from how little one can start hears in the same call that one can lose', () => {
-  const call = GUESTS.kyrios.road.find((l) => l.call?.some(([, t]) => t.includes('ένα ευρώ'))).call.map((c) => c[1]).join(' ');
-  assert.match(call, /να χάσεις λεφτά/);
+test('whoever hears from how little one can start hears in the same breath that one can lose it', () => {
+  const about = lines('kyrios').filter((l) => l.includes('ένα ευρώ'));
+  assert.deepEqual(about.map((l) => l.includes('να το χάσεις')), [true]);
+});
+test('he says little, never two things in a row without a pause, and asks the driver as often as his niece calls', () => {
+  const { road } = GUESTS.kyrios;
+  assert.deepEqual(road.map((l) => (l.call ? l.call.length : 'asks')), [2, 'asks', 2, 'asks']);
+  const r = cab().with('kyrios'), { rare } = r.f, R = r.f.ride;
+  assert.deepEqual([1, 2, 3].map(() => rare.mum(R)[0]), [GUESTS.kyrios.mum, GUESTS.kyrios.again, GUESTS.kyrios.mum]);
+});
+test('he understands both questions about the one euro', () => {
+  const { first, second } = GUESTS.kyrios.road.filter((l) => l.ask)[1];
+  for (const t of ['Μόνο ένα ευρώ;', 'τόσα λίγα']) assert.ok(first.test(plain(t)), t);
+  for (const t of ['Και θ’ ανέβει;', 'θα κερδίσω;', 'κι αν πέσει;']) assert.ok(!first.test(plain(t)) && second.test(plain(t)), t);
 });
 test('at the end he says what suits the place, and what he says there is recorded', () => {
   for (const to of ['στη Σοφοκλέους', 'στα ΚΤΕΛ']) assert.ok(lines('kyrios').includes(GUESTS.kyrios.here(to)) && lines('kyrios').includes(where('kyrios', to)));

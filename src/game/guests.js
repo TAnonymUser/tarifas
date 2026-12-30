@@ -12,7 +12,7 @@
  * about: two lines about the same are not said one after the other.
  * gift: said after that, if the server has given the driver a pass for two hours (lib/gift.ts).
  * doors: places among those of `goes` that nobody else asks for, in each city: [as in goes, in English, its street as the map has it, x and z there, x and z of the door], in metres. quiet: «Η καριέρα σας» does not count this one among those still to be met.
- * pays: the same, once the cab has arrived; swap: whoever takes the second gets no money. Those who have a bye besides say it after that. way: once, before directions and after them, or with the arrow; whispers: how those are said. crash, here (they have arrived), bye. mum: whenever there is nothing else for it.
+ * pays: the same, once the cab has arrived; swap: whoever takes the second gets no money. Those who have a bye besides say it after that. way: once, before directions and after them, or with the arrow; whispers: how those are said. crash, here (they have arrived), bye. mum: whenever there is nothing else for it; again: in its place every second time.
  * sponsor: an advertiser's. Comes only while a package that names them runs (lib/packs.ts), once to each player in each of them, with a sign on the screen that it is an advert and whose. Not among those still to be met.
  * stars: always so many. tip: euros at the least. What they write at the foot of the receipt is in remarks.js.
  */
@@ -225,18 +225,18 @@ export const GUESTS = {
       facts: ['has put on a tie for this', 'trusts a good folder', 'has a brother-in-law who always knows, the day after'] },
     goes: { athens: ['στη Σοφοκλέους'], thessaloniki: ['στα ΚΤΕΛ Μακεδονία'], patra: ['στα ΚΤΕΛ'], larissa: ['στα ΚΤΕΛ'] },
     doors: { athens: [['στη Σοφοκλέους', 'Sofokleous', 'Σοφοκλέους', -424, -567.6, -410.5, -572.4]] },
-    to: (to) => (to === 'στη Σοφοκλέους' ? 'Στη Σοφοκλέους, παρακαλώ. Στο Χρηματιστήριο. Έβαλα και γραβάτα.' : 'Στα ΚΤΕΛ, παρακαλώ. Φεύγω για Αθήνα, πάω στο Χρηματιστήριο, στη Σοφοκλέους. Έβαλα και γραβάτα.'),
-    road: [
-      { call: [['Δανάη', 'Θείε, πού είσαι;'], ['', 'Σε ταξί. Πάω Σοφοκλέους, να πάρω μετοχές.'], ['Δανάη', 'Θείε, το Χρηματιστήριο έφυγε από εκεί το 2007.'], ['', 'Γι’ αυτό δεν το σηκώνουν.']] },
-      { ask: 'Εσείς το ξέρατε ότι έφυγε;', answers: [['Το ήξερα.', 'Και με αφήσατε με τη γραβάτα.'], ['Δεν το ήξερα.', 'Ωραία. Είμαστε δύο.']], yes: /^(?!(.* )?(δεν|οχι|ουτε|πρωτη) ?)(.* )?(ξερω|ηξερα|ναι|βεβαια|φυσικα)( |$)/ },
-      { call: [['Δανάη', 'Δεν χρειάζεται να πας εκεί, θείε. Μετοχές παίρνεις κι από το κινητό.'], ['', 'Και τον φάκελο σε ποιον τον δίνω;'], ['Δανάη', 'Σε κανέναν.'], ['', 'Κρίμα. Είναι καλός φάκελος.']] },
-      { call: [['', 'Και πόσα πρέπει να έχω;'], ['Δανάη', 'Ξεκινάς κι από ένα ευρώ.'], ['', 'Ένα ευρώ; Το ταξίμετρο γράφει ήδη πιο πολλά.'], ['', 'Και θ’ ανέβει η μετοχή;'], ['Δανάη', 'Κανείς δεν το ξέρει, θείε. Μπορεί και να πέσει, και να χάσεις λεφτά.'], ['', 'Ο κουνιάδος μου το ξέρει πάντα. Την επόμενη μέρα.']] },
+    to: (to) => (to === 'στη Σοφοκλέους' ? 'Στη Σοφοκλέους, στο Χρηματιστήριο.' : 'Στα ΚΤΕΛ, παρακαλώ. Πάω στο Χρηματιστήριο, στη Σοφοκλέους.'),
+    road: [ // little, and every second time it is the driver's turn
+      { call: [['Δανάη', 'Θείε, το Χρηματιστήριο έφυγε από εκεί το 2007.'], ['', 'Γι’ αυτό δεν το σηκώνουν.']] },
+      { ask: 'Εσείς το ξέρατε;', answers: [['Το ήξερα.', 'Και με αφήσατε με τη γραβάτα.'], ['Δεν το ήξερα.', 'Ωραία. Είμαστε δύο.']], yes: /^(?!(.* )?(δεν|οχι|ουτε|πρωτη) ?)(.* )?(ξερω|ηξερα|ναι|βεβαια|φυσικα)( |$)/ },
+      { call: [['Δανάη', 'Μετοχές παίρνεις κι από το κινητό, θείε.'], ['', 'Και τον φάκελο;']] },
+      { ask: 'Ξεκινάς κι από ένα ευρώ, λέει. Μπορεί και να το χάσεις.', answers: [['Μόνο ένα ευρώ;', 'Το ταξίμετρο γράφει ήδη πιο πολλά.'], ['Και θ’ ανέβει;', 'Κανείς δεν ξέρει. Μόνο ο κουνιάδος μου, την επόμενη μέρα.']], first: /ευρω|μονο|λιγα/, second: /ανεβ|κερδ|πεσ|χασ|χαν/ },
     ],
     way: [],
     crash: 'Σιγά! Κρατάω φάκελο.',
-    here: (to) => (to === 'στη Σοφοκλέους' ? 'Εδώ είμαστε. Αφού ήρθα, θα το δω απ’ έξω.' : 'Εδώ είμαστε. Αφού έβγαλα εισιτήριο, θα πάω να το δω απ’ έξω.'),
-    bye: 'Ευχαριστώ. Πάω για καφέ. Με γραβάτα.',
-    mum: 'Μισό λεπτό, μιλάω με την ανιψιά μου.',
+    here: (to) => (to === 'στη Σοφοκλέους' ? 'Εδώ είμαστε. Θα το δω απ’ έξω.' : 'Εδώ είμαστε.'),
+    bye: 'Πάω για καφέ. Με γραβάτα.',
+    mum: 'Θα ρωτήσω την ανιψιά μου.', again: 'Κι αυτό θα τη ρωτήσω.',
   },
 };
 /** Whoever may come by chance. @type {string[]} */
@@ -261,5 +261,5 @@ const both = ({ ask, answers }) => [ask, ...answers.map((a) => a[1])];
 /** All that one of them says aloud, piece by piece, as it is recorded: in one city, or in all of them. */
 export function lines(id, city) {
   const G = GUESTS[id], to = city ? G.goes[city] ?? [] : Object.values(G.goes).flat(), road = G.road.filter((l) => !city || !l.in || l.in === city);
-  return [...new Set([TAXI, G.before, G.after, ...to.map((el) => where(id, el)), ...road.flatMap((l) => (l.ask ? both(l) : l.call ? l.call.map((c) => c[1]) : l.says ?? l)), ...G.way, G.crash, ...to.map((el) => arrived(id, el)), ...(G.pays ? both(G.pays) : []), G.bye, G.gift, G.mum].filter(Boolean))];
+  return [...new Set([TAXI, G.before, G.after, ...to.map((el) => where(id, el)), ...road.flatMap((l) => (l.ask ? both(l) : l.call ? l.call.map((c) => c[1]) : l.says ?? l)), ...G.way, G.crash, ...to.map((el) => arrived(id, el)), ...(G.pays ? both(G.pays) : []), G.bye, G.gift, G.mum, G.again].filter(Boolean))];
 }

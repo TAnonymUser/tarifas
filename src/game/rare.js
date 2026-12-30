@@ -199,7 +199,8 @@ export class Rare {
   }
   /** For whatever else has to be said. */
   mum(R) {
-    return [GUESTS[R.p.guest].mum, ''];
+    const { mum, again } = GUESTS[R.p.guest];
+    return [again && (R.rare.odd = !R.rare.odd) === false ? again : mum, ''];
   }
 
   // ---- at the end
