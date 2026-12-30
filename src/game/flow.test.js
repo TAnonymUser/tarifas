@@ -1009,7 +1009,8 @@ test('no car starts behind a corner that a driver is about to pass', () => {
   const walls = { between(ax, az, bx, bz) { for (let k = 1; k < 100; k++) { const x = ax + ((bx - ax) * k) / 100, z = az + ((bz - az) * k) / 100; if (x > 0 && x < 40 && z > 10 && z < 90) return true; } return false; } };
   const flow = new Flow(Object.assign(Object.create(nav), { walls }), USUAL), me = (x, v, h = 0) => ({ x, z: 0, h, v }), [x, z] = [58, 100];
   assert.equal(flow.behind(x, z, me(0, 11)), true, 'the house hides it now');
-  assert.deepEqual([me(10, 11), me(0, 0), me(-140, 11)].map((p) => flow.watched(x, z, [p])), [true, false, false], 'whoever drives sees it in a moment, whoever stands or is far away does not');
-  assert.equal(flow.watched(x, z, [me(10, 11, Math.PI)]), false, 'nor whoever drives away from it');
+  const watched = (p) => (flow.eyes.spread([p]), flow.watched(x, z));
+  assert.deepEqual([me(10, 11), me(0, 0), me(-140, 11)].map((p) => watched(p)), [true, false, false], 'whoever drives sees it in a moment, whoever stands or is far away does not');
+  assert.equal(watched(me(10, 11, Math.PI)), false, 'nor whoever drives away from it');
   assert.equal(new Flow(Object.assign(Object.create(nav), { walls: null }), USUAL).bares(x, z, me(10, 11)), false, 'a page on its own does not know the houses');
 });

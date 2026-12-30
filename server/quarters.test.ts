@@ -108,6 +108,7 @@ test('no car comes out of nothing in a street that belongs to another quarter by
   const aim = aims(nav), end = (e: any, dir: number) => aim[e.i * 2 + (dir > 0 ? 1 : 0)], middle = (e: any) => nav.at(e, e.len / 2);
   const [e, dir] = (nav.edges as any[]).filter((e) => e.main && e.cls < 5 && e.len > 100).flatMap((e) => (e.one ? [[e, 1]] : [[e, 1], [e, -1]])).find(([e, dir]) => Math.abs(end(e, dir) - middle(e)[1]) > 1000)!;
   const [x, z] = middle(e), { s, all, go } = city(2, [{ id: 'a', x, z, h: 0, v: 0, here: false }]), who = () => all.map((q) => (q.flow as any).survey(q.pages.get('a')).list.some((o: any) => o.e.i === e.i && o.dir === dir));
+  const wants = (k: number) => (all[k].pages.get('a') as any).want > 0, far = 'whose street it is puts cars there, however far the driver is from all its others';
   (s as any).balance = () => {};
   let born = 0;
   for (const q of all) {
@@ -122,11 +123,13 @@ test('no car comes out of nothing in a street that belongs to another quarter by
   s.borders = [end(e, dir) - 20]; // it ends in the south
   await go(5);
   assert.deepEqual(who(), [false, true]);
+  assert.ok(wants(1), far);
   s.borders = [end(e, dir) + 1]; // now in the north, by a metre
   await go(20);
   s.borders = [end(e, dir) + 40];
   await go(20);
   assert.deepEqual(who(), [true, false]);
+  assert.ok(wants(0), far);
   assert.ok(born > 20, `${born} have come`);
 });
 
