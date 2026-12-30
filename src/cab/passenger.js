@@ -657,7 +657,7 @@ export class Passenger {
     this.mesh.receiveShadow = true;
     this.u = this.mesh.material.userData.u;
     // what the face does just now. to: where they look; head and eyes: how far they have turned there
-    this.now = { t: 0, next: 0, to: this.sights.road, head: [0, 0], eyes: [0, 0], blink: 2, open: 0, smile: 0, raise: 0, fright: 0, talk: 0, lean: 0, bow: 0 };
+    this.now = { t: 0, next: 0, to: this.sights.road, off: [0, 0], head: [0, 0], eyes: [0, 0], blink: 2, open: 0, smile: 0, raise: 0, fright: 0, talk: 0, lean: 0, bow: 0 };
     cabin.add(this.mesh);
   }
   /** Fetches the model. Until it is there, and if it never comes, the plain figure sits there: src/actors/people.js */
