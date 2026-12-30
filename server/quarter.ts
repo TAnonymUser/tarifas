@@ -130,7 +130,7 @@ export class Quarter extends Streets {
     this.tick(now, drivers);
     this.sheets[this.at].write(beat, cars);
     const gone = this.leave();
-    if ((beat + this.at * TIDY / this.sheets.length | 0) % TIDY === 0) this.tidy();
+    if (beat % TIDY === 0) this.tidy();
     const told = this.teller.spent; // it is this thread's time as well, and whoever tells more pages has less left for cars
     this.teller.spent = 0;
     return { spent: performance.now() - from + told, gone, late: this.behind(), said: this.heard.splice(0), tails };
@@ -144,7 +144,8 @@ export class Quarter extends Streets {
    * the cars come and go those places get further and further apart, so that a processor waits for memory instead of working: after an hour the
    * same step took an eighth longer than right after a release, and after three hours a fifth (Athens, 29 and 30 December 2026). In this order
    * it takes even less than after a release. They go through the same door as when one city takes over from another, so nothing about
-   * them changes. It takes as long as one step or two, and each quarter does it at another time.
+   * them changes. It takes as long as one step or two. All quarters do it in the same step, because each step
+   * waits for the slowest of them: at eight different times they would make eight slow steps a minute.
    */
   tidy() {
     const was = this.save(), { flow, known } = this, { many } = flow, row = (c: { x: number }) => Math.floor(c.x / BLOCK);
