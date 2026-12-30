@@ -151,7 +151,7 @@ test('a garbage truck at the bins goes on emptying them, and then to the next', 
   assert.deepEqual([its.halt, its.shift, its.quay.on === its.route[its.i]], [2, c.shift, true]);
   for (let k = 2; k <= 40; k++) next.tick(START + k * 100, drivers), drivers.forEach((d) => next.frame(d.id));
   assert.equal(its.halt, 2);
-  // six seconds, up to eight more for those who are going round it just then, and it has to get going
+  // six seconds, up to eleven more for those who are going round it just then, and it has to get going
   const gone = () => Math.hypot(its.x - c.x, its.z - c.z) > 5;
   let again = false;
   for (let k = 41, left = false; k <= 300 && !gone(); k++) {
