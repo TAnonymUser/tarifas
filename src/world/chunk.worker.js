@@ -17,7 +17,7 @@ import * as keepers from './keepers.js';
 import { busStops } from './stops.js';
 import { aside as inVertex } from './seen.js';
 import * as portrait from './portrait.js';
-import { asTrees, gardens } from './gardens.js';
+import { asTrees, cutBack, gardens } from './gardens.js';
 import { HEDGE, layer } from './grounds.js';
 import { bars, clear, draw, hedges, palms } from './median.js';
 import { spans } from './spans.js';
@@ -737,6 +737,7 @@ function base(c, i, j) {
   const ox = X0 + i * CHUNK, oz = Z0 + j * CHUNK;
   if (FINE) planted(c); // before the trees are counted
   const T = c.s.trees || NONE;
+  cutBack(T, (x, z, most) => toKerb(c, [x, 0, z], most));
   // the map has more mulberries than Athens: in two of three corners of the town they are bitter oranges, which take up less room. Elsewhere other trees take their place (`trees` in ground.js)
   const { orange, privet } = GROUND.trees || { orange: 0.66, privet: 0 };
   for (let k = 0; k < T.length; k += 4) if (T[k + 2] === 1 && !c.rooted?.has(`${T[k]},${T[k + 1]}`)) { const r = rnd(Math.floor((ox + T[k] * Q) / 70), Math.floor((oz + T[k + 1] * Q) / 70), 9); if (r < orange + privet) T[k + 2] = r < orange ? 0 : 8; }

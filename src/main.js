@@ -43,6 +43,7 @@ import { Others } from './actors/others.js';
 import { People } from './actors/people.js';
 import { GAVE_UP, TOO_MUCH } from './ui/graphics.js';
 import { Atlas, KINDS } from './ui/atlas.js';
+import { Held } from './ui/held.js';
 import { Hud, PaperMap } from './ui/hud.js';
 import { Door } from './ui/door.js';
 import { APPLE, BELOW, choose, chosen, earn, FEW, FILMS, found, goesOn, half, HANDS, holds, LEAN, LEVEL, LEVELS, LIGHT, lower, meant, noFilm, PROVED, REAL_CARS, restart, restarted, shed, SIXTY, SMALL, spent, TRIAL, without, yields } from './level.js';
@@ -569,7 +570,7 @@ if (!was?.spot || nowhere) atFirst();
 if (nowhere) Object.assign(was.spot, { x: car.x, z: car.z, h: car.h });
 
 // ---- controls
-const keys = new Set();
+const keys = new Held();
 let station = null;
 const face = () => cabin.drawRadio(station?.st, onair.on ? 'ad' : station?.state, sound.volume);
 const onair = (game.onair = new OnAir(sound, { say: (m) => licence.line.say(m), show: (on, whose) => (face(), hud.advert(on && whose)), note: (...a) => record.note(...a) }));
@@ -768,8 +769,8 @@ addEventListener('keydown', (e) => {
   if (/^(Arrow|Space)/.test(e.code) && playing && !hud.card) e.preventDefault();
   const louder = { '+': 1, '=': 1, '-': -1, _: -1 }[e.key]; // what is printed on it: these keys are not in the same place everywhere
   if (louder && playing) return volume(louder);
+  keys.hear(e);
   if (e.repeat) return;
-  keys.add(e.code);
   if (e.code === 'Backquote' || e.key === '`') return void technical();
   if (e.key === '?' || e.code === 'Slash') return e.preventDefault(), hud.help(); // in Firefox this key opens the search in the page, and every key after it is written there
   if (!playing) return;
@@ -808,11 +809,10 @@ addEventListener('keydown', (e) => {
   if (e.code === 'KeyO') hud.visit();
 });
 addEventListener('keyup', (e) => {
-  keys.delete(e.code);
   if (e.code === 'KeyH') sound.horn(false);
   if (e.code === 'Space') fares.talk.release(true);
-});
-addEventListener('blur', () => (keys.clear(), sound.horn(false), fares.talk.release()));
+}, true); // also when it is let go in a text field, see ui/held.js
+addEventListener('blur', () => (sound.horn(false), fares.talk.release()));
 // Looking around: click once and the mouse turns your head, click again (or Esc) to let go. Dragging works too.
 let drag = null, idle = 0;
 const FINGER = 10; // pixels that a finger may miss by
@@ -848,6 +848,7 @@ const over = (on, strip) => {
   if (title !== canvas.title) canvas.title = title;
   if (hand !== canvas.style.cursor) canvas.style.cursor = hand;
 };
+canvas.addEventListener('contextmenu', (e) => playing && e.preventDefault()); // nothing in it is for the street, and while it is open it has the keys
 canvas.addEventListener('pointerdown', (e) => {
   if (map.open) return map.toggle(false);
   drag = { x: e.clientX, y: e.clientY, far: 0 };
