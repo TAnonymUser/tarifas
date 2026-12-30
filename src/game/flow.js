@@ -2033,7 +2033,7 @@ export class Flow {
       return true;
     };
     if (mine && c.pass === null) follow(Math.max(mine.gap, 0.05), mine.v, !stands(cab) ? 2.2 : !cab.halt || !long(c.kind) ? 3.6 : c.halt ? 1.4 : 8, 'cab', behind(mine.gap, mine.v, cab.slows)); // a bus needs more room to get out from behind one at the kerb, unless it stops there as well
-    // of two motorcycles side by side in one lane the one further along goes first, whichever way they point: one that had just swung aside took the other for the one in front, which waited for it as well, and at every red light they began to count anew. Behind two of them before the tracks in Αμαλίας everybody stood for twenty minutes (30 Dec 2026)
+    // of two motorcycles side by side in one lane the one further along goes first, whichever way they point: one that had just swung aside took the other for the one in front, which waited for it as well, and at every red light they began to count anew. A replay of a morning on which Αμαλίας stood for twenty minutes locked up behind two of them, before the tracks (30 Dec 2026)
     const after = (o) => { const q = moto && o.kind === MOTO ? P.cars.indexOf(o) : -1; return q >= 0 && (P.on[q] < c.s || (P.on[q] === c.s && o.n > c.n)); };
     for (const o of odd) if (o !== c && o !== lead && !(o.halt > PULL)) {
       // of two next to each other the one in front goes, and a motorcycle lets the others go
