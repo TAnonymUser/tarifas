@@ -159,6 +159,14 @@ export default {
     { name: /^(Ηρώων Πολυτεχνείου|Αθανασίου Λαγού|Κίμωνος Σανδράκη|Γρηγορίου Λαμπράκη|Κωνσταντίνου Καραμανλή)$/, kind: 0 },
   ],
   openAir: ['Μύλος'],
+  /** Streets that are otherwise than OpenStreetMap has them (tools/renew.mjs). Photographs of 2023 show one lane between two rows of cars on Παπαναστασίου up to Άγιος Νικόλαος, and those of April 2026 one lane on Νικηταρά, between bays and a bicycle path, and on Κύπρου beyond Παναγούλη.
+   * A sign for 30 is in none of them: that Νικηταρά is meant to be driven slowly comes from a driver of the city. cabs: the way in to Μεγάλου Αλεξάνδρου is for buses and taxis alone, which the map takes for a street that nobody may enter. */
+  renewed: [
+    { name: 'Αλεξάνδρου Παπαναστασίου', from: [-113, 775], to: [-112, 476], lanes: 1 },
+    { name: 'Νικηταρά', from: [346, -75], to: [805, -132], lanes: 1, speed: 30 },
+    { name: 'Κύπρου', from: [224, -59], to: [331, -72], lanes: 1 },
+    { name: 'Μεγάλου Αλεξάνδρου', from: [5, -35], to: [19, 350], cabs: true },
+  ],
   /** Wooden poles: hardly any in the middle, many in the quarters round it and in Γιάννουλη. */
   poles: (x, z) => (centre(x, z) ? 0 : 0.55),
   buses: 'ΚΤΕΛ',
