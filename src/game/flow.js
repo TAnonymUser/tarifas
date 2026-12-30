@@ -1322,7 +1322,12 @@ export class Flow {
     if (!chain && c.queued > patience) {
       if (first?.c === c && this.time - first.t < TURN) {
         first.t = this.time;
-        if (this.time - first.from > (c.no === 'exit' ? 10 : c.no === 'box' ? 40 : 20)) (box.first = null), (c.queued = patience - 4); // did not work out: let somebody else try. Not so soon where it only waits for those in there to get out: of a queue on an avenue the next two came in each time, and whoever wanted to join it stood for minutes
+        // as long as those in its way get out one by one it is worth waiting. On an avenue that moves at walking pace the last of them was not out after 40 s, the next two came in, and nobody got out of Σιτρά in Larissa for 20 minutes (30 Dec 2026)
+        let most = 0;
+        if (small && c.no === 'box') for (const [o, P] of box) if (o !== c && this.clash(T, P, c, o)) most++;
+        if (most < first.most) first.from = this.time;
+        first.most = most;
+        if (this.time - first.from > (c.no === 'exit' ? (small ? 25 : 10) : c.no === 'box' ? 40 : 20)) (box.first = null), (c.queued = patience - 4); // did not work out: let somebody else try. Not so soon where it only waits for those in there to get out: of a queue on an avenue the next two came in each time, and whoever wanted to join it stood for minutes
       } else box.first = { c, T, t: this.time, from: this.time };
     } else if (chain && next === 1) box.first = { c, T, t: this.time, from: this.time }; // its turn there as well
     // nobody waits for ever because somebody is stuck in there, but whoever is only just setting off is not stuck. `stuck` begins anew at every red light, and a green is shorter than 20 s: a bus stood behind a motorcycle through one green after the other, and Βασιλίσσης Σοφίας, Αλεξάνδρας and Μεσογείων behind it (30 Dec 2026)
@@ -1472,10 +1477,13 @@ export class Flow {
   rethink(c) {
     const T = c.balk, at = c.route.indexOf(T), box = this.boxes.get(T.node);
     if (at <= c.i) return;
-    if (box?.first?.c === c) box.first = null;
+    const turn = box?.first?.c === c ? box.first : null;
+    if (turn) box.first = null;
     c.shun = id(T.to.e, T.to.dir);
     this.reroute(c, () => { c.route.length = at, this.leave(c, false), this.plan(c); });
     c.shun = null;
+    const now = c.route[at];
+    if (turn && now?.node === T.node && now.to.e === T.to.e && now.to.dir === T.to.dir) (turn.T = now), (box.first = turn); // there is no other way: it stays next, or the avenue took its turn from it every 20 s
   }
   /** How many seconds until the whole of c is so many metres on. Behind somebody slow it takes as long as they do. */
   across(c, way) {
