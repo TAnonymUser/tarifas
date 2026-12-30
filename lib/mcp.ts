@@ -956,7 +956,7 @@ export const TOOLS: Record<string, Tool> = {
   }),
   list_rammings: tool({
     title: 'Who drove into others again and again', reads: true,
-    about: `The players who went on driving into other players and were put out of the city for a while, or while ramming in change_settings is watch would have been, in the last ${KEPT_FOR} days, the latest first, each with the crashes it was for. why is that of read_log (blame), and force is in metres a second. The counts rams:apart and rams:warned in read_log say how often two taxis were made to drive through each other, and how often somebody was warned.`,
+    about: `The players who went on driving into other players and were put out of the city for a while, or while ramming in change_settings is watch would have been, in the last ${KEPT_FOR} days, the latest first, each with the crashes it was for. why is that of read_log (blame), and force is in metres a second. The counts rams:apart and rams:warned in read_log say how often two taxis were made to drive through each other, how often somebody was warned, and rams:blocked how often a taxi kept a street shut, so that everybody drove through it.`,
     takes: z.strictObject({ driver: Driver.optional().describe('Only those of this one'), rows: z.number().int().min(1).max(500).default(50) }),
     async run({ driver: name, rows: most }) {
       const p = name ? await player(name) : null;
