@@ -1,9 +1,11 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { connection } from 'next/server';
+import { Listen } from '@/app/listen';
 import { maybeDb } from '@/lib/db';
-import { DAILY, places, standing, type Place } from '@/lib/figures';
+import { calendar, DAILY, phase, places, standing, type Place } from '@/lib/figures';
 import { behind, type Results } from '@/lib/results';
+import { Chart } from './chart';
 import { Fresh } from './fresh';
 
 // What an advertiser sees of their package, at the address that they were given. What may stand here is said in lib/results.ts.
@@ -15,17 +17,18 @@ const weekday = (d: string) => new Date(d + 'T12:00Z').toLocaleDateString('el', 
 
 /** The first thing they want to know: does it play, since when and until when. */
 function Status({ of: r }: { of: Results }) {
-  const { is, left } = standing(r), past = (t: number) => t <= r.at;
+  const { is, left } = standing(r), now = phase(r), past = (t: number) => t <= r.at;
   return (
-    <div className={`status ${r.state}`}>
+    <div className={`status ${now}`}>
       <p><b>{is}</b>{left && <span>{left}</span>}</p>
       {(r.starts || r.ends) && <dl>
-        {r.starts && <div><dt>{r.state === 'off' ? 'Αρχή' : past(r.starts) ? 'Άρχισε' : 'Αρχίζει'}</dt><dd>{when(r.starts)}</dd></div>}
-        {r.ends && <div><dt>{r.state === 'off' ? 'Τέλος' : past(r.ends) ? 'Τελείωσε' : 'Τελειώνει'}</dt><dd>{when(r.ends)}</dd></div>}
+        {r.starts && <div><dt>{now === 'off' ? 'Αρχή' : past(r.starts) ? 'Άρχισε' : 'Αρχίζει'}</dt><dd>{when(r.starts)}</dd></div>}
+        {r.ends && <div><dt>{now === 'off' ? 'Τέλος' : past(r.ends) ? 'Τελείωσε' : 'Τελειώνει'}</dt><dd>{when(r.ends)}</dd></div>}
       </dl>}
     </div>
   );
 }
+const Hear = ({ of: { hash, gain, name } }: { of: Results['radio']['spots'][number] }) => <Listen hash={hash} gain={gain} name={name} look="hear" />;
 /** One place: its numbers in large, and each with what it says. */
 const Figures = ({ of: { title, figures, note }, children }: { of: Place; children?: React.ReactNode }) => (
   <section>
@@ -40,27 +43,33 @@ export default async function Page({ params }: PageProps<'/apotelesmata/[key]'>)
   await connection();
   const { key } = await params, r = (await maybeDb()) && (await behind(key));
   if (!r) notFound();
-  const { radio, guests, posters, days } = r, [air, rider, stops] = places(r), cols = (['heard', 'met', 'opened'] as const).filter((k) => (k === 'heard' ? radio.spots.length : k === 'met' ? guests.list.length : r.link || days.some((d) => d.opened) || radio.spots.some((s) => s.link)));
+  const { radio, guests, posters } = r, soon = phase(r) === 'wait', days = calendar(r), [air, rider, stops] = places(r), cols = (['heard', 'met', 'opened'] as const).filter((k) => soon || (k === 'heard' ? radio.spots.length : k === 'met' ? guests.list.length : r.link || days.some((d) => d.opened) || radio.spots.some((s) => s.link)));
   return (
     <main className="results">
       <h1>{r.name}</h1>
       <p>Η διαφήμισή σας στο παιχνίδι Ταρίφας.</p>
       <Status of={r} />
-      {radio.spots.length > 0 && <Figures of={air}>
+      {/* before it begins they see the whole page, with nothing counted yet */}
+      {(soon || radio.spots.length > 0) && <Figures of={air}>
+        {!radio.spots.length && <p>Τα σποτ δεν έχουν ανέβει ακόμα.</p>}
+        {radio.spots.length === 1 && <p><Hear of={radio.spots[0]} /></p>}
         {radio.spots.length > 1 && <table className="narrow">
           <thead><tr><td>Κάθε σποτ χωριστά</td><td>Παίκτες που το άκουσαν</td><td>Φορές που ακούστηκε</td><td>Φορές που άνοιξε ο σύνδεσμος</td></tr></thead>
-          <tbody>{radio.spots.map((s, i) => <tr key={i}><th scope="row">{s.name}</th><td>{num(s.people)}</td><td>{num(s.heard)}</td><td>{s.link || s.opened ? num(s.opened) : '–'}</td></tr>)}</tbody>
+          <tbody>{radio.spots.map((s, i) => <tr key={i}><th scope="row">{s.name}<Hear of={s} /></th><td>{num(s.people)}</td><td>{num(s.heard)}</td><td>{s.link || s.opened ? num(s.opened) : '–'}</td></tr>)}</tbody>
         </table>}
+        {radio.spots.length > 0 && <p className="small">Όταν ακούτε ένα σποτ εδώ, δεν μετράει στα νούμερα.</p>}
       </Figures>}
-      {guests.list.length > 0 && <Figures of={guests.list.length > 1 ? { ...rider, title: 'Ειδικοί επιβάτες' } : rider}>
+      {(soon || guests.list.length > 0) && <Figures of={guests.list.length > 1 ? { ...rider, title: 'Ειδικοί επιβάτες' } : rider}>
         {guests.list.length > 1 ? <table className="narrow">
           <thead><tr><td>Κάθε επιβάτης χωριστά</td><td>Παίκτες που τον πήραν</td><td>Τον πήγαν ως τον προορισμό</td><td>Φορές που άνοιξε ο σύνδεσμος</td></tr></thead>
           <tbody>{guests.list.map((g) => <tr key={g.name}><th scope="row">{g.name}</th><td>{num(g.people)}</td><td>{num(g.done)}</td><td>{r.link || g.opened ? num(g.opened) : '–'}</td></tr>)}</tbody>
-        </table> : <p>Στο παιχνίδι λέγεται {guests.list[0].name}.</p>}
+        </table> : <p>{guests.list.length ? `Στο παιχνίδι λέγεται ${guests.list[0].name}.` : 'Δεν έχει μπει ακόμα στο παιχνίδι.'}</p>}
       </Figures>}
-      {posters.pictures.length > 0 && <Figures of={stops}>
+      {(soon || posters.pictures.length > 0) && <Figures of={stops}>
+        {!posters.pictures.length && <p>Οι αφίσες δεν έχουν ανέβει ακόμα.</p>}
         <div className="posters">{posters.pictures.map((a) => <img key={a.hash} src={`/posters/${a.hash}`} width={512} height={789} alt={a.name} />)}</div>
       </Figures>}
+      {cols.length > 0 && <Chart of={r} cols={[...cols]} />}
       {days.length > 0 && cols.length > 0 && <>
         <h2>Κάθε ημέρα</h2>
         <table className="narrow days">
