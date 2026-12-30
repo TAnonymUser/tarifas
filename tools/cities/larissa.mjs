@@ -162,6 +162,8 @@ export default {
   evened: /^(Διακλάδωση Λάρισας|Κωνσταντίνου Καραμανλή|Φαρσάλων|Λάρισας - Συκουρίου|Ιλιάδος)$/,
   /** Avenues with a guard rail along the carriageway: in the photographs of 2022 to 2026 nobody parks there. */
   unparked: /^(Ανδρέα Παπανδρέου|Σάκη Καράγιωργα|Κίμωνος Σανδράκη)$/,
+  /** Photographs of 2022 to 2026: beside the ring to the north a rail and a bare verge, between its directions dry grass, but shrubs on Σάκη Καράγιωργα; and on the roundabouts of the roads to Ioannina, Volos and Agia nothing but a lawn. */
+  thinned: { streets: /^(Ανδρέα Παπανδρέου|Σάκη Καράγιωργα|Κίμωνος Σανδράκη)$/, strips: /^(Ανδρέα Παπανδρέου|Κίμωνος Σανδράκη)$/, islands: [[-1355, 222], [1586, 563], [1712, -415]] },
   openAir: ['Μύλος'],
   /** Streets that are otherwise than OpenStreetMap has them (tools/renew.mjs). Photographs of 2023 show one lane between two rows of cars on Παπαναστασίου up to Άγιος Νικόλαος, and those of April 2026 one lane on Νικηταρά, between bays and a bicycle path, and on Κύπρου beyond Παναγούλη.
    * A sign for 30 is in none of them: that Νικηταρά is meant to be driven slowly comes from a driver of the city. cabs: the way in to Μεγάλου Αλεξάνδρου is for buses and taxis alone, which the map takes for a street that nobody may enter. */

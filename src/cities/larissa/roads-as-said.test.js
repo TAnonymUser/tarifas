@@ -44,3 +44,9 @@ test('nobody parks in the fields, nor on the avenues with a guard rail', async (
   for (const [k, [f]] of town.files) { const [i, j] = k.split('_').map(Number), S = open(f).s.stuff || []; for (let q = 0; q < S.length; q += 4) n += S[q + 3] === 0 && none.has(nav.nearest(X0 + i * CHUNK + S[q] / 50, Z0 + j * CHUNK + S[q + 1] / 50, 12, (e) => e.cls < 6)?.e); }
   assert.equal(n, 0, 'scooters');
 });
+test('no trees where photographs show a bare verge or a lawn', async () => {
+  const [{ goes, trees }, { Town }] = await Promise.all(['thinned', 'halfup'].map((f) => import(`../../../tools/${f}.mjs`))), gone = goes(nav, PLACE.thinned);
+  let left = 0;
+  for (const { at } of trees(new Town())) left += at.filter((t) => gone(...t)).length;
+  assert.equal(left, 0, 'CITY_ID=larissa node tools/thinned.mjs');
+});
