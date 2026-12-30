@@ -12,3 +12,19 @@ test('streets have the lanes that photographs show, and no line where there is o
     if (s.cabs) assert.ok(e.main, s.name);
   }
 });
+test('five ranks are in the street where a driver of the city has them, and not in the next one', async () => {
+  const [{ STANDS }, { default: real }, { toX, toZ }] = await Promise.all(['../../game/stands.js', '../../../tools/cities/larissa-stands.mjs', '../../../tools/geo.mjs'].map((f) => import(f))), told = real.filter((r) => r[3]);
+  assert.equal(told.length, 5);
+  for (const [lat, lon, , [x, z]] of told) {
+    const { e } = nav.nearest(x, z, 12, (o) => o.main), s = STANDS.find((o) => o.places.some((p) => nav.nearest(p.x, p.z, 6, (o) => o === e)));
+    assert.ok(s && s.places.some((p) => Math.hypot(p.x - toX(lon), p.z - toZ(lat)) < 45), `${nav.names[e.name]?.[0]} ${x}, ${z}: CITY_ID=larissa node --import tsx tools/stands.mjs`);
+  }
+});
+test('the traffic keeps out of the streets that are for buses and cabs, and a cab may go in', async () => {
+  const { Flow } = await import('../../game/flow.js'), flow = new Flow(nav, 0);
+  for (const [name, x, z] of [['Ελευθερίου Βενιζέλου', 150, -134], ['Μεγάλου Αλεξάνδρου', 14, 20], ['Μεγάλου Αλεξάνδρου', 18, 200]]) {
+    const { e } = nav.nearest(x, z, 12, (o) => nav.names[o.name]?.[0] === name);
+    assert.ok(e.main && !flow.leads(e, 1), `${name} ${x}, ${z}`);
+    for (const o of nav.nodes[e.a].all) if (o !== e && o.cls < 5) for (const d of [1, -1]) assert.ok(!flow.goes(o, d).some((g) => g === e || g?.e === e), name);
+  }
+});
