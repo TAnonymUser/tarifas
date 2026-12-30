@@ -137,6 +137,19 @@ test('where the browser wants a finger first the station waits for it, and the r
   assert.equal(told.at(-1), `${STATIONS[0].name} on`);
   assert.equal(s.held, null);
 }));
+test('a station whose line is cut is asked for once more, and one that ends at once is passed over', () => safari([], async ({ s, told, faults, press, dial, settle }) => {
+  const { now } = performance;
+  try {
+    await press(() => dial(0));
+    performance.now = () => now.call(performance) + 60e3;
+    s.live.onended(), await settle();
+    assert.deepEqual([told.slice(-2), faults], [[`${STATIONS[0].name} tuning`, `${STATIONS[0].name} on`], []]);
+    s.live.onended(), await settle();
+    assert.deepEqual([told.at(-1), faults], [`${STATIONS[1].name} on`, [`${STATIONS[0].name}: ended`]]);
+  } finally {
+    performance.now = now;
+  }
+}));
 test('every station says where it comes from and what the display shows', () => {
   for (const st of STATIONS) assert.ok(st.name && st.url && !st.by === !!st.fm, st.name);
 });
