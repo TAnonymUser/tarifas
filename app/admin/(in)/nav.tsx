@@ -59,8 +59,8 @@ function Hour({ off }: { off: number }) {
     return () => clearInterval(t);
   }, [off]);
   if (minute === null) return <span className="hour" />;
-  const rain = skyAt(Date.now() + off).rain > 0;
-  return <span className="hour" role="timer" title={`Η ώρα στο παιχνίδι, ίδια σε όλες τις πόλεις. Μια μέρα εκεί κρατάει ${minutesOf(Date.now() + off)} λεπτά.`}><Icon of={night(minute / 60) ? 'night' : 'day'} /><b>{Math.floor(minute / 60)}:{String(minute % 60).padStart(2, '0')}</b><span>στο παιχνίδι{rain && ' · βρέχει'}</span></span>;
+  const { rain, snow } = skyAt(Date.now() + off);
+  return <span className="hour" role="timer" title={`Η ώρα στο παιχνίδι, ίδια σε όλες τις πόλεις. Μια μέρα εκεί κρατάει ${minutesOf(Date.now() + off)} λεπτά.`}><Icon of={night(minute / 60) ? 'night' : 'day'} /><b>{Math.floor(minute / 60)}:{String(minute % 60).padStart(2, '0')}</b><span>στο παιχνίδι{rain > 0 ? ' · βρέχει' : snow > 0 && ' · χιονίζει'}</span></span>;
 }
 
 /** The rail, the bar that a phone has in its place, and the five at its foot. Of those, «Πόλεις» and «Όλα» open the rail over the page. */

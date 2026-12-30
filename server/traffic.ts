@@ -2,7 +2,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { CITY } from '#here';
 import { blame } from '../src/game/blame.js';
-import { hourAt, skyAt } from '../src/game/clock.js';
+import { hourAt, skyAt, slick } from '../src/game/clock.js';
 import { apart, toBits } from '../src/game/decks.js';
 import { Round, Rubbish, Trail } from '../src/game/errands.js';
 import { BOTH, Flow, USUAL } from '../src/game/flow.js';
@@ -197,7 +197,7 @@ export class Streets {
     flow.cabs = all.filter((p) => p.here);
     flow.people = { walkers: all.flatMap((p) => (now - p.walked < CROSSING ? p.walkers : [])) };
     flow.fill(all, hour);
-    if (all.length) flow.step(dt, all, skyAt(now).rain);
+    if (all.length) flow.step(dt, all, slick(skyAt(now)));
     for (const p of all) {
       if (this.beat % 3 === 0) p.trail.update(p), this.report(p);
       if (flow.home(p)) p.round.update(dt, p, hour, all);
