@@ -1,12 +1,13 @@
 // The city: who holds a licence, who waits for one, and where the cabs are. All in memory, and with no sockets or clocks of its own, so that
 // a test can run a whole evening in a moment. server/index.ts connects it to the world.
+import { performance } from 'node:perf_hooks';
 import { type Driver, EDGE, type Fill, type Handover, type Place, type Trip } from '../lib/city';
 import { DEFAULTS, FREE, holds, type Mode, type Settings } from '../lib/settings';
 import type { Kind, Spoken } from '../lib/moderate';
 import type { Circle } from '../lib/mates';
 import { EVER, EXTREME, MINOR, sheltered } from '../lib/terms';
 import type { News } from '../lib/updates';
-import { type Eta, etas, Pace } from './eta';
+import { type Eta, etas, FRESH, Pace } from './eta';
 import { type Around, type AtRank, type Mark, Reports, type What, atRank } from './reports';
 import { type Hit, type Kind as Rammer, Rams } from './rams';
 import { type Spawn, spawn } from './spawns';
@@ -16,6 +17,7 @@ import { Airtime, CHANNELS, type Channel, ROOM, ROOMS, TURN } from './turns';
 import { isFine } from '../src/game/adpcm.js';
 import { carOf, heard as worn } from '../src/game/cars.js';
 import { KEEP } from '../src/game/blame.js';
+import { spent } from './parts';
 import { BASE, TAPED } from '../src/game/wire.js';
 import { watched } from '../src/game/season.js';
 import { STANDS, Stands } from '../src/game/stands.js';
@@ -190,7 +192,7 @@ export class City {
   shifts: number[] = []; // how long past ones were, in minutes: for the ETA
   private guessed = 0;
   private pace = new Pace(); // how the queue has moved of late
-  private stood: { at: number; ids: string[] } = { at: 0, ids: [] }; // those without a pass who stood in it when we last looked
+  private stood: { at: number; since: Map<string, number> } = { at: 0, since: new Map() }; // those without a pass who stood in it when we last looked
   private trails = new WeakMap<Person, Step[]>(); // where everybody was in the last seconds
   private faults = new Map<string, { at: number; by: string } & Fault>(); // of the crashes a moment ago, by who has met whom. by: whose share it is
   private rams: Rams;
@@ -509,7 +511,7 @@ export class City {
   }
   change(settings: Rules) {
     const same = JSON.stringify(settings) === JSON.stringify(this.settings);
-    if (settings.licences !== this.settings.licences || !!settings.members !== !!this.settings.members) this.pace.clear(), (this.stood = { at: 0, ids: [] });
+    if (settings.licences !== this.settings.licences || !!settings.members !== !!this.settings.members) this.pace.clear(), (this.stood = { at: 0, since: new Map() });
     for (const { id } of [...this.airs]) if (!settings.radio || settings.quiet[id] > this.io.now()) this.over(id);
     if (!settings.radio) for (const p of this.people.values()) p.radio = false;
     this.settings = settings;
@@ -554,7 +556,8 @@ export class City {
         const [p] = queue.splice(i, 1);
         held.add(licence);
         Object.assign(p, { state: 'offer', licence, offered: now, hurry: 0, told: '', ticketAt: 0, spawn: null });
-        if (p.hope) this.io.waited?.(p.hope.place, p.hope.eta, (now - p.hope.at) / 60_000), (p.hope = null);
+        if (p.hope && !this.vip(p)) this.io.waited?.(p.hope.place, p.hope.eta, (now - p.hope.at) / 60_000); // whoever buys a pass meanwhile goes past the queue: what we said was about something else
+        p.hope = null;
         return true;
       };
       while (hand((p) => this.ready(p) && this.vip(p), Math.max(FREE, this.settings.licences) + 1)); // for as long as there are numbers
@@ -581,19 +584,22 @@ export class City {
   }
   /** Who of the queue has got in since we last looked, and who has given up. */
   private watch(now: number, line: Person[]) {
-    const { at, ids } = this.stood, here = line.filter((p) => !this.vip(p)).map((p) => p.id), is = new Set(here), was = new Set(ids);
-    this.stood = { at: now, ids: here };
-    if (!ids.length || this.settings.members) return;
-    let got = 0, left = 0;
-    for (const id of ids) if (!is.has(id)) {
+    const { at, since } = this.stood, here = line.filter((p) => !this.vip(p)), is = new Set(here.map((p) => p.id));
+    this.stood = { at: now, since: new Map(here.map((p) => [p.id, p.since])) };
+    if (!since.size || this.settings.members) return;
+    const fresh = (from: number) => now - from < FRESH * 60_000;
+    let got = 0, left = 0, came = 0, gone = 0, old = 0;
+    for (const [id, from] of since) {
+      if (!fresh(from)) old++;
+      if (is.has(id)) continue;
       const p = this.people.get(id);
       if (p && p.state !== 'wait' && !this.vip(p)) got++;
+      else if (fresh(from)) gone++;
       else left++;
     }
-    const last = here.findLastIndex((id) => was.has(id));
-    for (let i = 0; i < last; i++) if (!was.has(here[i])) left--; // back at the place that was kept for them, ahead of others
+    for (const p of here) if (!since.has(p.id)) fresh(p.since) ? came++ : left--; // back at the place that was kept for them
     const minutes = (now - at) / 60_000;
-    this.pace.add(now, { open: minutes, in: got, left, waited: minutes * ids.length });
+    this.pace.add(now, { open: minutes, in: got, left, waited: minutes * old, came, gone });
   }
   /** Every fifteen seconds: how long everybody in the queue will wait. Whoever is new hears it a little sooner, but not each on their own: it is the most expensive thing the city does. */
   private guess(now: number, queue: Person[]) {
@@ -601,7 +607,8 @@ export class City {
     if (this.settings.members) return; // nobody gets in by waiting
     if (!queue.length || (!due && (ago < T.soon || queue.every((p) => p.eta !== undefined)))) return;
     this.guessed = now;
-    const told = this.pace.etas(now, queue.length) || etas(this.all('drive', 'offer').map((p) => (p.state === 'drive' ? (now - p.started) / 60_000 : 0)), queue.length, this.settings.licences, this.shifts, this.io.chance); // whoever leaves makes room, with a pass or without
+    const cabs = this.all('drive', 'offer'), passed = cabs.filter(this.vip).length > this.settings.licences / 4; // then a cab that comes free is mostly for the next one with a pass, and by the shifts alone we would promise far too little. On 30 Dec 2026, after the first Athens had got fewer licences, 9 of 105 were right
+    const told = this.pace.etas(now, queue.map((p) => (now - p.since) / 60_000)) || (passed ? [] : etas(cabs.map((p) => (p.state === 'drive' ? (now - p.started) / 60_000 : 0)), queue.length, this.settings.licences, this.shifts, this.io.chance)); // whoever leaves makes room, with a pass or without
     queue.forEach((p, i) => {
       if (!due && p.eta !== undefined) return;
       p.eta = told[i] || null;
@@ -616,7 +623,7 @@ export class City {
 
   /** Once a second. */
   tick() {
-    const now = this.io.now();
+    const now = this.io.now(), began = performance.now();
     for (const p of [...this.people.values()]) if (p.lost && now - p.lost > (this.vip(p) ? T.tunnel : p.paying ? T.till : p.state === 'wait' ? T.nap : p.again && p.lost - p.again < T.blink ? T.again : T.lost)) this.people.delete(p.id);
     for (const [id, { until }] of this.missed) if (until <= now) this.missed.delete(id);
     // they are first in line again when they come back
@@ -632,17 +639,17 @@ export class City {
       else if (now - since > T.idle) (p.warned = now), this.io.send(p.id, { t: 'warn', secs: T.warning / S });
     }
     for (const a of [...this.airs]) if (now - a.since > (a.id === BASE ? T.base : T.speech) || now - (a.last || a.since) > T.hush) this.over(a.id);
-    this.widen(now);
-    this.leave3();
-    this.forget(now);
-    this.count();
-    this.spread();
-    this.hold();
-    this.look();
-    this.rams.tidy();
-    this.part();
-    this.dress(now);
-    this.settle(true);
+    // each part under its own name, for the standstills that server/parts.ts explains: on 30 December 2026 this second took 152 and 282 ms in two of them, and nobody could say which part of it
+    spent('second people', began);
+    let from = performance.now();
+    const took = (what: string) => (spent(`second ${what}`, from), (from = performance.now()));
+    this.widen(now), this.leave3(), this.forget(now), took('radio');
+    this.count(), took('count');
+    this.spread(), this.hold(), took('hold');
+    this.look(), took('look');
+    this.rams.tidy(), this.part(), took('rams');
+    this.dress(now), took('dress');
+    this.settle(true), took('settle');
   }
 
   /** For /admin: the taxi ranks where a cab or a passenger waits now. cabs: their numbers, the first in line first. folk: how many passengers stand there. */
