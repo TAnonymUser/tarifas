@@ -5,7 +5,7 @@ import { opened } from '@/lib/cities';
 import { sells } from '@/lib/pay';
 import { shop } from '@/lib/prices';
 import { shared } from '@/app/shared';
-import { SIGNS } from '@/src/cities/signs.js';
+import { SIGNS, into } from '@/src/cities/signs.js';
 import { KEYS, MORE } from '@/src/ui/bits.js';
 import cabs from './cabs.avif';
 import rain from './rain.avif';
@@ -37,7 +37,7 @@ export default async function Page() {
       <p>Πάει. Και Φάληρο, και Ελληνικό, και Γλυφάδα. Ως τη Γλυφάδα είναι δεκαπέντε χιλιόμετρα από το Σύνταγμα, και GPS δεν έχει ούτε στην παραλία.</p>
       {more.map((id) => (
         <Fragment key={id}>
-          <h2>Έχει και {SIGNS[id].is};</h2>
+          <h2>Έχει και {into(id)};</h2>
           <p>Έχει. Στην αρχική σελίδα ακολουθείτε την πινακίδα, ή πάτε κατευθείαν στο <a href={SIGNS[id].path}>tarifas.cab{SIGNS[id].path}</a>. Τα λεφτά, τα αστέρια και το πάσο σας είναι ίδια σε όλες τις πόλεις. Τους δρόμους τους μαθαίνετε από την αρχή.</p>
         </Fragment>
       ))}

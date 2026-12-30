@@ -2,7 +2,7 @@
 import { called } from '../game/driver.js';
 import { CITY } from '#here';
 import { here } from '../game/room.js';
-import { FIRST, SIGNS, where } from '../cities/signs.js';
+import { FIRST, SIGNS, into, where } from '../cities/signs.js';
 import { esc } from './bits.js';
 import { put } from './cabs.js';
 import { codeForm } from './code.js';
@@ -89,7 +89,7 @@ export class Door {
   /** to: another city with room for them, { id }, or with a queue of its own, { id, queue: how many wait }, or where a place in the queue is kept for them, { id, kept }. The button stays the same one, or a press would be lost. */
   town(to) {
     let text = to ? `${SIGNS[to.id].is}: ${to.kept ? 'κρατάμε τη θέση σας' : 'οδηγείτε τώρα, χωρίς ουρά'}` : '';
-    if (to?.queue !== undefined) text = `Αλλαγή σε ${SIGNS[to.id].is}: ${to.queue ? `${to.queue} στην ουρά` : 'σχεδόν χωρίς ουρά'}`;
+    if (to?.queue !== undefined) text = `Αλλαγή σε ${into(to.id)}: ${to.queue ? `${to.queue} στην ουρά` : 'σχεδόν χωρίς ουρά'}`;
     this.towns.hidden = !to;
     if (this.towns.textContent !== text) this.towns.textContent = text;
   }
@@ -154,7 +154,7 @@ export class Door {
     if (pass) this.show('waiting', {
       head: 'Εδώ οδηγούν προς το παρόν μόνο όσοι έχουν πάσο.',
       says: [told, 'Σύντομα ανοίγει για όλους.', sale && `<b>Με πάσο μπαίνετε τώρα</b>${sale.plain ? ' και μιλάτε με τους πελάτες' : ''}. ${ONCE} <a href="/oroi" target="_blank">Όροι</a>`, friends, sale?.wrong && `<b>${sale.wrong}</b>`],
-      back: `Οδηγήστε στην ${SIGNS[FIRST].is}`, to: FIRST, // the menu behind has nothing for them that is not here as well
+      back: `Οδηγήστε ${where(FIRST)}`, to: FIRST, // the menu behind has nothing for them that is not here as well
     });
     else this.show('waiting', {
       sign: place, head: place === 1 ? `Είστε ${called('ο επόμενος', 'η επόμενη')} στην ουρά ${where(here())}.` : `Είστε στη θέση ${place} της ουράς ${where(here())}.`,
