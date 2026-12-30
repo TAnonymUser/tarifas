@@ -166,6 +166,10 @@ export default {
   thinned: { streets: /^(Ανδρέα Παπανδρέου|Σάκη Καράγιωργα|Κίμωνος Σανδράκη)$/, strips: /^(Ανδρέα Παπανδρέου|Κίμωνος Σανδράκη)$/, islands: [[-1355, 222], [1586, 563], [1712, -415]] },
   /** In panoramas of August 2026 the strip between the two directions is some four metres wide, with a rail on either side: measured against the lanes. */
   shoulders: [[/^Ανδρέα Παπανδρέου$/, 4.2]],
+  /** Metres, half of the carriageway where the map only knows of two lanes (tools/widen.mjs). Ιωαννίνων, in six panoramas of October 2022: 8.6 to 11 m from kerb to kerb, measured against the wheels of cars. */
+  wide: [
+    { names: /^Ιωαννίνων$/, box: [-2520, 500, -780, 700], hw: 4.8 },
+  ],
   /** Seven photographs of April 2026 along it have the barrier all the way. At the level crossing of Ηρώων Πολυτεχνείου there is none, and of the other streets by the railway no picture. */
   railside: /^Λαττάμυας$/,
   /** Διακλάδωση over the Πηνειός: hardly a rise in the photographs of July 2025, where ours went up five metres and down again within a hundred. */

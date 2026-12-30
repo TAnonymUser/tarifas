@@ -52,6 +52,8 @@ function ray(town, x, z, nx, nz) {
   }
   return d;
 }
+/** Half as wide as PLACE.wide says that a street with both directions is there: { names, box: [west, north, east, south], hw }. */
+export const said = (nav, e) => { const [x, z] = nav.at(e, e.len / 2); return e.one || e.up ? 0 : (PLACE.wide?.find(({ names, box: [w, n, o, s] }) => names.test(nav.names[e.name]?.[0] || '') && x > w && x < o && z > n && z < s)?.hw ?? 0); };
 /** The blocks that get wider: { e, hw: half as wide as they will be, shift: metres to the right }. least: metres that such a block has to win. */
 export function narrow(nav, town, least = LEAST) {
   const still = kept(nav), rails = tracks(nav), by = new Map(), fixed = (e) => RAILED.has(e.i) || still.has(e) || [e.a, e.b].some((k) => nav.nodes[k].all.some((o) => o.up)); // up: bridges and ramps
@@ -75,9 +77,9 @@ export function narrow(nav, town, least = LEAST) {
     return sides.map((l) => l.sort((a, b) => a - b)[Math.floor(l.length * 0.15)] - WALK);
   };
   for (const e of nav.edges) {
-    const n = e.fwd.length, end = Math.min(STEP, e.len / 3);
-    if (!e.main || e.cls > 3 || (n < 2 && (!PLACE.both || e.one)) || (2 * e.hw - e.kerbside - e.kerbleft) / (e.one ? n : 2 * n) >= (n < 2 ? PLACE.both : NARROW[+(e.one && n > 2)]) || fixed(e)) continue;
-    const [right, left] = room(e, end, e.len - end) || [0, 0], want = (e.one ? n / 2 : n) * GOOD + RIM + (e.kerbside + e.kerbleft) / 2;
+    const n = e.fwd.length, end = Math.min(STEP, e.len / 3), real = said(nav, e);
+    if (real ? e.hw > real - 0.05 : !e.main || e.cls > 3 || (n < 2 && (!PLACE.both || e.one)) || (2 * e.hw - e.kerbside - e.kerbleft) / (e.one ? n : 2 * n) >= (n < 2 ? PLACE.both : NARROW[+(e.one && n > 2)]) || fixed(e)) continue;
+    const [right, left] = room(e, end, e.len - end) || [0, 0], want = real || (e.one ? n / 2 : n) * GOOD + RIM + (e.kerbside + e.kerbleft) / 2;
     if (Math.min(want, (right + left) / 2) < e.hw + least) continue;
     // the street that it goes on into bends over to it, as far as it has room itself
     let lo = -FAR, hi = FAR;

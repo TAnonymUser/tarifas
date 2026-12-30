@@ -53,6 +53,10 @@ test('no trees where photographs show a bare verge or a lawn', async () => {
 test('the two directions of Ανδρέα Παπανδρέου are as wide as they are, and the strip between them is narrower', () => {
   for (const e of nav.edges) if (e.one && !e.up && e.cls < 3 && nav.names[e.name]?.[0] === 'Ανδρέα Παπανδρέου') assert.ok(e.hw >= 4.2, `${e.i}: CITY_ID=larissa node tools/widen.mjs --shoulders`);
 });
+test('Ιωαννίνων has the width that was measured', async () => {
+  const { said } = await import('../../../tools/widen.mjs'), roads = nav.edges.filter((e) => said(nav, e));
+  assert.ok(roads.length > 30 && roads.every((e) => e.hw > said(nav, e) - 0.05 && e.fwd.length === 1 && e.bwd.length === 1), 'CITY_ID=larissa node tools/widen.mjs');
+});
 test('the noise barrier of Λαττάμυας stands beside the street as it is', async () => {
   const [{ lines }, { RAILSIDE }] = await Promise.all([import('../../../tools/railside.mjs'), import('./railside-map.js')]);
   assert.deepEqual(RAILSIDE, lines(nav, new Town()), 'CITY_ID=larissa node tools/railside.mjs');
