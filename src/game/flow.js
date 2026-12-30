@@ -2105,6 +2105,8 @@ export class Flow {
     // half way into the next lane: mind whoever is still in front in this one
     if (c.pass === null && Math.abs(c.side) > 0.3) for (const o of this.around(c.x, c.z)) if (o !== c && o !== lead && Math.abs(o.x - c.x) < 18 + half && Math.abs(o.z - c.z) < 18 + half) {
       if (after(o) || nobody(o)) continue;
+      const Q = o.route[o.i];
+      if (moto && c.slip === null && P.lane && Q.lane && Q.e !== P.e && stands(o)) continue; // that one waits at the end of another street, and those in the middle of this lane get past it as well: it waited for the lane to clear, the motorcycle for it, and all of Βασιλίσσης Σοφίας for the two of them (30 Dec 2026)
       const b = this.blockage(c, o, o.len, 16, -0.1);
       if (b && b.gap > -half) follow(Math.max(b.gap, 0.05), b.v, 1.2, 'beside');
     }

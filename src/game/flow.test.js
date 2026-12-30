@@ -1021,6 +1021,17 @@ test('a motorcycle does not wait at the lights where those from another street c
   assert.ok(most < 0.5, `it moved ${most.toFixed(1)} m to the side`);
 });
 
+test('a motorcycle goes back into its lane beside a car that waits in another street', () => {
+  // behind the junction before Syntagma: it had swung aside, the car at the end of the small street beside it waited for the lane to clear, and it waited for that car (30 December)
+  const flow = new Flow(nav, 0), find = (x, z, h) => { const e = nav.nearest(x, z, 8, (e) => e.main && e.one && e.pts[0][0] < x === h > 0).e; return flow.lane(e, 1, 0); };
+  const small = find(105, -70, 1), wide = find(105, -73.5, -1);
+  const put = (L, s, kind, side) => { const c = flow.make(L, s, { kind, think: 0 }); flow.plan(c), (c.side = side), flow.pose(c, true), flow.add(c); return c; };
+  const car = put(small, 18.8, 0, -0.1), rider = put(wide, 2.8, MOTO, 0.37), from = rider.x;
+  flow.mayEnter = (c) => c !== car; // it is not let in
+  for (let k = 0; k < 60; k++) (flow.time += 0.1), flow.step(0.1, [{ x: 140, z: -20, h: 0, has: 0, want: 0 }], 0);
+  assert.ok(from - rider.x > 8, `it went ${(from - rider.x).toFixed(1)} m, ${rider.why}`);
+});
+
 test('nobody drives into a car that goes another way through the same junction', () => {
   // three streets that meet: one parts from another there, and one comes into it
   const N = [[0, 0], [1000, 0], [2000, 0], [400, 900], [1600, 900]], street = (a, b) => [a, b, 1, 0, 1, 40, 50, 1, 1, [...N[a], ...N[b]], 15, 0, 0];
