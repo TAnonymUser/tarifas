@@ -6,6 +6,7 @@ import { availableParallelism, cpus, freemem, hostname, totalmem, uptime } from 
 import { performance, PerformanceObserver } from 'node:perf_hooks';
 import { sql } from 'drizzle-orm';
 import { box, type Stood, type Whole } from '../db/schema';
+import { FIRST } from '../src/cities/signs.js';
 import { type Range, stretch } from './crowd';
 import { db, rows } from './db';
 
@@ -153,26 +154,39 @@ export const copied = async (): Promise<Copy> => (await rows<{ value: Copy }>(sq
 export const filled = async (): Promise<{ at?: number; says?: string }> => (await rows<{ value: { at?: number; says?: string } }>(sql`select value from settings where key = 'disk'`))[0]?.value ?? {};
 /** Percent. */
 export const full = (used: number, of: number) => (of ? Math.round((used / of) * 100) : 0);
-/** What is short, each only if it is: memory, swap and disk in percent, the processors and the city server in percent of the last 15 minutes, the longest standstill of that time in milliseconds, and how many hours old the last copy of the database is (-1: there is none). */
-export type Ails = Partial<Record<'memory' | 'swap' | 'disk' | 'cpu' | 'busy' | 'stood' | 'copy', number>>;
-export function ails(b: Box, { cpu, busy, late: stood }: Pick<Lately, 'cpu' | 'busy' | 'late'>, copy: Copy): Ails {
-  const memory = full(b.memory, b.memoryOf), swap = full(b.swap, b.swapOf), disk = full(b.disk, b.diskOf), late = overdue(copy);
-  return {
-    ...(memory >= 85 && { memory }), ...(swap >= 50 && { swap }), ...(disk >= 80 && { disk }),
-    ...(cpu !== null && cpu >= 0.75 && { cpu: Math.round(cpu * 100) }), ...(busy !== null && busy >= 0.85 && { busy: Math.round(busy * 100) }), ...(stood !== null && stood >= 1000 && { stood }),
-    ...(late && { copy: late.at ? Math.round((Date.now() - late.at) / 3600e3) : -1 }),
+/** Both machines at this moment (`machines` in lib/front.ts). b, front: the front, read just now, and over the last 15 minutes. its, city: the machine of the first city, and that city's server. one: the city runs on the front. Null: nobody knows, because its server is not running or does not say. */
+export type Machines = { b: Box; front: { cpu: number | null; busy: number | null; connections: number | null; connectionsOf: number | null }; its: Its | null; city: Pick<Lately, 'cpu' | 'busy' | 'late'>; one: boolean | null; copy: Copy };
+/** What is short, each only if it is: memory, swap and disk in percent, the processors, the busiest copy of the web and the city server (busy) in percent of the last 15 minutes, the connections to the database in percent of those allowed, the longest standstill of that time in milliseconds, and how many hours old the last copy of the database is (-1: there is none). */
+export type Ail = Partial<Record<'memory' | 'swap' | 'disk' | 'cpu' | 'web' | 'connections' | 'busy' | 'stood' | 'copy', number>>;
+/** city: the first one. What is short on the one machine that both are on stands with the front. */
+export type Ails = { front?: Ail; city?: Ail };
+export function ails({ b, front, its, city, one, copy }: Machines): Ails {
+  const late = overdue(copy), many = full(front.connections ?? 0, front.connectionsOf ?? 0), most = (v: number | null, from: number) => (v !== null && v >= from ? Math.round(v * 100) : 0);
+  const tight = (m: Pick<Box, 'memory' | 'swap' | 'disk'>, of: Pick<Whole, 'memory' | 'swap' | 'disk'> | null | undefined, busy: number | null): Ail => {
+    const [memory, swap, disk] = (['memory', 'swap', 'disk'] as const).map((k) => full(m[k], of?.[k] ?? 0)), cpu = most(busy, 0.75);
+    return { ...(memory >= 85 && { memory }), ...(swap >= 50 && { swap }), ...(disk >= 80 && { disk }), ...(cpu && { cpu }) };
   };
+  const web = most(front.busy, 0.85), busy = most(city.busy, 0.85), stood = city.late ?? 0;
+  const here: Ail = { ...tight(b, whole(b), front.cpu), ...(web && { web }), ...(many >= 80 && { connections: many }), ...(late && { copy: late.at ? Math.round((Date.now() - late.at) / 3600e3) : -1 }) };
+  const there: Ail = { ...(its && !one && tight(its, its.whole, city.cpu)), ...(busy && { busy }), ...(stood >= 1000 && { stood }) };
+  return { ...(Object.keys(here).length && { front: here }), ...(Object.keys(there).length && { city: there }) };
 }
 /** The same in words. Nothing to say: all is well. A new version that the machine has to build itself keeps both processors busy for a few minutes, which is no reason to worry. */
-export function worries(b: Box, last: Pick<Lately, 'cpu' | 'busy' | 'late'>, copy: Copy): string[] {
-  const a = ails(b, last, copy), late = overdue(copy);
+export function worries(m: Machines): string[] {
+  const { front = {}, city = {} } = ails(m), late = overdue(m.copy);
+  const machine = (name: string, a: Ail) => [
+    ...(a.memory ? [`${name}: memory is ${a.memory}% full`] : []),
+    ...(a.swap ? [`${name}: ${a.swap}% of the swap is in use: memory is short`] : []),
+    ...(a.disk ? [`${name}: the disk is ${a.disk}% full`] : []),
+    ...(a.cpu ? [`${name}: the processors were ${a.cpu}% busy over the last 15 minutes`] : []),
+  ];
   return [
-    ...(a.memory ? [`memory is ${a.memory}% full`] : []),
-    ...(a.swap ? [`${a.swap}% of the swap is in use: memory is short`] : []),
-    ...(a.disk ? [`the disk is ${a.disk}% full`] : []),
-    ...(a.cpu ? [`the processors were ${a.cpu}% busy over the last 15 minutes`] : []),
-    ...(a.busy ? [`the city server was at work ${a.busy}% of the last 15 minutes: at 100% it no longer keeps up`] : []),
-    ...(a.stood ? [`all other cabs and cars stood still for ${(a.stood / 1000).toFixed(1)} s at some moment of the last 15 minutes`] : []),
-    ...(a.copy ? [`${a.copy > 0 ? `${late?.which} of the database outside this machine is ${a.copy} hours old` : 'there is no copy of the database outside this machine'}${late?.why ? `: ${late.why}` : ''}`] : []),
+    ...machine(m.one ? `the front, where the city server of ${FIRST} runs too` : 'the front', front),
+    ...(front.web ? [`the busiest copy of the web was at work ${front.web}% of the last 15 minutes: at 100% it no longer keeps up`] : []),
+    ...(front.connections ? [`${front.connections}% of the connections that the database allows were in use at some moment of the last 15 minutes`] : []),
+    ...machine(`the machine of ${FIRST}`, city),
+    ...(city.busy ? [`the city server of ${FIRST} was at work ${city.busy}% of the last 15 minutes: at 100% it no longer keeps up`] : []),
+    ...(city.stood ? [`in ${FIRST} all other cabs and cars stood still for ${(city.stood / 1000).toFixed(1)} s at some moment of the last 15 minutes`] : []),
+    ...(front.copy ? [`${front.copy > 0 ? `${late?.which} of the database outside this machine is ${front.copy} hours old` : 'there is no copy of the database outside this machine'}${late?.why ? `: ${late.why}` : ''}`] : []),
   ];
 }

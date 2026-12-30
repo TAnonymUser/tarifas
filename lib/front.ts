@@ -2,7 +2,7 @@
 import { performance } from 'node:perf_hooks';
 import { sql } from 'drizzle-orm';
 import { front } from '../db/schema';
-import { lent, look, mark, meter, ticks, used } from './box';
+import { type Machines, copied, lately as cityLately, lent, look, mark, meter, newest, ticks, used } from './box';
 import { type Range, stretch } from './crowd';
 import { db, maybeDb, rows } from './db';
 import { why } from './why';
@@ -48,4 +48,9 @@ export async function past(days: Range): Promise<Stretch[]> {
       avg(busy)::float8 as busy, max(busy)::float8 as crest, max(used)::float8 as used, max(connections)::int as connections, max(connections_of)::int as "connectionsOf"
     from front where at >= ${from}::timestamptz group by 1 order by 1`);
   return list.map(({ i, ...m }) => ({ from: start + i * step, ...m }));
+}
+/** Both machines. Only the web may ask: `b` is the machine of whoever does. */
+export async function machines() {
+  const [b, front, its, city, copy] = await Promise.all([look(), lately(), newest(), cityLately(), copied()]);
+  return { b, front, its, city, copy, one: its?.whole ? its.whole.id === b.id : null } satisfies Machines;
 }

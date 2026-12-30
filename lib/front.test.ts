@@ -1,16 +1,21 @@
-// The front: each copy of the web notes it, and one row a minute comes of that.
+// The front and the machine of the first city: each copy of the web notes the one, the city server the other, and neither is taken for the other.
 import assert from 'node:assert/strict';
 import { before, test } from 'node:test';
+import { eq } from 'drizzle-orm';
 import { fresh } from './fresh';
 
 Object.assign(process.env, { LOCAL_DB: 'memory://', DATABASE_URL: '' });
-const { db } = await import('./db'), { front } = await import('../db/schema'), { lately, note, past } = await import('./front');
+const { db } = await import('./db'), { box, front } = await import('../db/schema'), { lately, machines, note, past } = await import('./front'), { ails, look, whole } = await import('./box'), { minute } = await import('../server/past');
 const own = { cpu: 0.5, lent: 0.1, memory: 3000, swap: 5, disk: 40_000, busy: 0.2, used: 0.3 }, round = (v: number | null) => (v === null ? null : Math.round(v * 100) / 100);
 
 before(async () => {
   await fresh();
 });
 
+test('before anybody has noted anything', async () => {
+  const { front: f, its, one } = await machines();
+  assert.deepEqual([f.cpu, f.connections, its, one, await past(1)], [null, null, null, null, []]);
+});
 test('several copies of the web write one row a minute: of the machine the last word, of themselves the busiest', async () => {
   const d = await db();
   for (;;) { // all within one minute
@@ -29,4 +34,17 @@ test('the last quarter of an hour, and the history', async () => {
   const l = await lately(), all = await past(7);
   assert.deepEqual([l.cpu, l.peak, l.busy, l.connections, l.connectionsOf, l.calm].map(round), [0.4, 0.6, 0.4, 30, 100, 0.15]);
   assert.deepEqual([all[0].peak, all[0].connections, Math.max(...all.slice(1).map((s) => s.connections))], [1, 99, 90]);
+});
+test('whether the first city runs on the front is what its server says, and it may move', async () => {
+  const d = await db(), b = await look(), how = { cpu: 0.9, memory: 7000, swap: 0, disk: 10_000 }, says = (w?: ReturnType<typeof whole>) => minute({ free: 1, paid: 0, waiting: 0 }, [], { ...how, ...(w && { whole: w }) });
+  await says({ id: 'another', processors: 4, memory: 8000, swap: 0, disk: 80_000 });
+  const away = await machines();
+  assert.deepEqual([away.one, away.its?.whole?.processors, ails(away).city, round(away.front.cpu)], [false, 4, { memory: 88, cpu: 90 }, 0.4]);
+  await d.delete(box), await says(whole(b));
+  const home = await machines();
+  assert.deepEqual([home.one, ails(home).city], [true, undefined]);
+  await d.delete(box), await says();
+  assert.equal((await machines()).one, null);
+  await d.update(box).set({ at: new Date(Date.now() - 20 * 60_000) }).where(eq(box.memory, 7000));
+  assert.equal((await machines()).its, null, 'what it said long ago is not how it is now');
 });

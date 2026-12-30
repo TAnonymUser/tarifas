@@ -107,7 +107,7 @@ test('whatever the panel does a tool does as well, and nobody can add to one wit
   }
 });
 test('whatever a page of the panel reads a tool reads as well', () => {
-  const other: Record<string, string> = { 'figures.places': 'results.results', 'city.headcount': 'city.count', 'city.maps': 'city.built', 'city.state': 'city.everywhere', 'stats.daily': 'stats.stats', 'stats.answered': 'stats.stats', 'log.everything': 'log.shifts', 'find.found': 'find.bare', 'updates.html': 'updates.everyUpdate', 'terms.shelter': 'terms.sheltered' }; // the same, had in another way
+  const other: Record<string, string> = { 'figures.places': 'results.results', 'box.lately': 'front.machines', 'city.headcount': 'city.count', 'city.maps': 'city.built', 'city.state': 'city.everywhere', 'stats.daily': 'stats.stats', 'stats.answered': 'stats.stats', 'log.everything': 'log.shifts', 'find.found': 'find.bare', 'updates.html': 'updates.everyUpdate', 'terms.shelter': 'terms.sheltered' }; // the same, had in another way
   const from = (file: string, where: RegExp) => [...readFileSync(file, 'utf8').matchAll(where)].flatMap(([, names, lib]) => names.split(',').map((n) => n.trim().split(' as ')[0]).filter((n) => /^[a-z]/.test(n) && !n.startsWith('type ')).map((n) => `${lib}.${n}`));
   const has = from('lib/mcp.ts', /^import \{(.+)\} from '\.\/([\w/]+)'/gm), pages = globSync('app/admin/**/*.{ts,tsx}').filter((f) => !/admin\/(actions|login|connect|tape|ear\/)/.test(f)); // no tool plays how drivers sounded, on purpose. ear shows nothing: it only gives a line of the page its pass to the city
   const lacks = pages.flatMap((f) => from(f, /^import \{(.+)\} from '@\/lib\/([\w/]+)'/gm).filter((n) => !/^(admin|cities)\.|^city\.cityOf$/.test(n) && !has.includes(other[n] || n)).map((n) => `${n} of ${f}`));
@@ -163,20 +163,28 @@ test('the pages that only show something', async () => {
   assert.match(now.in_the_game.time, /^\d{1,2}:\d\d$/);
   assert.ok(now.in_the_game.closed_streets.some((o: Got) => o.what === 'Λαϊκή αγορά' && /^στ/.test(o.where) && o.closed_from < o.until), JSON.stringify(now.in_the_game)); // there is one every day
   const ago = (minutes: number) => new Date(Math.floor(Date.now() / 60_000 - minutes) * 60_000), noted = (cpu: number, disk: number) => ({ cpu, memory: 1500, swap: 10, disk });
-  await (await db()).insert(s.box).values([{ at: ago(2), ...noted(0.5, 20_000) }, { at: ago(1), ...noted(0.25, 20_001), city: 410, busy: 0.24, queue: 0.06, late: 95, used: 0.612, cars: 900, step: 41.6, each: 27.4, own: 6.5, pace: 103.6, lent: 0.05, walk: 0.876 }, { at: ago(100), ...noted(0.2, 20_000), late: 1300, stood: { at: ago(100).getTime(), ms: 1300, open: 14, work: 300, queue: 900, clearing: 250 } }, { at: ago(5 * 1440), ...noted(1, 9000) }]);
+  await (await db()).insert(s.box).values([{ at: ago(2), ...noted(0.5, 20_000) }, { at: ago(1), ...noted(0.25, 20_001), city: 410, busy: 0.24, queue: 0.06, late: 95, used: 0.612, cars: 900, step: 41.6, each: 27.4, own: 6.5, pace: 103.6, lent: 0.05, walk: 0.876, whole: { id: 'another', processors: 4, memory: 2000, swap: 0, disk: 40_002 } }, { at: ago(100), ...noted(0.2, 20_000), late: 1300, stood: { at: ago(100).getTime(), ms: 1300, open: 14, work: 300, queue: 900, clearing: 250 } }, { at: ago(5 * 1440), ...noted(1, 9000) }]);
+  const front = { cpu: 0.7, lent: 0.02, memory: 3000, swap: 0, disk: 50_000, busy: 0.6, used: 0.7, connections: 40, connectionsOf: 100 };
+  await (await db()).insert(s.front).values([{ at: ago(2), ...front }, { at: ago(1), ...front, cpu: 0.9, busy: 0.8, used: 1.234, connections: 55 }]);
   await (await db()).insert(s.crowd).values({ at: ago(2), free: 9, paid: 2, waiting: 0 });
   await (await db()).insert(s.settings).values({ key: 'disk', value: { at: Date.now(), says: '9 MB after it' } });
-  const box = await good('get_server'), rows = box.history.rows as [string, number, number, number, number, number, number | null, number | null][];
-  assert.deepEqual([box.processors.busy_percent_last_15_minutes, Math.max(...rows.map((r) => r[2])), rows.at(-1)![5], Math.max(...rows.map((r) => r[6] ?? 0))], [38, 50, 20_001, 11]);
-  assert.ok(box.processors.kind && box.processors.with_other_machines_percent.since_it_is_on < 100, JSON.stringify(box.processors));
-  assert.ok(box.memory.percent > 0 && box.disk.of_mb > box.disk.used_mb && box.database.mb > 1 && box.database.biggest_tables.length === 5, JSON.stringify(box));
-  assert.equal(box.disk.what_takes_it.says, '9 MB after it');
-  assert.deepEqual([box.city_server_last_15_minutes, Math.max(...rows.map((r) => r[7] ?? 0))], [{ most_mb: 410, at_work_percent: 24, waited_for_a_processor_percent: 6, longest_standstill_ms: 95 }, 410]);
-  assert.deepEqual(box.longest_standstills_of_the_last_24_hours.map(({ at, ...s }: Got) => [at.length, s]), [[19, { ms: 1300, seconds_after_this_city_server_opened: 14, had_a_processor_ms: 300, waited_for_a_processor_ms: 900, cleared_up_its_memory_ms: 250 }]]);
-  assert.deepEqual([rows.at(-1)!.slice(-8), rows[0].slice(-8), box.this_web_server_percent_of_one_processor.since_it_opened > 0], [[0.61, 900, 42, 5, 0.88, 27, 7, 104], [null, null, null, null, null, null, null, null], true]);
-  const { server } = await good('get_city');
-  assert.deepEqual([server.processors_percent_last_15_minutes, server.processors_percent_in_calm_minutes_of_the_last_hour, server.disk_percent > 0, server.memory_percent > 0], [38, 31, true, true]);
-  assert.equal((await good('get_server', { days: 7 })).history.rows[0][5], 9000);
+  const box = await good('get_server'), { front: web, athens } = box, rows = athens.history.rows as [string, number, number, number, number, number, number | null, number | null][];
+  assert.deepEqual([athens.last_15_minutes.machine.processors_busy_percent, Math.max(...rows.map((r) => r[2])), rows.at(-1)![5], Math.max(...rows.map((r) => r[6] ?? 0))], [38, 50, 20_001, 11]);
+  assert.deepEqual([athens.is_the_front, athens.now.machine], [false, { memory: { used_mb: 1500, of_mb: 2000, percent: 75 }, swap: { used_mb: 10, of_mb: 0, percent: 0 }, disk: { used_mb: 20_001, of_mb: 40_002, percent: 50 }, processors: { count: 4, busy_percent: 25, with_other_machines_percent: 5 } }]);
+  assert.deepEqual(web.last_15_minutes, { machine: { processors_busy_percent: 80, in_the_busiest_minute: 90, in_calm_minutes_of_the_last_hour: 75, with_other_machines_percent: 2 }, busiest_web_copy_at_work_percent: 70, processors_that_a_web_copy_took: 1.23, database_connections: { most: 55, of: 100 } });
+  assert.deepEqual([web.history.columns.length, Math.max(...web.history.rows.map((r: number[]) => r[2])), Math.max(...web.history.rows.map((r: number[]) => r[10]))], [web.history.rows[0].length, 90, 55]);
+  assert.deepEqual([box.short_of.front.cpu, box.short_of.athens, box.look_at.filter((w: string) => /processors/.test(w))], [80, undefined, ['the front: the processors were 80% busy over the last 15 minutes']]);
+  const { memory, disk, processors, with_other_machines_percent_since_it_is_on: lent } = web.now.machine;
+  assert.ok(processors.kind && lent < 100, JSON.stringify(web.now));
+  assert.ok(memory.percent > 0 && disk.of_mb > disk.used_mb && box.database.mb > 1 && box.database.biggest_tables.length === 5, JSON.stringify(box));
+  assert.equal(disk.what_takes_it.says, '9 MB after it');
+  assert.deepEqual([athens.last_15_minutes.city_server, Math.max(...rows.map((r) => r[7] ?? 0))], [{ most_mb: 410, at_work_percent: 24, waited_for_a_processor_percent: 6, longest_standstill_ms: 95 }, 410]);
+  assert.deepEqual(athens.longest_standstills_of_the_last_24_hours.map(({ at, ...s }: Got) => [at.length, s]), [[19, { ms: 1300, seconds_after_this_city_server_opened: 14, had_a_processor_ms: 300, waited_for_a_processor_ms: 900, cleared_up_its_memory_ms: 250 }]]);
+  assert.deepEqual([rows.at(-1)!.slice(-8), rows[0].slice(-8), web.now.this_web_copy.percent_of_one_processor.since_it_opened > 0], [[0.61, 900, 42, 5, 0.88, 27, 7, 104], [null, null, null, null, null, null, null, null], true]);
+  const { server } = await good('get_city'), there = (await good('get_city', { city: 'thessaloniki' })).server;
+  assert.deepEqual([server.front.processors_percent_last_15_minutes, server.front.disk_percent > 0, server.front.memory_percent > 0, server.machine_of_athens], [80, true, true, { is_the_front: false, memory_percent: 75, swap_percent: 0, disk_percent: 50, processors_percent_last_15_minutes: 38, processors_percent_in_calm_minutes_of_the_last_hour: 31 }]);
+  assert.deepEqual([there.front.processors_percent_last_15_minutes, there.machine_of_athens], [80, undefined]);
+  assert.equal((await good('get_server', { days: 7 })).athens.history.rows[0][5], 9000);
   assert.deepEqual([box.elevenlabs_credits, box.look_at?.some((w: string) => /ElevenLabs/.test(w)) ?? false], [{}, false]);
   await (await db()).insert(s.settings).values({ key: 'credits', value: { at: Date.now(), used: 1000, of: 1000, more: 0, until: Date.now() + 1e8 } });
   assert.deepEqual([(await good('get_server')).elevenlabs_credits.left, (await good('get_city')).server.look_at.some((w: string) => /^ElevenLabs has no credits left/.test(w))], [0, true]);
@@ -198,7 +206,7 @@ test('the first page and what the new pages show: today beside yesterday, what h
   assert.deepEqual([t.today_so_far, t.yesterday_until_the_same_time.players, sum(t.first_shift_of_the_day_by_hour.today), t.first_shift_of_the_day_by_hour.yesterday.length], [{ players: 1, new_players: 1, hours: 0, paid_rides: 3, payments: 1, euros: 3, spoke_on_the_wireless: 1 }, 0, 1, 24]); // the shifts began seconds ago: of each only what fits until now
   assert.deepEqual([t.cities[0].city, t.cities[0].driving_for_nothing, t.cities[0].waiting, t.cities[0].players_today, t.players_today], ['athens', 1, 2, 1, 1]);
   assert.deepEqual(t.now_and_yesterday_at_this_minute, { driving: [1, null], waiting: [2, null] }); // nobody noted anything yesterday
-  assert.ok(t.look_at.some((h: Got) => h.what === 'voice_credits' && /^ElevenLabs has no credits left/.test(h.says[0])) && t.look_at.some((h: Got) => h.what === 'machine' && h.copy === -1), JSON.stringify(t.look_at)); // the test before left them empty, and nothing was ever copied
+  assert.ok(t.look_at.some((h: Got) => h.what === 'voice_credits' && /^ElevenLabs has no credits left/.test(h.says[0])) && t.look_at.some((h: Got) => h.what === 'machine' && h.where === 'front' && h.copy === -1), JSON.stringify(t.look_at)); // the test before left them empty, and nothing was ever copied
   const { list } = t.what_happened, paid = list.find((i: Got) => i.what === 'payment'), told = list.find((i: Got) => i.what === 'story');
   assert.deepEqual([paid.euros, paid.pass, paid.driver, paid.minutes_played_before, told.ride, told.title, told.driver, list.every((i: Got, n: number) => !n || i.at <= list[n - 1].at)], [3, 'older', '00000000', 30, ride(3), 'Τα φώτα', '00000000', true]);
   assert.deepEqual([(await good('get_today', { hours: 1, page: 1 })).what_happened.list, list.filter((i: Got) => i.what === 'story').length], [[], 1]); // only the one with nearly full marks
@@ -223,7 +231,7 @@ test('the first page and what the new pages show: today beside yesterday, what h
   assert.deepEqual(today, { players: 1, new_players: 1, also_drove_in_another_city: 0, hours: 0.5, paid_rides: 3, median_minutes_of_a_shift: 30, waited_in_the_queue: 0, median_minutes_waited: null, longest_minutes_waited: null, promised_waiting_time_was_right: 0 });
   await (await db()).execute(sql`insert into usage (day, key, n) values ((now() at time zone 'Europe/Athens')::date - 2, 'credits:voice', 300), ((now() at time zone 'Europe/Athens')::date - 1, 'credits:voice', 700)`);
   const box = await good('get_server');
-  assert.deepEqual([box.short_of.copy, box.elevenlabs_credits.used_by_the_end_of_each_day.map((d: unknown[]) => d[1]), box.elevenlabs_credits.used_by_the_end_of_each_day[0][0].length], [-1, [300, 700], 10]);
+  assert.deepEqual([box.short_of.front.copy, box.elevenlabs_credits.used_by_the_end_of_each_day.map((d: unknown[]) => d[1]), box.elevenlabs_credits.used_by_the_end_of_each_day[0][0].length], [-1, [300, 700], 10]);
 });
 test('what players said comes marked as theirs, a page at a time', async () => {
   const l = await good('list_stories', { order: 'best', search: 'κωδικούς', question: 'lights' });
