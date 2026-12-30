@@ -10,12 +10,12 @@ type Typed = { [k in keyof Fields]?: Fields[k] | string };
 type Now = { told: Told; was?: Typed; n: number };
 /** A new one, or other settings for one that is there. When something is wrong what was typed stays in the form, which React would empty. */
 export function Settings({ pack, passengers }: { pack?: Fields; passengers: boolean }) {
-  const [{ told, was: p, n }, act, busy] = useActionState(async ({ n }: Now, f: FormData): Promise<Now> => {
+  const [{ told, was, n }, act, busy] = useActionState(async ({ n }: Now, f: FormData): Promise<Now> => {
     const told = await savePack(null, f).catch((): Told => ({ error: 'Δεν έφτασε στον διακομιστή. Δοκιμάστε ξανά.' })), text = (k: string) => String(f.get(k) || '');
-    return { told, was: told?.error || pack ? { name: text('name'), link: text('link'), small: text('small'), adults: f.get('adults') === 'on', starts: text('starts'), ends: text('ends'), share: text('share') } : undefined, n: n + 1 };
-  }, { told: null, was: pack, n: 0 });
+    return { told, was: told?.error ? { name: text('name'), link: text('link'), small: text('small'), adults: f.get('adults') === 'on', starts: text('starts'), ends: text('ends'), share: text('share') } : undefined, n: n + 1 };
+  }, { told: null, n: 0 }), p: Typed | undefined = was || pack;
   return (
-    <form className="form" action={act} key={n}>
+    <form className="form" action={act} key={n + JSON.stringify(pack)}>{/* somebody else may have changed it meanwhile */}
       {!pack && <h2>Νέο πακέτο</h2>}
       {pack && <input type="hidden" name="id" value={pack.id} />}
       <label>Διαφημιζόμενος <span>Το βλέπει στη σελίδα του, και οι οδηγοί όταν οδηγούν ειδικό επιβάτη του.</span><input name="name" defaultValue={p?.name} maxLength={60} required /></label>

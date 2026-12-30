@@ -6,8 +6,8 @@ import { fresh } from './fresh';
 // a database of its own, in memory
 Object.assign(process.env, { LOCAL_DB: 'memory://', DATABASE_URL: '' });
 const { db } = await import('./db'), s = await import('../db/schema'), { GUESTS } = await import('../src/game/guests.js'), { H, W, hang, spread } = await import('../src/world/posters.js');
-const { adverts, divide, hanging, hangUp, light, showing } = await import('./ads'), { keep, radioAdverts, spots, turnOn, wasHeard, wasOpened, wentOut } = await import('./radio'), { board, finish, forget, start } = await import('./play');
-const { allPacks, called, dropPack, gotIn, keepPack, instant, newKey, openedTheirs, putIn, sponsors, typed } = await import('./packs'), { behind, results } = await import('./results'), { reserved, state } = await import('./runs');
+const { adverts, divide, hanging, hangUp, light, showing, takeDown } = await import('./ads'), { keep, radioAdverts, spots, turnOn, wasHeard, wasOpened, wentOut } = await import('./radio'), { board, finish, forget, start } = await import('./play');
+const { allPacks, called, dropPack, gotIn, keepPack, instant, newKey, openedTheirs, putIn, sponsors, typed } = await import('./packs'), { behind, results } = await import('./results'), { reserved, state } = await import('./runs'), { hold } = await import('./settings'), { MINOR } = await import('./terms');
 
 const HOUR = 3600e3, book = GUESTS as Record<string, object>;
 before(async () => {
@@ -82,6 +82,17 @@ test('posters hang while it runs, share what it has, and change places by the ho
   const packed = hanging(await adverts()), part = (id: string) => packed.filter((a) => a.pack?.id === id).reduce((n, a) => n + (a.part || 0), 0);
   assert.equal(packed.length, 24), assert.ok(Math.abs(part(last) - 40) < 1e-9 && Math.abs(part(p) - 20) < 1e-9, `${part(last)} and ${part(p)}`);
   await dropPack(many), await dropPack(last);
+  // one with a percentage of its own does not make room for the game's
+  for (const a of await adverts()) if (a.hash && !a.pack) await takeDown(a.id);
+  for (let i = 0; i < 9; i++) await hangUp({ name: 'e' + i, picture: png(140 + i) });
+  const own = await hangUp({ name: 'με ποσοστό', picture: png(160) }), mark = 'id' in own ? own.id : ''; await divide(new Map([[mark, 25]]));
+  for (let i = 0; i < 4; i++) await hangUp({ name: 'f' + i, picture: png(170 + i), pack: p });
+  const tight = hanging(await adverts());
+  assert.deepEqual([tight.length, tight.find((a) => a.id === mark)?.part, tight.filter((a) => !a.hash).length], [24, 25, 8]);
+  // the same picture twice: once, with what both have
+  await hangUp({ name: 'η ίδια', picture: png(160), pack: p });
+  const twice = await showing(), same = (await adverts()).find((a) => a.id === mark)!.hash!;
+  assert.deepEqual([twice.on.filter((h) => h === same).length, new Set(twice.on).size, Math.round(Object.values(twice.parts).reduce((n, x) => n + x, 0))], [1, twice.on.length, 45]), assert.ok(twice.parts[same] > 25);
   await dropPack(p);
   assert.deepEqual((await adverts()).filter((a) => [x, y].includes(a.id)).map((a) => [a.on, a.pack]), [[false, null], [false, null]]);
 });
@@ -99,11 +110,11 @@ test('the radio has its adverts only while it runs, and knows which belong toget
   await dropPack(p), assert.deepEqual((await radioAdverts()).map((x) => x.on), [true, false, false]);
 });
 test('a passenger comes to those who have not met them in this package, and is counted once, by us alone', async () => {
-  const p = await made({ name: 'Φούρνος', link: 'fournos.gr', small: 'Με σουσάμι', adults: true, ends: Date.now() + HOUR }), { player, session } = await drive(), ride = id(), b = { session, ride, passenger: 'Μάκης', voice: 'lent', tourist: false, destination: 'εκεί' };
+  const p = await made({ name: 'Φούρνος', link: 'fournos.gr', small: 'Με σουσάμι', adults: true, ends: Date.now() + HOUR }), { player, session } = await drive(), ride = id(), b = { session, ride, passenger: 'Μάκης', voice: 'lent', tourist: false, destination: 'εκεί', sponsor: p };
   assert.match((await putIn('guest', 'airbnb', p))!, /ειδικός/);
   await putIn('guest', 'lent', p);
   assert.deepEqual(await sponsors(player), []);
-  await board(player, b), assert.equal(await (await db()).$count(s.meetings), 0, 'it does not run');
+  await made({ id: p, starts: Date.now() + HOUR / 2 }), await board(player, b), assert.equal(await (await db()).$count(s.meetings), 0, 'it has not begun'), await made({ id: p, starts: null });
   const [{ ends }] = await allPacks();
   await made({ id: p, on: true });
   assert.deepEqual(await sponsors(player), [{ guest: 'lent', pack: p, name: 'Φούρνος', link: 'https://fournos.gr', small: 'Με σουσάμι', adults: true, until: ends }]);
@@ -112,7 +123,7 @@ test('a passenger comes to those who have not met them in this package, and is c
   assert.deepEqual((await mine()).map((m) => [m.ride, m.packId, m.guest, m.city, m.done, m.opened]), [[ride, p, 'lent', 'athens', false, 0]]);
   assert.deepEqual(await sponsors(player), []);
   const stranger = await drive();
-  await gotIn(stranger.player, ride, 'lent'), await openedTheirs(stranger.player, ride), assert.equal((await mine())[0].opened, 0);
+  await gotIn(stranger.player, ride, 'lent', p), await openedTheirs(stranger.player, ride), assert.equal((await mine())[0].opened, 0);
   for (let i = 0; i < 25; i++) await openedTheirs(player, ride);
   await finish(player, { session, ride, outcome: 'paid', seconds: 9, km: 1, talk: [] });
   assert.deepEqual([(await mine())[0].opened, (await mine())[0].done], [20, true]);
@@ -123,8 +134,13 @@ test('a passenger comes to those who have not met them in this package, and is c
   const slow = await drive(), way = { ...b, session: slow.session, ride: id() }, rest = id(), its = async () => (await (await db()).select().from(s.meetings).where(eq(s.meetings.playerId, slow.player))).map((m) => [m.ride, m.done]);
   await board(slow.player, way), await made({ id: p, on: false }), await board(slow.player, { ...way, ride: rest }), await finish(slow.player, { session: slow.session, ride: rest, outcome: 'paid', seconds: 9, km: 1, talk: [] });
   assert.deepEqual(await its(), [[rest, true]]), await forget(slow.player), await made({ id: p, on: true });
+  // whoever has said that they are a child gets nobody who is only for adults, whatever their browser says
+  const kid = await drive(); await hold('quiet', kid.player, MINOR);
+  assert.deepEqual(await sponsors(kid.player), []), await made({ id: p, adults: false }), assert.equal((await sponsors(kid.player)).length, 1);
   const q = await made({ name: 'Ο επόμενος', on: true });
   await putIn('guest', 'lent', q), assert.deepEqual((await sponsors(player)).map((x) => x.pack), [q], 'with another package they come again');
+  const kerb = await drive(); await board(kerb.player, { ...b, session: kerb.session, ride: id() }); // they waved for the first one, and are in the next by now
+  assert.deepEqual((await (await db()).select().from(s.meetings).where(eq(s.meetings.playerId, kerb.player))).map((m) => m.packId), [p]), await forget(kerb.player);
   assert.deepEqual((await allPacks()).find((x) => x.id === p)!.guests, []);
   assert.deepEqual((await results((await allPacks()).find((x) => x.id === p)!)).guests.list.map((g) => [g.met, g.done]), [[1, 1]], 'and what was counted stays where it was');
   await forget(player), assert.equal((await mine()).length, 0);
@@ -138,7 +154,7 @@ test('the advertiser sees sums of their own and nothing else, for as long as the
   await putIn('radio', await ad('Σποτ'), null), await wentOut({ id: await ad('Σποτ'), at: t - 1000, byHand: false, radios: 2 }), await wasHeard(t - 1000, one.player), await putIn('radio', await ad('Σποτ'), p); // before it was in there
   for (const [name, at, byHand] of outs) await wentOut({ id: await ad(name), at, byHand, radios: 2 }), await wasHeard(at, one.player);
   await wasHeard(t, two.player), await wasOpened(t, two.player), await wasOpened(t, two.player);
-  for (const d of [one, one, two]) await board(d.player, { session: d.session, ride: id(), passenger: '', voice: 'lent', tourist: false, destination: '' });
+  for (const d of [one, one, two]) await board(d.player, { session: d.session, ride: id(), passenger: '', voice: 'lent', tourist: false, destination: '', sponsor: p });
   const { key } = (await allPacks()).find((x) => x.id === p)!, r = (await behind(key))!;
   assert.deepEqual(r.radio, { spots: [{ name: 'Σποτ', link: true, secs: r.radio.spots[0].secs, times: 2, heard: 3, people: 2, opened: 2, openers: 1 }], heard: 3, people: 2, opened: 2, openers: 1 }, 'not by hand, and not from before it was in there');
   assert.deepEqual(r.guests, { list: [{ name: called('lent'), met: 2, people: 2, done: 0, opened: 0, openers: 0 }], met: 2, people: 2, opened: 0, openers: 0 });

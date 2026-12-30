@@ -306,7 +306,7 @@ export class Record {
     this.ready.then((on) => on && this.boards(R));
   }
   boards(R) {
-    quiet(send('board', { session: this.session, ride: R.key, passenger: R.person?.name || '', voice: R.p.voice || '', tourist: !!R.tourist, destination: R.dest.el }));
+    quiet(send('board', { session: this.session, ride: R.key, passenger: R.person?.name || '', voice: R.p.voice || '', tourist: !!R.tourist, destination: R.dest.el, ...(R.p.sponsor?.pack && { sponsor: R.p.sponsor.pack }) }));
   }
   /** They have opened the link of the advertiser whose passenger this is. */
   visit(R) {
