@@ -82,3 +82,10 @@ test('a cab gets through the tolls, in every lane and both ways, past every wall
   }
   assert.equal(ways.size, 2, 'one street for each direction');
 });
+
+test('the Ιόνια Οδός has an emergency lane on its right, beyond the tolls and on the side of Ρίο: tools/shoulder.mjs', async () => {
+  const { ROOM, room } = await import('../../../tools/shoulder.mjs'), l = nav.edges.filter((e) => room(e, nav.names[e.name]?.[0]));
+  assert.ok(l.filter((e) => nav.at(e, 0)[1] < -9900).reduce((s, e) => s + e.len, 0) > 1200, 'beyond the tolls');
+  assert.ok(l.filter((e) => nav.at(e, 0)[1] > -5700).reduce((s, e) => s + e.len, 0) > 1700, 'at Ρίο');
+  for (const e of l) assert.ok(e.hw - e.fwd.at(-1) > ROOM + 1.5 && e.hw + e.fwd[0] > 1.5 && e.fwd.length === e.lanes, `street ${e.i}: lanes at ${e.fwd}, ${e.hw} m to the edge`);
+});
