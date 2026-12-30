@@ -890,7 +890,7 @@ export class Fares {
     if (speed < 3) R.wait += dt;
     const tariff = clock.hour < 5 ? 2 : 1;
     R.way = (R.way ?? (R.km - step) * RATES[tariff]) + step * RATES[tariff]; // each kilometre at the tariff of its own hour: what has been driven gets no dearer at midnight, and no cheaper at five
-    R.rig ??= bought.has.has('meter') ? RIGGED : 1; // for the whole ride: nothing is put in or taken out with somebody in the back
+    R.rig ??= bought.seen.has('meter') ? RIGGED : 1; // for the whole ride: nothing is put in or taken out with somebody in the back
     const still = 1.8 + (R.wait / 3600) * WAITING, fare = (still + R.way) * R.rig;
     R.most = (still + R.way * Math.min(1, (R.dist * 1.4 + 200) / 1000 / (R.km || 1))) * R.rig; // nobody pays for a tour of the city
     const shown = Math.floor(fare * 20) / 20;
