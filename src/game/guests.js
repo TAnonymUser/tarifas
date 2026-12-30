@@ -7,6 +7,7 @@
  * person: as PEOPLE in tales.js. goes: where they go in each city, as its places.json has it. to: how they ask for one, if not like everybody. before, after: what else they say as they get in.
  * road: what they say on the way, in this order. Those with a `when` wait for their moment: a function of Fares.scene(), where turned is true just after a corner, and astray once they are getting further away. in: only in this city.
  * ask, among those: a question with two answers, the one on key 1 first: [what the button says, what they reply]. How a driver may say it (without accents, as plain() in out.js): first, second, or yes, where the first is a yes: what else is one.
+ * front: they sit beside the driver, and get in and out at that door.
  * hint: of all lines with this, one is said in a ride, and which one is chance.
  * about: two lines about the same are not said one after the other.
  * gift: said after that, if the server has given the driver a pass for two hours (lib/gift.ts).
@@ -222,6 +223,8 @@ export const GUESTS = {
 export const NAMES = Object.keys(GUESTS);
 /** Those of them who do not come for now, by name: ['influencer']. The others share the rides. @type {string[]} */
 export const AWAY = [];
+/** Whether somebody, or how somebody looks, belongs on the seat beside the driver. */
+export const inFront = (who) => !!GUESTS[who?.guest]?.front;
 export const TAXI = 'Ταξί!'; // as they wave
 
 const cap = (s) => s[0].toUpperCase() + s.slice(1);

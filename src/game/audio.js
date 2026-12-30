@@ -33,6 +33,7 @@ export const STATIONS = TALK.radio.map((st) => (st.url ? st : { ...STATE.find((s
 const LEVEL = -17, LIVE = { anna: -37 }, USUAL = -20;
 const MASTER = 0.7;
 const SAID = 1.6; // how loud the passenger is
+const BESIDE = 0.3; // how far to the right whoever sits beside the driver is heard, of 1. All the way there would leave one ear without them
 export const LOUDEST = 10, USUAL_VOLUME = 7; // the radio's own volume: from 0 to LOUDEST, and where it stands until somebody touches it
 const VOLUME = 'tarifas-volume'; // kept in the browser
 const FM = 0.8, HISS = 0.012; // adverts: makes up for what the station's compressor adds, and how much hiss there is
@@ -396,6 +397,16 @@ export class Sound {
     if (on) this.hushNow();
     this.listening = on;
     this.duck(false);
+  }
+  /** The passenger sits beside the driver, and is heard from there. Whoever sits behind is heard from the middle, and until somebody sits in front there is no panner. */
+  beside(front) {
+    if (!this.voice || front === !!this.side?.on || typeof StereoPannerNode === 'undefined') return;
+    if (!this.side) {
+      const two = new GainNode(this.ctx, { channelCount: 2, channelCountMode: 'explicit' }); // the panner would take three decibels from one channel
+      this.said.disconnect();
+      this.said.connect(two).connect((this.side = new StereoPannerNode(this.ctx))).connect(this.master);
+    }
+    (this.side.on = front), (this.side.pan.value = front ? BESIDE : 0);
   }
   /** How loud the passenger speaks at this moment, 0 to 1, for their lips. */
   mouth() {

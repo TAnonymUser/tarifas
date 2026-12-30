@@ -59,6 +59,21 @@ test('while somebody is on the wireless the passenger and the radio are quieter,
   s.wireless(false);
   assert.equal(s.live.muted, false);
 });
+test('who sits beside the driver is heard from the right, and until somebody does there is no panner', () => {
+  const s = new Sound(), was = [globalThis.GainNode, globalThis.StereoPannerNode], node = () => ({ to: null, pan: { value: 0 }, connect(n) { return (this.to = n); }, disconnect() { this.to = null; } });
+  let made = 0;
+  globalThis.GainNode = class { constructor(_, how) { Object.assign(this, node(), how); } }, globalThis.StereoPannerNode = class { constructor() { made++, Object.assign(this, node()); } };
+  try {
+    s.beside(true), assert.equal(made, 0, 'before the first touch there is no sound at all');
+    Object.assign(s, { ctx: {}, voice: node(), said: node(), master: node() }), s.said.connect(s.master);
+    s.beside(false), assert.deepEqual([made, s.said.to], [0, s.master]);
+    s.beside(true), s.beside(true);
+    assert.ok(made === 1 && s.side.pan.value > 0.1 && s.said.to.channelCount === 2 && s.said.to.to === s.side && s.side.to === s.master);
+    s.beside(false), assert.deepEqual([made, s.side.pan.value], [1, 0]);
+  } finally {
+    [globalThis.GainNode, globalThis.StereoPannerNode] = was;
+  }
+});
 test('the knob of the radio changes the radio alone, and a loud radio does not drown who speaks', () => {
   const s = new Sound(), gain = () => { const g = { at: null, gain: { setTargetAtTime: (v) => (g.at = v) } }; return g; }, spot = gain();
   Object.assign(s, { ctx: { currentTime: 0 }, street: gain(), said: gain(), live: {}, dialAt: 0 }), s.spots.add(spot);

@@ -8,6 +8,7 @@ import { free } from '../world/free.js';
 import { U } from '../world/materials.js';
 import { METAL, pipe } from './shapes.js';
 import { gape } from './costumes.js';
+import { inFront } from '../game/guests.js';
 import { LOOKS, cuff, goes, grip, grow, hold, sleeve, sculpt, slimmer, strip, tuck } from './guests.js';
 
 const SKIN = 0, TOP = 1, HAIR = 3, EYE = 4, FRAME = 7, LENS = 8, CUFF = 9; // and 2 trousers, 5 mouth, 6 lashes
@@ -17,6 +18,9 @@ const SEAT = [-1.115, 1.262, 0.262]; // between their eyes. Not behind the headr
 const LAP = 0.66; // metres from there down to the seat, on which a child sits as well
 /** Where they may look: how far to the right, how far up. In the mirror they meet the driver's eyes. */
 const SIGHTS = { road: [-0.1, -0.02], window: [0.85, -0.06], across: [-0.75, -0.04], driver: [-0.19, 0.035], lap: [0.12, -0.42] };
+/** The same beside the driver, who is right there on the left. Across from there is the taximeter. */
+const BESIDE = { at: [-0.225, 1.262, 0.345], sights: { road: [-0.03, -0.03], window: [1.0, -0.06], across: [-0.45, -0.3], driver: [-1.5, -0.03], lap: [-0.05, -0.45] } };
+const DOOR = 0.4; // how much of the usual leaning there is room for between the arm of the driver and that door
 const sm = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 const lerp = (a, b, t) => a + (b - a) * t;
 /** Through these places: [[x, y], …]. */
@@ -645,8 +649,8 @@ export class Passenger {
   /** other: the one who sits there already. Then this is the second, on the left, and what the first has fetched is good for both. */
   constructor(cabin, other = null) {
     this.other = other;
-    this.at = other ? [SEAT[0], SEAT[1], -SEAT[2]] : SEAT;
-    this.sights = other ? { ...Object.fromEntries(Object.entries(SIGHTS).map(([k, [right, up]]) => [k, [-right, up]])), driver: [0.15, 0.035] } : SIGHTS; // the mirror is not in the middle
+    this.back = { at: other ? [SEAT[0], SEAT[1], -SEAT[2]] : SEAT, sights: other ? { ...Object.fromEntries(Object.entries(SIGHTS).map(([k, [right, up]]) => [k, [-right, up]])), driver: [0.15, 0.035] } : SIGHTS }; // the mirror is not in the middle
+    this.sits(false);
     const g = new THREE.BufferGeometry(), dot = new Float32Array(12); // nobody yet, but the card can get the shader ready
     for (const [k, n] of [['position', 3], ['part', 4]]) g.setAttribute(k, new THREE.BufferAttribute(dot.slice(0, n * 3), n));
     for (const k of ['normal', ...MOVES]) g.setAttribute(k, new THREE.BufferAttribute(new Int8Array(12), 4, true));
@@ -668,10 +672,15 @@ export class Passenger {
     (this.model = M), (this.face = face), (this.u.tFace.value = face.t);
     this.u.uUnits.value.set(...MOVES.map((k) => M.moves[k].unit * 127));
   }
+  /** On which seat. */
+  sits(front) {
+    ({ at: this.at, sights: this.sights } = front ? BESIDE : this.back), (this.room = front ? DOOR : 1);
+    if (this.now) (this.now.to = this.sights.road), (this.now.next = 0);
+  }
   /** Somebody gets in: how they looked on the pavement, or null for nobody. False if we cannot show them. */
   seat(look, cold) {
     if (look && !this.model && this.other?.model) this.takes(this.other.model, this.other.face);
-    if (look && this.model && this.look !== look) (this.look = look), (this.work = this.make(look, cold)), (this.mesh.visible = false);
+    if (look && this.model && this.look !== look) (this.look = look), (this.work = this.make(look, cold)), (this.mesh.visible = false), this.sits(inFront(look));
     if (!look) (this.look = this.work = null), (this.mesh.visible = false);
     return this.look === look && !!look;
   }
@@ -732,7 +741,7 @@ export class Passenger {
     n.raise += (Math.max(n.fright, voice > 0.75 ? 0.6 : 0.05, this.who.wide || 0) - n.raise) * to(n.fright ? 14 : 3);
     u.uMoves.value.set(Math.min(1, shut + Math.max(0, -n.eyes[1]) * 0.9 + Math.max(0, n.smile - 0.3) * 0.2) - 0.14 * Math.max(n.fright, this.who.wide || 0), n.open + 0.12 * n.fright - (this.who.shut || 0), n.smile, n.raise);
     // the body goes with the bends and the brakes, and the head stays upright
-    n.lean += (Math.max(-7, Math.min(7, -lateral)) * 0.016 - n.lean) * to(5);
+    n.lean += (Math.max(-7, Math.min(7, -lateral)) * 0.016 * this.room - n.lean) * to(5);
     n.bow += (Math.max(-8, Math.min(5, accel)) * -0.011 - n.bow) * to(5);
     this.mesh.rotation.set(n.lean * 0.8, 0, -n.bow * 0.8);
     this.mesh.position.set(this.at[0] + n.bow * 0.7, this.at[1] - (1 - this.small) * LAP + 0.0012 * Math.sin(n.t * 1.7) - seat, this.at[2] + n.lean * 0.7);

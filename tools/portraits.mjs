@@ -42,6 +42,7 @@ window.sit = async (id) => {
     await p.load(async (path, kind, then) => then(await (await fetch('/public/' + path))[kind]()));
   }
   p.seat({ ...look, top: new c(look.top), legs: new c(look.legs), hair: new c(look.hair), skin: new c(look.skin), guest: id }, true);
+  p.sits(false); // all of them stand in the same light
   while (p.work && !p.work.next().done);
   p.work = null;
   p.mesh.visible = true;

@@ -9,6 +9,7 @@ import { ZEBRA } from '../game/nav.js';
 import { dressed, quarter, theirs } from '../world/quarters.js';
 import { KEEN, LEAN, SMALL } from '../level.js';
 import { Passenger } from '../cab/passenger.js';
+import { inFront } from '../game/guests.js';
 import { far, near, posed, SEAT } from './body.js';
 import { together } from './together.js';
 
@@ -180,7 +181,7 @@ export class People {
     this.others = []; // those who are drawn elsewhere and walk on the same pavements: src/street/evzones.js
   }
 
-  /** Back-seat passenger, drawn in the cabin scene so the mirror shows them. */
+  /** The passenger, on the back seat or beside the driver, drawn in the cabin scene so the mirror shows them. */
   seat(cabin) {
     const mat = new THREE.MeshStandardMaterial({ roughness: 0.85, side: THREE.DoubleSide });
     mat.onBeforeCompile = (s) => {
@@ -193,13 +194,13 @@ export class People {
     this.passenger = new Passenger(cabin);
     this.cabin = cabin;
   }
-  /** Who sits in the back, or null. Until their real face is there, and if it never comes, a plain figure like those on the pavement does. cold: they are dressed for winter. */
+  /** Who sits in the cab, or null. Until their real face is there, and if it never comes, a plain figure like those on the pavement does. cold: they are dressed for winter. */
   setRider(p, sway = 0, cold = false) {
     if (p?.mate) this.second ??= new Passenger(this.cabin, this.passenger); // not before there is one: most who drive meet nobody but single ones for hours
     let n = 0;
     for (const [who, q, side] of [[this.passenger, p, 1], [this.second, p?.mate, -1]]) {
       if (!who || who.seat(q?.look, cold) || !q) continue;
-      write(this.rider, n++, { ...q, x: -1.12, z: side * 0.36 + sway * 0.02, h: 0, stride: 0, wave: 0, umbrella: false }, 0.02 - SEAT * q.look.size);
+      write(this.rider, n++, { ...q, ...(inFront(q) ? { x: -0.23, z: 0.37 } : { x: -1.12, z: side * 0.36 + sway * 0.02 }), h: 0, stride: 0, wave: 0, umbrella: false }, 0.02 - SEAT * q.look.size);
     }
     flush(this.rider, n);
   }
