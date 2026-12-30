@@ -29,3 +29,11 @@ test('nobody drives on by themselves after the page was not told that a key was 
   (page.hidden = true), page.dispatchEvent(event('visibilitychange'));
   assert.equal(held.size, 0);
 });
+test('a button that goes away while somebody holds a key does not let go of it', () => {
+  const heard = [], held = new Held({ addEventListener: (what, then, early) => heard.push({ what, then, early }) }, new EventTarget());
+  held.hear({ code: 'KeyW' });
+  // an event of a button comes by the window only for those who asked to hear of it early
+  for (const { what, then, early } of heard) if (what === 'blur' && early) then({ target: {} });
+  for (const { what, then } of heard) if (what === 'blur') then({ target: {} });
+  assert.ok(held.has('KeyW'));
+});
