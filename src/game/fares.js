@@ -2,7 +2,7 @@
 import { ROADS } from '#here';
 import { TALK } from '#talk';
 import { Answers } from './answers.js';
-import { bought } from './bought.js';
+import { bought, RIGGED } from './bought.js';
 import { garage } from './garage.js';
 import { Lead } from './gps.js';
 import { MOST as HELPS, help, helps } from './helps.js';
@@ -14,7 +14,7 @@ import { atOnce } from '../breathe.js';
 import { spell } from './lasts.js';
 import { EASILY, ENOUGH, HEAVY, KEPT, LAST, LIGHT, SAME, SLOW, STOP, UNSEEN, cost, feel } from './bumps.js';
 import { nextTalk } from './chat.js';
-import { voiceFor } from './audio.js';
+import { castFor, voiceFor } from './audio.js';
 import { Detour } from './detour.js';
 import { SIGHTS, asks, asksDoor, asksEn, asksPlace, beside, goes, hurried, named, town, unrecorded } from './doors.js';
 import { kept } from './kept.js';
@@ -423,11 +423,18 @@ export class Fares {
       if (this.hail.some((h) => Math.hypot(h.x - x, h.z - z) < 60) || Math.hypot(x - car.x, z - car.z) < min * 0.6 || this.g.city?.barred(car.x, car.z, x, z) || this.g.street?.night?.near(x, z) || this.g.street?.piatsa?.near(x, z) || (fits && !fits(e, s, x, z))) continue;
       const h = Math.atan2(-dx * sgn, dz * sgn), [u, v] = [Math.cos(h), Math.sin(h)];
       if (this.g.street?.places?.stage.walls(x - u, z - v, u, v, 2.2, (t, top) => top < this.g.city.H(x, z) + 1.5)) continue; // nor behind a railing (src/world/edges.js)
-      const p = { x, z, h, look: dressed(look(), quarter(x, z), theirs(x, z).wear), wave: 0, phase: 0, stride: 0, umbrella: false, hail: true, street: e.name, ...this.rare?.next({ x, z }) };
+      const p = { x, z, h, look: dressed(this.awaited() || look(), quarter(x, z), theirs(x, z).wear), wave: 0, phase: 0, stride: 0, umbrella: false, hail: true, street: e.name, ...this.rare?.next({ x, z }) };
       this.hail.push(p);
       this.g.people.actors.push(p);
       return p;
     }
+  }
+  /** Somebody has something to tell on this ride: the look that goes with their voice, unless whoever has it waits already. */
+  awaited() {
+    const { next } = this.g.record, who = next && TALK.people.find((p) => p.name === next);
+    if (!who || this.hail.some((p) => castFor({ look: p.look }) === who.is)) return null;
+    for (let i = 0; i < 60; i++) { const as = look(); if (castFor({ look: as }) === who.is) return as; }
+    return null;
   }
   /** Somebody new has just been paid, and the next one waves already: further down the road and in plain sight if there is such a place, or else round the bend. Returns whoever it is, and whether they are in sight. */
   beckon() {
@@ -883,8 +890,9 @@ export class Fares {
     if (speed < 3) R.wait += dt;
     const tariff = clock.hour < 5 ? 2 : 1;
     R.way = (R.way ?? (R.km - step) * RATES[tariff]) + step * RATES[tariff]; // each kilometre at the tariff of its own hour: what has been driven gets no dearer at midnight, and no cheaper at five
-    const still = 1.8 + (R.wait / 3600) * WAITING, fare = still + R.way;
-    R.most = still + R.way * Math.min(1, (R.dist * 1.4 + 200) / 1000 / (R.km || 1)); // nobody pays for a tour of the city
+    R.rig ??= bought.has.has('meter') ? RIGGED : 1; // for the whole ride: nothing is put in or taken out with somebody in the back
+    const still = 1.8 + (R.wait / 3600) * WAITING, fare = (still + R.way) * R.rig;
+    R.most = (still + R.way * Math.min(1, (R.dist * 1.4 + 200) / 1000 / (R.km || 1))) * R.rig; // nobody pays for a tour of the city
     const shown = Math.floor(fare * 20) / 20;
     if (shown !== R.shown || tariff !== R.tariff) {
       if (R.shown !== undefined) sound.meter();
@@ -1046,6 +1054,7 @@ export class Fares {
     if (star) this.stars.push(STAR), this.save();
     record.note(what, { ...this.progress(R), ...(star && { stars: STAR, rating: +this.rating.toFixed(2) }) });
     this.freeAt = this.t;
+    this.rare?.left(R);
     record.end(R, 'left');
     this.say(...line);
     hud.prompt('');
@@ -1305,22 +1314,23 @@ export class Fares {
     const late = Math.max(0, (R.t - R.held) / R.expect - 1), { dent } = this.level;
     const round = (n) => Math.max(1, Math.min(5, Math.round(n * 2) / 2)), way = 5 - Math.min(2, late * 1.6) - (R.lost || 0) * 0.4 + Math.max(-0.5, Math.min(0.5, R.mood * 0.25));
     const own = R.p.guest ? this.rare.ends(R) : null, stars = own?.stars ?? round(way - R.hits * dent), kept = round(way); // crashes cost stars too, but what they cost of the tip stands on the receipt by itself
-    let tip = Math.round(fare * Math.max(0, (kept - 2.5) / 2.5) * (0.22 + Math.random() * 0.12) * (R.wet ? 1.3 : 1) * (1 + Math.max(-0.3, Math.min(0.6, R.mood * 0.15))) * 10) / 10;
+    const honest = Math.max(4, fare / (R.rig || 1)), rig = own?.free ? 0 : Math.round((fare - honest) * 100) / 100; // only the meter lies: tip and story go by what the way was worth
+    let tip = Math.round(honest * Math.max(0, (kept - 2.5) / 2.5) * (0.22 + Math.random() * 0.12) * (R.wet ? 1.3 : 1) * (1 + Math.max(-0.3, Math.min(0.6, R.mood * 0.15))) * 10) / 10;
     if (own) tip = own.free ? 0 : Math.max(tip, own.tip);
     // the story is paid for on its own, however late they are
     let times = R.worth || 0;
     if (verdict) times = verdict.mean ? 0 : Math.max(worth(verdict), (worth(verdict) + times) / 2);
     times = this.shown(times);
-    const story = own?.free ? 0 : Math.round(fare * times * 10) / 10;
+    const story = own?.free ? 0 : Math.round(honest * times * 10) / 10;
     const cut = Math.round((tip + story) * R.help * 10) / 10; // what the questions about the way cost
     const bumps = Math.round((tip + story - cut) * Math.min(1, R.hurt || 0) * 10) / 10;
-    const half = R.arrow && !R.first && !own?.free ? Math.round(fare * ARROW * 10) / 10 : 0, swap = own?.free ? fare : 0; // what was paid with something else than money
+    const half = R.arrow && !R.first && !own?.free ? Math.round(honest * ARROW * 10) / 10 : 0, swap = own?.free ? fare : 0; // what was paid with something else than money
     if (R.turns) this.talk.keep(verdict, times);
-    const before = this.rank, extra = own?.free ? R.extra || 0 : above(R, fare), proper = own?.free ? 0 : adds(R, fare); // extra: promised when the driver would not go there, or agreed on later (haggle.js)
+    const before = this.rank, extra = own?.free ? R.extra || 0 : above(R, fare), proper = own?.free ? 0 : adds(R, honest); // extra: promised when the driver would not go there, or agreed on later (haggle.js)
     this.money += fare + tip + proper + story + extra - cut - bumps - half - swap;
     this.done++;
     if (stars >= 3) this.good++;
-    this.g.record.note('paid', { ...this.progress(R), fare, tip, ...(proper && { proper }), story, cut, ...(R.hurt && { bumps, hurt: Math.round(R.hurt * 100) / 100 }), half, ...(extra && { extra }), ...(swap && { swap }), tour, stars, times, ...(R.turns && !verdict && { unmarked: true }) });
+    this.g.record.note('paid', { ...this.progress(R), fare, ...(rig && { rig }), tip, ...(proper && { proper }), story, cut, ...(R.hurt && { bumps, hurt: Math.round(R.hurt * 100) / 100 }), half, ...(extra && { extra }), ...(swap && { swap }), tour, stars, times, ...(R.turns && !verdict && { unmarked: true }) });
     this.shift++;
     this.freeAt = this.t;
     this.g.record.end(R, 'paid', { fare, tip: tip + proper + extra, story, cut: Math.round((cut + bumps + half + swap) * 100) / 100, stars, times }, false, own?.then);
@@ -1336,7 +1346,7 @@ export class Fares {
     const deal = this.talk.tells(), pass = !deal && !this.second && (this.shift === 1 || (this.led && this.done === 2)) && this.talk.price; // on the first one of a shift. The first of all says where the next passenger is, and nothing else
     if (pass) this.g.record.note('pass', { at: 'receipt' });
     if (verdict?.mean) this.tape.mark(0, true);
-    const film = this.tape.cut() ?? this.tape.quick(last), paper = { remark: words(line, TALK), to: plain(R.dest.el.replace(/^(στ[ηο]ν?|στους|στις|στα) /, '')), fare, tour, tip, proper, extra, cut, bumps, half, ...(swap && { swap }), stars, story: R.turns ? { sum: story, times, el: verdict?.title, remark: own ? words(own.line) : verdict?.remark } : null };
+    const film = this.tape.cut() ?? this.tape.quick(last), paper = { remark: words(line, TALK), to: plain(R.dest.el.replace(/^(στ[ηο]ν?|στους|στις|στα) /, '')), fare, rig, tour, tip, proper, extra, cut, bumps, half, ...(swap && { swap }), stars, story: R.turns ? { sum: story, times, el: verdict?.title, remark: own ? words(own.line) : verdict?.remark } : null };
     this.slip = this.g.record.session ? { ride: R.key, line, clip: film && { ...film, paper, mark: { x: R.dest.px, z: R.dest.pz }, meter: film.peak?.meter ?? [R.shown, R.tariff], who: R.p, mood: film.peak?.force ? Math.min(-1, R.mood) : R.mood } } : null;
     if (this.slip?.clip) this.g.record.note('film', { of: film.lines ? 'talk' : film.flat ? 'map' : film.peak.force ? 'crash' : 'speed' });
     const [who, seen] = this.second ? this.beckon() : [];
@@ -1370,6 +1380,7 @@ export class Fares {
     this.tape.clear();
     this.hold(false, true);
     this.refusal.end();
+    this.rare?.left(R);
     this.workshop.end(R);
     this.g.map.ride(null, null);
     hud.job(null);
