@@ -24,7 +24,7 @@ import { why } from './why';
 
 export const CUTS = [{ mins: 60, is: '1 ώρα' }, { mins: 12 * 60, is: '12 ώρες' }, { mins: 7 * 24 * 60, is: '1 εβδομάδα' }]; // how long a strike takes them off the air: the first one, the second, and the third and all after it ... Until 29 December 2026 it was 5 minutes, an hour and a day
 export const HASTY = { mins: 24 * 60, is: '1 μέρα' }; // and at least so long whoever gets the next one within SOON
-export const WORST = { mins: 24 * 60, is: '1 μέρα' }; // and at least so long, also the first time, for the worst: racist or homophobic abuse of another driver, a threat, their mother, and abuse of one who may be a child. Claude says so, and only when it is sure (since 30 December 2026)
+export const WORST = { mins: 24 * 60, is: '1 μέρα' }; // and at least so long, also the first time, for the worst: racist or homophobic abuse of another driver, a threat, their mother, abuse of one who may be a child, and sexual remarks about anybody under 18. Claude says so, and only when it is sure (since 30 December 2026)
 const BRIEF = { mins: 5, is: '5 λεπτά' }; // what the first one was until then: such strikes are on the page for a week
 export const SPAN = 7; // ... in so many days: after that one counts no more. It was two from 27 to 29 December 2026. Not more than KNOWN: then nobody knows of it any more
 export const KNOWN = 7; // and for so many days we know who got one, for /admin/wireless
