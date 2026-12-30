@@ -300,13 +300,14 @@ export class Record {
 
   // ---- a ride. R.key is its name on the server, R.talk what was said.
   board(R) {
+    this.next = null; // who has something to tell on the ride after this one (lib/story.ts)
     this.ride = R;
     R.key = uuid();
     R.from = { t: R.t, km: R.km, lines: R.talk.length }; // a ride that goes on after a break: what came before has been sent
     this.ready.then((on) => on && this.boards(R));
   }
   boards(R) {
-    quiet(send('board', { session: this.session, ride: R.key, passenger: R.person?.name || '', voice: R.p.voice || '', tourist: !!R.tourist, destination: R.dest.el, ...(R.p.sponsor?.pack && { sponsor: R.p.sponsor.pack }) }));
+    quiet(send('board', { session: this.session, ride: R.key, passenger: R.person?.name || '', voice: R.p.voice || '', tourist: !!R.tourist, destination: R.dest.el, city: CITY.id, ...(R.p.sponsor?.pack && { sponsor: R.p.sponsor.pack }) }).then((is) => void (this.next = is?.next && is.next !== R.person?.name ? is.next : null)));
   }
   /** They have opened the link of the advertiser whose passenger this is. */
   visit(R) {

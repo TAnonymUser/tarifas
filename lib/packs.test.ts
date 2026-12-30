@@ -110,7 +110,7 @@ test('the radio has its adverts only while it runs, and knows which belong toget
   await dropPack(p), assert.deepEqual((await radioAdverts()).map((x) => x.on), [true, false, false]);
 });
 test('a passenger comes to those who have not met them in this package, and is counted once, by us alone', async () => {
-  const p = await made({ name: 'Φούρνος', link: 'fournos.gr', small: 'Με σουσάμι', adults: true, ends: Date.now() + HOUR }), { player, session } = await drive(), ride = id(), b = { session, ride, passenger: 'Μάκης', voice: 'lent', tourist: false, destination: 'εκεί', sponsor: p };
+  const p = await made({ name: 'Φούρνος', link: 'fournos.gr', small: 'Με σουσάμι', adults: true, ends: Date.now() + HOUR }), { player, session } = await drive(), ride = id(), b = { session, ride, passenger: 'Μάκης', voice: 'lent', tourist: false, destination: 'εκεί', city: 'athens' as const, sponsor: p };
   assert.match((await putIn('guest', 'airbnb', p))!, /ειδικός/);
   await putIn('guest', 'lent', p);
   assert.deepEqual(await sponsors(player), []);
@@ -154,7 +154,7 @@ test('the advertiser sees sums of their own and nothing else, for as long as the
   await putIn('radio', await ad('Σποτ'), null), await wentOut({ id: await ad('Σποτ'), at: t - 1000, byHand: false, radios: 2 }), await wasHeard(t - 1000, one.player), await putIn('radio', await ad('Σποτ'), p); // before it was in there
   for (const [name, at, byHand] of outs) await wentOut({ id: await ad(name), at, byHand, radios: 2 }), await wasHeard(at, one.player);
   await wasHeard(t, two.player), await wasOpened(t, two.player), await wasOpened(t, two.player);
-  for (const d of [one, one, two]) await board(d.player, { session: d.session, ride: id(), passenger: '', voice: 'lent', tourist: false, destination: '', sponsor: p });
+  for (const d of [one, one, two]) await board(d.player, { session: d.session, ride: id(), passenger: '', voice: 'lent', tourist: false, destination: '', city: 'athens' as const, sponsor: p });
   const { key } = (await allPacks()).find((x) => x.id === p)!, r = (await behind(key))!;
   assert.deepEqual(r.radio, { spots: [{ name: 'Σποτ', link: true, secs: r.radio.spots[0].secs, times: 2, heard: 3, people: 2, opened: 2, openers: 1 }], heard: 3, people: 2, opened: 2, openers: 1 }, 'not by hand, and not from before it was in there');
   assert.deepEqual(r.guests, { list: [{ name: called('lent'), met: 2, people: 2, done: 0, opened: 0, openers: 0 }], met: 2, people: 2, opened: 0, openers: 0 });
