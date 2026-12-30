@@ -55,7 +55,7 @@ export default async function Page({ params }: PageProps<'/apotelesmata/[key]'>)
       </>}
       {radio.spots.length > 0 && <>
         <h2>Ραδιόφωνο</h2>
-        <table>
+        <table className="narrow">
           <thead><tr><td /><td>Μεταδόσεις</td><td>Ακροάσεις</td><td>Παίκτες</td><td>Κλικ</td></tr></thead>
           <tbody>{radio.spots.map((s, i) => <tr key={i}><th scope="row">{s.name}</th><td>{num(s.times)}</td><td>{num(s.heard)}</td><td>{num(s.people)}</td><td>{s.link ? num(s.opened) : '–'}</td></tr>)}</tbody>
         </table>

@@ -44,7 +44,9 @@ const TURN = 3600e3; // milliseconds: after so long the posters of a package cha
 export function hanging(all: Ad[], t = Date.now()): (Ad & { part: number | null })[] {
   const up = all.filter((a) => a.on && (!a.pack || runs(a.pack, t))), by = new Map<string, Ad[]>();
   for (const a of up) if (a.pack) by.set(a.pack.id, [...(by.get(a.pack.id) || []), a]);
-  const theirs = [...by.values()].flatMap((l) => l.map((_, i) => l[(i + Math.floor(t / TURN)) % l.length]).map((a) => ({ ...a, part: a.pack!.share && a.pack!.share / l.length })));
+  const turned = [...by.values()].map((l) => l.map((_, i) => l[(i + Math.floor(t / TURN)) % l.length])), places = turned.map(() => 0);
+  for (let i = 0, left = MOST; left > 0 && turned.some((l) => l.length > i); i++) turned.forEach((l, k) => l.length > i && left > 0 && (places[k]++, left--)); // one each, and then the next: with too many for all, every package still has what it was promised, on fewer posters
+  const theirs = turned.flatMap((l, k) => l.slice(0, places[k]).map((a) => ({ ...a, part: a.pack!.share && a.pack!.share / places[k] })));
   return [...theirs, ...up.filter((a) => !a.pack).map((a) => ({ ...a, part: a.share }))].slice(0, MOST);
 }
 /** What stands on one of the game's own. The player's browser draws those, so here is a canvas that only listens. */

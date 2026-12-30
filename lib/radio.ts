@@ -108,7 +108,8 @@ export async function lastBreak(city: string = FIRST): Promise<number> {
   return Math.round(r.t || 0);
 }
 export async function wentOut({ id, at, byHand, radios }: Airing, city: string = FIRST) {
-  await (await db()).insert(airings).values({ at: new Date(at), adId: id, byHand, radios, city }).onConflictDoNothing();
+  const put = (what: SQL, pack: SQL) => rows(sql`insert into airings (at, ad_id, city, by_hand, radios${what}) select ${new Date(at).toISOString()}::timestamptz, a.id, ${city}, ${byHand}, ${radios}::int${pack} from radio_ads a where a.id = ${id} on conflict do nothing`);
+  await put(sql`, pack_id`, sql`, a.pack_id`).catch((e) => (early(e) ? put(sql``, sql``) : Promise.reject(e))); // see spots
 }
 /** Somebody heard it to the end. Once is enough, and somebody we do not know has no row to belong to. */
 export async function wasHeard(at: number, player: string) {

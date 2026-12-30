@@ -33,7 +33,7 @@ function cab({ done = 5, met = [], plain = true } = {}) {
   f.workshop = { board: () => said.push('workshop'), update() {}, waits() {}, arrive() {}, end() {} }, f.smell = { board() {}, update() {} }, f.treat = f.admire = { update() {} };
   const go = (secs, v = 8) => { for (let i = 0; i < secs * 10 && f.ride; i++) (car.v = v), (car.x += v / 10), (car.travel += v / 10), (f.t += 0.1), (f.stopFor = v < 0.6 ? f.stopFor + 0.1 : 0), f.converse(0.1), f.state === 'paying' ? f.paying(0.1, v) : f.riding(0.1, v), (car.hits = []); };
   /** This one is in the back, and says where to. */
-  const with_ = (id) => { const p = { guest: id, voice: id, woman: false, tourist: false, look: {} }; f.board((f.p = p)); return r; };
+  const with_ = (id, more) => { const p = { ...more, guest: id, voice: id, woman: false, tourist: false, look: {} }; f.board((f.p = p)); return r; };
   const r = { f, car, said, notes, ends, seen, signs, go, with: with_, note: (what) => notes.filter(([n]) => n === what).map(([, m]) => m) };
   return r;
 }
@@ -308,8 +308,12 @@ test('the passenger of an advertiser comes only while our server says so, and on
   f.g.record.sponsors = [{ ...s, adults: true }], assert.equal(share(200), 0, 'nobody knows how old they are');
   localStorage.setItem(AIR, JSON.stringify({ rules: 0 })), assert.equal(share(200), 0);
   localStorage.setItem(AIR, JSON.stringify({ rules: RULES })), assert.ok(share() > 0.1);
-  r.with('lent');
-  assert.equal(share(200), 0, 'they have been here');
+  let p;
+  while (!p) p = f.rare.next(KERB)?.sponsor;
+  assert.equal(p.name, s.name, 'whose they are comes along from the kerb');
+  r.with('lent', { sponsor: p });
+  assert.deepEqual(f.g.record.sponsors, [], 'also for the page after this one');
+  f.g.record.sponsors = [p], assert.equal(share(200), 0, 'they have been here');
   assert.ok(!f.rare.met.includes('lent'), 'and may come again with another package');
   f.g.record.sponsors = [{ ...s, pack: 'p2' }], assert.ok(share() > 0.1);
 });
@@ -317,7 +321,8 @@ test('for all of that ride the screen says that it is an advert and whose, also 
   t.mock.timers.enable({ apis: ['setTimeout'] });
   const s = lent(t), r = cab(), shown = [], visits = [];
   Object.assign(r.f.g.hud, { sponsor: (what, then) => (shown.push(what), then && (r.open = then)) }), (r.f.g.record.sponsors = [s]), (r.f.g.record.visit = (R) => visits.push(R));
-  r.with('lent');
+  r.f.g.record.sponsors = []; // over since they waved
+  r.with('lent', { sponsor: s });
   const { ride } = r.f, ad = { name: s.name, link: s.link, small: s.small };
   assert.deepEqual([shown, ride.rare.ad], [[ad], ad]);
   r.open(), assert.deepEqual(visits, [ride]);

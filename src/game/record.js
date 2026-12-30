@@ -277,7 +277,7 @@ export class Record {
     this.total += this.secs;
     this.secs = this.her = this.km = 0;
     this.thinned = {};
-    this.pass('beat', data, last, (r) => (r.friends && this.onFriends?.(r.friends), r.gift && this.onGift?.()));
+    this.pass('beat', data, last, (r) => (r.friends && this.onFriends?.(r.friends), r.gift && this.onGift?.(), r.sponsors && (this.sponsors = r.sponsors)));
   }
   /** They have read that they were given a pass: our server says it no more. */
   gifted() {

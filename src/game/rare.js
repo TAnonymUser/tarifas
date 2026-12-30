@@ -52,7 +52,10 @@ export class Rare {
     const { f } = this;
     if (!f.done || f.stranger) return;
     const paid = this.sponsors.filter(({ guest: id }) => !f.hail.some((p) => p.guest === id) && f.g.sound.recorded(GUESTS[id].mum, id) && this.places(id, at).length);
-    if (paid.length && Math.random() < PAID) return this.stands(paid[Math.floor(Math.random() * paid.length)].guest);
+    if (paid.length && Math.random() < PAID) {
+      const s = paid[Math.floor(Math.random() * paid.length)];
+      return { ...this.stands(s.guest), sponsor: s }; // goes along with them: when they get in, the package may be over
+    }
     if (luck > OFTEN) return;
     const can = NAMES.filter((id) => !GUESTS[id].sponsor && !AWAY.includes(id) && (!this.met.includes(id) || this.again(id)) && !f.hail.some((p) => p.guest === id) && f.g.sound.recorded(GUESTS[id].mum, id) && this.places(id, at).length), guest = can[Math.floor((luck / OFTEN) * can.length)];
     return guest && this.stands(guest);
@@ -89,9 +92,11 @@ export class Rare {
     const { f } = this, id = R.p.guest;
     R.rare = was?.rare ?? { said: [], at: FIRST, h: f.g.car.h, hint: Math.random() };
     if (!was && GUESTS[id].sponsor) {
-      const s = this.sponsors.find((s) => s.guest === id);
-      R.rare.ad = { name: s?.name ?? '', link: s?.link ?? '', small: s?.small ?? '' }; // goes along when the page is opened anew: whoever sits there is still an advert
-      if (s) this.gone.add(`${id} ${s.pack}`);
+      const { pack, name = '', link = '', small = '' } = R.p.sponsor ?? {};
+      R.rare.ad = { name, link, small }; // goes along when the page is opened anew: whoever sits there is still an advert
+      this.gone.add(`${id} ${pack}`);
+      const { record } = f.g;
+      if (record.sponsors) record.sponsors = record.sponsors.filter((s) => s.guest !== id || s.pack !== pack); // also for the page after this one, if they choose other graphics
     }
     this.sign(R);
     if (was) return;

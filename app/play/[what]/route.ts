@@ -136,7 +136,8 @@ export async function POST(req: Request, { params }: RouteContext<'/play/[what]'
       const [updates] = await Promise.all([told(), beat(player, b), b.log && keep(b.log, req.headers)]);
       const friends = await check(player, req.headers).then(() => (b.hear ? news(player) : null)).catch((e) => void console.warn('[play] friends:', why(e))); // what has become of those whom they have sent. Told once, so not to a page that is just going away
       const given = b.hear && (await untold(player).catch((e) => void console.warn('[play] gift:', why(e)))); // an admin has put a pass into their cab. The page says so, and then tells us (gifted)
-      return ok({ ...(updates.length && { updates }), ...(friends && { friends }), ...(given && { gift: true }) });
+      const theirs = b.hear && (await sponsors(player).catch((e) => void console.warn('[play] sponsors:', why(e)))); // again each time: a package may begin, end or be switched off while they drive
+      return ok({ ...(updates.length && { updates }), ...(friends && { friends }), ...(given && { gift: true }), ...(theirs && { sponsors: theirs }) });
     }
     else if (what === 'gifted') await heard(player);
     else if (what === 'visit') await openedTheirs(player, z.uuid().parse(q.ride)); // they have opened the link of the advertiser whose passenger they drive
