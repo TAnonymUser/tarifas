@@ -740,10 +740,14 @@ test('the city notes who of the queue gets in and who gives up, and a new versio
   const c = open(1), noted = () => (c.city.save().pace as { in: number; left: number }[]).reduce((s, m) => [s[0] + m.in, s[1] + m.left], [0, 0]);
   c.drive('a');
   for (const id of ['b', 'd', 'e']) c.wait(1), c.city.join(id);
-  c.wait(5), c.city.leave('d'), c.wait(1);
+  for (let i = 0; i < 4; i++) c.wait(60), c.city.alive('a'); // long enough to have made up their mind
+  c.city.leave('d'), c.wait(1);
   assert.deepEqual(noted(), [0, 1]);
   c.city.leave('a'), c.wait(1);
   assert.deepEqual(noted(), [1, 1]);
+  c.city.join('f'), c.wait(1), c.city.leave('f'), c.wait(1);
+  assert.deepEqual(noted(), [1, 1], 'whoever turns away at once is counted apart');
+  assert.equal((c.city.save().pace as { gone: number }[]).reduce((s, m) => s + m.gone, 0), 1);
   const next = open(1);
   next.city.load(JSON.parse(JSON.stringify(c.city.save())));
   assert.deepEqual(next.city.save().pace, c.city.save().pace);
