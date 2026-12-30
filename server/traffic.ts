@@ -212,6 +212,9 @@ export class Streets {
     return { last, next: this.ids.next, trams: this.nav.trams?.save(), flow: { born: flow.born, beat: flow.beat, thin: flow.thin }, cars: flow.cars.map(names), pages: [...this.pages.values()].map((p) => names({ ...p, told: null, streets: null, trail: { taken: p.trail.taken, tails: [...p.trail.tails] }, round: { wait: p.round.wait, truck: p.round.truck ?? null } })) };
   }
   empty() {
+    this.clean();
+  }
+  private clean() {
     this.flow.clear(), this.flow.boxes.clear(), this.pages.clear(), this.nav.trams?.load();
   }
   /** What the pages call them. */
@@ -221,7 +224,7 @@ export class Streets {
   /** Goes on from there. False if hardly any car has found its street again: then everybody gets new ones. */
   load(was: ReturnType<Streets['save']>) {
     const { flow } = this;
-    this.empty();
+    this.clean();
     this.nav.tell(was.last), flow.detour(); // which streets are closed, before anybody plans a way
     this.pages = new Map(was.pages.map((p) => [p.id, { ...p, told: null, streets: null, trail: new Trail(flow), round: new Round(flow, p.round.wait) }]));
     const find = unload(flow, was.cars, this.pages), some = flow.cars.length >= was.cars.length / 2;
