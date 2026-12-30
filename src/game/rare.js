@@ -3,7 +3,7 @@ import { CITY } from '#here';
 import { LOOKS } from '../cab/guests.js';
 import { LEFT } from './updates.js';
 import { means } from './answers.js';
-import { AWAY, GUESTS, NAMES, opening, where } from './guests.js';
+import { AWAY, GUESTS, NAMES, arrived, opening, says, where } from './guests.js';
 import { plain } from './out.js';
 import { raised } from './decks.js';
 import { AIR, RULES } from './wire.js';
@@ -102,7 +102,7 @@ export class Rare {
     if (GUESTS[id].gift) keep(GIFT, Date.now() + DAY); // until the server has said more
     f.g.record.note('guest', { who: id });
     const { crash, road } = GUESTS[id];
-    f.g.sound.preload([crash, road[0].ask ?? road[0].says ?? road[0]], id);
+    f.g.sound.preload([crash, ...(road[0].call ? road[0].call.map((c) => c[1]) : [says(road[0])])], id);
   }
   /** Says on the screen, from the door on, that this one is an advert, and whose. */
   sign(R) {
@@ -135,20 +135,31 @@ export class Rare {
     if (Math.abs(bend) > BEND) S.bend = R.t;
     S.h += bend * Math.min(1, dt / SETTLES);
     if (f.talk.busy) S.at = Math.max(S.at, R.t + 8); // the two of them have something to talk about
+    if (S.call?.length) return this.phone(R);
     if (d < NEAR || !open(f, R)) return;
-    const hints = G.road.filter((l) => l.hint), hint = hints[Math.floor((S.hint ?? 0) * hints.length)], last = G.road.find((l) => (l.ask ?? l.says ?? l) === S.said.at(-1))?.about;
-    const left = G.road.filter((l) => (!l.hint || l === hint) && !S.said.includes(l.ask ?? l.says ?? l) && (!l.in || l.in === CITY.id)), c = { ...f.scene(), turned: R.t - S.bend < AFTER, astray: R.left > R.best + STRAY }, other = (q) => !last || q.about !== last;
+    const hints = G.road.filter((l) => l.hint), hint = hints[Math.floor((S.hint ?? 0) * hints.length)], last = G.road.find((l) => says(l) === S.said.at(-1))?.about;
+    const left = G.road.filter((l) => (!l.hint || l === hint) && !S.said.includes(says(l)) && (!l.in || l.in === CITY.id)), c = { ...f.scene(), turned: R.t - S.bend < AFTER, astray: R.left > R.best + STRAY }, other = (q) => !last || q.about !== last;
     const l = (S.said.length && R.t > S.last + SEIZED && left.find((q) => q.when?.(c) && other(q))) || (R.t >= S.at && (left.find((q) => !q.when && other(q)) || left.find((q) => !q.when)));
     if (!l) return;
-    const text = l.ask ?? l.says ?? l;
+    const text = says(l);
     S.said.push(text);
     S.last = R.t;
     S.at = R.t + Math.min(MOST, Math.max(LEAST, (R.left - NEAR) / PACE / left.length));
-    this.say(R, text);
+    if (l.call) (S.call = [...l.call]), this.phone(R);
+    else this.say(R, text);
     if (l.ask) this.question(R, l);
     else if (S.said.length === 1 && f.talk.price && !f.g.first.on && f.talk.offers(15, true)) f.g.record.note('pass', { at: 'question' }); // it is now that one would want to answer
     const next = left.find((q) => q !== l && !q.when);
-    if (next) sound.preload(next.ask ? [next.ask, ...next.answers.map((a) => a[1])] : [next.says ?? next], R.p.voice);
+    if (next) sound.preload(next.ask ? [next.ask, ...next.answers.map((a) => a[1])] : next.call ? next.call.map((c) => c[1]) : [says(next)], R.p.voice);
+  }
+  /** The next line of a talk on the telephone, once nobody else speaks. It is all in their voice's recordings, also what the other one says. */
+  phone(R) {
+    const { f } = this, S = R.rare;
+    if (f.hush > 0 || f.talk.busy || f.queue.length) return;
+    const [who, line] = S.call.shift();
+    this.say(R, line);
+    if (who) f.g.hud.subtitle(`${who}: ${line}`);
+    S.at = Math.max(S.at, R.t + SEIZED);
   }
   /** what: ask, answers, yes or first and second, as in guests.js. then(i): what comes of it. */
   question(R, { answers, yes, first, second }, then, more) {
@@ -179,7 +190,7 @@ export class Rare {
     this.say(R, before || after);
   }
   here(R) {
-    return [GUESTS[R.p.guest].here, ''];
+    return [arrived(R.p.guest, R.dest.el), ''];
   }
   /** For whatever else has to be said. */
   mum(R) {

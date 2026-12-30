@@ -10,7 +10,7 @@ import { QUEUE, SAY, VOICES } from '../src/game/breath.js';
 import { HERS } from '../src/game/chat.js';
 import { COUNTS, LINES as HOSTING } from '../src/game/host.js';
 import { MORE } from '../src/game/more.js';
-import { NAMES, lines as guests } from '../src/game/guests.js';
+import { ALL, lines as guests } from '../src/game/guests.js';
 import { LINES as TREATS, SAY as ROASTED } from '../src/game/chestnuts.js';
 import { SAY as ROLLED } from '../src/game/cigars.js';
 import { LINES as SUGARY, SAY as BAKED } from '../src/game/bougatsa.js';
@@ -97,7 +97,7 @@ export const newer = (id: Id): Line[] => {
 };
 
 /** What the rare passengers say. The game brings all of it, so it is not among what `voiced` records with the players' credits. Without a city: in all whose words are final. */
-export const rare = (city?: Id): Line[] => NAMES.flatMap((id) => [...new Set((city ? [city] : aloud()).flatMap((c) => guests(id, c)))].map((el) => greek(el, [id])));
+export const rare = (city?: Id): Line[] => ALL.flatMap((id) => [...new Set((city ? [city] : aloud()).flatMap((c) => guests(id, c)))].map((el) => greek(el, [id])));
 
 /** What passengers may bring up now: today's news first, then the questions that are switched on, those for every city and those for these. */
 async function on(cities: Id[]) {

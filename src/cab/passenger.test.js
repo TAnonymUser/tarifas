@@ -43,8 +43,8 @@ test('every kind of person can be put together', () => {
 });
 
 test('the rare passengers can be put together too, with what they hold', async () => {
-  const { LOOKS } = await import('./guests.js'), { NAMES } = await import('../game/guests.js');
-  assert.deepEqual(Object.keys(LOOKS).sort(), [...NAMES].sort());
+  const { LOOKS } = await import('./guests.js'), { GUESTS } = await import('../game/guests.js');
+  assert.deepEqual(Object.keys(LOOKS).sort(), Object.keys(GUESTS).sort());
   for (const [name, { look }] of Object.entries(LOOKS)) {
     const { g } = made(character({ ...look, guest: name })), { position: p, part } = g.attributes;
     assert.ok(p.count < 40000, `${name}: ${p.count} corners`);
