@@ -39,6 +39,7 @@ export function Line({ t, q = '', here, apart, all, brief, town, children }: { t
         {t.text ? <span className="text">{found(t.text, q).map((s, i) => (i % 2 ? <mark key={i}>{s}</mark> : s))}</span> : <span className="soft">{t.trouble ? `Δεν γράφτηκε: ${t.trouble}` : t.taped ? 'Χωρίς λόγια, μόνο ήχος.' : `Το κείμενο και η κουβέντα έχουν σβηστεί, κρατιούνται ${KEEP} ώρες.`}</span>}
         {t.text && t.trouble && <span className="soft"> Χωρίς απόφαση: {t.trouble}</span>}
         {t.strike ? <span className="why"><b>{KIND[t.strike]}</b> {t.why}{!t.counts && t.strike !== 'young' && ' Δεν μετράει.'}</span> : t.why && <span className="soft"> {t.why}</span>}
+        {t.beside && <span className="beside" title="Μπορεί να είναι ο ίδιος με άλλον browser, αλλά και κάποιος από το ίδιο σπίτι. Δεν τον κόβει τίποτα αυτόματα.">Ίδια σύνδεση με <Who id={t.beside.player}>{t.beside.licence ? `το ταξί ${t.beside.licence}` : 'παίκτη'}</Who>, που του κόπηκε ο ασύρματος στις {at(t.beside.at, CLOCK)}</span>}
         {brief ? (t.thanks === 'sent' || t.thanks === 'told') && <span className="role"><b>★ {CAME[t.thanks]}</b></span> : (t.thanks || t.amiss || (all && t.role !== null)) && <Role t={t} all={all} />}
         {t.taped && <Only><Play of={`line=${t.id}`} /></Only>}
         {children}
