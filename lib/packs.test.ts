@@ -181,5 +181,5 @@ test('the advertiser reads whether it plays and how long is left', () => {
   assert.deepEqual(of('wait', at + D, at + 4 * D), ['Δεν έχει αρχίσει ακόμα', 'Αρχίζει σε 1 ημέρα']);
   assert.deepEqual(of('runs', at - D, at + 2 * D), ['Παίζει τώρα', 'Τελειώνει σε 2 ημέρες']);
   assert.deepEqual(of('runs', null, null), ['Παίζει τώρα', 'Δεν έχει οριστεί τέλος']);
-  assert.deepEqual([of('over', at - D, at - H), of('off', at + D, null)], [['Τελείωσε', ''], ['Δεν παίζει τώρα', 'Είναι κλειστή']]);
+  assert.deepEqual([of('over', at - D, at - H), of('off', at - D, null), of('off', null, null), of('off', at + D, at + 4 * D)], [['Τελείωσε', ''], ['Δεν παίζει τώρα', 'Είναι κλειστή'], ['Δεν παίζει τώρα', 'Είναι κλειστή'], ['Δεν έχει αρχίσει ακόμα', 'Προγραμματισμένη']]);
 });
