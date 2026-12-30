@@ -799,7 +799,8 @@ export class PaperMap {
       g.strokeStyle = pal ? PLATE.cab : '#16150f';
       g.lineWidth = 2;
       g.beginPath();
-      g.roundRect(a - 13, b - 10, 26, 20, 5);
+      const wide = c.licence > 999 ? 17 : 13;
+      g.roundRect(a - wide, b - 10, wide * 2, 20, 5);
       g.fill();
       g.stroke();
       g.fillStyle = pal ? PLATE.cab : PLATE.ink;
