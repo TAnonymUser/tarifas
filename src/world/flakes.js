@@ -1,8 +1,8 @@
 // Falling snow: one crowd of little discs, some near the eye and some further on, that the card moves by itself. It is there on New Year's Day only, see snow.js.
 import * as THREE from 'three';
-import { LEVEL, LEVELS, LIGHT, SMALL } from '../level.js';
+import { LIGHT, SMALL } from '../level.js';
 import { NEW } from '../look.js';
-import { FLAKE } from '../picture/rebuild.js';
+import { FALLING } from '../picture/rebuild.js';
 import { ambient, AMBIENT_GLSL } from './ambient.js';
 import { BEAM } from './headlights.js';
 import { LAMP_GLSL } from './lamplight.js';
@@ -23,8 +23,7 @@ export class Flakes {
       tLamp: lamplight.map, uLampAt: lamplight.at, uLampFar: lamplight.far, uLampEye: lamplight.eye, uLampOn: U.night, ...(ROOFS && ambient.uniforms),
     };
     this.mesh = new THREE.Mesh(g, new THREE.ShaderMaterial({
-      transparent: true, depthWrite: false, uniforms: this.uni,
-      blending: THREE.CustomBlending, blendSrc: THREE.SrcAlphaFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.ConstantAlphaFactor, blendAlpha: NEW && LEVELS[LEVEL].fine ? FLAKE : 1,
+      ...FALLING, uniforms: this.uni,
       vertexShader: /* glsl */ `
         attribute vec4 seed; uniform float amt, time, res; uniform vec3 vel, col, beamTo, beamCol; uniform vec4 beamAt; varying vec3 vC; varying float vA, vL; varying vec2 vU;
         ${LAMP_GLSL}${ROOFS ? AMBIENT_GLSL : ''}

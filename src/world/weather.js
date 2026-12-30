@@ -6,6 +6,7 @@ import { LOOK } from '#look';
 import { airAt, skyAt, SLUSH } from '../game/clock.js';
 import { Flakes } from './flakes.js';
 import { snow } from './snow.js';
+import { FALLING } from '../picture/rebuild.js';
 
 export class Weather {
   constructor(scene, city, nav, clock) {
@@ -26,7 +27,7 @@ export class Weather {
     g.instanceCount = N;
     this.uni = { amt: U.rain, time: U.time, vel: { value: new THREE.Vector3() }, col: { value: new THREE.Color() }, res: { value: 900 } };
     this.drops = new THREE.Mesh(g, new THREE.ShaderMaterial({
-      transparent: true, depthWrite: false, uniforms: this.uni,
+      ...FALLING, uniforms: this.uni,
       vertexShader: /* glsl */ `
         attribute vec4 seed; uniform float amt, time, res; uniform vec3 vel; varying float vA; varying vec2 vU;
         const vec3 BOX = vec3(26., 15., 26.);
@@ -48,7 +49,7 @@ export class Weather {
           gl_Position = projectionMatrix * v;
           if (gone) gl_Position = vec4(2., 2., 2., 1.);
         }`,
-      fragmentShader: 'uniform vec3 col; varying float vA; varying vec2 vU; void main(){ gl_FragColor = vec4(col, vA * .34 * (1. - vU.x * vU.x) * smoothstep(0., .25, vU.y) * smoothstep(1., .7, vU.y)); }',
+      fragmentShader: 'uniform vec3 col; varying float vA; varying vec2 vU; void main(){ float a = vA * .34 * (1. - vU.x * vU.x) * smoothstep(0., .25, vU.y) * smoothstep(1., .7, vU.y); if (a < .02) discard; gl_FragColor = vec4(col, a); }',
     }));
     this.drops.frustumCulled = false;
     this.drops.renderOrder = 5;

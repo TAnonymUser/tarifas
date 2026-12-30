@@ -21,3 +21,6 @@ for (const [name, mesh] of [['drops', weather.drops], ['flakes', flakes.mesh]])
       }
     }
   });
+test('both leave the mark by which the picture knows them', () => {
+  for (const { material } of [weather.drops, flakes.mesh]) assert.ok(material.blending === THREE.CustomBlending && material.blendDstAlpha === THREE.ConstantAlphaFactor);
+});
