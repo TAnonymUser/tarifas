@@ -23,6 +23,7 @@ import { drove, isFor, recent } from '../lib/updates';
 import { veterans } from '../lib/veterans';
 import { why } from '../lib/why';
 import { Adverts } from './adverts';
+import { EVERY as LOOKS, Jams, type SavedJams } from './jams';
 import { type Bought, City, type Saved, type ToPlayer, telling } from './city';
 import { lately, out, spent, tells, timed } from './parts';
 import { books, fares, minute, remember, returned, shifts } from './past';
@@ -120,6 +121,7 @@ if (many > 1) {
   const starting = threads(many), nav = streets(), { crews, sheets } = await starting; // all of them read the map at the same time
   traffic = new Quarters(nav, crews, sheets, aside);
 } else traffic = new Streets(streets(), aside);
+const jams = new Jams(traffic.nav); // where the cars stand still
 const adverts = new Adverts({
   now: Date.now,
   tell: (id, m) => post(here.get(id), JSON.stringify(m)),
@@ -131,7 +133,7 @@ const adverts = new Adverts({
 const plan = async (every = adverts.every) => void (key('DATABASE_URL') && adverts.plan(...(await Promise.all([spots(CITY.id), lastBreak(CITY.id)])), every));
 
 // ---- from one city to the next. deploy/up.sh starts the new one next to the old one, sends the pages there from now on (Caddy), and tells it to begin.
-type Handed = { v: number; city: Saved; traffic: Awaited<ReturnType<typeof traffic.save>> };
+type Handed = { v: number; city: Saved; traffic: Awaited<ReturnType<typeof traffic.save>>; jams?: SavedJams };
 const HAND = 1; // one more when what is handed over no longer fits: then people come back with their tickets, as after a restart
 const KEPT = 10_000; // milliseconds that it can be asked for once more, by a new city that has stumbled. After that the tickets know better
 const BACK = 2000; // and that the cars wait at most for those who are on their way here: to work out where they drive would hold up the calls of everybody
@@ -140,7 +142,7 @@ let before = process.env.CITY_FROM, handed = ''; // before: the city that was on
 const gone = new AbortController(); // whoever has stopped it says so: from here one that has just been stopped looks like one that takes its time
 async function all() {
   const cars = await traffic.save();
-  return JSON.stringify({ v: HAND, city: city.save(), traffic: cars } satisfies Handed);
+  return JSON.stringify({ v: HAND, city: city.save(), traffic: cars, jams: jams.save() } satisfies Handed);
 }
 let handing: Promise<string> | null = null;
 const handOver = () => (handing ??= open ? leave() : null) ?? handed;
@@ -176,6 +178,7 @@ async function takeOver() {
   const from = performance.now(), was = copy && (await ask('hand'));
   if (!was || !people || !(await fine(() => city.load(was.city)))) city.begin();
   if (!was || !cars || !(await fine(() => traffic.load(was.traffic)))) await traffic.empty();
+  else await fine(() => jams.load(was.jams));
   open = true, city.took = performance.now() - from, away = Date.now() + BACK;
   console.log(was ? `Taken over in ${Math.round(performance.now() - from)} ms: ${JSON.stringify(city.counts)}, ${traffic.state.cars} cars.` : 'Open. Nobody was here before.');
 }
@@ -234,7 +237,8 @@ const server = createServer(async (req, res) => {
     return what ? void res.writeHead(200, { 'content-type': 'application/json' }).end(what) : void res.writeHead(204).end();
   }
   await ready();
-  if (req.url === '/city/drivers') return say(200, { ...city.counts, drivers: city.drivers, ranks: city.ranks, second: city.two, fill: city.fill, handover: city.handover, traffic: traffic.state });
+  if (req.url === '/city/drivers') return say(200, { ...city.counts, drivers: city.drivers, ranks: city.ranks, second: city.two, fill: city.fill, handover: city.handover, traffic: { ...traffic.state, jams: jams.lasting } });
+  if (req.url === '/city/traffic') return say(200, jams.state(Date.now()));
   if (req.url === '/city/streets') return say(200, Object.fromEntries(city.drivers.flatMap((d) => (d.at ? [[d.licence, traffic.street(...d.at)]] : []))));
   if (req.url === '/city/radio') return say(200, { radios: adverts.dials.size, air: adverts.air, next: adverts.next } satisfies OnAir);
   if (!['/city/out', '/city/till', '/city/ad', '/city/whom', '/city/holds'].includes(req.url || '') || req.method !== 'POST') return say(404);
@@ -394,6 +398,7 @@ beats(STEP, () => {
   if (now < away && !city.together) return;
   go(now);
 });
+setInterval(timed('jams', () => { if (open && Date.now() >= away) jams.look(Date.now(), traffic.streetsOf(), city.drivers.flatMap(({ id, licence, at, idle, away }) => (at && !idle && !away ? [{ id, licence, x: at[0], z: at[1] }] : []))); }), LOOKS);
 setInterval(timed('second', () => { if (open) city.tick(), adverts.tick(); }), 1000);
 setInterval(() => { // a word now and then, so that they know the line is good, and whether there still is a radio
   for (const l of ears) if (l.channel && l.channel !== tuned(l)) (l.channel = 1), onto(l); // it has closed. When there is one again they are not taken there without having asked
