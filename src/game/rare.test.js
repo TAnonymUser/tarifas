@@ -350,7 +350,7 @@ test('nobody meets him until a package names him, and then only who has said tha
   assert.ok(!come(), 'a server that names no packages'), (f.g.record.sponsors = []), assert.ok(!come());
   f.g.record.sponsors = [s], assert.ok(!come());
   localStorage.setItem(AIR, JSON.stringify({ rules: RULES })), assert.ok(come());
-  r.with('kyrios'), assert.ok(!come(), 'once');
+  r.with('kyrios', { sponsor: s }), assert.ok(!come(), 'once');
   localStorage.removeItem(AIR);
 });
 test('on the telephone they speak in turn, the name of the other one stands before her words, and nobody talks into it', () => {
