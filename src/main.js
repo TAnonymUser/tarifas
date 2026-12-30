@@ -76,6 +76,7 @@ import { Shop } from './game/shop.js';
 import { Streets } from './game/streets.js';
 import { allowed } from './allow.js';
 import { Record } from './game/record.js';
+import { inFront } from './game/guests.js';
 import { Moves } from './game/moves.js';
 import { Save } from './game/save.js';
 import { steering } from './game/steering.js';
@@ -1270,6 +1271,7 @@ function tick(dt, now, real = dt) {
   map.update(others.all);
   if (fares.ride) {
     people.setRider(fares.ride.p, -car.lateral, winter);
+    sound.beside(inFront(fares.ride.p));
     people.rides(dt, { voice: sound.mouth(), heard: sound.listening, mood: fares.ride.mood, accel: car.accel, lateral: car.lateral, seat: car.springs.seat }, fares.ride.p.mate && fares.pair.faces(sound.mouth()));
   }
   weather.update(dt, car, sky);

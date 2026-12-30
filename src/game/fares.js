@@ -43,8 +43,12 @@ import { Admire } from './admire.js';
 import { Treat } from './chestnuts.js';
 import { Sugar } from './bougatsa.js';
 import { Smell } from './souvlaki.js';
+import { inFront } from './guests.js';
 import { gapBy, half } from '../world/halfup.js';
 import { dressed, quarter, theirs } from '../world/quarters.js';
+
+/** How far ahead of the middle of the cab the door is at which somebody gets in and out, in metres. */
+const door = (p) => (inFront(p) ? 0.15 : -0.75);
 
 const pick = (a) => a[Math.floor(Math.random() * a.length)];
 const cap = (s) => s[0].toUpperCase() + s.slice(1), side = (s) => s[0].toLowerCase() + s.slice(1);
@@ -727,7 +731,7 @@ export class Fares {
       } else if (this.shout && this.shout !== near) this.shout = null;
     } else if (this.state === 'boarding') {
       const c = Math.cos(car.h), s = Math.sin(car.h);
-      const p = this.p, [tx, tz] = (speed > 2.5 ? null : this.pair?.door(p, dt)) ?? [car.x - c * 0.75 - s * 1.35, car.z - s * 0.75 + c * 1.35];
+      const p = this.p, [tx, tz] = (speed > 2.5 ? null : this.pair?.door(p, dt)) ?? [car.x + c * door(p) - s * 1.35, car.z + s * door(p) + c * 1.35];
       const dx = tx - p.x, dz = tz - p.z, d = Math.hypot(dx, dz);
       void this.expect(p);
       if (p.rank && rank?.fare !== p) return void (this.state = 'free'); // took too long, and now it is the next cab's turn
@@ -1374,7 +1378,7 @@ export class Fares {
     sound.door();
     people.setRider(null);
     const c = Math.cos(car.h), s = Math.sin(car.h);
-    const p = Object.assign(R.p, { x: car.x - c * 0.75 - s * 1.45, z: car.z - s * 0.75 + c * 1.45, h: car.h + Math.PI / 2, wave: 0, stride: 0, phase: 0, t: 3 });
+    const p = Object.assign(R.p, { x: car.x + c * door(R.p) - s * 1.45, z: car.z + s * door(R.p) + c * 1.45, h: car.h + Math.PI / 2, wave: 0, stride: 0, phase: 0, t: 3 });
     if (to && this.g.city?.barred(car.x, car.z, ...to[0])) to = null; // not through the rail of an avenue
     // to the door of the house if the way there is known; if that is on the other side of the road, round behind the cab
     const over = to && (to[0][1] - car.z) * c - (to[0][0] - car.x) * s < 1.5;

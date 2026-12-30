@@ -8,6 +8,8 @@ const AHEAD = 0.15; // the eyes turn a moment before somebody speaks
 const ROOM = 62; // letters that fit under the picture at once
 /** Where the driver looks, at the first of two or at the second too: how wide, how far to the left and up, and how much lighter the picture gets there. */
 export const LOOKS = { face: { fov: 36, yaw: -2.6, pitch: -0.035, gain: 1.5 }, second: { fov: 36, yaw: -3.08, pitch: -0.07, gain: 1.5 }, road: { fov: 70, yaw: -0.2, pitch: -0.06, gain: 1.15 }, mirror: { fov: 42, yaw: -0.47, pitch: 0.035, gain: 1.15 } };
+/** The same with somebody on the seat beside the driver: they are nearer, and in the mirror there is nobody. */
+export const BESIDE = { ...LOOKS, face: { fov: 46, yaw: -1.6, pitch: -0.06, gain: 1.4 }, mirror: { fov: 62, yaw: -0.85, pitch: -0.05, gain: 1.15 } };
 
 /** Of two passengers the one whose line it is, or a child's «μαμά» would come with her face. */
 const whose = (line) => (line?.two ? 'second' : 'face');
