@@ -807,8 +807,13 @@ export default class Wireless {
     hud.toast(!sings ? 'Ο ασύρματος έχει τώρα και κανάλι 2, για κουβέντα.' : this.all ? 'Η παρέα σας χωράει καλύτερα στο κανάλι 2. Το είπαμε και στους άλλους.' : 'Τραγούδι και κουβέντα χωράνε καλύτερα στο κανάλι 2.', 6);
     hud.to.classList.add('aside');
   }
-  /** They keep singing or chattering on the first channel, says the city, once in a shift. They read it in the next quiet moment, or if there is none for a while not at all. Nothing else comes of it. 'all': they and a few others chat with each other. Those read it as well, so it does not wait until the passenger has got out. */
+  /** They keep singing or chattering on the first channel, says the city, once in a shift. They read it in the next quiet moment, or if there is none for a while not at all. 'moved': they have read that and sung on, and are on the second now. That they read at once. 'all': they and a few others chat with each other. Those read it as well, so it does not wait until the passenger has got out. */
   roomy(who) {
+    if (who === 'moved') {
+      const { hud, pad, record, touch } = this.g;
+      (this.knows = true), (this.room = 0), record.use('air moved');
+      return hud.toast(`Σας περάσαμε στο κανάλι 2, που είναι και για τραγούδι. ${pad?.on ? 'Κανάλι αλλάζετε από το μενού.' : touch ? 'Για να γυρίσετε, πατήστε το 1.' : 'Κανάλι αλλάζετε με Tab.'}`, 7), void hud.to?.classList.add('aside');
+    }
     this.room = performance.now(), (this.all = who === 'all');
   }
 

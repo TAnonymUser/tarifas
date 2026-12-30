@@ -151,8 +151,15 @@ test('a garbage truck at the bins goes on emptying them, and then to the next', 
   assert.deepEqual([its.halt, its.shift, its.quay.on === its.route[its.i]], [2, c.shift, true]);
   for (let k = 2; k <= 40; k++) next.tick(START + k * 100, drivers), drivers.forEach((d) => next.frame(d.id));
   assert.equal(its.halt, 2);
-  for (let k = 41; k <= 200; k++) next.tick(START + k * 100, drivers), drivers.forEach((d) => next.frame(d.id));
-  assert.ok(its.halt === 0 && Math.hypot(its.x - c.x, its.z - c.z) > 5, `${its.halt}`);
+  // six seconds, up to eleven more for those who are going round it just then, and it has to get going
+  const gone = () => Math.hypot(its.x - c.x, its.z - c.z) > 5;
+  let again = false;
+  for (let k = 41, left = false; k <= 300 && !gone(); k++) {
+    next.tick(START + k * 100, drivers), drivers.forEach((d) => next.frame(d.id));
+    if (!its.halt) left = true;
+    else if (left) again = true;
+  }
+  assert.ok(gone() && !again, `${its.halt}, ${its.why}, ${again ? 'the same bins again' : 'once'}`);
 });
 test('what no longer fits the streets stays behind, and new things about a car come along', () => {
   const { s } = traffic(), was = json(s.save()) as any, next = new Streets(nav, () => {}), n = was.cars.length;

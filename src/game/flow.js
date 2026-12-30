@@ -151,6 +151,7 @@ const NEAR = 380; // metres from a driver: the cars that count as theirs
 const FAR = 345; // metres: none comes into being further away
 const SIGHT = 300; // metres: nobody sees a car come out of nothing beyond that
 const MIRROR = 170; // metres: nor nearer than that behind them or to the side
+const CORNER = 200, AROUND = [[0, 0], [14, 0], [-14, 0], [0, 14], [0, -14]]; // metres: up to where a car that comes into view all at once is noticed, and how far it may have gone by then
 const FAST = 6, RIM = 372, STEP = 10; // metres a second from which on the street ahead is filled before one gets there, as far as that, looked at in bits of so many metres
 const CLOSE = 45, FARTHER = 120; // metres: beyond that nobody sees whether somebody moves ten times a second or five, or whether it is only every fourth time, which is how often the page hears of them
 const TURN = 0.5; // seconds: whoever is next at a junction and has not said so for longer has gone. Longer than from one turn of a far one to the next
@@ -911,6 +912,14 @@ export class Flow {
     for (const t of [0.5, 0.35, 0.65, 0.22, 0.8]) if (!this.nav.nearest(p.x + (x - p.x) * t, p.z + (z - p.z) * t, 17, (e) => e.cls < 6)) return true;
     return false;
   }
+  /** Does the house in between hide it only for a moment? Whoever drives has passed the corner a second later, and then a car stands there that was not in the street before: players in Patra spoke of it on 30 December, and on our count it happened twice in three minutes of driving. So also from where they will be within three seconds, and with the car a little further on by then. */
+  bares(x, z, p) {
+    const { walls } = this.nav;
+    if (!walls || !(p.v > 1) || (x - p.x) ** 2 + (z - p.z) ** 2 > CORNER * CORNER) return false;
+    const c = Math.cos(p.h) * p.v, s = Math.sin(p.h) * p.v;
+    for (let t = 1; t <= 3; t++) for (const [a, b] of AROUND) if (!walls.between(p.x + c * t, p.z + s * t, x + a, z + b)) return true;
+    return false;
+  }
   /** The lanes around a driver, each as often as it is long and busy, and how much that is altogether. all: with those that others look after. */
   survey(p) {
     const { shut, checks } = this.nav, turn = shut.turn + checks.turn, mark = this.part?.mark(p, p.streets?.wide);
@@ -1006,7 +1015,7 @@ export class Flow {
   }
   /** Can any of them see a car come out of nothing there? */
   watched(x, z, drivers, but) {
-    return drivers.some((p) => p !== but && (this.seen(x, z, p) || this.close(x, z, p)) && !this.behind(x, z, p));
+    return drivers.some((p) => p !== but && (this.seen(x, z, p) || this.close(x, z, p)) && (!this.behind(x, z, p) || this.bares(x, z, p)));
   }
   /** What drives by at this hour: parcels and goods by day. Buses where they fit and can go on, most of them where they have a lane of their own. */
   kind(e, dir, hour, p) {
@@ -1682,7 +1691,7 @@ export class Flow {
     if (c.left > 0) return;
     if (c.halt === REST) (c.halt = OUT), (c.left = bus ? 2 : bins ? 0.3 : 1.2), (c.wait = 0); // the indicator first
     else if (bins && (c.wait > 8 || !this.around(c.x, c.z).some((o) => o.round === c && o.pass !== null))) this.served(c); // it has never left its lane: it only waits for those who are beside it just now
-    else if (this.free(c, c.wait > 6)) bus ? this.served(c) : (c.halt = 0);
+    else if (this.free(c, c.wait > 6)) bus || bins ? this.served(c) : (c.halt = 0); // a refuse lorry that did not know it had been there emptied the same bins again
     else (c.left = 0.3), (c.wait += 0.3);
   }
   /** Can it get back into the middle of its lane, or is somebody just coming past? Whoever stands behind it, at its bumper even, is not in the way: it leaves forwards. firm: it has blinked for long enough, and now those who stand there and wait for it no longer keep it, with their nose beside its tail even: a driver who had begun to go round it waited for it, and it for them, for minutes (28 Dec 2026).
