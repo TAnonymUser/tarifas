@@ -15,6 +15,10 @@ export const SAY = {
   belt: ['Μηδέν. Πίσω όμως δεν φοράνε ζώνη. Πληρώνει ο οδηγός.'], // with a passenger
   smoke: ['Μηδέν αλκοόλ. Το τσιγάρο όμως στο ταξί απαγορεύεται. Θα το γράψω.'],
   broke: ['Θα σας έγραφα, αλλά βλέπω το ταμείο σας. Περάστε.'], // there is nothing to take
+  // no test at all: a patrol car was near when the cab ran into somebody
+  crash: ['Ωραίο το τρακάρισμα. Το είδαμε και από πρώτη θέση. Θα το γράψω.', 'Μπροστά στο περιπολικό βρήκατε να τρακάρετε; Κλήση.', 'Εμείς για καφέ πηγαίναμε. Μας βάλατε δουλειά. Πρόστιμο.'],
+  ours: ['Τρακάρατε περιπολικό. Αυτό δεν το γράφω, το κορνιζάρω.', 'Από όλα τα αυτοκίνητα της πόλης, το δικό μας;'],
+  spared: ['Κλήση θα σας έκοβα, αλλά δεν έχετε ούτε για το στιλό. Προσοχή.'], // there is nothing to take
   gone: ['Πήρα τον αριθμό! Είναι ήδη στο TAXISnet!'], // called after somebody who has not stopped
 };
 /** What a passenger says in the queue: [Greek, English]. */
