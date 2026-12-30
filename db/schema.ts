@@ -304,6 +304,14 @@ export const waits = pgTable('waits', {
   city: city(),
 });
 
+/** Every map that has been online (tools/mapver.mjs), written by tools/db.mjs. n is for people to talk about: programs compare the hash. If an old map comes back, it is the old number again. */
+export const maps = pgTable('maps', {
+  city: text().notNull(),
+  hash: text().notNull(),
+  n: integer().notNull(),
+  createdAt: now('created_at'),
+}, (t) => [primaryKey({ columns: [t.city, t.hash] })]);
+
 /** How many were in the city, minute by minute: the city server notes it (server/past.ts), /admin draws it (lib/crowd.ts). */
 export const crowd = pgTable('crowd', {
   at: timestamp({ withTimezone: true }).primaryKey(), // a whole minute

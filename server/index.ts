@@ -1,6 +1,7 @@
 // The city server: one WebSocket for each player at /city. Next to it, not in it, runs the web: `npm run city`, port 5181.
 // There is one for each city, and it knows only its own: CITY_ID=thessaloniki npm run city, port 5191, and its pages call /city/thessaloniki. What they share is in the database.
 import { CITY } from '#here';
+import { readFileSync } from 'node:fs';
 import { createServer, type IncomingMessage } from 'node:http';
 import { WebSocketServer, type WebSocket } from 'ws';
 import { warn } from '../lib/alarm';
@@ -26,7 +27,7 @@ import { beats, Quarters, quarters, steps, threads } from './quarters';
 import { says } from './top';
 import { Streets, streets } from './traffic';
 import type { Channel } from './turns';
-import { FIRST, SIGNS, doorOf } from '../src/cities/signs.js';
+import { FIRST, SIGNS, doorOf, mapOf } from '../src/cities/signs.js';
 import { isFine } from '../src/game/adpcm.js';
 import { BASE, SOUND } from '../src/game/wire.js';
 
@@ -55,6 +56,9 @@ const chosen = (l: Line, n: unknown): Channel => ((n === 2 && (city.two || l.sti
 /** They have just come, or gone over to the other one: how things are there, and who speaks. That it is nobody only matters to whoever may have heard somebody on the one they left. */
 const onto = (l: Line, over = true) => [city.set(undefined, tuned(l)), city.speaks(tuned(l)) ?? (over && ({ t: 'air', licence: null } satisfies ToPlayer))].forEach((m) => m && post(l, JSON.stringify(m)));
 const post = (l: Line | undefined, text: string) => void (l?.ws.readyState === 1 && l.ws.send(text));
+
+/** Which streets these are, if the build has written it down. */
+const MAP = (() => { try { return JSON.parse(readFileSync(new URL('../public/maps.json', import.meta.url), 'utf8'))[mapOf(CITY.id)]?.streets as string | undefined; } catch {} })();
 
 /** What tickets are signed for: they are good in this city only. That of the first is as it was before there were others. */
 const HERE = CITY.id === FIRST ? 'city ' : `city ${CITY.id} `;
@@ -293,6 +297,7 @@ function connected(ws: WebSocket, id: string, ip: string) {
       l.joined = true;
       l.near = near === true;
       here.set(id, l);
+      if (MAP) post(l, JSON.stringify({ t: 'map', streets: MAP } satisfies ToPlayer));
       traffic.forget(id);
       adverts.dial(id, false); // the other page's: this one says so itself
       if (other) post(other, JSON.stringify({ t: 'out', why: 'elsewhere' } satisfies ToPlayer)), other.ws.close(1000);
