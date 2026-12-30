@@ -1,19 +1,19 @@
-// How the machine that all of this runs on is doing: memory, processors, disk. The city server notes it every minute (server/index.ts), and get_server tells Claude (lib/mcp.ts).
+// How a machine is doing: memory, processors, disk. The server of the first city notes it every minute about the one that it runs on (server/index.ts), and the web about the front (lib/front.ts). get_server tells Claude (lib/mcp.ts).
 // From inside a container these are the numbers of the whole machine, and `/` is on the disk that also holds the images, the logs and the database.
 import { readFileSync } from 'node:fs';
 import { readFile, statfs } from 'node:fs/promises';
-import { availableParallelism, cpus, freemem, totalmem, uptime } from 'node:os';
+import { availableParallelism, cpus, freemem, hostname, totalmem, uptime } from 'node:os';
 import { performance, PerformanceObserver } from 'node:perf_hooks';
 import { sql } from 'drizzle-orm';
-import { box, type Stood } from '../db/schema';
+import { box, type Stood, type Whole } from '../db/schema';
 import { type Range, stretch } from './crowd';
 import { db, rows } from './db';
 
 const MB = 2 ** 20;
-/** Megabytes, and hours since it was switched on. */
-export type Box = { memory: number; memoryOf: number; swap: number; swapOf: number; disk: number; diskOf: number; processors: number; hours: number };
+/** Megabytes, and hours since it was switched on. id: as in db/schema.ts. */
+export type Box = { id: string; memory: number; memoryOf: number; swap: number; swapOf: number; disk: number; diskOf: number; processors: number; hours: number };
 /** From city on: what only the city server knows, as in db/schema.ts. */
-export type Minute = { cpu: number; memory: number; swap: number; disk: number; city?: number; busy?: number; queue?: number | null; late?: number; stood?: Stood | null; used?: number; cars?: number; step?: number; each?: number; own?: number; pace?: number; lent?: number | null; walk?: number };
+export type Minute = { cpu: number; memory: number; swap: number; disk: number; city?: number; busy?: number; queue?: number | null; late?: number; stood?: Stood | null; used?: number; cars?: number; step?: number; each?: number; own?: number; pace?: number; lent?: number | null; walk?: number; whole?: Whole };
 
 /** Used and in all, from /proc/meminfo. Where there is no such file, as on a Mac, none. */
 export function swapped(info: string): [used: number, of: number] {
@@ -21,13 +21,15 @@ export function swapped(info: string): [used: number, of: number] {
   return [Math.round((of - kb('SwapFree')) / 1024), Math.round(of / 1024)];
 }
 export async function look(): Promise<Box> {
-  const [d, info] = await Promise.all([statfs('/'), readFile('/proc/meminfo', 'utf8').catch(() => '')]), [swap, swapOf] = swapped(info), size = (blocks: number) => Math.round((blocks * d.bsize) / MB);
+  const [d, info, id] = await Promise.all([statfs('/'), readFile('/proc/meminfo', 'utf8').catch(() => ''), readFile('/proc/sys/kernel/random/boot_id', 'utf8').catch(hostname)]), [swap, swapOf] = swapped(info), size = (blocks: number) => Math.round((blocks * d.bsize) / MB);
   return {
+    id: id.trim(), // not the name of the machine: each container has one of its own
     memory: Math.round((totalmem() - freemem()) / MB), memoryOf: Math.round(totalmem() / MB), swap, swapOf,
     disk: size(d.blocks - d.bfree), diskOf: size(d.blocks - d.bfree + d.bavail), // without what only root may fill, as df counts
     processors: availableParallelism(), hours: uptime() / 3600,
   };
 }
+export const whole = (b: Box): Whole => ({ id: b.id, processors: b.processors, memory: b.memoryOf, swap: b.swapOf, disk: b.diskOf });
 /** Tells how busy all processors together were since it was last asked, from 0 to 1. */
 export function meter() {
   const read = () => cpus().reduce(([busy, all], { times: t }) => { const b = t.user + t.nice + t.sys + t.irq; return [busy + b, all + b + t.idle]; }, [0, 0]);
@@ -135,6 +137,9 @@ export type Lately = Record<'cpu' | 'busy' | 'queue' | 'late' | 'city', number |
 /** The same of the city servers of the other cities, for those that are running. What the machine does is in the first one's alone. */
 export const elsewhere = () => rows<Pick<Lately, 'busy' | 'queue' | 'late' | 'city'> & { town: string }>(sql`
   select town, avg(busy)::float8 as busy, avg(queue)::float8 as queue, max(late)::int as late, max(city)::int as city from towns where at > now() - interval '15 minutes' and city is not null group by 1 order by 1`);
+/** The last minute that the server of the first city noted about its machine. Null: none in the last quarter of an hour. */
+export type Its = { at: number; cpu: number; lent: number | null; memory: number; swap: number; disk: number; whole: Whole | null };
+export const newest = async (): Promise<Its | null> => (await rows<Its>(sql`select (extract(epoch from at) * 1000)::float8 as at, cpu::float8 as cpu, lent::float8 as lent, memory, swap, disk, whole from box where at > now() - interval '15 minutes' order by box.at desc limit 1`))[0] ?? null;
 /** The copies of the database outside this machine, in the words of deploy/backup.sh, which makes them: when the last one was sent, how big it is and how many seconds one of an hour took, when the last one of a night was (tried: put into an empty Postgres and counted), and what went wrong since with those of the night (trouble) and of the hour. */
 export type Copy = { at?: number; mb?: number; seconds?: number; tried?: number; trouble?: string; hour_trouble?: string };
 /** The time of the one that is overdue: one comes every hour, and one every night. From before there were any by the hour, `tried` is not there. Nothing: all is well. */

@@ -498,6 +498,13 @@
       "when": 1798642641535,
       "tag": "0070_packs",
       "breakpoints": true
+    },
+    {
+      "idx": 71,
+      "version": "7",
+      "when": 1798649432561,
+      "tag": "0071_front",
+      "breakpoints": true
     }
   ]
 }

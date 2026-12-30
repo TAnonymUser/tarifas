@@ -353,7 +353,9 @@ export const afar = pgTable('afar', {
 
 /** A long moment in which the city stood still. All in milliseconds, but at (the clock when it was over) and open (how many seconds it had been the city by then). work: it had a processor. clearing: of that, about how long Node took to clear up its memory. queue: it was ready, but the processors had something else to do. What is left it waited for something, like the disk. Without work and queue the machine does not say. what: the parts of the server that took the longest just then (server/parts.ts), threads being how long it waited for those of the traffic. */
 export type Stood = { at: number; ms: number; open: number; work?: number; queue?: number; clearing: number; what?: Record<string, number> };
-/** How the machine was doing, minute by minute, in megabytes: the city server notes it, get_server tells it (lib/box.ts). */
+/** A machine: which one (the same for all that runs on it, and another one after it was switched off and on), its processors, and how many megabytes it has in all. */
+export type Whole = { id: string; processors: number; memory: number; swap: number; disk: number };
+/** How the machine that the server of the first city runs on was doing, minute by minute, in megabytes: that server notes it, get_server tells it (lib/box.ts). Until 29 December 2026 that was the front. */
 export const box = pgTable('box', {
   at: timestamp({ withTimezone: true }).primaryKey(), // a whole minute
   cpu: real().notNull(), // how busy all processors together were, from 0 to 1
@@ -374,6 +376,21 @@ export const box = pgTable('box', {
   pace: real(), // milliseconds from the beginning of one step to the beginning of the next, on average: 100 while all is done in time. Null with one thread
   lent: real(), // how much of the minute's work of this machine had to wait because the host gave its processors to other customers, from 0 to 1
   walk: real(), // milliseconds that the same small piece of work took (stroll() in lib/box.ts): how fast the machine was in that minute
+  whole: jsonb().$type<Whole>(), // which machine it was. Null: the version that ran then did not say
+});
+
+/** The same of the front, the machine with the web, Caddy and the database: every copy of the web notes it (lib/front.ts). */
+export const front = pgTable('front', {
+  at: timestamp({ withTimezone: true }).primaryKey(), // a whole minute
+  cpu: real().notNull(), // as in `box`, and so are the next four
+  lent: real(),
+  memory: integer().notNull(),
+  swap: integer().notNull(),
+  disk: integer().notNull(),
+  busy: real().notNull(), // how much of the minute the busiest copy of the web was at work, from 0 to 1. Each can only do one thing at a time: at 1 it no longer keeps up
+  used: real().notNull(), // how many processors a copy of the web kept busy in all: the one that took the most
+  connections: integer().notNull(), // to the database, from everywhere
+  connectionsOf: integer('connections_of').notNull(), // as many as it allows
 });
 
 /** What `crowd`, `afar` and `box` have about the first city, for all the others: how many there were minute by minute, how far from the middle, and how their city server was doing. The names are the same, so whoever asks one of them can ask this: `about` in lib/crowd.ts. */
