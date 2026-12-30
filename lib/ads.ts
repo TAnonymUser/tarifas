@@ -47,7 +47,8 @@ export function hanging(all: Ad[], t = Date.now()): (Ad & { part: number | null 
   const turned = [...by.values()].map((l) => l.map((_, i) => l[(i + Math.floor(t / TURN)) % l.length])), places = turned.map(() => 0);
   for (let i = 0, left = MOST; left > 0 && turned.some((l) => l.length > i); i++) turned.forEach((l, k) => l.length > i && left > 0 && (places[k]++, left--)); // one each, and then the next: with too many for all, every package still has what it was promised, on fewer posters
   const theirs = turned.flatMap((l, k) => l.slice(0, places[k]).map((a) => ({ ...a, part: a.pack!.share && a.pack!.share / places[k] })));
-  return [...theirs, ...up.filter((a) => !a.pack).map((a) => ({ ...a, part: a.share }))].slice(0, MOST);
+  const alone = up.filter((a) => !a.pack), first = [...alone].sort((a, b) => +!!b.share - +!!a.share || +!!b.hash - +!!a.hash), stay = new Set(first.slice(0, MOST - theirs.length)); // when a package begins and there is no room for all, the game's own go first, and last of all what has a percentage
+  return [...theirs, ...alone.filter((a) => stay.has(a)).map((a) => ({ ...a, part: a.share }))];
 }
 /** What stands on one of the game's own. The player's browser draws those, so here is a canvas that only listens. */
 export function words(id: string): string[] {
@@ -57,8 +58,9 @@ export function words(id: string): string[] {
 }
 /** For the game: its own by name, the others by the address of the picture. parts: who has a percentage of the shelters. */
 export async function showing() {
-  const l = hanging(await adverts()), name = (a: Ad) => a.hash || a.id;
-  return { on: l.map(name), parts: Object.fromEntries(l.flatMap((a) => (a.part ? [[name(a), a.part]] : []))) as Record<string, number> };
+  const l = hanging(await adverts()), name = (a: Ad) => a.hash || a.id, parts: Record<string, number> = {};
+  for (const a of l) if (a.part) parts[name(a)] = (parts[name(a)] || 0) + a.part;
+  return { on: [...new Set(l.map(name))], parts }; // the same picture may have been uploaded twice: it hangs once, with what both have
 }
 export async function picture(hash: string) {
   const [p] = await (await db()).select({ type: ads.type, picture: ads.picture }).from(ads).where(eq(ads.hash, hash)).limit(1);

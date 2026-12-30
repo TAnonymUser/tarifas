@@ -8,6 +8,8 @@ import { divided } from './ads';
 import { db, rows } from './db';
 import { address } from './radio';
 import { RUNS, type Span, reserved, state } from './runs';
+import { settled } from './settings';
+import { child } from './terms';
 
 export const KEPT = 60; // packages at most, also those that are over
 export type Pack = Span & { id: string; name: string; link: string; small: string; adults: boolean; share: number | null; key: string; shared: boolean; guests: string[] };
@@ -98,20 +100,21 @@ const some = () => rows(sql`select 1 from pack_guests g join packs p on p.id = g
 export async function sponsors(player: string): Promise<Sponsor[]> {
   const known = new Set(sponsored().map((g) => g.id));
   if (!known.size || !(await some())) return [];
+  const minor = child((await settled()).quiet[player] || 0); // they have said so on the wireless. What their browser says of their age no longer counts
   const l = await rows<{ guest: string; pack: string; name: string; link: string; small: string; adults: boolean; ends: number | null }>(sql`
     select g.guest, p.id as pack, p.name, p.link, p.small, p.adults, ${ms('ends')} as ends from pack_guests g join packs p on p.id = g.pack_id
     where ${RUNS} and not exists (select 1 from meetings m where m.pack_id = p.id and m.guest = g.guest and m.player_id = ${player}::uuid) order by g.guest`);
-  return l.filter((g) => known.has(g.guest)).map(({ small, adults, ends, ...g }) => ({ ...g, ...(small && { small }), ...(adults && { adults }), ...(ends !== null && { until: ends }) }));
+  return l.filter((g) => known.has(g.guest) && !(g.adults && minor)).map(({ small, adults, ends, ...g }) => ({ ...g, ...(small && { small }), ...(adults && { adults }), ...(ends !== null && { until: ends }) }));
 }
-/** One of them has got in. The page only says who sits in the back, as for every ride: which package that is, and whether it runs, we know ourselves. Whoever opens the page anew on the way tells us again, under another name for the ride: that is the same meeting, also when the package is over by then. */
-export async function gotIn(player: string, ride: string, guest: string) {
+/** One of them has got in. pack: whose they were when they waved, and that is what the driver sees. It may be over by then, or have lost them to another one, but not for longer than somebody stands at the kerb.
+    Whoever opens the page anew on the way tells us again, under another name for the ride: that is the same meeting. */
+export async function gotIn(player: string, ride: string, guest: string, pack: string) {
   if (!book[guest]?.sponsor) return;
-  const met = await rows(sql`
-    insert into meetings (ride, pack_id, guest, player_id, city) select r.id, p.id, g.guest, r.player_id, s.city from rides r join sessions s on s.id = r.session_id, pack_guests g join packs p on p.id = g.pack_id
-    where r.id = ${ride}::uuid and r.player_id = ${player}::uuid and g.guest = ${guest} and ${RUNS} on conflict (pack_id, guest, player_id) do update set ride = excluded.ride returning 1`);
-  if (!met.length) await rows(sql`
-    update meetings m set ride = r.id from rides r where r.id = ${ride}::uuid and r.player_id = ${player}::uuid and m.player_id = r.player_id and m.guest = ${guest} and not m.done and m.at > now() - interval '1 day'
-      and m.at = (select max(at) from meetings where player_id = r.player_id and guest = ${guest})`);
+  const its = sql`r.id = ${ride}::uuid and r.player_id = ${player}::uuid`;
+  if ((await rows(sql`update meetings m set ride = r.id from rides r where ${its} and m.pack_id = ${pack} and m.guest = ${guest} and m.player_id = r.player_id returning 1`)).length) return;
+  await rows(sql`
+    insert into meetings (ride, pack_id, guest, player_id, city) select r.id, p.id, ${guest}, r.player_id, s.city from rides r join sessions s on s.id = r.session_id, packs p
+    where ${its} and p.id = ${pack} and (p.starts is null or p.starts <= now()) and (p.ends is null or p.ends > now() - interval '1 hour') and (p.running or p.updated_at > now() - interval '1 hour') on conflict do nothing`);
 }
 /** They have paid. */
 export const droveThem = async (player: string, ride: string) => void (await rows(sql`update meetings set done = true where ride = ${ride}::uuid and player_id = ${player}::uuid and not done`));

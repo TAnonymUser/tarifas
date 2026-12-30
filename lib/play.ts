@@ -35,7 +35,7 @@ const ride = { session: z.uuid(), ride: z.uuid() };
 
 export const Start = z.object({ touch: z.boolean(), quality: maybe(words(10)), hour: num(24), weather: words(10), loadMs: maybe(num(600_000).transform(Math.round)), visit: z.uuid().optional(), city, fresh: z.boolean().optional().catch(undefined), ...place }); // fresh: no passenger has paid them yet, as far as the browser knows. A page from before the tutorial says nothing
 export const Beat = z.object({ session: z.uuid(), seconds: num(120), her: num(120).optional().catch(undefined), km: num(10), frameMs: num(1000), thinned: z.partialRecord(z.enum(LEVELS), num(120)).optional().catch(undefined), log: Log.optional().catch(undefined), hear: z.boolean().optional().catch(undefined), ...place }); // her: of the seconds, those of a ταξιτζού. A page from before 29 Dec 2026 says nothing. hear: somebody is there for the answer
-export const Board = z.object({ ...ride, passenger: words(60), voice: words(20), tourist: z.boolean(), destination: words(120) });
+export const Board = z.object({ ...ride, passenger: words(60), voice: words(20), tourist: z.boolean(), destination: words(120), sponsor: z.string().max(20).optional() }); // sponsor: the package of the advertiser whose passenger this is
 export const Ride = z.object({
   ...ride, outcome: z.enum(['paid', 'left']), seconds: num(20_000), km: num(200), talk: z.array(line).max(200),
   paid: z.object({ fare: num(500), tip: num(500), story: num(1500), cut: num(1500), stars: num(5), times: num(3) }).optional(),
@@ -81,7 +81,7 @@ const mine = (player: string, id: string) => and(eq(rides.id, id), eq(rides.play
 export async function board(player: string, b: z.infer<typeof Board>) {
   if (!(await open(player, b))) return;
   await (await db()).update(rides).set({ passenger: b.passenger, voice: b.voice, tourist: b.tourist, destination: b.destination }).where(mine(player, b.ride));
-  await gotIn(player, b.ride, b.voice).catch((e) => console.warn('[play] sponsor:', why(e)));
+  if (b.sponsor) await gotIn(player, b.ride, b.voice, b.sponsor).catch((e) => console.warn('[play] sponsor:', why(e)));
 }
 export async function finish(player: string, r: z.infer<typeof Ride>) {
   if (!(await open(player, r))) return;
