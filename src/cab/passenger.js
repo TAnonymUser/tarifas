@@ -361,6 +361,7 @@ export function* build(M, who, face) {
   if (bare) bare.forEach((all, i) => strip(P, all, i * 2 - 1));
   if (who.slim) bare?.forEach((all) => slimmer(P, all, who.arms));
   if (who.slim) for (let i = 0; i < count; i++) P[i * 3 + 2] *= lerp(1, who.slim, sm(-0.13, -0.20, P[i * 3 + 1])); // narrower shoulders, and all below them
+  if (who.knees) for (let i = 0; i < count; i++) if (P[i * 3 + 1] < -0.6) P[i * 3 + 2] *= lerp(1, who.knees, sm(0, 0.25, P[i * 3])); // closer together: beside the driver there is the tunnel between the seats
   for (let i = 0; i < ix.length; i += 3) {
     const a = F[ix[i]] * 3, b = F[ix[i + 1]] * 3, c = F[ix[i + 2]] * 3;
     const ux = P[b] - P[a], uy = P[b + 1] - P[a + 1], uz = P[b + 2] - P[a + 2], vx = P[c] - P[a], vy = P[c + 1] - P[a + 1], vz = P[c + 2] - P[a + 2];
