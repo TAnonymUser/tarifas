@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { type Cab, City, FLAG, T, telling, type ToPlayer, type Word } from './city';
+import { type Cab, City, FLAG, type Rammed, type Step, T, telling, type ToPlayer, type Word } from './city';
 import { holds, LAST, MOST } from '../lib/settings';
 
 const FULL = holds(1); // as many as a city with few licences holds
@@ -1013,6 +1013,74 @@ test('the city says whose fault a crash was, the same to both, and to nobody who
   c.city.bump('a', 2, [1, 0], 6); // hard once more, and from a page from before
   assert.deepEqual([asked.length, c.got.a.length, c.last('b', 'bump')?.share], [2, heard, 0]);
   assert.ok(!JSON.stringify(c.city.save()).includes('behind'), 'nothing of it is handed over');
+});
+/** Two and more in a street where a drives into b with every blow, whoever is told to be at fault. */
+function rough(ramming: 'on' | 'watch' | 'off', more: Partial<ConstructorParameters<typeof City>[0]> = {}) {
+  const put: Rammed[] = [], counts: string[] = [], io = { blame: (a: Step[]) => ({ share: a.at(-1)!.v > 8 ? 1 : 0, why: 'behind' }), rammed: (r: Rammed) => void put.push(r), warned: () => 600, tally: (what: string) => void counts.push(what), ...more }, c = open(3, 0, true, io);
+  c.city.change({ ...c.city.settings, ramming });
+  const blow = (a: string, b: string, licence: number) => {
+    c.wait(14);
+    for (let k = 10; k >= 0; k--) c.city.at(a, [-k, 0, 0, 10, 0, c.t]), c.city.at(b, [4.7 - k * 0.5, 0, 0, 5, 0, c.t]), k && c.skip(100);
+    for (const id of ['a', 'b', 'c']) c.city.alive(id);
+    c.city.bump(a, licence, [1, 0], 9, c.t);
+  };
+  c.drive('a', 'b', 'c');
+  return { ...c, put, counts, blow, settings: () => c.city.settings };
+}
+test('whoever goes on driving into one cab is warned, is written down, and the two drive through each other', () => {
+  const c = rough('on');
+  c.blow('a', 'b', 2);
+  assert.deepEqual([c.last('a', 'fault')?.last, c.last('b', 'bump')?.last], [undefined, undefined]);
+  c.blow('a', 'b', 2);
+  assert.deepEqual([c.last('a', 'fault')?.last, c.last('b', 'bump')?.last, c.put.length], [600, undefined, 0]); // only the one who is warned reads it
+  c.blow('a', 'b', 2);
+  assert.deepEqual([c.put.map((p) => [p.id, p.licence, p.kind, p.hits.length, p.mild]), c.counts], [[['a', 1, 'same', 3, false]], ['warned', 'apart']]);
+  assert.deepEqual([c.last('a', 'fault')?.apart, c.last('b', 'bump')?.apart, c.last('a', 'set')?.apart, c.last('b', 'set')?.apart, c.last('c', 'set')?.apart], [true, true, [[2, 600]], [[1, 600]], undefined]);
+  const heard = c.got.b.filter((m) => m.t === 'bump').length;
+  c.blow('a', 'b', 2);
+  assert.equal(c.got.b.filter((m) => m.t === 'bump').length, heard, 'nothing gets through any more');
+  c.blow('c', 'b', 2);
+  assert.equal(c.got.b.filter((m) => m.t === 'bump').length, heard + 1, 'but others do');
+});
+test('a page that is opened anew hears through whom it drives, and all are solid again when it is over', () => {
+  const c = rough('on');
+  for (let i = 0; i < 3; i++) c.blow('a', 'b', 2);
+  c.city.join('b'), c.wait(1);
+  assert.equal(c.last('b', 'set')?.apart?.[0][0], 1);
+  const { city } = open(3);
+  city.load(JSON.parse(JSON.stringify(c.city.save()))); // a restart
+  assert.equal(city.save().rams.through.length, 1);
+  for (let i = 0; i < 62; i++) c.wait(10), ['a', 'b', 'c'].forEach((id) => (c.city.join(id), c.city.alive(id)));
+  assert.deepEqual([c.city.save().rams.through.length, c.last('b', 'set')?.apart ?? []], [0, []]);
+});
+test('watching puts nobody out and warns nobody, and off does nothing at all', () => {
+  const c = rough('watch');
+  for (let i = 0; i < 3; i++) c.blow('a', 'b', 2);
+  assert.deepEqual([c.put.map((p) => p.mild), c.counts, c.got.a.some((m) => 'last' in m)], [[true], ['apart'], false]);
+  c.city.change({ ...c.settings(), ramming: 'off' }), c.wait(1);
+  assert.deepEqual([c.last('a', 'set')?.apart ?? [], c.city.save().rams.through], [[], []]);
+  const off = rough('off');
+  for (let i = 0; i < 5; i++) off.blow('a', 'b', 2);
+  assert.deepEqual([off.put, off.counts], [[], []]);
+});
+test('friends may do to each other what they like', () => {
+  const c = rough('on');
+  c.city.mates({ friends: [{ of: 'a', is: 'b' }, { of: 'b', is: 'a' }], asks: [], blocked: [] } as never);
+  for (let i = 0; i < 5; i++) c.blow('a', 'b', 2);
+  assert.deepEqual([c.put, c.counts], [[], []]);
+});
+test('whoever has lost their cab for it reads until when and what comes next, does not get in again, and does as soon as it is over', () => {
+  const c = rough('on'), until = c.t + 600_000;
+  c.city.change({ ...c.settings(), parked: { a: until } });
+  assert.deepEqual([c.last('a', 'out'), c.hung.at(-1), c.state('a')], [{ t: 'out', why: 'rammed', until, next: 600 }, 'a', undefined]);
+  c.city.join('a');
+  assert.deepEqual([c.state('a'), c.last('a', 'out')?.why], [undefined, 'rammed']);
+  c.city.change({ ...c.settings(), banned: { a: until * 2 } }), c.city.join('a');
+  assert.deepEqual(c.last('a', 'out'), { t: 'out', why: 'admin', until: until * 2 }); // a ban goes before it
+  c.city.change({ ...c.settings(), banned: {} }), c.wait(601), c.city.join('a');
+  assert.notEqual(c.state('a'), undefined);
+  c.city.change({ ...c.settings(), ramming: 'watch', parked: { b: c.t + 600_000 } });
+  assert.equal(c.state('b'), 'drive'); // switched back to watching, all may drive
 });
 test('whoever is muted by one is not heard by that one, and by ten is off the air for ten minutes', () => {
   const c = radio();
