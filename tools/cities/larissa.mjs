@@ -166,10 +166,15 @@ export default {
   thinned: { streets: /^(Ανδρέα Παπανδρέου|Σάκη Καράγιωργα|Κίμωνος Σανδράκη)$/, strips: /^(Ανδρέα Παπανδρέου|Κίμωνος Σανδράκη)$/, islands: [[-1355, 222], [1586, 563], [1712, -415]] },
   /** In panoramas of August 2026 the strip between the two directions is some four metres wide, with a rail on either side: measured against the lanes. */
   shoulders: [[/^Ανδρέα Παπανδρέου$/, 4.2]],
-  /** Metres, half of the carriageway where the map only knows of two lanes (tools/widen.mjs). Ιωαννίνων, in six panoramas of October 2022: 8.6 to 11 m from kerb to kerb, measured against the wheels of cars. */
+  /** Metres, half of the carriageway where the map only knows of two lanes (tools/widen.mjs). Διακλάδωση from the bridge of the Πηνειός to where its directions part, in photographs of July 2025: a lane and more than a metre beside it to the guard rail.
+   * Ιωαννίνων, in six panoramas of October 2022: 8.6 to 11 m from kerb to kerb, measured against the wheels of cars. */
   wide: [
+    { names: /^Διακλάδωση Λάρισας$/, box: [1700, -2060, 1900, -500], hw: 5 },
     { names: /^Ιωαννίνων$/, box: [-2520, 500, -780, 700], hw: 4.8 },
   ],
+  /** The same photographs: no pavement there, no trees in a row and nobody parked, but dry grass and gravel. And a rail, except before the workshops. */
+  verges: [{ names: /^Διακλάδωση Λάρισας$/, box: [1700, -2060, 1900, -670] }],
+  guarded: [{ names: /^Διακλάδωση Λάρισας$/, east: [[-790, -668], [-1700, -900]], west: [[-735, -668], [-1755, -920]] }],
   /** Seven photographs of April 2026 along it have the barrier all the way. At the level crossing of Ηρώων Πολυτεχνείου there is none, and of the other streets by the railway no picture. */
   railside: /^Λαττάμυας$/,
   /** Διακλάδωση over the Πηνειός: hardly a rise in the photographs of July 2025, where ours went up five metres and down again within a hundred. */

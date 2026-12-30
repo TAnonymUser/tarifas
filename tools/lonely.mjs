@@ -1,5 +1,5 @@
 // Nobody leaves a car where there is no house, shop or bus to walk to. The map gives every street with room for them cars at the kerb, and a city whose map reaches far into the fields has thousands of them out there.
-// This marks such streets, takes their cars away, and those of the avenues in PLACE.unparked.  CITY_ID=larissa node tools/lonely.mjs
+// This marks such streets, takes their cars away, and those of the avenues in PLACE.unparked and of the roads in PLACE.verges.  CITY_ID=larissa node tools/lonely.mjs
 //   graph.json               the mark that tools/halfup.mjs heeds (`lone` in src/game/nav.js), and no lane keeps off a car that is gone
 //   c/*.bin                  the cars and scooters
 // It works on the map as it is, and may run as often as one likes. Run it before tools/halfup.mjs, stands, avenues and pieces.
@@ -8,6 +8,7 @@ import { fileURLToPath } from 'node:url';
 import { PLACE } from './cities/index.mjs';
 import { CHUNK, Hash, X0, Z0 } from './geo.mjs';
 import { far, lines, open, repaint, Town, whole, write } from './halfup.mjs';
+import { bare } from './verge.mjs';
 import { inPublic } from './whole.mjs';
 
 const Q = 50; // stored units per metre
@@ -37,6 +38,7 @@ export function lonely(nav, walls) {
   return nav.edges.filter((e) => {
     if (!e || e.cls > 5) return false;
     if (e.one && e.cls < 3 && PLACE.unparked?.test(nav.names[e.name]?.[0] || '')) return true;
+    if (bare(nav, e)) return true;
     const n = Math.max(2, Math.round(e.len / 15));
     let out = 0;
     for (let k = 0; k < n; k++) { const [x, z] = nav.at(e, ((k + 0.5) / n) * e.len); out += alone(x, z); }

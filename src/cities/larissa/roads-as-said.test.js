@@ -57,6 +57,10 @@ test('Ιωαννίνων has the width that was measured', async () => {
   const { said } = await import('../../../tools/widen.mjs'), roads = nav.edges.filter((e) => said(nav, e));
   assert.ok(roads.length > 30 && roads.every((e) => e.hw > said(nav, e) - 0.05 && e.fwd.length === 1 && e.bwd.length === 1), 'CITY_ID=larissa node tools/widen.mjs');
 });
+test('nobody walks where photographs show a bare verge', async () => {
+  const { bare } = await import('../../../tools/verge.mjs'), roads = nav.edges.filter((e) => bare(nav, e));
+  assert.ok(roads.length > 10 && roads.every((e) => e.walk < 1 && !e.sides[0] && !e.sides[1]), 'CITY_ID=larissa node tools/verge.mjs');
+});
 test('the noise barrier of Λαττάμυας stands beside the street as it is', async () => {
   const [{ lines }, { RAILSIDE }] = await Promise.all([import('../../../tools/railside.mjs'), import('./railside-map.js')]);
   assert.deepEqual(RAILSIDE, lines(nav, new Town()), 'CITY_ID=larissa node tools/railside.mjs');

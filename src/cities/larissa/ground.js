@@ -12,8 +12,8 @@ import { FUEL } from './fuel-map.js';
 import { GARAGES } from './garages-map.js';
 import { LOCAL, TRADES } from './trades.js';
 
-/** How the noise barrier of Λαττάμυας looks in photographs: green panels below, clear ones above between green posts. Nothing here is transparent, so thin pale bars stand for those. */
-const LOOKS = { 9001: { base: 1.8, wall: 0x2c7a55, cap: 0x3f8a66, rail: 1.5, iron: 0xb4c4c0, pillars: 3.4 } };
+/** How the noise barrier of Λαττάμυας looks in photographs: green panels below, clear ones above between green posts. Nothing here is transparent, so thin pale bars stand for those. 9002 is the guard rail of Διακλάδωση. */
+const LOOKS = { 9001: { base: 1.8, wall: 0x2c7a55, cap: 0x3f8a66, rail: 1.5, iron: 0xb4c4c0, pillars: 3.4 }, 9002: { beam: 0.74, iron: 0xa3a8aa, posts: 4 } };
 
 export default {
   stands: STANDS, fuel: FUEL, garages: GARAGES,

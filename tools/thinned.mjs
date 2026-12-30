@@ -5,6 +5,7 @@ import { PLACE } from './cities/index.mjs';
 import { CHUNK, X0, Z0 } from './geo.mjs';
 import { open, Town, whole, write } from './halfup.mjs';
 import { OLEANDER } from './streets.mjs';
+import { bare } from './verge.mjs';
 
 const Q = 50; // stored units per metre
 const ROW = 3.5; // metres from the kerb: what stands further back is no street tree, and photographs do show trees there
@@ -30,6 +31,8 @@ function between(nav, x, z) {
 export function goes(nav, { streets, strips, islands = [] }) {
   const rounds = islands.map(([x, z]) => { const q = nav.nearest(x, z, 60, (e) => e.cls < 5 && e.one); return [x, z, q.d - q.e.hw]; });
   return (x, z, kind) => {
+    const road = nav.nearest(x, z, WIDE, (e) => bare(nav, e));
+    if (road && road.d < road.e.hw + ROW) return true;
     if (rounds.some(([a, b, r]) => { const d = Math.hypot(x - a, z - b); return d < r || (d < NEAR && between(nav, x, z)); })) return true;
     const q = nav.nearest(x, z, WIDE, (e) => e.one && e.cls < 3), name = q && nav.names[q.e.name]?.[0];
     if (!q || !streets?.test(name)) return false;

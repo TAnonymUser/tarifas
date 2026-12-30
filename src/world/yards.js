@@ -114,6 +114,11 @@ export function build(P, i, j, H, fine) {
       strip(0.35, -0.1, 0.3, K.hedge, n, HEDGE, 0xffffff, l / 1.5), strip(-0.3, K.hedge, -0.35, -0.1, back, HEDGE, 0xffffff, l / 1.5), strip(0.3, K.hedge - 0.04, -0.3, K.hedge - 0.04, up, HEDGE, 0xb8c4a8, l / 1.5, 0.6);
       continue;
     }
+    if (K.beam) { // a guard rail
+      strip(0.05, K.beam - 0.31, 0.05, K.beam, n, PLAIN, K.iron), strip(-0.05, K.beam, -0.05, K.beam - 0.31, back, PLAIN, K.iron), strip(0.05, K.beam, -0.05, K.beam, up, PLAIN, K.iron);
+      if (fine) for (let k = 0, m = Math.max(1, Math.round(l / K.posts)); k < m; k++) { const t = k / m, x = a[0] + (b[0] - a[0]) * t, z = a[1] + (b[1] - a[1]) * t; P.box([x - ox, ground(x, z) - 0.3, z - oz], d, [n[0], n[2]], 0.04, 0.04, K.beam + 0.2, PLAIN, K.iron); }
+      continue;
+    }
     const pic = K.pic ?? PLAIN, u = K.pic ? l / 1.1 : 1, v = K.pic ? (K.base + 0.3) / 0.9 : 1;
     strip(0.12, -0.3, 0.12, K.base, n, pic, K.wall, u, v), strip(-0.12, K.base, -0.12, -0.3, back, pic, K.wall, u, v);
     if (fine && !K.rail) strip(0.17, K.base - 0.01, 0.17, K.base + 0.07, n, PLAIN, K.cap), strip(-0.17, K.base + 0.07, -0.17, K.base - 0.01, back, PLAIN, K.cap);
