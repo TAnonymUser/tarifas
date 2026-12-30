@@ -22,7 +22,7 @@ import { why } from '../lib/why';
 import { Adverts } from './adverts';
 import { type Bought, City, type Saved, type ToPlayer, telling } from './city';
 import { books, fares, minute, remember, returned, shifts } from './past';
-import { Quarters, quarters, steps, threads } from './quarters';
+import { beats, Quarters, quarters, steps, threads } from './quarters';
 import { says } from './top';
 import { Streets, streets } from './traffic';
 import type { Channel } from './turns';
@@ -362,7 +362,7 @@ const go = steps((now) => traffic.tick(now, city.wheels()), () => {
   }
 });
 let beat = 0, away = 0; // away: until when most of those who drive may still be on their way here from the city before
-setInterval(() => {
+beats(STEP, () => {
   if (!open) return;
   beat++;
   if (many < 2) health.step();
@@ -378,7 +378,7 @@ setInterval(() => {
   if (beat % 5 === 0 && (now >= away || city.together)) city.queues();
   if (now < away && !city.together) return;
   go(now);
-}, STEP);
+});
 setInterval(() => open && (city.tick(), adverts.tick()), 1000);
 setInterval(() => { // a word now and then, so that they know the line is good, and whether there still is a radio
   for (const l of ears) if (l.channel && l.channel !== tuned(l)) (l.channel = 1), onto(l); // it has closed. When there is one again they are not taken there without having asked
