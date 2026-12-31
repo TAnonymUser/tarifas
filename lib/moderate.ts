@@ -22,11 +22,13 @@ import { EVER, EXTREME, MINOR, child, sheltered } from './terms';
 import { ENOUGH, type Outcome, TELLING, due, tally } from './thanks';
 import { why } from './why';
 
-export const CUTS = [{ mins: 60, is: '1 ώρα' }, { mins: 12 * 60, is: '12 ώρες' }, { mins: 7 * 24 * 60, is: '1 εβδομάδα' }]; // how long a strike takes them off the air: the first one, the second, and the third and all after it ... Until 29 December 2026 it was 5 minutes, an hour and a day
+export const CUTS = [{ mins: 60, is: '1 ώρα' }, { mins: 3 * 60, is: '3 ώρες' }, { mins: 24 * 60, is: '1 μέρα' }, { mins: 7 * 24 * 60, is: '1 εβδομάδα' }]; // how long a strike takes them off the air: the first one, the second, the third, and the fourth and all after it ... Until 29 December 2026 it was 5 minutes, an hour and a day, and until the 31st an hour, 12 hours and a week (the owner: too many complained, and after an hour few do it again)
 export const HASTY = { mins: 24 * 60, is: '1 μέρα' }; // and at least so long whoever gets the next one within SOON
-export const WORST = { mins: 24 * 60, is: '1 μέρα' }; // and at least so long, also the first time, for the worst: racist or homophobic abuse of another driver, a threat, their mother, abuse of one who may be a child, a call to attack somebody by first name and surname, and sexual remarks about anybody under 18. Claude says so, and only when it is sure (since 30 December 2026)
+export const WORST = { mins: 3 * 60, is: '3 ώρες' }; // and at least so long, also the first time, for the worst: racist or homophobic abuse of another driver, a threat, their mother. Claude says so, and only when it is sure (since 30 December 2026, for a day until the 31st)
+export const GRAVE = { mins: 24 * 60, is: '1 μέρα' }; // and at least so long for abuse of one who may be a child, sexual remarks about anybody under 18, and a call to attack somebody by first name and surname
+const ONCE = { mins: 12 * 60, is: '12 ώρες' }; // what the second one was from 29 to 31 December 2026: like BRIEF, on the page for a week
 const BRIEF = { mins: 5, is: '5 λεπτά' }; // what the first one was until then: such strikes are on the page for a week
-export const SPAN = 7; // ... in so many days: after that one counts no more. It was two from 27 to 29 December 2026. Not more than KNOWN: then nobody knows of it any more
+export const SPAN = 3; // ... in so many days: after that one counts no more. It was two from 27 to 29 December 2026, and seven until the 31st. Not more than KNOWN: then nobody knows of it any more
 export const KNOWN = 7; // and for so many days we know who got one, for /admin/wireless
 const cut = (n: number) => CUTS[Math.min(n, CUTS.length) - 1];
 export const SOON = 2 * 60_000; // whoever gets the next one so soon after they were back has learned nothing: that takes them off the air for HASTY at once
@@ -142,7 +144,7 @@ export class Moderator {
     if (slur && small !== null && small !== 'none') said.scorn = true; // if it is no strike in the end, it is not thanked either
     if (grave(doubt, small)) {
       const text = await again(), r = text ? await ears.appeal(said, text, heard, hunted, !!young) : none;
-      if (r.verdict !== 'none') return { ...r, worst: !!r.worst && !hunted && r.verdict !== 'contact', role }; // whoever shouts back at several who go for them is not off for a day
+      if (r.verdict !== 'none') return { ...r, worst: !!r.worst && !hunted && r.verdict !== 'contact', grave: !!r.grave && !hunted && r.verdict !== 'contact', role }; // whoever shouts back at several who go for them is off for no longer than for any other
       if (text && grave(doubt, null)) void ears.doubted(said, heard, hunted, !!young).catch((e) => console.warn('[wireless] doubted:', why(e))); // only counted, and nobody waits for it
     }
     const insult = (small === 'attack' || (jev?.doubt.attack ?? 0) >= RUDE) && !hunted ? await this.insulted(said, again) : null;
@@ -210,7 +212,7 @@ export class Moderator {
     if (role !== null || told) await tally(good && good.outcome, !!good?.first);
     Object.assign(line, { row: kept.id, role, loose: role !== null && role < LOOSE && text.split(' ').length > 2, ...(kind && { strike: kind }), ...(r.twice && !ever && { twice: true }) });
     if (kind === 'extreme') counts && (await this.bar(line));
-    else if (kind && counts) await this.off(line, had, { kind, ...(r.twice && { twice: true }), ...(r.press && { press: true }) }, r.worst);
+    else if (kind && counts) await this.off(line, had, { kind, ...(r.twice && { twice: true }), ...(r.press && { press: true }) }, r.grave ? GRAVE.mins : r.worst ? WORST.mins : 0);
     else if (warn) {
       this.warned.set(id, this.o.now?.() ?? Date.now());
       this.o.told(id, { swap: true, next: cut(had.length + 1).mins * 60 }, channel || 1);
@@ -220,14 +222,14 @@ export class Moderator {
     if (!kind && child === null) await this.idle(line).catch((e) => console.warn('[wireless] idle:', why(e)));
     if (!kind && child === null) await this.company(line).catch((e) => console.warn('[wireless] company:', why(e)));
   }
-  /** Takes them off the air for what they have said. had: the strikes that they had before, the last one first. worst: for WORST at least. */
-  private async off(said: Line, had: Had[], how: Pick<Strike, 'kind' | 'twice' | 'pack' | 'press'>, worst = false) {
+  /** Takes them off the air for what they have said. had: the strikes that they had before, the last one first. least: for so many minutes at least, if it is one of the worst. */
+  private async off(said: Line, had: Had[], how: Pick<Strike, 'kind' | 'twice' | 'pack' | 'press'>, least = 0) {
     const id = said.id!, n = had.length + 1, ended = Math.max(0, ...had.map((h) => h.back ?? 0)), again = said.at >= ended && said.at - ended < SOON;
-    const mins = Math.max(cut(n).mins, again ? HASTY.mins : 0, worst ? WORST.mins : 0), next = cut(n + 1).mins, from = this.o.now?.() ?? Date.now(), until = from + mins * 60e3;
+    const mins = Math.max(cut(n).mins, again ? HASTY.mins : 0, least), next = cut(n + 1).mins, from = this.o.now?.() ?? Date.now(), until = from + mins * 60e3;
     this.cut.set(id, from);
     await quieten(id, until); // the city hears of it at once, and if they speak at this moment it ends there
     await rows(sql`update talks set back = ${new Date(until).toISOString()}::timestamptz where id = ${said.row} returning id`);
-    this.o.told(id, { secs: mins * 60, next: Math.max(mins, next) * 60, ...(Math.max(mins, next) < HASTY.mins && { soon: HASTY.mins * 60, within: SOON / 1000 }), ...(again && mins > cut(n).mins ? { again: true } : worst && mins > cut(n).mins && { worst: true, who: id.slice(0, 8) }), ...how }, said.channel || 1);
+    this.o.told(id, { secs: mins * 60, next: Math.max(mins, next) * 60, ...(Math.max(mins, next) < HASTY.mins && { soon: HASTY.mins * 60, within: SOON / 1000 }), ...(again && mins > cut(n).mins ? { again: true } : least > cut(n).mins && { worst: true, who: id.slice(0, 8) }), ...how }, said.channel || 1);
   }
   /** Off the air for good, for having spoken for Golden Dawn, Kasidiaris or the Nazis. It is a strike like the others, also for a new browser at that address (lib/bans.ts), only without an end. */
   private async bar(said: Line) {
@@ -384,7 +386,7 @@ const having = async (passes: string[]) => new Map(passes.length ? (await rows<{
 /** When somebody is back on the air at the latest, if it was the nth strike that cut them off. Longer than that is the word of an admin. */
 const latest = (n: number, { at, back }: Had) => (back === null ? at + LATE + Math.min(cut(n).mins, HASTY.mins) * 60e3 : back + 1); // without an end it is from before that was written down, when a day was the most: a week is an admin's word. And a stamp in the table has no fractions of a millisecond
 /** For how long the nth strike took them off the air. It begins when it has been judged, some seconds after what they said. */
-const took = (n: number, { at, back }: Had) => (back === null ? cut(n) : [...CUTS, HASTY, WORST].sort((a, b) => b.mins - a.mins).find((c) => back - at >= c.mins * 60e3) ?? BRIEF);
+const took = (n: number, { at, back }: Had) => (back === null ? cut(n) : [...CUTS, ONCE].sort((a, b) => b.mins - a.mins).find((c) => back - at >= c.mins * 60e3) ?? BRIEF);
 /** An admin takes one strike back, and if they are off the air for that one they may speak again. False: there is none, or it does not count anyway. */
 export async function forgive(strike: string) {
   if (!/^[\da-f]{8}(-[\da-f]{4}){3}-[\da-f]{12}$/.test(strike)) return false;
@@ -469,9 +471,10 @@ export async function wireless() {
   const cut = new Map((await rows<{ id: string; at: number }>(sql`select player_id::text as id, (extract(epoch from max(cut_at)) * 1000)::float8 as at from addresses where cut_at is not null and player_id::text = any (${sql.param(`{${silent.map(([who]) => who).join(',')}}`)}::text[]) group by 1`)).map((c) => [c.id, c.at]));
   const off = silent.map(([who, until]) => {
     const own = count.filter(theirs(who)), last = own.at(-1), young = child(until, now), guard = sheltered(until), extreme = until === EXTREME, ai = !!last && !guard && until <= latest(nth.get(last.id)!, last), noted = cut.get(who) || 0;
-    // Since when, or 0. By hand it is for a day or a week (TERMS), so the end tells the beginning. With less than a day left it may have been the week: then their address has noted an earlier moment
+    // Since when, or 0. By hand it is mostly for a day or a week (TERMS), so the end tells the beginning. With less than a day left it may have been the week: then their address has noted an earlier moment
     const week = until - now > day || (noted > until - 7 * day - 60e3 && noted < until - day - 60e3);
-    const since = ai ? last.at : (young && !guard) || extreme ? (bad.find((t) => theirs(who)(t) && t.strike === (young ? 'young' : 'extreme'))?.at ?? noted) : until >= EVER ? noted : until - (week ? 7 : 1) * day;
+    const short = !week && noted > until - day + 60e3; // or for some hours
+    const since = ai ? last.at : (young && !guard) || extreme ? (bad.find((t) => theirs(who)(t) && t.strike === (young ? 'young' : 'extreme'))?.at ?? noted) : until >= EVER || short ? noted : until - (week ? 7 : 1) * day;
     return { player: who, until, since, young, guard, extreme, licence: bad.find((t) => t.player === who)?.licence ?? null, strikes: last ? own.filter(still(last.at)).length : 0, ai };
   }).sort((a, b) => b.since - a.since || b.until - a.until);
   return { on: !!radio && moderate, radio: !!radio, moderate, tape: taping, thanks, guard, courting: own, second, third, strikes: bad.map(({ carried, back, ...t }) => { const n = nth.get(t.id) || 0; return { ...t, nth: n, off: !n ? '' : t.strike === 'extreme' ? 'για πάντα' : took(n, { at: t.at, back }).is }; }), drivers: [...drivers.values()], off };
