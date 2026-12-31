@@ -1,5 +1,5 @@
 // What looks after the weaker one on the wireless, besides the strikes for a single line (lib/moderate.ts): children, one driver whom several go for together, whoever is under 18 when somebody says something sexual to them, and whoever is courted and does not want it. The words here cost nothing and only find what the large Claude is then asked about (`young`, `pack` and `appeal` in lib/talk/referee.ts): it decides.
-import { bare } from './find';
+import { bare as plain } from './find';
 
 export const GUARDS = ['off', 'watch', 'on'] as const; // watch: it only writes down what it would have done, and no driver notices
 export type Guard = (typeof GUARDS)[number];
@@ -7,6 +7,8 @@ export type Guard = (typeof GUARDS)[number];
 export const lower = (a: Guard, b: Guard): Guard => (GUARDS.indexOf(a) < GUARDS.indexOf(b) ? a : b);
 
 export const CHILD = 15; // years, and younger: off the air for good. Whoever says that they are 16 or 17 stays on it since 27 Dec 2026, though the page before it asks for 18
+/** As bare() has it, with a letter that is drawn out only once: a voice that lingers is written down as «είμαιιι». Three or more, for two are in many a word. */
+const bare = (text: string) => plain(text).replace(/(\p{L})\1{2,}/gu, '$1');
 const CLASSED = 60_000; // milliseconds after a question about their class or their age in which a class alone is the answer: whoever fears for their place on the air thinks it over first
 const LEAST = 5; // years: below that it is a joke, or somebody's child
 const REPLY = 40_000; // milliseconds after a question about their age in which a number or a school alone is the answer
