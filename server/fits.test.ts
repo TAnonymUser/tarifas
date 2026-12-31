@@ -96,3 +96,21 @@ test('the page puts it on the cabs that are there and on those that come later',
   o.dress({ of: [[1]], all: undefined }), assert.deepEqual(seen(), [undefined, heard(PRIUS), undefined]);
   o.dress({ of: [], all: true }), assert.deepEqual(seen(), [undefined, undefined, undefined]);
 });
+
+test('of a cab that is somebody\'s own the others hear its plate and its text, by the number on the roof, and an old page nothing', () => {
+  let t = 1e6, got: Record<string, ToPlayer[]> = {};
+  const city = new City({ now: () => t, send: (id, m) => void (got[id] ??= []).push(m), close() {}, chance: () => 0, seal: () => '', open: () => null }, { licences: 9, radio: 0, moderate: false, quiet: {} });
+  const wait = (secs: number) => { for (let i = 0; i < secs; i++) (t += 1000), city.tick(); }, told = (id: string) => { const all = (got[id] || []).filter((m) => m.t === 'deeds'); got[id] = []; return all; };
+  const drive = (id: string, new_ = true) => (city.join(id, undefined, null, true, false, true, false, true, false, new_), city.take(id), city.people.get(id)!.licence);
+  wait(T.grace / 1000);
+  const a = drive('a');
+  drive('b'), drive('old', false), wait(2);
+  assert.deepEqual(told('b'), [{ t: 'deeds', of: [], all: true }]);
+  city.deeds(new Map([['a', { plate: 'TAE-1358', text: 'Μαρία' }]])), wait(3);
+  assert.deepEqual([told('b'), told('old')], [[{ t: 'deeds', of: [[a, 'TAE-1358', 'Μαρία']] }], []]);
+  city.deeds(new Map([['a', { plate: 'TAE-1358', text: 'Μαρία' }]])), wait(3), assert.deepEqual(told('b'), []);
+  city.deeds(new Map([['a', { plate: 'TAE-1358', text: '' }]])), wait(3), assert.deepEqual(told('b'), [{ t: 'deeds', of: [[a, 'TAE-1358', '']] }]);
+  drive('c'), wait(3), assert.deepEqual(told('c'), [{ t: 'deeds', of: [[a, 'TAE-1358', '']], all: true }]);
+  told('b'), city.leave('a'), wait(3);
+  assert.deepEqual(told('b'), [{ t: 'deeds', of: [[a]] }], 'whoever gets that number next has an ordinary cab');
+});

@@ -20,6 +20,7 @@ import { voiced } from '@/lib/prompts';
 import { type Plan, again, setPrices } from '@/lib/prices';
 import { drop as dropAd, turnOn } from '@/lib/radio';
 import { bringOut, isApp } from '@/lib/releases';
+import { wipe } from '@/lib/deeds';
 import { UNGIVEN, give, restore } from '@/lib/saves';
 import { keepPass as holdPass } from '@/lib/refunds';
 import { GIFTS, HOLDERS, LEAST, MODES, MONTHS, SECONDS, THIRDS, DAILY as MOST_REWARDS, type Mode, READINGS, STANDS, STORIES, TASTES, TUTORIALS } from '@/lib/settings';
@@ -178,6 +179,11 @@ export async function ban(id: string, term: Term | null): Promise<Told> {
 export async function bringBack(id: string): Promise<Told> {
   await requireAdmin();
   return player(id) && (await restore(id)) ? null : { error: GONE };
+}
+/** What stands on the doors of their own cab comes off and they can write nothing more, or they may again. */
+export async function shutDoor(id: string, shut: boolean): Promise<Told> {
+  await requireAdmin();
+  return typeof id === 'string' && /^[\da-f]{8}(-[\da-f]{4}){3}-[\da-f]{12}$/.test(id) && (await wipe(id, shut === true)) ? null : { error: GONE };
 }
 /** A pass, for nothing. */
 export async function givePass(id: string, hours: number): Promise<Told> {

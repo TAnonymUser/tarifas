@@ -65,6 +65,7 @@ One droplet, Docker Compose, four containers, and twice as many of `web` and `ci
 | `dial on/off`, `heard at` | `ad {at, in, hash, secs, gain}` |
 | `stands` in `join`: this page knows of the taxi ranks | `stands [[which, cabs in line, who waits, who walks to which cab], …]` of those within 400 m, when something has changed |
 | `top` in `join`: this page knows of the leaderboard; `stars {n, mean}`, its own | `top {euros, stars}`, each `{list: [[licence, value], …], of, me: [place, value]}`, when something has changed |
+| `deeds` in `join`: this page knows of cabs that are somebody's own | `deeds {of: [[licence, plate, text], …], all}`: whose cab is their own, once a second if something has changed; only the number: it is not any more |
 | `mates` in `join`: this page knows of friends | `mates {here: [[tie, licence, 1 if only just, what they call them], …], asks, last}`: the friends who drive here, and how many ask to be one, when something has changed |
 
 - **Who is who:** the signed `tarifas` cookie we already have. `/play/join` gives one to new players before the socket opens. The server checks `Origin`, the size of messages and how many arrive.
@@ -277,6 +278,18 @@ What a driver has done so far, in the menu over the street (`src/ui/career.js`):
 - **It comes from the books** (`rides`), every ten seconds. The page says what a ride has brought, so that can be made up. When a ride began and ended is our own clock: nobody gets more than 45 € at once and 2.50 € a minute, and a ride of under 15 seconds is none. Of its stars a page may say 0.3 more than the books, for the thanks of colleagues are not in there.
 - **Whoever has not touched anything for three minutes is not on it,** nor who has been cut off for more than one.
 - **One line for whoever gets into the first ten or three, or drops out** (`src/game/top.js`). In an empty cab, not for one place too few, and ten minutes apart, then twenty, then forty: three in the first hour at the most. With five minutes and each list by itself (the first evening, 26 Dec 2026) it was one in 80 minutes of driving, but one driver heard four in 26.
+
+## A cab of their own
+
+From the last rank on a driver can buy a cab of their own in the garage (`src/game/deed.js`, `src/game/own.js`, `lib/deeds.ts`, the table `deeds`). It costs 600 € of the game's money, once, and brings nothing but two things that others see: a plate that nobody else has, in every city, and a few words on the front doors. It earns no more and drives no better.
+
+- **The money is taken in the browser**, where all of it is, and only when our server says that the cab is new. The server looks at what it knows itself: 15 good rides, as for the third channel (`lib/veterans.ts`), and rides that brought 600 €.
+- **The plate** is given out by our server and is none of those that ordinary cabs carry (`common`). The number on the roof stays what it is, and the wireless, mutes, strikes and the panel go on using it.
+- **What stands on the doors** is written by the driver, up to 18 letters. A small Claude looks at it first (`lib/talk/lettering.ts`, Haiku); what it refuses the large one reads anew, because the small one is sometimes too strict. 88 and 1488 never get through. If nobody answers, the old text stays. Ten tries a day.
+- **An admin can take it off** on the card of a player (`wipe_door`). That driver can write nothing more until an admin lets them.
+- **Of children** (see above) the others see neither plate nor text (`lib/owners.ts`). Whoever has muted somebody does not see their text either.
+- **It is painted** into one picture for the ten nearest of them (`src/actors/doors.js`), by the shader of whatever else is on a cab (`finery.js`). A page on a machine without real cars or plates shows an ordinary cab.
+- It goes along to another device (`lib/moves.ts`), stays after a new game, and does not go along with the code of a pass.
 
 ## Friends
 

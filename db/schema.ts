@@ -650,6 +650,18 @@ export const saves = pgTable('saves', {
   savedAt: now('saved_at'),
 }, (t) => [index('saves_v').on(t.v)]);
 
+/** A cab of one's own (lib/deeds.ts): bought once, and theirs for good. */
+export const deeds = pgTable('deeds', {
+  playerId: uuid('player_id').primaryKey().references(() => players.id, { onDelete: 'cascade' }),
+  plate: text().notNull().unique(), // in Latin letters, TAE-1358. No two in all cities have the same
+  city: city(), // where it was bought
+  text: text().notNull().default(''), // on its doors, once it has been checked. What was refused is not kept
+  shut: boolean().notNull().default(false), // an admin has taken a text off, and until they allow it again nothing new can be written
+  tries: integer().notNull().default(0), // how many texts were handed in since then
+  triesAt: timestamp('tries_at', { withTimezone: true }),
+  at: now('at'),
+});
+
 /** Who went on driving into others, and what came of it: see lib/rams.ts. Not tied to `players`, like `addresses`. They are deleted after 30 days. */
 export const rammings = pgTable('rammings', {
   id: uuid().primaryKey().defaultRandom(),

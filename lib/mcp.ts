@@ -67,6 +67,7 @@ import { LAST24 } from './period';
 import { BACK } from './kept';
 import { bringOut, now as releasedNow, said } from './releases';
 import { APPS, NEWS } from '../src/apps.js';
+import { wipe } from './deeds';
 import { UNGIVEN, give, restore } from './saves';
 import { GIVES, called } from '../src/game/bought.js';
 import { DAYS, ORDERS, barred, droveIn, named, player, top as ranked } from './player';
@@ -522,6 +523,7 @@ database: what it is at this very moment: connections, questions at work, those 
         ...(p.moves.length && { moved: { means: 'Everything they have went to another device by a code from the menu, and there they got a new short name (lib/moves.ts)', times: p.moves.map((m) => ({ at: when(m.at), ...brief({ came_from: m.from?.slice(0, 8), went_to: m.gone ? undefined : m.to?.slice(0, 8), wiped_for: m.gone ? m.to?.slice(0, 8) : undefined }) })) } }),
         ...(p.before && { before_a_new_game: { euros: n1(p.before.money, 2), rides: p.before.done, until: when(p.before.at) } }),
         ...(p.cab && { in_the_cab: p.cab }),
+        ...(p.deed && { own_taxi: { plate: p.deed.plate, ...brief({ from_player_on_the_doors: p.deed.text, may_not_write_there: p.deed.shut }) } }),
         strikes: p.strikes, said_in_48_hours: p.lines, from_players: p.said.map((t) => ({ at: when(t.at, 19), ...brief({ said: t.text, trouble: t.trouble, strike: t.strike }) })),
       };
     },
@@ -1067,6 +1069,15 @@ And how many credits are left at ElevenLabs, without which no passenger answers,
       const is = await give(await anybody(name), things);
       if (typeof is === 'string') throw new Refused(UNGIVEN[is]);
       return { ok: `${is.map(called).join(', ')}: μπαίνουν στο ταξί σε δύο λεπτά το πολύ, ή μόλις ανοίξει ξανά η σελίδα.` };
+    },
+  }),
+  wipe_door: tool({
+    title: 'Take the text off somebody\'s own taxi', does: ['shutDoor'], ends: true,
+    about: 'A driver of the last rank can buy a taxi of their own and write a few words on its doors, which all others see. An AI checks them first. This takes the words off for everybody within a minute, and the driver can write nothing more there; the taxi and its plate stay theirs. With allow they may write again, and what stood there does not come back. own_taxi in get_player says what stands there.',
+    takes: z.strictObject({ driver: Driver.describe('The short name from get_city, get_player or read_wireless'), allow: z.boolean().default(false).describe('Lets them write there again') }),
+    async run({ driver: name, allow }) {
+      if (!(await wipe(await anybody(name), !allow))) throw new Refused('Δεν έχει δικό του ταξί.');
+      return { ok: allow ? 'Μπορεί να ξαναγράψει στην πόρτα.' : 'Σβήστηκε, και δεν γράφει άλλο στην πόρτα.' };
     },
   }),
   read_wireless: tool({

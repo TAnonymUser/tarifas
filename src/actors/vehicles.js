@@ -9,6 +9,7 @@ import { BMW, MAKE_OF, MAKES_GLSL, MERCEDES, PLAIN, REAL, ROWS, SKODA, badges, f
 import { coat, first, improve, tops } from './models.js';
 import { Bikes } from './bikes.js';
 import { MOTOS } from './motos.js';
+import { READ, own, placeOf } from './doors.js';
 import { ABOVE, FORCE, LAMPS, PLATE_GLSL, POLICE as FORCED, PRIVATE, UNMOUNT, letters, mount, plate } from './plates.js';
 import { casts, CLOSE, MIDDLE } from '../world/rings.js';
 import { KEEN, LEAN, PLATES, REAL_CARS, SMALL } from '../level.js';
@@ -200,8 +201,12 @@ export class Vehicles {
     return ((this.fine ??= {})[id] ??= coat(this.mats, this.sign, SIGNS, (s) => refine(s, SIZES[id])));
   }
   /** What c has on, for its place i in p, one of the meshes of a pool. The first one in a pool has to wait until all of that pool can wear the shader for it, and is a plain cab until then: see `tailor`. */
-  fit(pool, p, i, c) {
-    if (p.mesh.material === pool.fitted) dressed(p.paint.array, i * 3, c.fit);
+  fit(pool, p, i, c, d = 0, now = 0) {
+    if (p.mesh.material === pool.fitted) {
+      dressed(p.paint.array, i * 3, c.fit);
+      const place = PLATES && c.deed && d < READ ? placeOf(c.muted ? { ...c.deed, text: '' } : c.deed, now) : -1; // whom one does not want to hear one need not read either
+      if (place >= 0) mount(p.paint.array, i * 3, own(place) - (c.plate || 0)); // in place of the plate that every cab has
+    }
     else if (!pool.sent && pool.model) this.wanted ??= pool;
   }
   /** Has the card make that shader, and then puts it on. ready: a promise for when it is made, for something that wears it. There is one for all these cars, and only the first of them takes long. */
