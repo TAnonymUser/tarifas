@@ -59,7 +59,7 @@ export class Touch {
       <button class="park" data-do="free" aria-label="Λύστε το χειρόφρενο" hidden><b>P</b></button>
       <div class="gears"><button data-do="up" aria-label="Ταχύτητα πάνω">${icon(PLUS)}</button><output aria-label="Ταχύτητα"></output><button data-do="down" aria-label="Ταχύτητα κάτω">${icon(MINUS)}</button></div>
       <button class="round horn" data-do="horn" aria-label="Κόρνα">${icon(HORN)}</button><button class="round chart" data-do="map" aria-label="Χάρτης">${icon(MAP)}</button><button class="round dots" data-do="dots" aria-label="Περισσότερα" aria-expanded="false">${icon(DOTS)}</button>
-      <div class="rest" hidden>${REST.map(([does, d, name]) => `<button data-do="${does}">${icon(d)}<span>${name}</span></button>`).join('')}</div>`;
+      <div class="drawer" hidden>${REST.map(([does, d, name]) => `<button data-do="${does}">${icon(d)}<span>${name}</span></button>`).join('')}</div>`;
     root.append(box);
     const wheel = box.querySelector('.wheel'), rail = wheel.firstChild, knob = rail.firstChild;
     this.lamps = [...wheel.querySelectorAll('.stalk button')];
@@ -133,7 +133,7 @@ export class Touch {
     press(act('horn'), () => on.horn(true), null, () => on.horn(false));
     press(act('map'), on.map, null, () => {}); // not on a click: with the other thumb on the wheel or the gas there is none
     // Behind the dots: open until something in there or beside it is pressed. On letting go, or the finger would press what is under it by then
-    const rest = box.querySelector('.rest'), dots = act('dots'), open = (is) => ((rest.hidden = !is), dots.setAttribute('aria-expanded', is), box.classList.toggle('open', is));
+    const rest = box.querySelector('.drawer'), dots = act('dots'), open = (is) => ((rest.hidden = !is), dots.setAttribute('aria-expanded', is), box.classList.toggle('open', is));
     press(dots, () => (open(rest.hidden), rest.hidden || on.dots()), null, () => {});
     addEventListener('pointerdown', (e) => rest.hidden || rest.contains(e.target) || dots.contains(e.target) || open(false), true);
     for (const [does, run] of [['window', on.window], ['smoke', on.smoke], ['freddo', on.freddo], ['palm', on.palm], ['hand', on.hand], ['hazard', () => on.flash(0)]]) press(act(does), () => {}, null, (e) => e.type === 'pointerup' && (open(false), run()));
