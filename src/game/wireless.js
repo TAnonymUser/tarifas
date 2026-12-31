@@ -44,6 +44,7 @@ const LOOKS = `
 .air[hidden], .air [hidden] { display: none !important; }
 body:not(.touch) .playing:has(> .air:not([hidden])) > .toast { bottom: 84px; } /* a message, or the car radio with its volume: above the button, never over it */
 :not(.playing) > .air { visibility: hidden; }
+.padded.touch .air[data-now=shut]:not([data-fresh]) { visibility: hidden; } /* closed, and with a controller nobody presses it: Y opens it, and so does the menu. It is back as soon as a finger is on the screen */
 .air button { font: inherit; color: #fff; background: var(--panel); border: 0; border-radius: 4px; padding: 9px 13px; cursor: pointer; pointer-events: auto; touch-action: none; user-select: none; -webkit-user-select: none; }
 .air button:hover { background: #0a0e16; }
 .air .key { position: relative; overflow: hidden; display: flex; align-items: center; gap: 9px; }
