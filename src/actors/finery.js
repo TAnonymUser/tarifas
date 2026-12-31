@@ -308,7 +308,7 @@ export const DENTS_GLSL = /* glsl */ `
   vec4 dentOf(float no){ return mod(floor(vec4(no, no / 3., no / 9., no / 27.) + .01), 3.); }
   /** Metres inwards, and how far the bonnet has come up. tip: half the car. */
   vec2 dentAt(vec3 p, vec4 n, float tip){
-    vec4 on = step(1.5, n); float d = 0., folds = 1. + .38 * sin(p.x * 23. + p.y * 31.) * sin(p.z * 27. - p.y * 17.);
+    vec4 on = step(1.5, n); float d = 0., folds = 1. + .2 * sin(p.x * 23. + p.y * 31.) * sin(p.z * 27. - p.y * 17.);
     if (on.x > .5) d += .17 * dentIn(p, vec3(tip - .04, .5, .56), vec3(.5, .42, .38));
     if (on.y > .5) d += .19 * dentIn(p, vec3(-tip + .04, .6, -.68), vec3(.42, .4, .4));
     if (p.z < 0. ? on.z > .5 : on.w > .5) { float s = sign(p.z); d += .13 * dentIn(p, vec3(-.52, .34, s * .86), vec3(.46, .2, .34)) + .07 * dentIn(p, vec3(.42, .34, s * .86), vec3(.4, .18, .3)); }
@@ -322,11 +322,11 @@ const SCUFFS_GLSL = /* glsl */ `
     float side = step(.5, abs(n.z)), l = p.z < 0. ? no.z : no.w, s = side * step(.5, l), e = p.x > 0. ? no.x : no.y, ends = step(.5, e) * smoothstep(tip - .75, tip - .4, abs(p.x));
     float where = max(s * max(dentLow(vec2(p.x + .5, p.y - .41), vec2(.62, .13)), .9 * dentLow(vec2(p.x - .45, p.y - .36), vec2(.42, .1))), ends * dentLow(vec2(abs(p.z - (p.x > 0. ? .6 : -.66)), p.y - .5), vec2(.36, .22)) * smoothstep(1.4, .5, abs(n.y) * 2.));
     float level = max(s * l, ends * e), along = side > .5 ? p.x : p.z;
-    float lines = texture2D(tNoise, vec2(along * .5 + p.y * .7, p.y * 9. - along * .6)).g, spots = texture2D(tNoise, vec2(along, p.y) * 1.7).g;
-    float bare = where * smoothstep(mix(.64, .57, level - 1.), mix(.72, .66, level - 1.), lines * .8 + spots * .2 + where * .12);
-    vec3 under = mix(vec3(.17, .165, .16), vec3(.05), smoothstep(.5, .75, lines));
-    c = mix(c, under, bare * .92); rough = mix(rough, .75, bare); coat *= 1. - bare;
-    c *= 1. - .3 * where * step(1.5, level) * (1. - bare); // dirt from what it was
+    float lines = texture2D(tNoise, vec2(along * .4 + p.y * .7, p.y * 13. - along * .25)).g, spots = texture2D(tNoise, vec2(along, p.y) * 1.7).g;
+    float deep = lines * .8 + spots * .2 + where * .12, at = mix(.68, .625, level - 1.), bare = where * mix(smoothstep(at - .04, at + .04, deep), .1 + .15 * level, smoothstep(.02, .12, fwidth(deep))); // further away the lines run together, and do not crawl
+    vec3 under = mix(vec3(.27, .26, .25), vec3(.09), smoothstep(.55, .8, lines));
+    c = mix(c, under, bare * .85); rough = mix(rough, .75, bare); coat *= 1. - bare;
+    c *= 1. - .18 * where * step(1.5, level) * (1. - bare); // dirt from what it was
   }`;
 
 const change = (text, from, to) => {
