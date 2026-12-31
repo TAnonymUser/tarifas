@@ -10,4 +10,6 @@ export default [
 /** Real ones as well, where there is no plot for a roof: two pumps on the pavement. */
 export const PAVEMENT = [
   [39.357828, 22.953574], [39.357934, 22.950419], [39.358162, 22.950069], [39.362173, 22.934704], [39.361855, 22.934491], [39.370376, 22.939606], [39.370244, 22.935786], [39.370467, 22.954220],
+  // where the map has a Shell, and none of ours within 250 m: those are ours now, and sell (the owner, 31 Dec 2026)
+  [39.372544, 22.939596], [39.377362, 22.962662], [39.365185, 22.925788], [39.375714, 22.929675],
 ];
