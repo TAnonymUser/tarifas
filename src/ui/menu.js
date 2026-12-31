@@ -1,7 +1,7 @@
 // The first page: a poster over the street outside. What stands on it depends on who comes: for the first time, with a shift to go on with, or with a pass.
 import { CITY } from '#here';
 import { LOOK } from '#look';
-import { FIRST, SIGNS, cameFrom, depart, mapOf, onwards, passed, way, where } from '../cities/signs.js';
+import { FIRST, SIGNS, cameFrom, depart, into, mapOf, onwards, passed, real, way, where } from '../cities/signs.js';
 import { INSTAGRAM, PAGE } from '../game/follow.js';
 import { lasts } from '../game/lasts.js';
 import { tell, watch } from '../game/streams.js';
@@ -37,7 +37,7 @@ const HOW = `<div class="page"><h2>Πώς παίζεται</h2><ol>
   <li class="with-talk"><span class="for-keys">Κρατήστε το <kbd>Space</kbd></span><span class="for-pad">Κρατήστε το ${cap('lb')}</span><span class="for-touch">Πατήστε «Μιλήστε»</span> και πείτε του μια ιστορία. Όσο πιο τρελή, τόσο μεγαλύτερο το τιπ.</li>
   <li class="no-talk">Με πάσο του μιλάτε στο μικρόφωνο και σας απαντάει. Ο ασύρματος είναι για τους άλλους ταρίφες, δωρεάν.</li>
   <li>Τον πάτε εκεί που λέει, από τις ταμπέλες και από μνήμης. GPS δεν έχει.</li>
-  <li>Χαθήκατε; <span class="with-talk">Ρωτήστε τον, ή πατήστε</span><span class="no-talk">Πατήστε</span> <span class="for-keys"><kbd>T</kbd></span><span class="for-pad">${cap('up')}</span><span class="for-touch">«Πού στρίβω;»</span>, με μισή κούρσα, ως πέντε φορές τη μέρα. Από εκεί και πέρα βλέπετε κάθε στροφή. Στην πρώτη είναι δωρεάν.</li></ol>
+  <li>Χαθήκατε; <span class="with-talk">Ρωτήστε τον, ή πατήστε</span><span class="no-talk">Πατήστε</span> <span class="for-keys"><kbd>T</kbd></span><span class="for-pad">${cap('up')}</span><span class="for-touch">«Πού στρίβω;»</span>, με μισή κούρσα, ως πέντε φορές συνολικά. Από εκεί και πέρα βλέπετε κάθε στροφή. Στην πρώτη είναι δωρεάν.</li></ol>
   <p class="for-keys">Παίζεται και με χειριστήριο: το συνδέετε και πατάτε ένα κουμπί του.</p></div>`;
 const OWN = `<div class="page"><h2>Δικά σας κλειδιά</h2><form class="own" method="post" action="/talk/keys">
   <div class="enter"><p>Οι πελάτες σάς απαντούν με τα δικά σας credits. Θέλει λογαριασμό στην Anthropic και στην ElevenLabs. Πληρώνετε εκεί όσα λέτε: γύρω στο 1,5 σεντ η απάντηση, συν τη φωνή.</p>
@@ -81,7 +81,7 @@ function signs() {
 function change() {
   const open = onwards(CITY.id, document.documentElement.dataset.cities);
   if (!open.length) return '';
-  const link = ({ id }, says = '') => `<a href="${to(id)}" data-city="${id}">${says}${SIGNS[id].is}</a>`;
+  const link = ({ id }, says = '') => `<a href="${to(id)}" data-city="${id}">${says}${into(id)}</a>`;
   return `<p class="change">Είστε ${where(CITY.id)}. ${open.length > 1 ? `Αλλαγή σε ${open.slice(0, -1).map((o) => link(o)).join(', ')} ή ${link(open.at(-1))}` : link(open[0], 'Αλλαγή σε ')}</p>`;
 }
 
@@ -105,7 +105,7 @@ export class Menu {
     const m = (this.e = el('div', 'menu', `
       <div class="panel">
         <div class="about">${watch()}<h1 aria-label="Ταρίφας"><span>ΤΑΡΙ</span><span>ΦΑΣ</span></h1>
-        <p class="lead"><span>Οδηγείτε ταξί στην αληθινή ${SIGNS[CITY.id].is}, χωρίς GPS.</span> <span>Τα άλλα ταξί τα οδηγούν παίκτες.</span></p>
+        <p class="lead"><span>Οδηγείτε ταξί ${real(CITY.id)}, χωρίς GPS.</span> <span>Τα άλλα ταξί τα οδηγούν παίκτες.</span></p>
         ${last?.fresh ? `<a class="fresh" href="/nea" data-page="news"><b>Νέο</b><span>${esc(last.title)}</span>${last.more ? ` <em><span>+ ${last.more} <i>${last.more > 1 ? 'αλλαγές' : 'αλλαγή'} </i>ακόμα<i> το τελευταίο 24ωρο</i></span></em>` : ''}</a>` : ''}</div>
         <div class="set">
         <p class="pal" role="status"></p>
@@ -217,9 +217,9 @@ export class Menu {
     this.hud.root.classList.add('playing');
     this.start(this.again);
   }
-  /** How many pixels on the left are taken by the name of the game, for what hangs in the street beside it. null: the poster covers the street (style.css says the same of .signs). */
+  /** How many pixels on the left are taken by the name of the game, for what hangs in the street beside it. null: the poster covers the street, or it is a phone and there is more than one sign (style.css says the same of .signs): then no bare post stands there either. */
   get room() {
-    if (matchMedia('(max-height: 520px), (min-width: 721px) and (max-aspect-ratio: 11/10)').matches) return null;
+    if (matchMedia('(max-height: 520px), (min-width: 721px) and (max-aspect-ratio: 11/10)').matches || (this.links.length > 1 && innerWidth <= 720)) return null;
     return innerWidth > 720 ? Math.round(this.at('h1').getBoundingClientRect().right) : 0;
   }
   /** The signs are there from the first moment, while the street is still a picture: where they will hang in it, and with their post drawn into it. */

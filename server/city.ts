@@ -7,7 +7,7 @@ import type { Kind, Spoken } from '../lib/moderate';
 import type { Circle } from '../lib/mates';
 import { EVER, EXTREME, MINOR, sheltered } from '../lib/terms';
 import type { News } from '../lib/updates';
-import { type Eta, etas, FRESH, Pace } from './eta';
+import { type Eta, etas, FRESH, type Next, Pace } from './eta';
 import { type Around, type AtRank, type Mark, Reports, type What, atRank } from './reports';
 import { type Hit, type Kind as Rammer, Rams } from './rams';
 import { type Spawn, spawn } from './spawns';
@@ -68,7 +68,7 @@ const most = (id: string) => (id === BASE ? T.base : T.speech) / 100 + 30; // pi
 const JUMPED = 30; // metres at once: put somewhere else, and not driven there
 const JUMPS = 9; // times in a row that we do not believe it
 const NAME = 120; // letters of where somebody wants to go
-const NEARBY = 800; // metres: the cabs that a page hears of ten times a second. It draws them from 650 on (NEAR in src/actors/others.js), and by then has to know where they are going
+export const NEARBY = 800; // metres: the cabs that a page hears of ten times a second. It draws them from 650 on (NEAR in src/actors/others.js), and by then has to know where they are going
 const PASSED = 45; // metres from the front of a taxi rank at which one has seen who waits there
 const ONCE = 1 * S, ALSO = 4 * S, LIGHT = 5; // whatever else two cabs do to each other for so long is still the same crash, and for longer what is lighter than so many metres a second: whoever has just been hit still has a foot on the gas
 const SEEN = 150, OLDEST = 1.5 * S; // milliseconds ago that the other cab was where a page had it, if the page does not say, and at most
@@ -88,7 +88,7 @@ export type Saved = ReturnType<City['save']>;
 type Voice = number | typeof BASE;
 /** Who alone may speak on it for now: those who have paid for their pass, or an admin (`speak` in lib/settings.ts). */
 export type Only = Exclude<Mode, 'open'>;
-export type Out = 'idle' | 'late' | 'elsewhere' | 'admin' | 'refund' | 'near' | 'rammed' | 'old'; // near: somebody new, from the address of somebody who is kept out. rammed: they went on driving into others (rams.ts). old: from an app below the lowest version that an admin has set
+export type Out = 'idle' | 'late' | 'elsewhere' | 'admin' | 'refund' | 'near' | 'rammed' | 'old' | 'crowd'; // crowd: too many without a pass are here from their address (doorstep.ts). near: somebody new, from the address of somebody who is kept out. rammed: they went on driving into others (rams.ts). old: from an app below the lowest version that an admin has set
 export type ToPlayer =
   | { t: 'wait'; place: number; of: number; soon?: true; eta?: Eta; pass?: true } // soon: the city was just restarted and does not know yet how many are free. pass: waiting does not help, for now only whoever has a pass drives here
   | { t: 'offer'; licence: number; secs: number | null; spawn: Spawn; until?: number } // null: nobody is waiting, take your time. spawn: so that the page can load the place meanwhile. until: when what they have paid for ends
@@ -131,7 +131,7 @@ type Person = {
   elders: number; // and for the third, if they have it and are elsewhere
   only: Only | undefined; // whether they may only listen, as we last said
   marks: string; // what colleagues have told of, as we last said, or '' for nothing at all
-  eta?: Eta | null; hope: { at: number; place: number; eta: Eta } | null; // hope: the first thing they were told
+  eta?: Eta | null; hope: { at: number; place: number; eta: Eta; mean?: number } | null; // hope: the first thing they were told
   since: number; // in the queue
   paid: Bought | null;
   first: boolean; // a friend of somebody, on their first visit: in front of those who wait (lib/friends.ts)
@@ -180,7 +180,7 @@ type Io = Partial<Pick<Around, 'there' | 'standing'>> & {
   waited?(place: number, eta: Eta, minutes: number): void; // somebody's turn has come: what they were told, and what it was
 };
 
-type Rules = Omit<Settings, 'open' | 'direct' | 'friends' | 'mates' | 'rewards' | 'tastes' | 'gifts' | 'refundDays' | 'cap' | 'tutorial' | 'tutorialShare' | 'tutorialAnswers' | 'fine' | 'pick' | 'sonnet' | 'story' | 'storyFor' | 'storyShare' | 'storyReadings' | 'breaks' | 'speak' | 'tape' | 'thanks' | 'guard' | 'courting' | 'first' | 'banned' | 'parked' | 'ramming' | 'members' | 'second' | 'third'> & Partial<Pick<Settings, 'speak' | 'tape' | 'thanks' | 'banned' | 'parked' | 'ramming' | 'members' | 'second' | 'third'>>;
+type Rules = Omit<Settings, 'open' | 'direct' | 'friends' | 'mates' | 'rewards' | 'tastes' | 'gifts' | 'refundDays' | 'cap' | 'tutorial' | 'tutorialShare' | 'tutorialAnswers' | 'fine' | 'pick' | 'sonnet' | 'story' | 'storyFor' | 'storyShare' | 'storyReadings' | 'breaks' | 'speak' | 'tape' | 'thanks' | 'guard' | 'courting' | 'first' | 'banned' | 'parked' | 'ramming' | 'members' | 'second' | 'third' | 'perAddress'> & Partial<Pick<Settings, 'speak' | 'tape' | 'thanks' | 'banned' | 'parked' | 'ramming' | 'members' | 'second' | 'third' | 'perAddress'>>;
 /** Somebody who speaks. channel: 0 is all, for an admin. sent: how many tenths of a second have come from them. pieces: their words so far, if they are to be written down, and the same in better sound. */
 type Air = { id: string; licence: Voice; channel: Channel | 0; since: number; last: number; late: number; sent: number; pieces: Uint8Array[] | null; fine: Uint8Array[] };
 
@@ -270,6 +270,10 @@ export class City {
     return [...this.people.values()].filter((p) => states.includes(p.state));
   }
   /** Has a pass that is still good, bought or given. It is this that counts, not the number on the roof. */
+  /** Who is here without a pass, waiting or at the wheel. */
+  get guests() {
+    return [...this.people.values()].filter((p) => !this.vip(p)).map((p) => p.id);
+  }
   private vip = (p: Person) => !!p.paid && p.paid.until > this.io.now();
   /** Those still on the line, first in line first: whoever has a pass, then those whom a friend has sent, then the others as they came. Whoever has just lost the connection keeps the place but cannot be offered anything. */
   private queue() {
@@ -371,8 +375,8 @@ export class City {
     this.settle();
   }
   /** Somebody new comes from an address that is shut until then. */
-  refuse(id: string, until: number) {
-    this.io.send(id, { t: 'out', why: 'near', until });
+  refuse(id: string, until?: number, why: Out = 'near') {
+    this.io.send(id, { t: 'out', why, ...(until && { until }) });
     this.io.close(id);
   }
   /** Somebody new. */
@@ -557,7 +561,7 @@ export class City {
         const [p] = queue.splice(i, 1);
         held.add(licence);
         Object.assign(p, { state: 'offer', licence, offered: now, hurry: 0, told: '', ticketAt: 0, spawn: null });
-        if (p.hope && !this.vip(p)) this.io.waited?.(p.hope.place, p.hope.eta, (now - p.hope.at) / 60_000); // whoever buys a pass meanwhile goes past the queue: what we said was about something else
+        if (p.hope && !this.vip(p)) this.io.waited?.(p.hope.place, p.hope.eta, (now - p.hope.at) / 60_000), p.hope.mean !== undefined && this.pace.took(now, (now - p.hope.at) / 60_000, p.hope.mean); // whoever buys a pass meanwhile goes past the queue: what we said was about something else
         p.hope = null;
         return true;
       };
@@ -613,8 +617,14 @@ export class City {
     queue.forEach((p, i) => {
       if (!due && p.eta !== undefined) return;
       p.eta = told[i] || null;
-      if (p.eta) p.hope ||= { at: now, place: i + 1, eta: p.eta };
+      if (p.eta) p.hope ||= { at: now, place: i + 1, eta: p.eta, mean: this.pace.means[i] };
     });
+  }
+  /** For somebody who would join now without a pass, and what we go by. `guess` tells it to those who wait. */
+  get next(): Next {
+    const now = this.io.now(), queue = this.queue().filter(this.near), all = this.all('drive', 'offer'), free = this.left - queue.length;
+    const { eta, got, open } = this.pace.next(now, queue.filter((p) => !this.vip(p)).map((p) => (now - p.since) / 60_000));
+    return { eta: this.settings.members ? null : free > 0 ? [0, 0] : eta, got, minutes: open, pass: this.room, paid: all.filter((p) => p.state === 'drive' && this.vip(p)).length };
   }
   /** What to show us if we are not here any more when they next call. */
   private ticket(p: Person) {

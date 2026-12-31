@@ -683,7 +683,8 @@ for (const e of els.values()) {
   if (/^(bench|parking|bicycle_parking|post_box|atm|drinking_water|fountain|waste_basket|telephone|parking_entrance|artwork|information|attraction|viewpoint)$/.test(t.amenity || t.tourism || '')) continue;
   const p = P(e);
   const kind = t.amenity === 'pharmacy' ? 1 : /^(cafe|bar|pub|restaurant|fast_food)$/.test(t.amenity || '') ? 2 : t.shop === 'kiosk' ? 3 : t.amenity === 'bank' ? 4 : t.tourism === 'hotel' ? 5 : 0;
-  pois.push({ x: p[0], z: p[1], name: t.name.slice(0, 26), kind });
+  const name = PLACE.board ? PLACE.board(t.name, kind) : t.name;
+  if (name) pois.push({ x: p[0], z: p[1], name: name.slice(0, 26), kind });
 }
 if (PLACE.kiosks) kiosks.push(...corners({ edges, nodes: gNodes, along, inside: insideBuilding, kerb, known: [...kiosks, ...pois.filter((p) => p.kind === 3)], stops: asked('stops.json').map(P), ...PLACE.kiosks, log }));
 pois.push(...kiosks);
