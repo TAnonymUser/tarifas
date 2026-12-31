@@ -55,7 +55,7 @@ const ios = (ua) => / OS \d+_\d+/.test(ua) && { ios: ua.match(/ OS (\d+_\d+)/)[1
 function browser() {
   const ua = navigator.userAgent, name = ['Edg', 'OPR', 'SamsungBrowser', 'FxiOS', 'Firefox', 'CriOS', 'Chrome', 'Version'].find((n) => ua.includes(n + '/')) || '?';
   return {
-    browser: `${name === 'Version' ? 'Safari' : name} ${ua.split(name + '/')[1]?.match(/^\d+/)?.[0] || ''}`.trim(), system: ['Windows', 'Android', 'iPhone', 'iPad', 'Macintosh', 'CrOS', 'Linux'].find((n) => ua.includes(n)) || '?',
+    browser: `${name === 'Version' ? 'Safari' : name} ${ua.split(name + '/')[1]?.match(/^\d+/)?.[0] || ''}`.trim(), system: ['Xbox', 'Windows', 'Android', 'iPhone', 'iPad', 'Macintosh', 'CrOS', 'Linux'].find((n) => ua.includes(n)) || '?',
     ...ios(ua), app: APP, net: performance.getEntriesByType('navigation')[0]?.nextHopProtocol, size: [innerWidth, innerHeight, +devicePixelRatio.toFixed(2)], from: document.referrer && new URL(document.referrer).host,
   };
 }

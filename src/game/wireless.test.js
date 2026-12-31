@@ -555,7 +555,7 @@ test('whoever has spoken for Golden Dawn, Kasidiaris or the Nazis reads once tha
   assert.doesNotMatch([...signs[0], ...said].join(' '), /Κασιδιάρη/), assert.match(signs[0].join(' '), /ναζί.*Χρυσή Αυγή.*εξτρεμισμός.*ποτέ\..*hello@tarifas\.cab με τον κωδικό 1a2b3c4d\. .*εξτρεμισμό$/), assert.match(said[0], /για πάντα.*εξτρεμισμό/);
   w.cut('extreme'), w.on = false, w.cut('extreme');
   assert.equal(said.length, 2), assert.deepEqual(used, ['air cut']);
-  assert.match(said[1], /^Ασύρματος: .*εξτρεμισμό.*ναζί.*Χρυσή Αυγή\.$/), assert.doesNotMatch(said[1], /Κασιδιάρη/);
+  assert.match(said[1], /^Άλλος οδηγός, όχι εσείς, .*για πάντα: .*ναζί.*Χρυσή Αυγή\.$/), assert.doesNotMatch(said[1], /Κασιδιάρη/);
 });
 test('whoever has said that they are a child reads kind words, and the wireless closes until they say once more that they are an adult', () => {
   const real = globalThis.localStorage, kept = {}, signs = [], tuned = [];
