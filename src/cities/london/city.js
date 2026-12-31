@@ -17,7 +17,7 @@ export default {
   dytika: null,
   yard: () => false,
   sea: false,
-  land: null,
+  land: { half: 30000, net: 512 }, // flat, and nothing drawn on it yet: LOOK.hills
   cab: { paint: 0x0b0c0f, roof: null, line: [0.02, 0.02, 0.025], bonnet: 0x0b0c0f }, // black, and no line along the doors
   poster: { cab: '#1b1d22', ink: '#f6f1e4', red: '#a3162a', warm: '#ffcf4a' },
   plates: { british: true, cars: 'LB LD LF LK LR LX', cabs: 'LV' },

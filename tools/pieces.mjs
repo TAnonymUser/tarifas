@@ -161,7 +161,7 @@ if (watched && process.argv[1] === import.meta.filename) {
   files.set('walls.bin', drawn(SHEETS.flatMap((f) => readdirSync(inPublic(`${f}/c`)).flatMap((c) => [...standing(inPublic(`${f}/c/${c}`), ...c.split(/[_.]/, 2).map(Number))].map((h) => h.rings[0]))))); // for the city server alone
   const all = [...buildings({ inPublic, sheets: SHEETS, rim, RIM })], told = {}, sold = numbers(own('trades.bin') || Buffer.alloc(0));
   for (const [k, v] of numbered(new Nav().read(graph, places), all, told)) files.set(k, v);
-  if (sold.length) for (const [k, v] of trade(told, mapped(all), Array.from({ length: sold.length / 2 }, (_, k) => sold.subarray(k * 2, k * 2 + 2)))) files.set(k, v);
+  for (const [k, v] of trade(told, mapped(all), Array.from({ length: sold.length / 2 }, (_, k) => sold.subarray(k * 2, k * 2 + 2)))) files.set(k, v);
   const { CORNERS: measured } = await says('portraits/index.js'), { MOVED: moved = {} } = await says('portraits/moved.js');
   if (measured && Object.keys(measured).length) { // the houses measured on photographs
     const made = await (await import('./corner-files.mjs')).corners(Object.keys(measured));

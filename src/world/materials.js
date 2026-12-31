@@ -431,7 +431,7 @@ export async function makeMaterials(csm) {
           }
           return vec4(c, p.z);
         }`)
-      .replace('#include <map_fragment>', BRIEF ? wall(SHOP, LOOK.folk?.colour(FOLK)) : `
+      .replace('#include <map_fragment>', BRIEF ? wall(SHOP, LOOK.folk?.colour(FOLK), LOOK.folk) : `
         fGlow = vec3(0.);
         #ifdef PHOTO
           ambientAt(vWP, vWN);
@@ -518,7 +518,7 @@ export async function makeMaterials(csm) {
             if (layer == 10 || layer >= 19 && layer <= 20) t.rgb = (w < .35 ? vec3(.30, .42, .35) : w < .6 ? vec3(.44, .29, .19) : w < .8 ? vec3(.42, .48, .53) : vec3(.74, .70, .62)) * dot(t.rgb, vec3(.8));
             else if (layer < 6) t.rgb *= w < .4 ? vec3(1.) : w < .6 ? vec3(.74, .6, .46) : w < .75 ? vec3(.66, .78, .70) : vec3(1.14, 1.15, 1.16);${LOOK.folk ? LOOK.folk.colour(FOLK) : ''}
           }
-          vec3 tint = vTint.rgb;
+          vec3 tint = vTint.rgb;${LOOK.folk?.tint || ''}
           // street level is often clad in stone or painted darker
           if (vB.y < 1. && flag == 1 && style != 1 && vInfo.w > 1.) tint *= mix(vec3(.74, .70, .66), vec3(1.), h21(vec2(seed, 21.)));
           float rough = vTint.w - float(part) * 4. - 1.; // how little money there is: from -.8 in Κολωνάκι to 1.2 in Εξάρχεια
@@ -615,6 +615,7 @@ export async function makeMaterials(csm) {
               }
             }
           #endif
+${LOOK.folk?.lay || ''}
           // rain streaks, soot near the street and blank party walls
           float streak = texture2D(tNoise, vec2(vWP.x + vWP.z, vWP.y * .06) * .11 + seed).g;
           float old = age;

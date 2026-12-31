@@ -313,7 +313,7 @@ export function* readBuildings(c) {
     const at = [c.ox + b.rings[0][0][0], c.oz + b.rings[0][0][1]];
     (b.q = quarter(...at)), (b.theirs = theirs(...at)); // a part of town with a look of its own
     if (aged(b)) b.style = 1;
-    if (!sat) GROUND.folk?.mark(b, works(b) || forsaken(b)); // houses that only this city has; a measured one brings its own roof and oriels
+    if (!sat) GROUND.folk?.mark(b, works(b) || forsaken(b), ...at); // houses that only this city has; a measured one brings its own roof and oriels
     const taught = [0, 2, 5].includes(b.style) && c.taught?.includes(b.seed);
     if (taught) (b.style = 5), (b.kept = true), (b.paint = yards.painted(b.seed)); // a school has classrooms, not shops
     const calm = (homes = c.homes) => taught || !!homes?.has(b.seed) || homely(b, !central(c.ox + b.rings[0][0][0], c.oz + b.rings[0][0][1]));
@@ -348,7 +348,7 @@ function layout(b, ox, oz) {
   b.top = b.y + b.height;
   b.parapet = b.style === 1 ? 0.25 : b.style === 3 ? 0.4 : b.style === 7 ? 1.15 : b.style === 4 ? 0.25 : 0.95;
   b.tint = b.paint ?? (b.style === 4 ? PARISH[Math.floor(rnd(b.seed, 45) * PARISH.length)] : TINTS[tintIndex(b.seed, b.style)]);
-  if (b.folk) b.parapet = 0.02;
+  if (b.folk) b.parapet = GROUND.folk.PARAPET ?? 0.02;
   terraces(b);
 }
 
@@ -601,7 +601,7 @@ function buildings(c, ox, oz) {
         if (len < 0.05) continue;
         const w = wallPlan(b, A[2], len, false, A);
         w.rooms = b.rooms?.[i + ri * 50];
-        if (b.folk) w.door = 4;
+        if (b.folk) w.door = b.folk.w ? b.folk.w + (b.folk.shops ? 4 : 0) : 4; // which kind of house, for `choose` in its LOOK.folk
         else if (b.style === 1) w.door = left ? 1 : w.door && b.levels < 2 ? 2 : 0; // an old house has its door in the middle, if it has an upper floor. So this tells the shader to brick up the windows, or that there is a door without one
         if (b.style !== 6) {
           // the ground floor, and the rest up to the edge of the roof in one piece, unless the top floors stand back

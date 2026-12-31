@@ -670,13 +670,14 @@ export function castFor(p) {
   p.old = p.look.hair.r > 0.15;
   return p.woman ? (p.old ? 'chrysa' : 'anna') : p.old ? 'miltiadis' : 'stavros';
 }
-/** The same for a passenger, who may turn out to be a tourist. There is one English voice, a young woman.
+/** The same for a passenger, who may turn out to be a tourist. There is one English voice, a young woman, except in a city that brings its own (`english` in its talk.js).
  * greek: not this time. */
 export function voiceFor(p, greek) {
+  const { english } = TALK; // a city where most people speak it, and with whose voices
   if (!p.voice) {
     p.voice = castFor(p);
-    p.tourist = !greek && p.voice === 'anna' && Math.random() < 0.5;
-    if (p.tourist) p.voice = 'sloane';
+    p.tourist = english ? Math.random() < english.share : !greek && p.voice === 'anna' && Math.random() < 0.5;
+    if (p.tourist) p.voice = english?.cast[p.voice] ?? 'sloane';
   }
   return p.voice;
 }

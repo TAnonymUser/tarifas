@@ -12,6 +12,7 @@ const fract = (x) => x - Math.floor(x);
     w shop window, t timber front, b big panes, s shutter, d door, nothing for a flat. */
 export function bayOf(b, w, k, photo) {
   const seed = b.seed & 255, cell = ((k * 29 + seed * 17 + ((k * seed + 0.5) % 13) * 7) % 100) / 100, h = ((seed * 37 + 0.5) % 100) / 100, bld = photo && b.style === 0 && w.door ? Math.min(h, 0.7) : h;
+  if (b.folk && GROUND.folk.bay) return GROUND.folk.bay(b, w, k); // houses that only this city has, with shops of their own
   if (b.levels > 1 && b.style === 1 && OLD.in.includes(b.q) && !forsaken(b)) return k === Math.floor(w.n * 0.5) ? 'd' : (seed * 13) % 10 < OLD.houses ? (cell < OLD.timber ? 't' : cell < OLD.window ? 'w' : '') : '';
   if (b.levels < 2 || (b.style !== 0 && b.style !== 2 && b.style !== 5)) return '';
   if (b.style === 0 && (photo ? k + 1 === w.door : k === Math.floor(h * w.n))) return 'd';
@@ -178,7 +179,7 @@ export const pick = (a, q) => a[Math.min(a.length - 1, Math.floor(q * a.length))
 
 /** Somebody to keep shop behind a front of sort `on`; r(k) gives its own random numbers, `not` are the trades next door, part: of town. */
 export function trade(on, r, not, part) {
-  const fits = (t) => t.on.includes(on) && !not.includes(t), own = local(part)?.filter(fits), fit = own?.length && r(16) < 0.78 ? own : [...TRADES, ...city()].filter(fits);
+  const fits = (t) => t.on.includes(on) && !not.includes(t), own = local(part)?.filter(fits), fit = own?.length && r(16) < 0.78 ? own : [...(GROUND.abroad ? [] : TRADES), ...city()].filter(fits);
   let q = r(1) * fit.reduce((s, t) => s + t.often, 0);
   const t = fit.find((t) => (q -= t.often) < 0) || fit[0], who = pick(FAMILIES, r(2)), a = pick(LETTERS, r(3));
   const word = pick(t.words, r(4)), firm = r(5) < 0.3 ? `Αφοί ${who.slice(0, -1)}` : r(5) < 0.45 ? `${a}. ${who} & Υιοί` : `${a}. ${who}`;
