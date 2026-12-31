@@ -96,10 +96,10 @@ test('with a child Opus writes, for all others Sonnet, without the word about th
   for (const id of NAMES as Pair[]) assert.equal(pairs(id)?.model, young(id) ? undefined : SONNET.model, id);
   assert.ok(!(NAMES as Pair[]).some((id) => pairs(id)?.add) && SONNET.add === KIN);
 });
-test('with a child both keep off drink, violence, death and crude words, and the child off where it lives, but not off its school', () => {
+test('with a child both keep off drink, violence, death and crude words, and the child off where it lives and which school it goes to', () => {
   for (const id of NAMES as Pair[]) {
     const told = both(id), child = PAIRS[id].who[1].name;
-    for (const rule of ['nothing sexual or romantic', 'neither 1 nor 2 speaks of drink, violence or death', 'a crude word, not even one of the driver', `${child} never says where they live or that they are alone at home`, 'School and class, if the driver asks, are no secret']) assert.equal(told.includes(rule), young(id), `${id}: ${rule}`);
+    for (const rule of ['nothing sexual or romantic', 'neither 1 nor 2 speaks of drink, violence or death', 'a crude word, not even one of the driver', `${child} never says where they live, which school they go to or that they are alone at home`, `${child} says at most which class they are in`]) assert.equal(told.includes(rule), young(id), `${id}: ${rule}`);
   }
 });
 test('a child knows what to call the one it is with, and is called as Greek has it', () => {
