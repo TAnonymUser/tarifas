@@ -431,6 +431,7 @@ header .kinds { margin-bottom: 0; }
 .kinds i { display: inline-block; width: 10px; height: 10px; margin-right: 6px; border-radius: 2px; vertical-align: -1px; }
 .kinds i.line, .kinds i.dash { width: 16px; height: 0; border-top: 2px solid; border-radius: 0; vertical-align: 3px; }
 .kinds i.dash { border-top: 1.5px dashed var(--soft); }
+.kinds i.when { width: 0; height: 12px; border-left: 1.5px solid var(--ink); border-radius: 0; background: none; }
 .kinds i.band { width: 16px; background: #f6dfae; }
 .kinds i.mark { position: static; translate: none; margin: 0 7px 0 1px; }
 .chart { --tall: 190px; position: relative; padding-left: 40px; container-type: inline-size; font-variant-numeric: tabular-nums; }
@@ -453,6 +454,8 @@ header .kinds { margin-bottom: 0; }
 .col:is(:hover, :focus) .pile { filter: brightness(.8); }
 .slot > b, .flow .col > b { position: absolute; left: 50%; translate: -50% 0; font-size: 11.5px; font-weight: 700; line-height: 1; white-space: nowrap; }
 .plot > .limit { position: absolute; z-index: 1; left: 0; right: 0; height: 0; border-top: 1.5px dashed var(--soft); pointer-events: none; }
+.chart.hours .ends span { visibility: visible !important; }
+.col > .when { position: absolute; z-index: 1; top: 0; bottom: 0; left: 0; border-left: 1.5px solid var(--ink); pointer-events: none; }
 .tip { position: absolute; z-index: 2; bottom: calc(100% + 4px); left: 50%; translate: -50% 0; padding: 6px 10px; border-radius: 5px; background: var(--ink); color: #fff; font-size: 12.5px; line-height: 1.35; text-align: left; white-space: nowrap; pointer-events: none; visibility: hidden; }
 .tip b { display: block; font-size: 14px; }
 @media (max-width: 620px) { .tip { width: max-content; max-width: 190px; white-space: normal; } }
@@ -467,6 +470,7 @@ header .kinds { margin-bottom: 0; }
 .lines path { fill: none; vector-effect: non-scaling-stroke; stroke-linejoin: round; stroke-linecap: round; }
 .lines .was { stroke: var(--pale); stroke-width: 2; }
 .lines .is { stroke: var(--data); stroke-width: 2.5; }
+.lines .edge { stroke: #fff; stroke-width: 5; } .lines .over { stroke-width: 2.5; }
 .lines .will { stroke: var(--data); stroke-width: 2; stroke-dasharray: 5 5; }
 .lines .under { fill: var(--data); opacity: .09; }
 .drop { position: absolute; bottom: 0; width: 0; border-left: 1px dashed var(--data); }
