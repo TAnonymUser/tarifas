@@ -94,3 +94,12 @@ test('those who turn away at the sight of the queue do not make it look as if ev
   old.load([{ at: 29, open: 1, in: 20, left: 90, waited: 40 }] as never); // from a version that did not tell them apart
   assert.equal(old.etas(30 * 60_000, [10]), null);
 });
+
+test('whoever would join now gets a number also where it is too vague for those who wait, and nothing where nobody knows', () => {
+  const pace = new Pace(), now = 1000 * 60_000, minute = { open: 1, in: 1, left: 0, waited: 20, came: 1, gone: 0 };
+  assert.deepEqual(pace.next(now, [5, 5]), { eta: null, got: 0, open: 0 });
+  for (let i = 20; i >= 1; i--) pace.add(now - i * 60_000, minute);
+  const { eta, got, open } = pace.next(now, Array(20).fill(5)), alone = pace.next(now, []);
+  assert.deepEqual([got, open, eta![0] < 21 && eta![1] > 21, alone.eta![1] < eta![0], alone.eta![0]], [20, 20, true, true, 0]);
+  assert.equal(pace.next(now + 60 * 60_000, []).eta, null, 'an hour later that says nothing any more');
+});

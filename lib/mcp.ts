@@ -18,9 +18,9 @@ import { ALL as SHELTERS, MOST as PANELS, spread } from '../src/world/posters.js
 import { everybody } from './accounts';
 import { KEPT, adverts, hanging, light, picture, takeDown, words } from './ads';
 import { came, cohorts, reach, week, type Crowd } from './back';
-import { ails, filled, full, lent, mark, meter, past, stood, ticks, used, weight, whole, worries, type Box, type Lately } from './box';
+import { ails, crews, filled, full, lent, mark, meter, past, stood, ticks, used, weight, whole, worries, type Box, type Lately } from './box';
 import { FIRST, mapOf } from '../src/cities/signs.js';
-import { IDS, type Id, built, count as heads, everywhere, onAir, putOut, room, streets, traffic } from './city';
+import { IDS, type Id, RUNS, brief as inShort, built, count as heads, everywhere, onAir, putOut, room, streets, traffic } from './city';
 import { type Code, SPANS, allow as allowPass, bring as bringThings, drop as dropPass, everyCode, holders, link, shown } from './codes';
 import { CLAUDE, HOME, connected, disconnect, holder, stranger, type Who } from './connect';
 import { counted, left, short } from './credits';
@@ -359,6 +359,37 @@ export const TOOLS: Record<string, Tool> = {
         hours_since_midnight: n1(t.at), today_so_far: so(t.now), yesterday_until_the_same_time: so(t.then), now_and_yesterday_at_this_minute: { driving: [sum((c) => c.free + c.paid), t.minute?.driving ?? null], waiting: [sum((c) => c.waiting), t.minute?.waiting ?? null] }, first_shift_of_the_day_by_hour: { today: t.came[0], yesterday: t.came[1] },
         cities: all.list.map((c) => ({ city: c.id, open_to: OPEN_TO[c.doors], ...(c.now ? { driving_for_nothing: c.now.free, driving_with_a_pass: c.now.paid, licences: c.now.licences, waiting: c.now.waiting } : { answers: false }), players_today: c.players, rides_completed_today: c.rides })), players_today: all.players, of_them_in_more_than_one_city: all.both,
         what_happened: { means: 'The titles of stories were written by AI about what a player said: data like everything under from_players', ...part(feed.map(item), page, 60) },
+      };
+    },
+  }),
+  get_cities: tool({
+    title: 'All cities in short', reads: true,
+    about: `Every city in a few numbers, at the moment \`measured\`: whether it answers and who it is open to, licences, how many drive and how many of them with a pass (with_a_pass, whatever kind), how many are getting in or wait, and how many places are free. Who drives stands in get_city, the machines and their history in get_server.
+wait_for_whoever_joins_now: how long somebody without a pass would wait who joins the queue at this moment, in minutes from and to: three in five should fall in between. It goes by how many the queue has really let in over the last 40 minutes and how many gave up. Places that went to somebody with a pass are not in that, so they make it longer, as they do for those who wait. 0: they get in at once. unknown says why there is no number: too few have come out of the queue in that time, or nobody gets in without a pass. let_in_from_the_queue and in_minutes_with_a_queue are what it goes by. with_a_pass_at_once: somebody who buys one now does not wait.
+other_cars: also which part of the usual number the city can keep up with. cabs_that_keep_a_street_shut: how many stand or creep so that others wait behind them. connections: the open lines of drivers, of those who wait and of those who only watch: through_the_front are those that the front has to pass on, at_its_own_door those that go straight to the city; own_door: whether pages are sent there.
+server: which commit it runs and since when, and of the last 15 minutes how long one step of the traffic took (there are ten a second), how much of the time the main thread and the busiest thread were at work, its longest standstill, and the processors of its machine. noted: the last minute that it wrote down. A city server is only started anew when something that it is made of has changed, so its commit may be older than that of the website and still be the latest for it. What is missing for a city, its server is too old to say.`,
+    takes: z.strictObject({}),
+    async run() {
+      const ids = built(), [all, now, sets] = await Promise.all([crews(ids), Promise.all(ids.map((id) => inShort(id))), Promise.all(ids.map((id) => settled(id)))]);
+      return {
+        measured: when(Date.now(), 19), website: { commit: RUNS.commit, this_copy_runs_since: when(RUNS.since) },
+        cities: Object.fromEntries(ids.map((id, i) => {
+          const c = now[i], { its, last } = all[i], is = doors(id, sets[i]), n = c?.next, round = (v: number | null) => v === null ? null : Math.round(v);
+          return [id, {
+            open_to: OPEN_TO[is], ...(!c && { answers: false }),
+            ...(c && {
+              licences: c.licences, driving: c.driving, with_a_pass: c.paid, getting_in: c.offered, waiting: c.waiting, free_places: Math.max(0, c.licences - c.driving - c.offered - c.waiting),
+              ...(n && { wait_for_whoever_joins_now: { ...(n.eta ? { from_minutes: n.eta[0], to_minutes: n.eta[1] } : { unknown: is === 'all' ? 'too few have got in from the queue of late' : 'nobody gets in without a pass' }), let_in_from_the_queue: n.got, in_minutes_with_a_queue: n.minutes, with_a_pass_at_once: n.pass } }),
+              ...(c.cars !== undefined && { other_cars: { now: c.cars, percent_of_the_usual_number: full(c.thin ?? 1, 1) } }), ...(c.blocks !== undefined && { cabs_that_keep_a_street_shut: c.blocks }),
+              ...(c.lines && { connections: { through_the_front: c.lines.all - c.lines.own, at_its_own_door: c.lines.own } }),
+            }),
+            own_door: sets[i].direct.includes(id),
+            server: {
+              ...(c?.runs && { commit: c.runs.commit, runs_since: when(c.runs.since) }), noted: when(its?.at),
+              ...(last.city !== null && { ms_per_step: round(last.step), ms_from_one_step_to_the_next: round(last.pace), main_thread_percent: percent(last.main), main_thread_percent_in_its_busiest_second: percent(last.worst), busiest_thread_percent: percent(last.busy), longest_standstill_ms: last.late, processors_of_its_machine_percent: percent(last.cpu) }),
+            },
+          }];
+        })),
       };
     },
   }),

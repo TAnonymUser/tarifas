@@ -7,7 +7,7 @@ import type { Kind, Spoken } from '../lib/moderate';
 import type { Circle } from '../lib/mates';
 import { EVER, EXTREME, MINOR, sheltered } from '../lib/terms';
 import type { News } from '../lib/updates';
-import { type Eta, etas, FRESH, Pace } from './eta';
+import { type Eta, etas, FRESH, type Next, Pace } from './eta';
 import { type Around, type AtRank, type Mark, Reports, type What, atRank } from './reports';
 import { type Hit, type Kind as Rammer, Rams } from './rams';
 import { type Spawn, spawn } from './spawns';
@@ -615,6 +615,12 @@ export class City {
       p.eta = told[i] || null;
       if (p.eta) p.hope ||= { at: now, place: i + 1, eta: p.eta };
     });
+  }
+  /** For somebody who would join now without a pass, and what we go by. `guess` tells it to those who wait. */
+  get next(): Next {
+    const now = this.io.now(), queue = this.queue().filter(this.near), all = this.all('drive', 'offer'), free = this.left - queue.length;
+    const { eta, got, open } = this.pace.next(now, queue.filter((p) => !this.vip(p)).map((p) => (now - p.since) / 60_000));
+    return { eta: this.settings.members ? null : free > 0 ? [0, 0] : eta, got, minutes: open, pass: this.room, paid: all.filter((p) => p.state === 'drive' && this.vip(p)).length };
   }
   /** What to show us if we are not here any more when they next call. */
   private ticket(p: Person) {

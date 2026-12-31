@@ -9,7 +9,7 @@ import { came, newcomers, played, seen, shut } from '../lib/bans';
 import { passed } from '../lib/straight';
 import { PLAYER, count as use, reopened, seal, signed } from '../lib/guard';
 import { lent, look as machine, meter, pulse, stroll, ticks, whole } from '../lib/box';
-import { DESK, FRESH, type OnAir, WEB, stamp } from '../lib/city';
+import { type Brief, DESK, FRESH, type OnAir, RUNS, WEB, stamp } from '../lib/city';
 import { note as credits } from '../lib/credits';
 import { key, secret } from '../lib/keys';
 import { circle } from '../lib/mates';
@@ -254,6 +254,7 @@ const server = createServer(async (req, res) => {
   }
   await ready();
   if (req.url === '/city/drivers') return say(200, { ...city.counts, drivers: city.drivers, ranks: city.ranks, second: city.two, fill: city.fill, handover: city.handover, traffic: { ...traffic.state, jams: jams.lasting } });
+  if (req.url === '/city/brief') return say(200, brief());
   if (req.url === '/city/traffic') return say(200, jams.state(Date.now()));
   if (req.url === '/city/streets') return say(200, Object.fromEntries(city.drivers.flatMap((d) => (d.at ? [[d.licence, traffic.street(...d.at)]] : []))));
   if (req.url === '/city/radio') return say(200, { radios: adverts.dials.size, air: adverts.air, next: adverts.next } satisfies OnAir);
@@ -271,6 +272,14 @@ const server = createServer(async (req, res) => {
     say(400);
   }
 });
+let own = 0; // of the open lines, those that did not come by the front
+/** Several may ask at the same time, and looking through all who are here is only worth it once. */
+let told: { at: number; what: Brief } | null = null;
+function brief() {
+  if (told && Date.now() - told.at < 2000) return told.what;
+  const next = city.next, { cars, thin } = traffic.state;
+  return (told = { at: Date.now(), what: { ...city.counts, paid: next.paid, cars, thin, next, lines: { all: lines.size, own }, blocks: jams.blocks.size, runs: RUNS } }).what;
+}
 const sockets = new WebSocketServer({ noServer: true, maxPayload: 2048, perMessageDeflate: false });
 server.on('upgrade', async (req, socket, head) => {
   socket.on('error', () => socket.destroy());
@@ -286,7 +295,10 @@ server.on('upgrade', async (req, socket, head) => {
   if (!open) await ready();
   if (socket.destroyed) return;
   if (closing || lines.size >= CROWD || [...lines.values()].filter((l) => l.player === id).length >= EACH) return refuse('503 Service Unavailable');
-  sockets.handleUpgrade(req, socket, head, (ws) => connected(ws, id, String(req.headers['x-forwarded-for'] || '')));
+  sockets.handleUpgrade(req, socket, head, (ws) => {
+    if (shown !== null) own++, ws.once('close', () => own--);
+    connected(ws, id, String(req.headers['x-forwarded-for'] || ''));
+  });
 });
 
 function connected(ws: WebSocket, id: string, ip: string) {
