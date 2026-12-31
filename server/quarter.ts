@@ -13,7 +13,7 @@ type Late = [number, { u: number; rate: number; held: number; push: number }];
 /** What somebody wants of a car, wherever it is: every quarter hears of it. */
 export type Call = { what: 'hit'; car: number } | { what: 'tail'; id: string; n: number; back: number } | { what: 'dismiss'; id: string } | { what: 'elsewhere'; id: string; at: number };
 /** What a quarter is to do in this step. borders: from north to south, one less than there are quarters. come: cars that are theirs from now on. */
-export type Order = { now: number; beat: number; thin: number; borders: number[]; drivers: Driver[]; late: { clock: number; late: Late[] }; come: object[]; calls: Call[] };
+export type Order = { now: number; beat: number; thin: number; borders: number[]; drivers: Driver[]; late: { clock: number; late: Late[] }; come: object[]; calls: Call[]; tidy: boolean };
 /** What came of it. gone: [where to, the car], tails: which of the calls for one have found a place. */
 export type Done = { spent: number; gone: [number, object][]; late: Late[]; said: [string, object][]; tails: number[] };
 export type Saved = ReturnType<Streets['save']>;
@@ -95,7 +95,6 @@ export const strip = (borders: number[], z: number) => { let k = 0; while (k < b
 
 // ---------------------------------------------------------------- the quarter itself
 const BLOCK = 200, SIDE = 256; // metres: whoever is in such a square, or next to one, in which there is a car of ours is near enough to be a guest. As many squares as fit into the city, either way
-export const TIDY = 600; // beats from one tidying to the next: a minute
 const RANGE = 2 ** 28; // every quarter counts its cars from another number, so that none is there twice
 
 export class Quarter extends Streets {
@@ -119,7 +118,7 @@ export class Quarter extends Streets {
     for (const c of cars) c.id = c.n;
   }
 
-  go({ now, beat, thin, borders, drivers, late, come, calls }: Order): Done {
+  go({ now, beat, thin, borders, drivers, late, come, calls, tidy }: Order): Done {
     const from = performance.now(), { flow, part, nav } = this, cars = flow.cars as Own[], tails: number[] = [];
     part.set(borders);
     (flow.thin = thin), (flow.beat = beat - 1);
@@ -130,7 +129,7 @@ export class Quarter extends Streets {
     this.tick(now, drivers);
     this.sheets[this.at].write(beat, cars);
     const gone = this.leave();
-    if ((beat + this.at * TIDY / this.sheets.length | 0) % TIDY === 0) this.tidy();
+    if (tidy) this.tidy();
     const told = this.teller.spent; // it is this thread's time as well, and whoever tells more pages has less left for cars
     this.teller.spent = 0;
     return { spent: performance.now() - from + told, gone, late: this.behind(), said: this.heard.splice(0), tails };
@@ -144,7 +143,8 @@ export class Quarter extends Streets {
    * the cars come and go those places get further and further apart, so that a processor waits for memory instead of working: after an hour the
    * same step took an eighth longer than right after a release, and after three hours a fifth (Athens, 29 and 30 December 2026). In this order
    * it takes even less than after a release. They go through the same door as when one city takes over from another, so nothing about
-   * them changes. It takes as long as one step or two, and each quarter does it at another time.
+   * them changes. It takes as long as one step or two. All quarters do it in the same step, because each step
+   * waits for the slowest of them: at eight different times they would make eight slow steps a minute.
    */
   tidy() {
     const was = this.save(), { flow, known } = this, { many } = flow, row = (c: { x: number }) => Math.floor(c.x / BLOCK);
