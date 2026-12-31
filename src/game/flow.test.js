@@ -482,6 +482,23 @@ test('a car goes round a cab that stands alone, and stays behind one that is in 
   ahead.s = 166; // now there is one
   until(flow, 40, () => c.x > cab.x + 5 && Math.abs(c.side) < 0.4, 'it does not get past', () => { (ahead.v = 0), assert.ok(!touch(c, { ...cab, len: 4.6, hw: 0.9 })); if (ahead.x < 160) ahead.s = 166; });
 });
+test('behind a queue of cabs nobody pulls out into the lane of the others', () => {
+  const flow = new Flow(lineOf(2, [], 300, 0), 0), [e] = flow.nav.edges, c = put(flow, e, 0, 120, 0), { z } = c;
+  flow.cabs = [{ x: 142, z, h: 0, v: 0 }, { x: 149, z, h: 0, v: 0 }, { x: 156, z, h: 0, v: 0 }];
+  let k = 0;
+  until(flow, 60, () => k++ > 400, '', () => assert.ok(c.pass === null && Math.abs(c.side) < 0.4, `after ${k / 10} s it is ${c.side} m to the side`));
+});
+test('whoever has given up going round a cab half way gets back into the lane, and those who come the other way get past', () => {
+  // Γεωργιάδου in Larissa stood for a quarter of an hour, both ways, with one of them across the middle (31 December)
+  const flow = new Flow(lineOf(1, [], 300, 0), 0), [e] = flow.nav.edges;
+  (e.hw = 3.6), (e.free = [-3.6, 3.6]), (e.fwd = [1.6]), (e.bwd = [1.6]);
+  const c = put(flow, e, 0, 140, 0), cab = { x: 147.5, z: c.z + 0.2, h: 0, v: 0 }, others = [];
+  (c.side = -1.1), (c.slope = -0.5), flow.pose(c, true), (c.h = c.way - 0.35), (c.v = 0), (flow.cabs = [cab]);
+  const B = flow.lane(e, -1, 0);
+  for (const x of [154, 161, 168, 175]) { const o = flow.make(B, B.len - x, { kind: 0, think: 0 }); flow.plan(o), flow.add(o), others.push(o); }
+  until(flow, 40, () => others.every((o) => o.x < 134 || o.route[o.i] !== B), 'those who come the other way do not get past');
+  until(flow, 40, () => c.x > cab.x + 5, 'and then it does not either', () => assert.ok(!touch(c, { ...cab, len: 4.6, hw: 0.9 }), 'it drives through the cab'));
+});
 test('those who queue behind a cab at a taxi rank get past it one after the other, with motorcycles among them', () => {
   for (const [one, lanes, wide] of [[1, 1, 58], [0, 2, 86]]) for (const kinds of [[0, 0, 0], [0, MOTO, 1], [6, MOTO, 0]]) {
     const town = lineOf(lanes, [], 300, one), [e] = town.edges;
