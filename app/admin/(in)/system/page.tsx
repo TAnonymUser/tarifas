@@ -56,14 +56,14 @@ export default async function Page({ searchParams }: PageProps<'/admin/system'>)
           <p className="lead">
             {c.at === undefined || c.left === undefined ? (c.trouble ? `Οι μονάδες δεν διαβάζονται: ${c.trouble}` : 'Οι μονάδες δεν έχουν μετρηθεί ακόμα.')
               : c.left === null ? 'Ο λογαριασμός δεν έχει όριο.'
-              : c.left === 0 ? <><b>Οι μονάδες τελείωσαν.</b> Οι καινούργιες έρχονται στις {date(c.until!)}. Ως τότε κανένας πελάτης δεν απαντάει και κανένα πάσο δεν πουλιέται.</>
-              : c.gone && c.gone < c.until! ? <><b>Με τον ρυθμό των τελευταίων ημερών τελειώνουν {date(c.gone, { weekday: 'long', day: 'numeric', month: 'long' })}.</b> Οι καινούργιες έρχονται στις {date(c.until!)}. Όταν τελειώσουν, κανένας πελάτης δεν απαντάει και κανένα πάσο δεν πουλιέται.</>
+              : c.left === 0 ? <><b>Οι μονάδες του προγράμματος τελείωσαν.</b> Οι καινούργιες έρχονται στις {date(c.until!)}. Ως τότε η φωνή συνεχίζει με όσα χρήματα έχει ο λογαριασμός στην ElevenLabs. Αν δεν έχει, κανένας πελάτης δεν απαντάει και κανένα πάσο δεν πουλιέται.</>
+              : c.gone && c.gone < c.until! ? <><b>Με τον ρυθμό των τελευταίων ημερών τελειώνουν {date(c.gone, { weekday: 'long', day: 'numeric', month: 'long' })}.</b> Οι καινούργιες έρχονται στις {date(c.until!)}. Όταν τελειώσουν, η φωνή συνεχίζει με όσα χρήματα έχει ο λογαριασμός στην ElevenLabs. Αν δεν έχει, κανένας πελάτης δεν απαντάει και κανένα πάσο δεν πουλιέται.</>
               : c.pace ? <>Με τον ρυθμό των τελευταίων ημερών φτάνουν ως τις καινούργιες, στις {date(c.until!)}.</>
               : <>Μένουν {thousands(c.left)}. Οι καινούργιες έρχονται στις {date(c.until!)}. Ο ρυθμός φαίνεται μόλις κλείσει μια ολόκληρη μέρα.</>}
             {c.trouble && c.at !== undefined && ` Η τελευταία μέτρηση απέτυχε: ${c.trouble}`}
           </p>
           {points.length > 0 && until > points[0][0] && <Rest points={points} to={to} until={until} say={(v) => (v ? thousands(v) : '0')}
-            notes={{ now: `τώρα ${thousands(c.left!)}`, dry: to && to[1] <= 0 && until - to[0] >= 1 ? [`${n1(Math.round(until - to[0]))} μέρες χωρίς φωνή`, 'αν δεν αγοραστούν μονάδες'] : undefined, fresh: `έρχονται ${thousands(c.of!)} καινούργιες`,
+            notes={{ now: `τώρα ${thousands(c.left!)}`, dry: to && to[1] <= 0 && until - to[0] >= 1 ? [`${n1(Math.round(until - to[0]))} μέρες χωρίς μονάδες`, 'πληρώνονται από το υπόλοιπο'] : undefined, fresh: `έρχονται ${thousands(c.of!)} καινούργιες`,
               days: [[points[0][0], date(c.at! - (day(c.at!) - points[0][0]) * DAYS, { day: 'numeric', month: 'short' })], ...(to && to[1] <= 0 && to[0] < until ? [[to[0], date(c.gone!, { day: 'numeric', month: 'short' })] as [number, string]] : []), [until, date(c.until!, { day: 'numeric', month: 'short' })]] }} />}
           <p className="under">Οι μονάδες αγοράζονται στη σελίδα της ElevenLabs. Μετριούνται κάθε τέταρτο{c.at ? `, τελευταία φορά ${lastly(c.at, now)}` : ''}.</p>
         </section>
