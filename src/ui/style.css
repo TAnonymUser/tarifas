@@ -1459,3 +1459,22 @@ body:not(.padded) .for-pad, .padded :is(.for-keys, .for-touch) { display: none !
 .padded.touch .playing .pads { display: none; }
 .padded.touch .help { display: block; }
 .padded.touch .keys { top: max(12px, env(safe-area-inset-top)) !important; right: 14px !important; } /* in the corner, where the buttons for thumbs were: below them it lay over the mirror */
+
+/* Optional damage on a solo drive. */
+.damage-indicator { position: absolute; top: 60px; left: 16px; padding: 5px 9px; background: var(--panel); color: var(--cab); font-weight: 750; font-size: 13px; pointer-events: none; }
+.cab-service .service-mode { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.cab-service .chips { display: flex; gap: 4px; }
+.cab-service button { font: inherit; border: 1px solid currentColor; padding: 8px; background: transparent; color: inherit; cursor: pointer; }
+.cab-service button:disabled { opacity: .5; cursor: default; }
+.cab-service .chips button { min-width: 46px; }
+.cab-service button[aria-pressed=true] { background: var(--cab); color: var(--ink); }
+.cab-service .diagnosis { display: grid; grid-template-columns: 28% 1fr; align-items: center; gap: 6%; padding: 14px; }
+.cab-service .diagnosis svg { justify-self: center; width: 78px; max-width: 100%; }
+.cab-service .zone { font-size: 14px; font-weight: 700; }
+.cab-service .zone + .zone { margin-top: 10px; }
+.cab-service .zone b { float: right; }
+.cab-service .zone div { height: 5px; margin-top: 4px; background: #80808040; }
+.cab-service .zone i { display: block; height: 100%; background: #e45532; }
+.cab-service .repair { width: 100%; display: flex; justify-content: space-between; align-items: center; margin: 14px 0; font-weight: 750; color: var(--cab); padding: 11px 14px; }
+.cab-service .repair span { font-size: 13px; }
+.cab-service .conditions { color: #dddcd5; font-size: 14px; line-height: 1.4; }

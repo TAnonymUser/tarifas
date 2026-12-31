@@ -304,6 +304,7 @@ view.sky = sky;
 sky.waits = true; // after the first light, until the shaders are there: whatever is drawn in between waits for all of them, and the page with it
 const headlights = new Headlights(scene);
 const cabin = new Cabin(view);
+cabin.dentable = DEBUG && ALONE && !window.trying && params.has('damage');
 const behind = few && (says ? (was?.spot ? [] : sooner(BEHIND, LOOK.seen)) : !was?.spot && sooner(SLOWLY, LOOK.seen)), later = behind && (says ? (was?.spot ? [] : [...BEHIND, ...AWAY]) : SLOWLY);
 await inSteps(cabin.build(HANDS && (await got(hand)), () => {
   if (APPLE) return;
@@ -423,6 +424,10 @@ await breathe();
 const weather = new Weather(scene, city, nav, clock);
 const gleam = new Gleam(scene, city), glints = new Glints(scene, city);
 const car = new Car(city, nav);
+if (cabin.dentable) {
+  const { workshop } = await import('./ui/repairs.js');
+  hud.workshop = workshop(car, cabin.bonnet, hud);
+}
 car.len = 4.6;
 const sound = new Sound();
 sound.report = (what, more) => (what === 'fault' ? record.fault(more.where, more.why) : record.note(what, more));
@@ -1253,6 +1258,7 @@ function tick(dt, now, real = dt) {
   if (blind && playing && !door.open) Object.assign(input, blind.drives(dt, movers));
   const does = aid && playing && fares.done < RIDES ? aid.drives(dt, input, weather.wet, movers) : input;
   car.update(dt, does, weather.wet, movers);
+  if (playing && !going) car.damage?.update(dt, car.hits, car.h);
   if (playing) for (const h of car.hits) sound.crash(h.force), pad.shake(h.force / 9), record.hit(h, car, does), h.by && licence.ran(h);
   if (playing) street.police.witness(car.hits), dents.update(dt, car.hits, others.solid);
   if (car.pulse) playing && (sound.abs(), pad.shake(0.12, 50)), (car.pulse = false);
