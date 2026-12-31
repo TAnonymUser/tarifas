@@ -345,7 +345,7 @@ test('the passenger of an advertiser comes only while our server says so, and on
   const s = lent(t), r = cab({ met: NAMES.filter((n) => n !== 'lent') }), { f } = r, share = (n = 4000) => Array.from({ length: n }, (_, i) => f.rare.next(KERB, 1, i / n)?.guest).filter((g) => g === 'lent').length / n; // every luck once
   assert.equal(share(), 0, 'by themselves they never do');
   f.g.record.sponsors = [s];
-  assert.equal(share(), PAID), assert.equal(PAID, OFTEN / NAMES.filter((n) => n !== 'lent').length, 'as rare as each of the others');
+  assert.equal(share(), PAID), assert.equal(PAID, 1 / 100, 'one in a hundred, however many others there are (README.md, on adverts)');
   f.done = 0, assert.equal(share(200), 0, 'not on the first ride'), (f.done = 5);
   f.g.record.sponsors = [{ ...s, until: Date.now() - 1 }], assert.equal(share(200), 0, 'over');
   f.g.record.sponsors = [{ ...s, guest: 'nobody' }], assert.equal(share(200), 0, 'one whom this page does not know');
