@@ -34,3 +34,23 @@ test('the newer code of the traffic has every car in the same place as the older
   assert.ok(was[400].length / 9 > 500, `${was[400].length / 9} cars`);
   await drive(true, 400, (k, cars) => { const is = of(cars), at = is.findIndex((v, i) => !Object.is(v, was[k][i])); assert.ok(at < 0 && is.length === was[k].length, `step ${k}, car ${Math.floor(at / 9)} of ${cars.length}, number ${at % 9}: ${was[k][at]} is now ${is[at]}`); });
 });
+
+for (const quick of [true, false]) test(`a city goes on with the same cars when it starts again with the ${quick ? 'newer' : 'older'} code`, { timeout: 300_000 }, async () => {
+  const who = drivers(24), city = (quick: boolean) => {
+    const { all, sheets, crews } = together(Array.from({ length: MANY }, () => ready(streets())) as never);
+    for (const q of all) q.flow.quick = quick;
+    const s = new Quarters(nav, crews, sheets);
+    return { s, cars: () => new Map([...all.flatMap((q) => q.flow.cars as any[]), ...((s as any).come.flat() as any[])].map((c) => [c.n, c])) }; // those that are just going over a border are in none of the quarters
+  };
+  Math.random = row(1);
+  const a = city(!quick), b = city(quick);
+  for (let k = 1; k <= 200; k++) await a.s.tick(START + k * 100, who(k / 10));
+  assert.equal(await b.s.load(JSON.parse(JSON.stringify(await a.s.save()))), true);
+  const was = a.cars(), is = b.cars();
+  assert.ok(was.size > 400 && is.size > was.size * 0.99, `${is.size} of ${was.size}`);
+  for (const [n, c] of is) { const o = was.get(n); assert.ok(o && Math.hypot(o.x - c.x, o.z - c.z) < 0.11 && o.v === c.v && o.kind === c.kind, `car ${n}`); }
+  for (let k = 201; k <= 300; k++) await b.s.tick(START + k * 100, who(k / 10));
+  const later = b.cars(), left = [...is.keys()].filter((n) => later.has(n)).length;
+  assert.ok(left > is.size / 2, `${left} of ${is.size} are still there ten seconds later`);
+  assert.ok([...later.values()].filter((c) => { const o = was.get(c.n); return o && Math.hypot(o.x - c.x, o.z - c.z) > 5; }).length > 100, 'they drive on');
+});
