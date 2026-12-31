@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { LOOK } from '#look';
+import { turn } from '../side.js';
 import { watchRings } from './rings.js';
 import { FIRST, oneSun, PER_DOT, RINGS } from './sun.js';
 import { dullBeam, lessLight, PANES, wall } from './brief.js';
@@ -295,7 +296,7 @@ export async function makeMaterials(csm) {
           /** A picture from the sheet, size in metres; d is the place on the wall seen from its middle. */
           vec4 stuck(vec2 d, vec2 size, vec4 box, vec2 gx, vec2 gy) {
             vec2 u = d / size + .5; if (min(u.x, u.y) < 0. || max(u.x, u.y) > 1.) return vec4(0.);
-            vec2 k = box.zw / size / 8.; u.y = 1. - u.y;
+            vec2 k = box.zw / size / 8.; u.y = 1. - u.y;${turn() < 0 ? ' u.x = 1. - u.x; k.x = -k.x;' : ''}
             return textureGrad(tSheet, (box.xy + u * box.zw) / 8., gx * k, gy * k);
           }
           /** How much of it there is in a part of town, thickest round Exarchia. */
