@@ -38,6 +38,7 @@ const PACK = 'πολλοί μαζί εναντίον ενός οδηγού'; // 
 export const AI = 'Το αποφάσισε αυτόματα το AI που ελέγχει τον ασύρματο.\nΔεν σας ανέφερε κανένας παίκτης.'; // on the sign. On 26 Dec 2026 several thought that somebody had reported them, and went for that one. Nobody can
 const ONLY = { paid: 'Τώρα μιλούν μόνο όσοι αγόρασαν πάσο.', closed: 'Τώρα μιλάει μόνο το κέντρο.' }; // what somebody reads who presses to speak and may only listen, by who may (server/city.ts)
 const STAR = `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-6 -6 112 112'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%23fffbe0'/%3E%3Cstop offset='.45' stop-color='%23ffd52e'/%3E%3Cstop offset='1' stop-color='%23f08c00'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M50 4 63.8 34.5 97 38.3 72.4 61 79 93.8 50 77.4 21 93.8 27.6 61 3 38.3 36.2 34.5Z' fill='url(%23g)' stroke='%231b1a17' stroke-width='7' stroke-linejoin='round' paint-order='stroke'/%3E%3Cpath d='M50 17 58 38 40 44 22 43 41 39Z' fill='%23fff' opacity='.8'/%3E%3C/svg%3E")`;
+const low = () => !!globalThis.matchMedia?.('(orientation: landscape) and (max-height: 350px)').matches; // a phone held sideways, under the bars of its browser
 const LOOKS = `
 .air { position: absolute; right: 22px; bottom: 34px; display: flex; align-items: stretch; gap: 6px; font-size: 15px; font-weight: 700; }
 .air[hidden], .air [hidden] { display: none !important; }
@@ -97,14 +98,26 @@ body:not(.touch) .playing:has(> .air .ways:not([hidden])) > .toast { bottom: 132
   .touch .air .ways:not([hidden]) ~ .mute { bottom: calc(200% + 16px); } /* and beside this one the button for the passenger */
 }
 @media (orientation: landscape) and (max-height: 350px) { /* above it is the job */
-  .touch .air .ways { position: static; margin-left: 6px; }
+  .touch .air .ways { position: static; }
+  .touch .air .off { margin-left: 0; }
+  .touch .air .mute { left: calc(100% + 6px); }
   .touch .air .ways b:not(.on) { display: none; } /* only the one that they are on, and a press goes on to the next: all of them in this row lay over the GPS */
   .touch .air .ways::after { content: '›'; padding: 0 6px 2px 3px; font-size: 20px; line-height: 1; }
 }
 @media (orientation: landscape) and (max-height: 430px) {
   .touch .playing:has(.map.on) > .air { visibility: hidden; } /* it lay over the button that puts the map away */
+  /* in words it reached to the middle of the street whenever somebody spoke, as drivers in Patra said on 30 Dec 2026. The second press, which means it, has the number of the cab */
+  .touch .air .mute { display: flex; align-items: center; justify-content: center; gap: 5px; min-width: 44px; padding: 0 9px; font-size: 0; }
+  .touch .air .mute::before { content: ''; width: 24px; height: 24px; background: #fff; -webkit-mask: var(--hush) center / contain no-repeat; mask: var(--hush) center / contain no-repeat; --hush: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 9.5v5h3.5l5 4v-13l-5 4zM16.5 9.5l5 5M21.5 9.5l-5 5'/%3E%3C/svg%3E"); }
+  .touch .air .mute::after { content: attr(data-to); font-size: 15px; }
+  .touch .air .mute[data-to=""]::after { display: none; }
+  .touch .air .mute:not([data-to=""]) { background: #c8261b; }
 }
-@media (orientation: landscape) and (min-height: 310px) and (max-height: 350px) and (max-width: 760px) {
+@media (orientation: landscape) and (min-height: 351px) and (max-height: 430px) { /* above ✕, beside the channels: at its right stands the GPS */
+  .touch .air .mute { left: calc(100% - 44px); bottom: calc(100% + 8px); height: 44px; }
+  .touch .air:has(.own:not([hidden])) .mute { left: calc(100% + 6px); } /* one channel more, and they reach as far as that */
+}
+@media (orientation: landscape) and (min-height: 310px) and (max-height: 350px) {
   .gps.touch .air { bottom: 142px; } /* the whole row stays above the screen of the GPS */
 }
 .touch .air kbd { display: none; }
@@ -950,7 +963,7 @@ export default class Wireless {
     if (only && this.on && now !== 'mine') e.dataset.only = only;
     else delete e.dataset.only;
     this.key.querySelector('span').textContent = { mine: `Είστε το ταξί ${number}`, theirs: this.theirs === BASE ? BASE : says || `Ταξί ${this.theirs}`, free: 'Ασύρματος', shut: 'Ασύρματος', lit: lit && asks(lit, this.g.touch) }[now];
-    this.key.querySelector('small').textContent = now === 'lit' ? (this.g.fares.lacks ? 'Πείτε το: +1 αστέρι' : 'Πείτε το στους άλλους') : now === 'free' ? [this.on ? number && `ταξί ${number}` : 'κλειστός', only ? this.on && 'μόνο ακούτε' : (this.on || ears) && hearing(ears)].filter(Boolean).join(' · ') : now === 'theirs' ? (says ? `ταξί ${this.theirs}` : '') : now === 'mine' ? (ears ? `σας ${ears === 1 ? 'ακούει' : 'ακούν'} ${ears}` : 'στον αέρα') : '';
+    this.key.querySelector('small').textContent = now === 'lit' ? (this.g.fares.lacks ? 'Πείτε το: +1 αστέρι' : 'Πείτε το στους άλλους') : now === 'free' ? [this.on ? number && `ταξί ${number}` : 'κλειστός', only ? this.on && 'μόνο ακούτε' : (this.on || ears) && !(number && low()) && hearing(ears)].filter(Boolean).join(' · ') : now === 'theirs' ? (says ? `ταξί ${this.theirs}` : '') : now === 'mine' ? (ears ? `σας ${ears === 1 ? 'ακούει' : 'ακούν'} ${ears}` : 'στον αέρα') : '';
     if (this.fresh && (now === 'free' || now === 'shut')) (this.key.querySelector('small').textContent = this.on ? 'κρατήστε το' : 'πατήστε το'), (e.dataset.fresh = '');
     else delete e.dataset.fresh;
     this.key.ariaLabel = shut ? 'Ανοίξτε τον ασύρματο' : null;
@@ -966,7 +979,8 @@ export default class Wireless {
     }
     mute.hidden = now !== 'theirs' || this.theirs === BASE;
     if (this.sure !== this.theirs) this.sure = null;
-    mute.textContent = this.sure ? `Σίγαση στο ${this.sure};` : 'Σίγαση';
+    mute.textContent = mute.ariaLabel = this.sure ? `Σίγαση στο ${this.sure};` : 'Σίγαση';
+    (mute.dataset ??= {}).to = this.sure ? `${this.sure};` : '';
     this.seat.air();
   }
   /** Somebody new is being told what it is for (host.js): the button is there from now on, also if it is off, and for a while it stands out and says what to do with it. */
