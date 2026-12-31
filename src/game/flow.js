@@ -224,6 +224,7 @@ export class Flow {
     this.until = Infinity; // not after this moment
     this.surveys = 0; // how many drivers may still have their streets looked up again in this step
     this.thrift = false; // whoever is far from every driver, or stands, is worked out less often
+    this.quick = false; // the newer code, in the cities that try it (quick in lib/settings.ts)
     this.beat = this.born = 0;
     this.cars = [];
     this.cabs = []; // driven by people: everybody here has to mind them
