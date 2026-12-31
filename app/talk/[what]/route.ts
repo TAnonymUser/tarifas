@@ -5,7 +5,7 @@ import { cookies } from 'next/headers';
 import { after } from 'next/server';
 import { z } from 'zod';
 import { maybeDb, rows } from '@/lib/db';
-import { HOSTED, PLAYER, closed, cookie, count, crowded, dry, heard as answered, limited, ours, ranDry, seal, signed } from '@/lib/guard';
+import { GIVEN, HOSTED, PAYING, PLAYER, closed, cookie, count, crowded, dry, heard as answered, limited, ours, ranDry, seal, signed } from '@/lib/guard';
 import { bind, first, friendly, greeting, waiting } from '@/lib/friends';
 import { key, secret } from '@/lib/keys';
 import { mails } from '@/lib/letters';
@@ -88,6 +88,9 @@ function lines(req: Request, work: (out: (m: object) => void, gone: AbortSignal)
 /** How many whole hours somebody has driven, on all their shifts together. */
 const driven = async (player: string) => (await rows<{ hours: number }>(sql`select floor(sum(seconds) / 3600.0)::int as hours from sessions where player_id = ${player}`))[0].hours;
 
+/** They have had every answer of their pass, and the page says so, or they take it for broken: how many those were, or 'today' if there are more tomorrow. */
+const spent = ({ pots }: NonNullable<Awaited<ReturnType<typeof held>>>) => (pots.some((p) => p.free && !p.once) ? 'today' : pots.at(-1)?.free ? GIVEN : PAYING);
+
 export async function GET(req: Request, { params }: RouteContext<'/talk/[what]'>) {
   if ((await params).what !== 'status') return json({ error: 'no such thing' }, 404);
   try {
@@ -111,7 +114,7 @@ export async function GET(req: Request, { params }: RouteContext<'/talk/[what]'>
     const sale = till((can.think && why !== 'dry') || testing(), why === 'you');
     const some = why === 'off' && can.think && can.hear ? only === undefined ? await free(player) : only && { left: HOSTED.turn[0] } : null; // without a pass, but new
     const full = 'passes' in sale && !!player && (await sold(player).catch(() => false)); // as many have one as an admin allows: nobody new gets one just now
-    return json({ ...(why ? OFF : can), ...air, paid: pass, ...(gift && { gift }), ...sale, ...(full && { full }), ...(some?.left && { taste: { left: some.left, hear: true, think: true, quick: can.quick } }) }); // whoever cannot talk drives all the same
+    return json({ ...(why ? OFF : can), ...air, paid: pass && { ...pass, ...(paid && why === 'you' && { spent: spent(paid) }) }, ...(gift && { gift }), ...sale, ...(full && { full }), ...(some?.left && { taste: { left: some.left, hear: true, think: true, quick: can.quick } }) }); // whoever cannot talk drives all the same
   } catch (e) {
     console.warn('[talk] database:', why(e));
     return json(OFF, 503); // no answer: a page in the middle of a shift keeps what it has

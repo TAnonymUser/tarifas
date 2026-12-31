@@ -15,7 +15,7 @@ import { MOMENTS } from './moments.js';
 import { doubts, sends } from './out.js';
 import { scribe, terms } from './scribe.js';
 import { Ears } from '../ui/ears.js';
-import { euros, fetchPass, till } from '../ui/pay.js';
+import { euros, fetchPass, till, used } from '../ui/pay.js';
 import { keeps } from './updates.js';
 import { APP, DEAF, SAFARI, elsewhere, friend, refused, said, tuck } from '../ui/where.js';
 import { ABROAD, ADVICE, ASK, HEARD, HEAVY, LOUD, NODS, OPENERS, OPENERS_EN, PARDON, REACT, isGreek, nodding, worth } from './tales.js';
@@ -446,7 +446,7 @@ export class Talk {
     if (!price || !this.f.ride) return false;
     this.chance = secs;
     this.f.ride.read = WORDS; // the price says it too
-    this.g.hud.offers(price, asked);
+    this.g.hud.offers(price, asked, !!this.can.paid?.spent);
     return true;
   }
   /** Whether anybody is there to talk to: a passenger, or somebody at the window who has asked the driver something. */
@@ -551,7 +551,8 @@ export class Talk {
     if (e.message !== 'enough' || !this.on) return;
     if (this.can.tasting) return this.tasted(true);
     this.can = { ...this.can, hear: false, speak: false, quick: false, think: false, plain: true };
-    const { rider } = this.can.paid || {};
+    const { paid } = this.can, { rider } = paid || {};
+    if (e.who === 'you' && paid) return void this.look(true).then(() => (this.over('you'), this.goesOn())); // the server says whether it was all that their pass has
     this.over(e.who, rider);
     if (e.who === 'off') void this.look(true).then(() => this.goesOn(rider)); // as long as they had a pass there was none for sale to them
   }
@@ -565,7 +566,15 @@ export class Talk {
     this.g.record.note('enough', who);
     this.leave();
     this.g.hud.plain(true);
+    const { spent } = this.can.paid || {};
+    if (spent) return this.explains(spent);
     this.g.hud.toast(`${ENOUGH[who === 'dry' && this.can.paid ? 'waits' : who === 'off' && rider ? 'rider' : who] || ENOUGH.off} Η βάρδιά σας συνεχίζεται.`, 9);
+  }
+  /** Once in a shift: whoever comes back with a pass that is still good, and is not answered, takes it for broken. */
+  explains(spent) {
+    if (this.explained) return;
+    this.explained = true;
+    this.g.hud.toast(`${used(spent)} Η βάρδιά σας συνεχίζεται.`, 12);
   }
   /** The city says that what they have may have changed, in the middle of a shift: most often their pass is over. Whoever is talking finishes first. */
   async changed() {
@@ -587,6 +596,7 @@ export class Talk {
     R.person = { ...who, woman: R.p.woman, facts: [...who.facts].sort(() => Math.random() - 0.5).slice(0, 2) };
     Object.assign(R, { talk: [], asked: [], used: new Set(), worth: 0, turns: 0, openAt: this.tales.length ? 14 + Math.random() * 7 : 11, still: 0, run: 0, shy: 0 });
     this.taste();
+    if (this.can.paid?.spent) this.explains(this.can.paid.spent);
     if (this.can.paid?.waits && this.on && !was && !R.p.guest) this.g.hud.toast('Μιλήστε στον πελάτη: με την πρώτη κουβέντα αρχίζουν οι 2 ώρες που σας άφησε ο Χρήστος.', 9);
     if (was) {
       Object.assign(R, was, { openAt: was.t + 12 });

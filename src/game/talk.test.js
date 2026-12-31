@@ -6,7 +6,7 @@ import { CITIES } from '../cities/all.js';
 
 globalThis.location = new URL('http://localhost/');
 globalThis.localStorage = { kept: {}, getItem(k) { return this.kept[k] ?? null; }, setItem(k, v) { this.kept[k] = v; } };
-const { decode } = await import('./adpcm.js'), { Ear, Talk, cut, status: ask } = await import('./talk.js'), { HEARD, HEAVY, LOUD, OPENERS, OPENERS_EN, REACT, nodding } = await import('./tales.js'), { even, key, voices } = await import('./cast.js');
+const { used } = await import('../ui/pay.js'), { decode } = await import('./adpcm.js'), { Ear, Talk, cut, status: ask } = await import('./talk.js'), { HEARD, HEAVY, LOUD, OPENERS, OPENERS_EN, REACT, nodding } = await import('./tales.js'), { even, key, voices } = await import('./cast.js');
 const BOOK = JSON.parse(readFileSync(new URL('../../public/voices/voices.json', import.meta.url), 'utf8'));
 const shipped = Object.fromEntries(Object.entries(BOOK.secs).map(([who, sets]) => [who, new Set(Object.entries(sets).flatMap(([set, secs]) => secs.flatMap((s, i) => (s ? [key(BOOK.lines[set][i])] : []))))]));
 
@@ -336,6 +336,18 @@ test('when their pass is over they hear it once, and can buy another one where t
   const v = paid('over'); // the city's word comes while the page still asks what is left after the passenger's
   void v.t.enough({ message: 'enough', who: 'off' }), await v.t.changed(), await soon();
   assert.deepEqual([v.toasts.length, v.offers.length, v.over()], [1, 1, 1]);
+});
+test('whoever has had all the answers of their pass hears that it is this, once in a shift, and the button offers another', async () => {
+  const v = paid('on'), until = v.t.can.paid.until, passes = [{ hours: 4, cents: 180 }], again = [];
+  v.t.g.hud.offers = (price, asked, more) => again.push([price, more]);
+  globalThis.fetch = async () => Response.json({ think: false, paid: { until, spent: 3000 }, passes });
+  v.t.enough({ message: 'enough', who: 'you' });
+  assert.equal(v.t.on, false, 'nobody waits for the server');
+  await soon();
+  assert.deepEqual([v.toasts, again, v.over()], [['Το πάσο σας έφτασε το όριο των 3.000 απαντήσεων, γι’ αυτό οι πελάτες δεν σας απαντούν πια. Η βάρδιά σας συνεχίζεται.'], [['1,80\u00a0€', true]], 1]);
+  v.t.explains(3000);
+  assert.equal(v.toasts.length, 1);
+  assert.match(used('today'), /αύριο/, 'one that was given has more tomorrow');
 });
 test('the two hours that a passenger has left begin with the first word, and when they are over there is a way to go on, unless none is to be had', async () => {
   const v = paid('on', 86400e3), told = [];
