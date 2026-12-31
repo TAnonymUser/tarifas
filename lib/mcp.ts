@@ -71,7 +71,7 @@ import { UNGIVEN, give, restore } from './saves';
 import { GIVES, called } from '../src/game/bought.js';
 import { DAYS, ORDERS, barred, droveIn, named, player, top as ranked } from './player';
 import { voiced } from './prompts';
-import { aired, daily, drop as dropAd, radioAdverts, turnOn } from './radio';
+import { aired, coming, daily, drop as dropAd, radioAdverts, turnOn } from './radio';
 import { address, moveTo } from './seller';
 import { riders } from './gift';
 import { tales, told as taleOf } from './story';
@@ -729,12 +729,12 @@ And how many credits are left at ElevenLabs, without which no passenger answers,
   }),
   list_radio_adverts: tool({
     title: 'Adverts on the radio', reads: true,
-    about: 'The adverts of the cars\' radios: which are on, how often each went out, was heard to the end and had its link opened, what is on the air or when the next break is, the last 20 airings and the last two weeks by day. only_in: it is for that city alone. Each city has breaks of its own; now is that of Athens. package: it belongs to that one (list_ad_packages), plays only while that runs, and takes turns with the others of it: one in each break.',
+    about: 'The adverts of the cars\' radios: which are on, how often each went out, was heard to the end and had its link opened, what is on the air or when the next break is and what it will have, the last 20 airings and the last two weeks by day. only_in: it is for that city alone. Each city has breaks of its own; now is that of Athens. package: it belongs to that one (list_ad_packages), plays only while that runs, and takes turns with the others of it: one in each break.',
     takes: z.strictObject({}),
     async run() {
       const [all, last, days, now, { breaks }] = await Promise.all([radioAdverts(), aired(), daily(), onAir(), settled()]), name = (id: string) => all.find((a) => a.id === id)?.name;
       return {
-        now: now ? { radios_on: now.radios, on_the_air: now.air && name(now.air.id), next_break: when(now.next?.at) } : CITY, minutes_between_breaks: breaks,
+        now: now ? { radios_on: now.radios, on_the_air: now.air && name(now.air.id), next_break: when(now.next?.at), [now.air ? 'on_now' : 'in_the_next_break']: (await coming(all, now)).map((a) => a.name) } : CITY, minutes_between_breaks: breaks,
         adverts: all.map((a) => ({ id: a.id, name: a.name, on: a.on, ...(a.pack && { plays_now: a.on && runs(a.pack), package: { id: a.pack.id, name: a.pack.name, state: state(a.pack) } }), ...brief({ link: a.link, only_in: a.city }), seconds: n1(a.secs), recording: `${HOME}/onair/${a.hash}`, went_out: a.times, heard_to_the_end: a.heard, by_drivers: a.people, link_opened: a.opened, opened_by_drivers: a.openers, last: when(a.last) })),
         last: { columns: ['at', 'advert', 'by hand', 'radios', 'heard to the end', 'link opened'], rows: last.map((r) => [when(r.at), r.name, r.byHand, r.radios, r.heard, r.opened]) },
         by_day: { columns: ['day', 'advert', 'went out', 'heard to the end', 'drivers', 'link opened'], rows: days.map((d) => [d.day, d.name, d.times, d.heard, d.people, d.opened]) },
