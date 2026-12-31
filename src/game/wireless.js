@@ -798,7 +798,7 @@ export default class Wireless {
   /** For the page about their friends (ui/company.js). */
   get company() {
     const say = (m) => ((this.wrong = undefined), (this.went = performance.now()), this.seat.line.say({ t: 'room', ...m })), { on, can, code, channel, wrong } = this;
-    return { on, can: !!can, code, inside: channel === 4, ears: this.seat.ears, wrong, make: () => say({ make: true }), enter: (is) => say({ code: is }), leave: () => say({}), go: () => this.go(channel === 4 ? 1 : 4) };
+    return { on, can: !!can, code, channel, inside: channel === 4, ears: this.seat.ears, wrong, make: () => say({ make: true }), enter: (is) => say({ code: is }), leave: () => say({}), go: () => this.go(channel === 4 ? 1 : 4) };
   }
 
   /** The third channel is theirs from now on, also for whoever had driven for long before there was one: once for each player, in a quiet moment, and also if they have the wireless off. */
