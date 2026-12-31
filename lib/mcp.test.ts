@@ -200,7 +200,7 @@ test('the pages that only show something', async () => {
   assert.deepEqual([second.history_of_thessaloniki.rows, second.cities.thessaloniki, /^\d{4}-\d\d-\d\d \d\d:\d\d:\d\d$/.test(second.measured)], [[], { is_the_front: null, now: null, last_15_minutes: null }, true]);
   assert.deepEqual([box.elevenlabs_credits, box.look_at?.some((w: string) => /ElevenLabs/.test(w)) ?? false], [{}, false]);
   await (await db()).insert(s.settings).values({ key: 'credits', value: { at: Date.now(), used: 1000, of: 1000, more: 0, until: Date.now() + 1e8 } });
-  assert.deepEqual([(await good('get_server')).elevenlabs_credits.left, (await good('get_city')).server.look_at.some((w: string) => /^ElevenLabs has no credits left/.test(w))], [0, true]);
+  assert.deepEqual([(await good('get_server')).elevenlabs_credits.left, (await good('get_city')).server.look_at.some((w: string) => /^the plan at ElevenLabs has no credits left/.test(w))], [0, true]);
   const q = await good('list_questions', { search: 'ΦΩΤΑ', listen: true });
   assert.deepEqual([q.of, q.questions[0].id, q.questions[0].answered, q.in_all.on], [1, 'lights', 3, 1]);
   const news = await good('get_news');
@@ -219,7 +219,7 @@ test('the first page and what the new pages show: today beside yesterday, what h
   assert.deepEqual([t.today_so_far, t.yesterday_until_the_same_time.players, sum(t.first_shift_of_the_day_by_hour.today), t.first_shift_of_the_day_by_hour.yesterday.length], [{ players: 1, new_players: 1, hours: 0, paid_rides: 3, payments: 1, euros: 3, spoke_on_the_wireless: 1 }, 0, 1, 24]); // the shifts began seconds ago: of each only what fits until now
   assert.deepEqual([t.cities[0].city, t.cities[0].driving_for_nothing, t.cities[0].waiting, t.cities[0].players_today, t.players_today], ['athens', 1, 2, 1, 1]);
   assert.deepEqual(t.now_and_yesterday_at_this_minute, { driving: [1, null], waiting: [2, null] }); // nobody noted anything yesterday
-  assert.ok(t.look_at.some((h: Got) => h.what === 'voice_credits' && /^ElevenLabs has no credits left/.test(h.says[0])) && t.look_at.some((h: Got) => h.what === 'machine' && h.where === 'front' && h.copy === -1), JSON.stringify(t.look_at)); // the test before left them empty, and nothing was ever copied
+  assert.ok(t.look_at.some((h: Got) => h.what === 'voice_credits' && /^the plan at ElevenLabs has no credits left/.test(h.says[0])) && t.look_at.some((h: Got) => h.what === 'machine' && h.where === 'front' && h.copy === -1), JSON.stringify(t.look_at)); // the test before left them empty, and nothing was ever copied
   const { list } = t.what_happened, paid = list.find((i: Got) => i.what === 'payment'), told = list.find((i: Got) => i.what === 'story');
   assert.deepEqual([paid.euros, paid.pass, paid.driver, paid.minutes_played_before, told.ride, told.title, told.driver, list.every((i: Got, n: number) => !n || i.at <= list[n - 1].at)], [3, 'older', '00000000', 30, ride(3), 'Τα φώτα', '00000000', true]);
   assert.deepEqual([(await good('get_today', { hours: 1, page: 1 })).what_happened.list, list.filter((i: Got) => i.what === 'story').length], [[], 1]); // only the one with nearly full marks
