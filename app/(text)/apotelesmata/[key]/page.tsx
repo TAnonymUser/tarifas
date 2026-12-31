@@ -29,9 +29,10 @@ function Status({ of: r }: { of: Results }) {
     </div>
   );
 }
-const Hear = ({ of: { hash, gain, name }, dot }: { of: Results['radio']['spots'][number]; dot?: boolean }) => <Listen hash={hash} gain={gain} name={name} look={dot ? 'hear dot' : 'hear'} />;
 /** «Φούρνος: κουλούρια» on the page of «Φούρνος» is only «Κουλούρια». */
 const short = (name: string, whose: string) => { const [, rest] = name.split(`${whose}: `); return rest && name.startsWith(whose) ? rest[0].toLocaleUpperCase('el') + rest.slice(1) : name; };
+const clock = (secs: number) => `${Math.floor(Math.round(secs) / 60)}:${String(Math.round(secs) % 60).padStart(2, '0')}`;
+const Hear = ({ of: { hash, gain, name, secs }, whose }: { of: Results['radio']['spots'][number]; whose: string }) => <Listen hash={hash} gain={gain} name={name} round={<>{short(name, whose)} <small>{clock(secs)}</small></>} />;
 /** One place: its numbers in large, and each with what it says. */
 const Figures = ({ of: { is, title, figures, note }, also, children }: { of: Place; also?: string; children?: React.ReactNode }) => (
   <section className={`at-${is}`}>
@@ -55,18 +56,18 @@ export default async function Page({ params }: PageProps<'/apotelesmata/[key]'>)
       <div className="pair">
         {(soon || radio.spots.length > 0) && <Figures of={air} also={radio.spots.length ? 'Όταν ακούτε ένα σποτ εδώ, δεν μετράει στα νούμερα.' : ''}>
           {!radio.spots.length && <p>Τα σποτ δεν έχουν ανέβει ακόμα.</p>}
-          {radio.spots.length === 1 && <p><Hear of={radio.spots[0]} /></p>}
+          {radio.spots.length === 1 && <p><Hear of={radio.spots[0]} whose={r.name} /></p>}
           {radio.spots.length > 1 && <table className="narrow">
             <thead><tr><td>Κάθε σποτ χωριστά</td><td>Παίκτες που το άκουσαν</td><td>Φορές που ακούστηκε</td><td>Φορές που άνοιξε ο σύνδεσμος</td></tr></thead>
-            <tbody>{radio.spots.map((s, i) => <tr key={i}><th scope="row"><span><Hear of={s} dot />{short(s.name, r.name)}</span></th><td>{num(s.people)}</td><td>{num(s.heard)}</td><td>{s.link || s.opened ? num(s.opened) : '–'}</td></tr>)}</tbody>
+            <tbody>{radio.spots.map((s, i) => <tr key={i}><th scope="row"><Hear of={s} whose={r.name} /></th><td>{num(s.people)}</td><td>{num(s.heard)}</td><td>{s.link || s.opened ? num(s.opened) : '–'}</td></tr>)}</tbody>
           </table>}
           {soon && <p className="small">Μόλις αρχίσει η καμπάνια, εδώ θα βλέπετε και την ώρα του επόμενου διαλείμματος σε κάθε πόλη.</p>}
         </Figures>}
         {breaks && breaks.next.length > 0 && <section className="next">
           <h2>Επόμενο διάλειμμα</h2>
           <table className="narrow breaks">
-            <thead><tr><td>Πόλη</td><td /><td>Ώρα Ελλάδας</td></tr></thead>
-            <tbody>{breaks.next.map((b) => { const [time, more] = told(b, r.at); return <tr key={b.city}><th scope="row">{b.city}</th><td>{more}</td><td><b>{time}</b></td></tr>; })}</tbody>
+            <thead><tr><td>Πόλη</td><td /><td>Ώρα</td></tr></thead>
+            <tbody>{breaks.next.map((b) => { const [time, more] = told(b, r.at); return <tr key={b.city}><th scope="row">{b.city}</th><td className={b.is === 'at' ? undefined : 'long'}>{more}</td><td><b>{time}</b></td></tr>; })}</tbody>
           </table>
           <p className="small">Σε κάθε διάλειμμα παίζει ένα από τα σποτ σας. Ξεκινά μόνο αν κάποιος οδηγεί στην πόλη με το ραδιόφωνο ανοιχτό, αλλιώς περιμένει. Από το ένα ως το επόμενο περνούν τουλάχιστον {breaks.every} λεπτά.</p>
         </section>}
