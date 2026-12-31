@@ -1337,6 +1337,7 @@ while (![...city.chunks.values()].some((c) => c.detail === 'on')) {
 await Promise.race([seated, new Promise((go) => setTimeout(go, 3000))]); // a slow one gets it while it drives
 if (lean) await Promise.race([lean, new Promise((go) => setTimeout(go, 3000))]); // best before anything is made of it. A slow one gets them while it drives
 next('compile');
+look(0, performance.now(), car, gaze); // what the start may leave out is what is not in sight from there, and perhaps no picture has put the eyes there yet: without this most of the cab was missing at first
 bringRest = await warmUp(renderer, worlds(), (whole) => ((view.frame = 2), view.render(0.016, mirror, whole)), () => record.fault('picture', 'shaders take over a minute'), next, photos, behind);
 next('light');
 sky.waits = false, sky.set(clock.hour, weather.cover);
