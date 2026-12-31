@@ -257,6 +257,7 @@ for (const e of [...els.values()].flatMap(walled)) {
   const old = PLACE.old(cx, cz) || t.historic || ancient(cx, cz, seed);
   if (style === 0 && old && area < 420) style = 1;
   if (PLACE.grand(t.name || '', area, cx, cz, style, r1)) style = 7;
+  if (PLACE.block?.(style, r1)) style = 1; // where the large ones are of the same make as the houses
   let levels = parseFloat(t['building:levels']);
   let height = parseFloat(t.height);
   if (!(levels > 0 && levels < 40)) levels = floors({ cx, cz, area, seed, style, flats: /apartments|office|hotel/.test(b) });
@@ -307,9 +308,9 @@ for (const e of els.values()) {
   const cls = CLASS[t.highway.replace(/_link$/, '')];
   const pts = e.geometry.map((g, i) => shifted.get(e.nodes[i]) || P(g));
   if (!cls) {
-    if (/^(pedestrian|footway|path|steps|cycleway|track)$/.test(t.highway) && !(CITY.river && /^(?!no$)./.test(t.bridge || '')) && // over the river they are drawn by hand, or are the pavement of a bridge
+    if ((/^(pedestrian|footway|path|steps|cycleway|track)$/.test(t.highway) || (PLACE.rides && t.highway === 'bridleway')) && !(CITY.river && /^(?!no$)./.test(t.bridge || '')) && // over the river they are drawn by hand, or are the pavement of a bridge
       !/^(sidewalk|crossing)$/.test(t.footway || '') && t.tunnel !== 'yes' && t.indoor !== 'yes')
-      peds.push({ pts, kind: t.highway, area: t.area === 'yes' && pts.length > 3, main: t.highway === 'pedestrian' || /asphalt|concrete|paving|paved/.test(t.surface || '') });
+      peds.push({ pts, kind: t.highway, area: t.area === 'yes' && pts.length > 3, main: t.highway === 'pedestrian' || /asphalt|concrete|paving|paved/.test(t.surface || ''), ...(PLACE.rides && /paving|sett|cobble/.test(t.surface || '') && { slabs: true }) });
     continue;
   }
   if (t.area === 'yes' || t.tunnel === 'yes' && t.highway === 'service') continue;
@@ -661,8 +662,9 @@ for (const e of els.values()) {
   if (t.landuse === 'cemetery') kind = 6;
   if (!kind || t.building) continue;
   const rings = e.type === 'way' ? (e.geometry?.length > 3 ? [e.geometry.map(P)] : []) : stitch((e.members || []).filter((m) => m.type === 'way' && m.geometry && m.role !== 'inner').map((m) => m.geometry));
-  for (const r of rings) if (Math.abs(G.ringArea(r)) > 20) parks.push({ ring: r, kind });
+  for (const r of rings) if (Math.abs(G.ringArea(r)) > 20) parks.push({ ring: r, kind, ...(PLACE.fenced && { tags: t, area: Math.abs(G.ringArea(r)) }) });
 }
+if (PLACE.fenced) for (const p of parks) { const big = p.kind === 1 && parks.some((q) => q !== p && q.kind === 1 && q.area > p.area && G.pointInRing(...p.ring[0], q.ring)); p.iron = p.kind === 1 ? PLACE.fenced(p.tags, p.area, big) : 0, delete p.tags; }
 // cemeteries: narrow paths, small low houses, a wall round everything
 const resting = parks.filter((p) => p.kind === 6), atRest = (x, z) => resting.some((p) => G.pointInRing(x, z, p.ring));
 for (const p of peds) if (!p.main && !p.area && p.kind !== 'steps' && atRest(...p.pts[p.pts.length >> 1])) p.kind = 'path';
@@ -839,7 +841,7 @@ for (const e of edges) {
   bin(...bbOf(e.pts), 'edges', {
     i: e.i, pts: e.pts, cls: e.cls, hw: e.hw, spare: spare(e), walk: e.walk, one: e.one, lanes: e.lanes, len: e.len, gap: e.gap, park: e.park,
     ta: e.opens?.[0] ? 0 : trim(a), tb: e.opens?.[1] ? 0 : trim(b), sa: +(a.sig && a.deg > 2), sb: +(b.sig && b.deg > 2), name: e.name, da: a.deg, db: b.deg, bus: e.bus, wire: e.wire, tree: treeOf(names[e.name][0], e.cls, e.i), treeless: e.one && !!PLACE.treeless?.test(names[e.name][0]), leafy: !!PLACE.leafy?.test(names[e.name][0]), die: dieOf(names[e.name][0], e.name, e.i),
-    ...(e.fast && { fast: true }), ...(e.up && { up: e.up, roof: !!e.tags?.tunnel && e.tags.tunnel !== 'no' }), ...forWorker(e, edges),
+    ...(e.fast && { fast: true }), ...(e.up && { up: e.up, roof: !!e.tags?.tunnel && e.tags.tunnel !== 'no' }), ...forWorker(e, edges), ...PLACE.told?.(e, gNodes),
   });
 }
 for (const b of buildings) bin(...b.bb, 'buildings', b);
@@ -861,12 +863,12 @@ gNodes.forEach((n, id) => {
     const [x, z] = along(p, Math.min(8, e.len));
     return { ang: Math.atan2(z - n.z, x - n.x), hw: e.hw, len: e.len, name: names[e.name], cls: e.cls };
   });
-  bin(n.x, n.z, n.x, n.z, 'nodes', { id, x: n.x, z: n.z, arms });
+  bin(n.x, n.z, n.x, n.z, 'nodes', { id, x: n.x, z: n.z, arms, sig: n.sig });
 });
 gNodes.forEach((n, id) => {
   if (!n.sig || n.deg > 2 || raisedNode(n, id)) return;
   const e = n.e.find((e) => e.cls < 6), [, , dx, dz] = along(gNodes[e.a] === n ? e.pts : e.pts.slice().reverse(), 0.1);
-  bin(n.x, n.z, n.x, n.z, 'crossings', { x: n.x, z: n.z, dx, dz, hw: Math.min(...n.e.filter((e) => e.cls < 6).map((e) => e.hw)) });
+  bin(n.x, n.z, n.x, n.z, 'crossings', { x: n.x, z: n.z, dx, dz, lit: true, hw: Math.min(...n.e.filter((e) => e.cls < 6).map((e) => e.hw)) });
 });
 
 for (const l of lampsOf(nav.edges.filter((e) => e.up && edges[e.i].up))) bin(l[0], l[1], l[0], l[1], 'high', l);

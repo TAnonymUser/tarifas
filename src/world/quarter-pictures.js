@@ -104,5 +104,5 @@ function box(g, r) {
 }
 
 /** In the order of PIC in quarters.js; the small things in the order of `bit` there. */
-const climber = LOOK.climber === 'vine' ? vine : bougainvillea;
+const climber = (...a) => (LOOK.climber === 'vine' ? vine : bougainvillea)(...a); // asked when it is painted: this file may run before there is a city
 export const quarterPictures = (r) => [(g) => words(g, r), (g) => (cell(g, 0, () => climber(g, r, false)), cell(g, 1, () => climber(g, r, true)), cell(g, 2, () => stand(g, r)), cell(g, 3, () => box(g, r))), plates];

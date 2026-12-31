@@ -4,8 +4,9 @@
 import { rnd } from '../../../tools/grid.mjs';
 
 export const LOW = 3.7, BAY = 2.5, PARAPET = 0.75;
-export const STUCCO = 4, STOCK = 5, RED = 6, SHOPS = 4; // what stands in vBal.w for the wall shader; four more where the ground floor is shops
-const WHITE = [0xf6f3ea, 0xf4efe2, 0xf8f6f0, 0xf3ecdc], YELLOW = [0x9c7d58, 0x8f7050, 0xa88a63, 0x86694c], REDS = [0x8e4630, 0x9a4f36, 0x823f2d];
+export const STUCCO = 4, STOCK = 5, RED = 6, PORTLAND = 7, SHOPS = 4; // what stands in vBal.w for the wall shader; four more where the ground floor is shops
+const WHITE = [0xf6f3ea, 0xf4efe2, 0xf8f6f0, 0xf3ecdc], YELLOW = [0x9c7d58, 0x8f7050, 0xa88a63, 0x86694c], REDS = [0x8e4630, 0x9a4f36, 0x823f2d], PALE = [0xdedacd, 0xd6d1c3, 0xe4e0d5, 0xcfcabd];
+const BLOCK = 420; // square metres: from here on it is no house in a row but a hotel, a department store or a block of flats
 const PLAIN = 0, BARS = 1, ORNATE = 2, IRON = 0x17181a, STONE = 0xefe9da, SLATE = 0x4d525b, POT = 0xb5653f;
 const pick = (a, r) => a[Math.min(a.length - 1, Math.floor(r * a.length))];
 /** The same for some ninety metres round: rows were built by one man at a time. */
@@ -16,13 +17,13 @@ function patch(x, z, size, k) {
 
 /** Makes a house one of them. x, z: where it stands. */
 export function mark(b, works, x, z) {
-  if (b.style !== 1 || b.levels < 2 || b.levels > 8) return;
-  const n = patch(x, z, 95, 861), white = x > 900 ? 0.56 : 0.34, kind = n < white ? STUCCO : n < (x > 900 ? 0.8 : 0.6) ? STOCK : RED; // white in the west, red and yellow in Marylebone, Mayfair and Soho
+  if (b.style !== 1 || b.levels < 2 || b.levels > 11) return;
+  const n = patch(x, z, 95, 861), white = x > 900 ? 0.56 : 0.34, big = b.area >= BLOCK, q = rnd(b.seed, 865), kind = big ? (x > 500 ? (q < 0.46 ? STUCCO : q < 0.8 ? RED : PORTLAND) : q < 0.6 ? PORTLAND : q < 0.9 ? RED : STUCCO) : n < white ? STUCCO : n < (x > 900 ? 0.8 : 0.6) ? STOCK : RED; // white in the west, red and yellow in Marylebone, Mayfair and Soho; the large ones of the West End of Portland stone
   const busy = b.rings[0].reduce((m, q) => Math.max(m, q[3] || 0), 0), ring = b.rings[0];
-  b.folk = { w: kind, shops: busy > 0, attic: ring.length === 4 && b.rings.length === 1 && b.area < 230 && b.levels > 2 && patch(x, z, 60, 862) < 0.5 };
+  b.folk = { w: kind, shops: big ? busy > 1 : busy > 0, big, attic: b.rings.length === 1 && b.levels > 2 && (big ? ring.length <= 10 && q < 0.75 : ring.length === 4 && b.area < 230 && patch(x, z, 60, 862) < 0.5) };
   b.tiled = {}, (b.kept = true);
   b.height = LOW + 3.15 * (b.levels - 1);
-  b.paint = pick(kind === STUCCO ? WHITE : kind === STOCK ? YELLOW : REDS, patch(x, z, 40, 863) * 0.7 + rnd(b.seed, 864) * 0.3);
+  b.paint = pick(kind === STUCCO ? WHITE : kind === PORTLAND ? PALE : kind === STOCK ? YELLOW : REDS, patch(x, z, 40, 863) * 0.7 + rnd(b.seed, 864) * 0.3);
 }
 /** The windows of a wall. The door is at one end, as it is in a terrace. */
 export const wall = (b, flag, n) => ({ flag, n, b0: 0, b1: 0, door: flag === 1 ? 1 : 0 });
@@ -63,7 +64,7 @@ export function build(b, G) {
 
 /** The stone and the iron of one wall on the street. S: the wall, as facadeProps in chunk.worker.js knows it. */
 export function timber(P, b, S) {
-  const F = b.folk, { i, len, at, N3, R3, LL, UP: TOP, DN, fine, ground } = S, y0 = b.y + LOW, room = F.room?.[i] || 0, n = Math.max(1, Math.round(len / BAY)), w = len / n, trim = F.w === STUCCO ? b.tint : STONE;
+  const F = b.folk, { i, len, at, N3, R3, LL, UP: TOP, DN, fine, ground } = S, y0 = b.y + LOW, room = F.room?.[i] || 0, n = Math.max(1, Math.round(len / BAY)), w = len / n, trim = F.w === STUCCO || F.w === PORTLAND ? b.tint : STONE;
   if (S.flag !== 1 || len < 2) return;
   const belt = (y, h, out, u0 = 0, u1 = len) => {
     P.quad(at(u0, out, y), at(u1, out, y), at(u1, out, y + h), at(u0, out, y + h), N3, PLAIN, trim);
@@ -72,10 +73,16 @@ export function timber(P, b, S) {
     if (fine) for (const [u, s] of [[u0, LL], [u1, R3]]) P.quad(at(u, s === LL ? 0 : out, y), at(u, s === LL ? out : 0, y), at(u, s === LL ? out : 0, y + h), at(u, s === LL ? 0 : out, y + h), s, PLAIN, trim);
   };
   belt(b.top - 0.32, 0.34, 0.34), belt(b.top + PARAPET - 0.02, 0.09, 0.09), belt(y0 - 0.16, 0.2, F.shops ? 0.22 : 0.12);
-  if (b.levels > 3) belt(b.top - b.fh - 0.08, 0.14, 0.1);
+  if (b.levels > 3) belt(b.top - b.fh - 0.08, F.big ? 0.24 : 0.14, F.big ? 0.32 : 0.1);
+  if (F.big && len > 9) {
+    // flat columns through the floors between the shops and the cornice, in pairs of windows; red ones have bays that stand out instead
+    const top = b.top - (b.levels > 3 ? b.fh + 0.1 : 0.34), h = top - y0 - 0.1;
+    if (h > 3 && F.w !== STUCCO) for (let k = 0; k <= n; k += 2) { const u = Math.min(len - 0.32, Math.max(0.32, k * w)); P.box(at(u, 0.02, y0 + 0.05), S.R, S.F, F.w === RED ? 0.2 : 0.3, 0.13, h, PLAIN, trim); if (fine && F.w === PORTLAND) P.box(at(u, 0.03, top - 0.42), S.R, S.F, 0.4, 0.2, 0.36, PLAIN, trim); }
+    if (h > 3 && F.w === RED) for (let k = 2; k + 1 < n; k += 5) bow(P, b, S, k * w + w * 0.02, (k + 1) * w - w * 0.02, y0 + 0.05, top, trim);
+  }
   if (F.shops) return;
   // the balcony of the first floor, all along, for standing on and not for sitting
-  if (F.w !== RED && len > 3.5) {
+  if (F.w !== RED && F.w !== PORTLAND && len > 3.5) {
     const D = 0.62, y = y0 + 0.02;
     P.quad(at(0, D, y - 0.1), at(len, D, y - 0.1), at(len, D, y + 0.04), at(0, D, y + 0.04), N3, PLAIN, trim), P.quad(at(0, 0, y - 0.1), at(len, 0, y - 0.1), at(len, D, y - 0.1), at(0, D, y - 0.1), DN, PLAIN, trim), P.quad(at(0, D, y + 0.04), at(len, D, y + 0.04), at(len, 0, y + 0.04), at(0, 0, y + 0.04), TOP, PLAIN, trim);
     P.quad(at(0, D - 0.04, y + 0.04), at(len, D - 0.04, y + 0.04), at(len, D - 0.04, y + 0.88), at(0, D - 0.04, y + 0.88), N3, ORNATE, IRON, len / 1.3, 1);
@@ -99,6 +106,20 @@ export function timber(P, b, S) {
       if (fine) for (const u of [u0, u1]) P.thin(at(u, O, u === u0 ? a : z), at(u, O, (u === u0 ? a : z) + 1.3), 0.035, N3, R3, IRON);
     }
   }
+}
+
+/** A bay window through several floors, as the mansion blocks of red brick have them: white frames, and bands of brick between the floors. */
+function bow(P, b, { at, N3, R3, LL, UP: TOP, DN }, u0, u1, y0, y1, trim) {
+  const D = 0.75, s = 0.5, floors = Math.max(1, Math.round((y1 - y0) / b.fh)), h = (y1 - y0) / floors, sides = [[u0, 0, u0 + s, D, LL], [u0 + s, D, u1 - s, D, N3], [u1 - s, D, u1, 0, R3]];
+  if (u1 - u0 < 1.6) return;
+  const clay = [16, 8, 0].reduce((s, k) => s | (Math.round(((b.tint >> k) & 255) * 0.62) << k), 0); // the bricks of the wall have dark ones and joints among them (terrace-look.js), a plain colour has not
+  for (let k = 0; k < floors; k++) for (const [a, p, c, q, n] of sides) {
+    const y = y0 + k * h, mix = (t, f) => at(a + (c - a) * t + 0, p + (q - p) * t, f), N = n === N3 ? N3 : [N3[0] + n[0], 0, N3[2] + n[2]].map((v) => v * 0.7071);
+    P.quad(mix(0, y), mix(1, y), mix(1, y + h * 0.3), mix(0, y + h * 0.3), N, PLAIN, clay), P.quad(mix(0, y + h * 0.3), mix(1, y + h * 0.3), mix(1, y + h * 0.92), mix(0, y + h * 0.92), N, PLAIN, 0xf1eee6), P.quad(mix(0, y + h * 0.92), mix(1, y + h * 0.92), mix(1, y + h), mix(0, y + h), N, PLAIN, trim);
+    const l = Math.hypot(c - a, q - p), m = l > 1 ? 2 : 1, out = [N[0] * 0.012, N[2] * 0.012];
+    for (let g = 0; g < m; g++) for (const [v0, v1] of [[0.34, 0.6], [0.625, 0.885]]) { const t0 = (g + 0.09 / (l / m)) / m, t1 = (g + 1 - 0.09 / (l / m)) / m, pane = [mix(t0, y + h * v0), mix(t1, y + h * v0), mix(t1, y + h * v1), mix(t0, y + h * v1)].map(([x, y_, z]) => [x + out[0], y_, z + out[1]]); P.quad(...pane, N, PLAIN, 0x1f2a31); }
+  }
+  P.quad(at(u0, 0, y1), at(u0 + s, D, y1), at(u1 - s, D, y1), at(u1, 0, y1), TOP, PLAIN, trim), P.quad(at(u1, 0, y0), at(u1 - s, D, y0), at(u0 + s, D, y0), at(u0, 0, y0), DN, PLAIN, trim);
 }
 
 /** The chimneys, on the walls between the houses, and the windows of the attic. */

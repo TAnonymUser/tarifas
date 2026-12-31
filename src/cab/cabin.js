@@ -467,6 +467,7 @@ export class Cabin {
     this.seat(add, M, -0.13, DZ, 0.5);
     this.seat(add, M, -1.02, 0, 1.24);
     this.nod = buildBack(this, add, M);
+    LOOK.divide?.({ THREE, pane, plain, rbox, stuff, tube }, add, M); // the wall between front and back that a black cab has
 
     yield;
     // ---------------------------------------------------------------- mirror, beads and glass eye

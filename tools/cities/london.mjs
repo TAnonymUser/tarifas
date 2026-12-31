@@ -1,6 +1,8 @@
 // London, for the tools that make its map: what no map data says, and what this city has that others do not. What each of these is: athens.mjs.
 // Mirrored: x goes WEST here (src/side.js), so Moscow Road has a positive x and Trafalgar Square a negative one.
 import * as G from '../geo.mjs';
+import { marks, told } from './london-marks.mjs';
+import { fenced, iron } from './london-park.mjs';
 
 /** How many floors a house has, in quarters of a floor (0 to z), a letter for each square of 250 m, by tools/planet/heights.py with LEFT=1. See thessaloniki.mjs. */
 const FLOORS = `
@@ -41,16 +43,31 @@ const FAMOUS = [
   ['National Gallery', '', 'στην Εθνική Πινακοθήκη', 'the National Gallery', [51.50887, -0.12834]],
 ];
 
+/** The signs that stand in London. Whoever may not stop learns it from the lines on the road; before a zebra there are its beacons; and most small streets give way by their lines alone. */
+function sift(want) {
+  const keep = want.filter((p, k) => {
+    const q = G.rnd(Math.round(p.x * 4), Math.round(p.z * 4), 410);
+    p.s = p.s.map(([kind, ...v]) => (kind === STOP && q > 0.06 ? [YIELD] : [kind, ...v]));
+    const [kind, v] = p.s[0];
+    return kind === YIELD ? q < 0.3 : kind === CROSSING || kind === NO_PARKING || kind === NO_STOPPING ? false : kind === SPEED ? q < (v > 40 ? 0.7 : 0.28) : true;
+  });
+  want.length = 0;
+  for (const p of keep) want.push(p);
+}
+const STOP = 1, YIELD = 2, NO_PARKING = 5, NO_STOPPING = 6, SPEED = 7, CROSSING = 8; // tools/signs.mjs
+
 /** Trees of the parks and squares that mappers have drawn stand; between them the streets are bare, but for the planes of the wide ones. */
 export default {
+  marks, told, fenced, iron, rides: true,
   spelt: {}, latin: (name) => name,
   unbuilt: /(?!)/,
   landmarks: [],
   /** Whatever is no office and not large is one of the terraces: brick or white stucco, built between 1780 and 1880 (src/cities/london/terrace.js). */
   old: () => true,
-  storeys: (x, z, seed, area) => Math.max(2, Math.min(6, Math.round(levels(x, z) - 0.4 + (G.rnd(seed, 2) - 0.5) * 0.8 - (area < 45 ? 1.4 : 0)))),
-  /** Large ones are of stone, from the time of King Edward, and so are many offices. */
-  grand: (name, area, x, z, style, r) => (style === 0 && area >= 420) || (style === 2 && r < 0.62),
+  storeys: (x, z, seed, area) => Math.max(2, Math.min(area >= 420 ? 8 : 6, Math.round(levels(x, z) - 0.4 + (area >= 420 ? 0.9 : 0) + (G.rnd(seed, 2) - 0.5) * 0.8 - (area < 45 ? 1.4 : 0)))),
+  /** Nor are the large ones like those of Athens: terrace.js has hotels, stores and mansion blocks as well. */
+  grand: () => false,
+  block: (style, r) => style === 0 || (style === 2 && r < 0.72),
   low: () => false,
   shed: () => false,
   levels,
@@ -63,10 +80,10 @@ export default {
   famous: FAMOUS,
   tall: /^(Park Lane)$/,
   /** London planes and limes; no olive, no palm, no bitter orange. */
-  trees: { avenue: [0.72, 1], main: [0.7, 1], small: [0.5, 1], single: [0.7, 1], grove: [0.04, 0.05, 0.05, 0.72, 0.72], slim: 1 },
+  trees: { swap: { 0: 5, 3: 2, 4: 5, 6: 7 },  mapped: true, lawn: true, sparse: 0.12, big: [1.15, 1.6], avenue: [0.72, 1], main: [0.7, 1], small: [0.5, 1], single: [0.7, 1], grove: [0, 0, 0, 0.75, 0.75], slim: 1 },
   rows: true,
   leafy: /^(Park Lane|Bayswater Road|The Mall)$/,
-  kiosks: { many: 0, apart: () => 1e9 },
+  kiosks: { none: true, many: 0, apart: () => 1e9 },
   divided: [{ name: /^(Park Lane)$/, kind: 0 }],
   openAir: [],
   /** The wires are under the street. */
@@ -76,7 +93,9 @@ export default {
   steady: true,
   laned: true,
   metro: { lines: {}, line: [], latin: {}, short: {}, old: new Set(), house: new Set(), posts: [], open: {} },
-  signs: { places: {
+  /** What stands on the pavements, by the dice of chunk-worker.mjs: a cabinet, bollards, a black litter bin, hardly ever a scooter; no planters, and no big bins. */
+  about: (r) => (r < 0.01 ? 0.03 : r < 0.035 ? 0.2 : r < 0.075 ? 0.28 : r < 0.12 ? 0.33 : 1),
+  signs: { sift, places: {
     westend: ['West End', 'West End', -0.1320, 51.5105, /^West End/i], marble: ['Marble Arch', 'Marble Arch', -0.1590, 51.5132, /^Marble Arch/i], paddington: ['Paddington', 'Paddington', -0.1755, 51.5160, /^Paddington/i],
     notting: ['Notting Hill', 'Notting Hill', -0.1960, 51.5090, /^Notting Hill/i], victoria: ['Victoria', 'Victoria', -0.1480, 51.4970, /^Victoria/i], knights: ['Knightsbridge', 'Knightsbridge', -0.1620, 51.5015, /^Knightsbridge/i],
   }, avenues: [

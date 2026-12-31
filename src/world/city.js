@@ -82,7 +82,7 @@ export class City {
     this.trees = treeKinds(!this.q.close, bare(moment), LOOK.privet); // four times the triangles for round fruit
     this.lamp = lampGeometry(LOOK.bent);
     this.bracket = bracketGeometry();
-    this.signal = signalGeometry(LOOK.bent);
+    this.signal = signalGeometry(LOOK.bent, LOOK.shell);
     this.scooter = distantScooter();
     const close = this.q.close || 62 * KEEN;
     this.treeLods = this.trees.map((t) => new Lod(scene, [[t.near, close, 420], ...CASTING(t.far, 1200, { rings: t.wood ? MIDDLE | WIDE : 0 })], this.m.leaves[t.leaf], {}, this.m.leafShades[t.leaf]));

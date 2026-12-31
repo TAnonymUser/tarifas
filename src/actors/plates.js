@@ -7,6 +7,8 @@ import { CITY } from '#here';
 import { turn } from '../side.js';
 
 const BRITISH = !!CITY.plates.british, LETTERS = BRITISH ? 'ABCDEFGHJKLMNOPRSTUVWXY' : 'ABEZHIKMNOPTYX'; // the fourteen that Greek and Latin share, written as Latin ones: the narrow fonts have no Greek
+/** For the shaders of whatever has a plate: that this is the one behind, which only there has a colour of its own. */
+export const REAR = BRITISH ? ' + (p.x < 0. ? .25 : 0.)' : '';
 const GLYPHS = [...'0123456789', ...LETTERS, 'GR'];
 const { cars, cabs: CABS } = CITY.plates, HERE = cars.split(' '); // src/cities/<id>/city.js
 export const PRIVATE = 0, CAB = 1, POLICE = 2, MANY = 1024;

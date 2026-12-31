@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { casts, CLOSE, MIDDLE } from './rings.js';
+import { LOOK } from '#look';
 import { U } from './materials.js';
 import { lightState } from '../game/nav.js';
 import { AHEAD, LEFT, lightKey, ofKey, RIGHT } from '../game/turns.js';
@@ -87,12 +88,12 @@ export class Signals {
     if (key !== this.key || (this.full && Math.hypot(x - this.at[0], z - this.at[1]) > 30)) (this.key = key), this.build(x, z);
     if (!this.kinds?.length) return;
     this.lens.material.color.setScalar(0.4 + 0.6 * U.night.value); // as bright as at night they would be white by day
-    const now = (this.now = this.kinds.map(([cl, ph]) => lightState(cl, ph, time))), said = now.join('');
+    const now = (this.now = this.kinds.map(([cl, ph]) => lightState(cl, ph, time))), both = LOOK.amber && this.kinds.map(([cl, ph], k) => now[k] === 2 && lightState(cl, ph, time + LOOK.amber) === 0), said = now.join('') + (both || ''); // both: red and amber together, for so many seconds before green
     if (said === this.last) return;
     this.last = said;
     this.shows.forEach((kind, i) => {
       const [lens, first] = this.lamps[i];
-      for (let st = 0; st < 3; st++) lens.setColorAt(first + 2 - st, now[kind] === st ? ON[st] : OFF[st]); // the first is red (state 2)
+      for (let st = 0; st < 3; st++) lens.setColorAt(first + 2 - st, now[kind] === st || (st === 1 && both?.[kind]) ? ON[st] : OFF[st]); // the first is red (state 2)
     });
     this.lens.instanceColor.needsUpdate = this.arrow.instanceColor.needsUpdate = true;
   }

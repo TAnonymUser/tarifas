@@ -183,8 +183,8 @@ export function trade(on, r, not, part) {
   const fits = (t) => t.on.includes(on) && !not.includes(t), own = local(part)?.filter(fits), fit = own?.length && r(16) < 0.78 ? own : [...(GROUND.abroad ? [] : TRADES), ...city()].filter(fits);
   let q = r(1) * fit.reduce((s, t) => s + t.often, 0);
   const t = fit.find((t) => (q -= t.often) < 0) || fit[0], who = pick(FAMILIES, r(2)), a = pick(LETTERS, r(3));
-  const word = pick(t.words, r(4)), firm = r(5) < 0.3 ? `Αφοί ${who.slice(0, -1)}` : r(5) < 0.45 ? `${a}. ${who} & Υιοί` : `${a}. ${who}`;
-  const sub = t.sub === '*' ? pick(GIRLS, r(6)) : r(6) < 0.4 ? here(t.sub) : r(6) < 0.85 ? firm : '';
+  const word = pick(t.words, r(4)), firm = GROUND.firm?.(r, part) ?? (r(5) < 0.3 ? `Αφοί ${who.slice(0, -1)}` : r(5) < 0.45 ? `${a}. ${who} & Υιοί` : `${a}. ${who}`);
+  const sub = t.sub === '*' ? pick(GROUND.girls ?? GIRLS, r(6)) : r(6) < 0.4 ? here(t.sub) : r(6) < 0.85 ? firm : '';
   return { t, word, sub, col: pick(t.cols, r(7)), face: pick(t.faces, r(8)), out: t.out, room: roomOf(word) };
 }
 
@@ -323,6 +323,7 @@ const BLUE = '#0b3f8c', RED = '#9a0d14', PALE = '#d3d4d1';
 
 /** One sign on S by S pixels. The colour goes on to the corners, which its outline cuts off. */
 export function paintPlate(g, S, kind, value) {
+  if (GROUND.sign?.(g, S, kind, value)) return; // another country has some of its own
   const c = S / 2, fill = (col) => ((g.fillStyle = col), g.fillRect(0, 0, S, S)), disc = (r, col) => ((g.fillStyle = col), g.beginPath(), g.arc(c, c, r * c, 0, 7), g.fill());
   const shape = (col, ...pts) => ((g.fillStyle = col), g.beginPath(), pts.forEach(([x, y]) => g.lineTo(x * S, y * S)), g.fill());
   g.textAlign = 'center';
@@ -363,6 +364,7 @@ export function paintEnd(g, W, H) {
 
 /** The big blue ones: an arrow and a place on each line, Greek above, Latin below. */
 export function paintWay(g, W, H, lines) {
+  if (GROUND.way) return GROUND.way(g, W, H, lines);
   g.fillStyle = '#ffffff', g.fillRect(0, 0, W, H);
   g.fillStyle = BLUE, g.fillRect(5, 5, W - 10, H - 10);
   const row = (H - 10) / lines.length;

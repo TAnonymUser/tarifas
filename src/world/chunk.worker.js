@@ -105,7 +105,7 @@ async function load(i, j, from = 'map') {
     last(c, c.ox, c.oz);
     front(c, i, j);
     if (c.s.cars) c.s.cars = c.s.cars.constructor.from(roomy(c.s.cars, c.ox, c.oz)); // no bins either where a car would shut a bend
-    kerbs.settle(c, GROUND.shut, skipped); // last: it takes the place of cars and bins that others may still have taken away
+    if (GROUND.abroad) c.bins = []; else kerbs.settle(c, GROUND.shut, skipped); // last: it takes the place of cars and bins that others may still have taken away
   files.set(name, c);
   if (files.size > (FINE ? 120 : 24)) files.delete(files.keys().next().value);
   return c;
@@ -156,7 +156,7 @@ function surfaces(c, ox, oz, road) {
   for (const l of LAYERS) if (c.s[l + 'P']) (nv += c.s[l + 'P'].length / 2), (ni += c.s[l + 'I'].length);
   const K = c.s.kerb || NONE;
   const nk = K.length / 4, stone = nk - (c.soft || 0), tops = NEW ? stone : 0, // stone: how many are kerbs; after them come the banks of tracks
-    W = c.s.quay || NONE, slabs = NEW && c.s.walkP ? turns(c.s.walkP, c.s.walkI) : null, { guides, fronts } = slabs ? paving(c, ox, oz, slabs, plots.yarded(c.plots)) : { guides: [], fronts: [] }, laid = guides.length + fronts.length, painted = NEW ? kerbs.yellow(c, streets.painted(c), isles.painted(c)) : NONE, split = NEW && c.s.walkP ? streets.sorted(c.s.walkP, c.s.walkI, ox, oz) : null; // split: the pavements by what is laid there
+    W = c.s.quay || NONE, slabs = NEW && c.s.walkP ? turns(c.s.walkP, c.s.walkI) : null, { guides, fronts } = slabs ? paving(c, ox, oz, slabs, plots.yarded(c.plots)) : { guides: [], fronts: [] }, laid = guides.length + fronts.length, painted = GROUND.abroad ? NONE : NEW ? kerbs.yellow(c, streets.painted(c), isles.painted(c)) : NONE, split = NEW && c.s.walkP ? streets.sorted(c.s.walkP, c.s.walkI, ox, oz) : null; // split: the pavements by what is laid there
   nv += (split ? split.from.length - c.s.walkP.length / 2 : 0) + (nk + tops) * 4 + laid * 4 + W.length + (road ? road.pos.length / 3 : 0);
   ni += (nk + tops) * 6 + laid * 6 + W.length * 1.5 + (road ? road.idx.length : 0);
   const pos = new Float32Array(nv * 3), nrm = new Int8Array(nv * 4), lay = new Uint8Array(nv), turn = new Uint8Array(nv), idx = new Uint32Array(ni);
@@ -1280,7 +1280,8 @@ function signsMesh(c, ox, oz, P, shops) {
   };
   for (const corner of c.signs) {
     const [x, z, a1, n1, e1, a2, n2, e2] = corner, px = x * Q, pz = z * Q, up = lift(corner, c.traffic), y = H(ox + px, oz + pz) + KERB;
-    P.box([px, y, pz], [1, 0], [0, 1], 0.035, 0.035, 3.0 + up, L.plain, 0x8b8f92);
+    const low = !!GROUND.plate; // on two short legs of its own beside its street, and not one above the other on a post
+    if (!low) P.box([px, y, pz], [1, 0], [0, 1], 0.035, 0.035, 3.0 + up, L.plain, 0x8b8f92);
     [[a1, n1, e1, 2.62], [a2, n2, e2, 2.2]].forEach(([a, name, en, h]) => {
       const j = want('s' + name, 256, RH, (g) => {
         if (GROUND.plate) return GROUND.plate(g, 256, RH, name, ox + px);
@@ -1297,6 +1298,12 @@ function signsMesh(c, ox, oz, P, shops) {
         g.fillText(en.replace(/['’]?\s+(street|avenue|square|st)\.?$/i, ''), 128, 53, 232); // as on the real signs: Latin letters, not English
       });
       const d = [Math.cos(a / 1000), Math.sin(a / 1000)];
+      if (low) {
+        const at = (u, up) => [px + d[0] * u, y + up, pz + d[1] * u];
+        for (const u of [0.3, 1.2]) P.box(at(u, 0), d, [-d[1], d[0]], 0.03, 0.022, 0.86, L.plain, 0x15171a);
+        P.box(at(0.75, 0.5), d, [-d[1], d[0]], 0.62, 0.012, 0.33, L.plain, 0x15171a);
+        return both(j, ...at(0.75, 0.665), d, 0.61, 0.153, 0, undefined, 0.028);
+      }
       both(j, px + d[0] * 0.78, y + up + h, pz + d[1] * 0.78, d, 0.72, 0.18);
       for (const [q, side] of [[8, 1], [4, -1]]) SQUARE.forEach(([a, b], k) => (glow[glow.length - q + k] = held(side * 0.78 + a * 0.72, h - 2.41 + b * 0.18)));
     });
@@ -1552,7 +1559,7 @@ function streetLitter(c, ox, oz, P, cars, shops) {
     }
   };
   // weeds, half leaning out over the road
-  for (const [x, z, dx, dz, nx, nz, long, high, from, up] of kerbs.weeds(c, FINE)) {
+  for (const [x, z, dx, dz, nx, nz, long, high, from, up] of GROUND.abroad ? [] : kerbs.weeds(c, FINE)) {
     const k = p.length / 3, o = up ? -0.2 : 0.02, h = up ? KERB : 0, lean = up ? 0.15 : 0.55;
     for (const [t, y] of [[0, 1], [long, 1], [long, 0], [0, 0]]) {
       const w = o + y * high * lean, X = x + dx * t, Z = z + dz * t;

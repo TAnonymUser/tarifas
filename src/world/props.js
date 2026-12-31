@@ -285,14 +285,14 @@ export function bracketGeometry() {
 
 /** Traffic lights facing +x (towards arriving drivers), in the grey and dark green of Athens. The arm reaches one metre along +z and is
     stretched to its length; the head on it is the same as the one on the post, `lift` metres higher. */
-export function signalGeometry(bent = false) {
+export function signalGeometry(bent = false, shell = 0x1d3a30) {
   const coloured = (g, colour) => {
     const c = new THREE.Color(colour);
     if (g.index) g = g.toNonIndexed();
     g.deleteAttribute('uv');
     return g.setAttribute('color', new THREE.Float32BufferAttribute(Array.from({ length: g.attributes.position.count * 3 }, (_, i) => [c.r, c.g, c.b][i % 3]), 3));
   };
-  const GREEN = 0x1d3a30, BLACK = 0x0d1110, Y = [3.25, 2.95, 2.65], X = 0.2;
+  const GREEN = shell, BLACK = 0x0d1110, Y = [3.25, 2.95, 2.65], X = 0.2;
   // a hood over every light: open at the bottom, and seen from inside as well
   const hood = (y) => {
     const g = new THREE.CylinderGeometry(0.142, 0.142, 0.2, 10, 1, true, -Math.PI * 0.72, Math.PI * 1.44).rotateZ(-Math.PI / 2).toNonIndexed(), inner = g.clone();

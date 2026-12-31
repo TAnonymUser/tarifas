@@ -533,7 +533,7 @@ export async function makeMaterials(csm) {
           // most walls are only a little dirty; what is left to rot is mostly found where nobody has the money
           float age = layer == 23 ? 1. : clamp(pow(h21(vec2(seed, 31.)), 4.2 - 2.3 * rough) * mix(.66, 1.18, rough), 0., 1.);
           if (style == 1 && vBal.w > .5 && vBal.w < 1.5) age = 1.;
-          if (style == 4 || vBal.w > 199.5) age *= .3; // the parish sees to it
+          if (style == 4 || vBal.w > 199.5) age *= .3; // the parish sees to it${LOOK.kept || ''}
           float worn = vWare.w > vWare.x && (flag == 0 || vB.y > 1.001) ? vWare.w / 255. : 0.; // as the photographs show it: portrait.js
           age = max(age, worn);
           #ifdef PHOTO
@@ -880,7 +880,7 @@ ${LOOK.folk?.lay || ''}
             gx *= .8; gy *= .8; // a little sharper than the card would have it
             if (vLayer == 0) {
               t.rgb = asphalt(p, gx, gy, a, b, mm);
-              t.rgb = mix(t.rgb, vec3(dot(t.rgb, vec3(.33))) * vec3(.97, 1., 1.04), .75) * ${TAR}; // the photographs are of old, pale, brownish roads
+              t.rgb = mix(t.rgb, vec3(dot(t.rgb, vec3(.33))) * vec3(.97, 1., 1.04), .75) * ${TAR};${LOOK.tar || ''} // the photographs are of old, pale, brownish roads
               m = vec4(mm.xy * .5 + .5, mm.zw);${LOOK.setts ? '\n              setts(p, gx, gy, b, t.rgb, m);' : ''}
             } else if (vLayer == 1 || vLayer == 2) {
               float c = cos(vTurn), s = sin(vTurn), k = uScale[vLayer]; mat2 M = mat2(c, -s, s, c);
@@ -966,7 +966,7 @@ ${LOOK.folk?.lay || ''}
           fRough = clamp(fRough - .16 * stain, .3, 1.);
         }
         #endif
-        diffuseColor.rgb = t.rgb * wear;
+        ${LOOK.flags || ''}diffuseColor.rgb = t.rgb * wear;
         vec2 nn = m.xy * 2. - 1.;
         #ifndef PHOTO
         if (vLayer == 0) {
@@ -1102,14 +1102,14 @@ ${LOOK.folk?.lay || ''}
         float x = (rL - .78) / .30, track = rOn * exp(-x * x), stone = texture(tSurfMat, vec3(p / ${GROUND_SIZE[0].toFixed(1)}, 0.), -.5).a;
         int k = int(vK + .5), old = k >> 2 & 3; bool arrow = (k & 64) > 0; // streets.js; 64 is ARROW in avenues.js, thicker paint: the point of one lies where the wheels run, and without it nobody knows which way it shows
         float wear = .20 + (arrow ? .22 : .34) * w2.r + (arrow ? .08 : .34) * track + .5 * (w1.b * .5 + w1.g * .5 - .3) + .6 * (stone - .5);
-        wear += old == 1 ? -.09 : old == 2 && !arrow ? .13 : 0.;
+        wear += old == 1 ? -.09 : old == 2 && !arrow ? .13 : 0.;${LOOK.fresh || ''}
         diffuseColor.a = smoothstep(.62, .44, wear) * .94 * opacity;
-        diffuseColor.rgb = ((k & 1) > 0 ? vec3(.70, .44, .05) : (k & 16) > 0 ? vec3(.055, .20, .10) : (k & 32) > 0 ? vec3(.05, .20, .50) : vec3(.60, .60, .58)) * (.80 + .28 * w1.g) * (1. - .22 * track) * (1. - .16 * smoothstep(.5, .75, w2.g)) * (1. - .4 * uWet);
+        diffuseColor.rgb = (${LOOK.paint || ''}(k & 1) > 0 ? vec3(.70, .44, .05) : (k & 16) > 0 ? vec3(.055, .20, .10) : (k & 32) > 0 ? vec3(.05, .20, .50) : vec3(.60, .60, .58)) * (.80 + .28 * w1.g) * (1. - .22 * track) * (1. - .16 * smoothstep(.5, .75, w2.g)) * (1. - .4 * uWet);
         pRough = .62 + .2 * stone;` : `
         vec3 w1 = texture2D(tNoise, vWP.xz * .33).rgb, w2 = texture2D(tNoise, vWP.xz * .021).rgb;
         int k = int(vK + .5), old = k >> 2 & 3;
         if (w1.b * .55 + w1.g * .6 < .36 + .22 * w2.r + (old == 1 || (k & 64) > 0 ? -.05 : old == 2 ? .08 : 0.)) discard;
-        diffuseColor.rgb = ((k & 1) > 0 ? vec3(.72, .47, .06) : (k & 16) > 0 ? vec3(.06, .21, .11) : (k & 32) > 0 ? vec3(.05, .21, .51) : vec3(.62, .62, .6)) * (.7 + .4 * w1.g) * (1. - .4 * uWet);`)
+        diffuseColor.rgb = (${LOOK.paint || ''}(k & 1) > 0 ? vec3(.72, .47, .06) : (k & 16) > 0 ? vec3(.06, .21, .11) : (k & 32) > 0 ? vec3(.05, .21, .51) : vec3(.62, .62, .6)) * (.7 + .4 * w1.g) * (1. - .4 * uWet);`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = mix(pRough, .25, uWet);');
   });
 

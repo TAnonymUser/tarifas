@@ -9,7 +9,7 @@ import { BMW, MAKE_OF, MAKES_GLSL, MERCEDES, PLAIN, REAL, ROWS, SKODA, badges, f
 import { coat, first, improve, tops } from './models.js';
 import { Bikes } from './bikes.js';
 import { MOTOS } from './motos.js';
-import { ABOVE, FORCE, LAMPS, PLATE_GLSL, POLICE as FORCED, PRIVATE, UNMOUNT, letters, mount, plate } from './plates.js';
+import { ABOVE, FORCE, LAMPS, PLATE_GLSL, REAR, POLICE as FORCED, PRIVATE, UNMOUNT, letters, mount, plate } from './plates.js';
 import { casts, CLOSE, MIDDLE } from '../world/rings.js';
 import { KEEN, LEAN, PLATES, REAL_CARS, SMALL } from '../level.js';
 import { spent } from '../world/photo.js';
@@ -435,7 +435,7 @@ ${ROOF ? `if (kind == 4 && vLin.x - p.y < .085 && mod(says, 2.) > .5 && licence 
             ${!PLATES ? `float glyph = step(.35, fract((q.x + .2) / .054)) * step(abs(q.x - .02), .2) * step(abs(q.y), .03) * step(.3, fract(q.x * 91. + q.y * 37.));
             vec3 pl = mix(vec3(.74), vec3(.03), glyph * .85); pl = mix(pl, vec3(.01, .06, .4), step(q.x, -.225));
             base = mix(base, pl, plate);` : `vec2 qx = dFdx(q), qy = dFdy(q);
-            if (plate > .01) base = mix(base, plateOf(tSign, SIGNS.y, vLin.z + (p.x < 0. ? .25 : 0.), q, qx, qy), plate);`}
+            if (plate > .01) base = mix(base, plateOf(tSign, SIGNS.y, vLin.z${REAR}, q, qx, qy), plate);`}
             fCoat *= 1. - plate; fR = mix(fR, .5, plate);
             #if NUM_SPOT_LIGHTS > 0
               fThrown = 1. + 1.4 * plate + 5. * tail; // the headlights of the cab come back from them

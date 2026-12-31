@@ -1,13 +1,14 @@
 // How London looks, apart from its map. See ../athens/look.js.
 import life from './life.js';
 import march from './march.js';
+import divide from './partition.js';
 import { folk } from './terrace-look.js';
 import talk from './talk.js';
 
 export default {
   lean: [-0.0544, 0.007],
   seen: [],
-  life, march, folk,
+  life, march, folk, divide,
   metro: null,
   heavy: {
     double: true, // red, with an upstairs
@@ -16,6 +17,27 @@ export default {
     coaches: ['OXFORD', 'BRIGHTON', 'ATHENS VIA DOVER', 'PRIVATE HIRE'],
     boards: ['HERCULES REMOVALS', 'FRESH FISH DAILY', 'SCONES & SONS', 'WINDOWS, REGRETTABLY', 'TEA FOR THE TRADE', 'SKIP HIRE', 'PARCELS, EVENTUALLY', 'WASTE & RECYCLING'],
   },
+  /** Posts of lamps and lights, and the lights themselves, are black; and red goes out only after amber has joined it. */
+  metal: 0x17191b, shell: 0x0c0e10, amber: 2,
+  /** The lines of Transport for London (RED in tools/cities/london-marks.mjs), and asphalt that is laid anew more often than in Greece: darker, bluer, and with fewer patches to be seen. */
+  paint: '(k & 128) > 0 ? vec3(.40, .035, .035) : ',
+  fresh: ' wear -= .12;', // and lines painted anew before they are gone
+  tar: ' t.rgb = mix(vec3(dot(t.rgb, vec3(.33))), vec3(.066), .55) * vec3(.94, 1., 1.07);',
+  /** Pavements of large slabs of York stone, 75 by 60 cm, each a shade of its own, half a slab further on in every row. */
+  flags: `
+        #ifdef PHOTO
+          if (vLayer == 4 && vTurn > .9 && vTurn < .95) t.rgb = mix(vec3(.33, .20, .10), vec3(.44, .29, .16), texture2D(tNoise, vWP.xz * .11).g) * (.55 + .75 * smoothstep(.02, .45, dot(t.rgb, vec3(.34)))) * (.82 + .36 * b.g); // the rides: sand, dug over by hooves
+          if (vLayer == 1 || vLayer == 2) {
+            float yc = cos(vTurn), ys = sin(vTurn); vec2 yq = mat2(yc, -ys, ys, yc) * vWP.xz / vec2(.75, .6); yq.x += .5 * mod(floor(yq.y), 2.);
+            vec2 yi = floor(yq), ye = (.5 - abs(fract(yq) - .5)) * vec2(.75, .6), yw = fwidth(yq); float near = 1. - smoothstep(.25, .8, max(yw.x, yw.y)), yh = h21(yi + 3.), px = max(yw.x, yw.y) * .6;
+            vec3 york = mix(vec3(.262, .250, .228), vec3(.330, .312, .276), mix(.5, yh, near)); york = mix(york, vec3(.245, .25, .252), step(.86, h21(yi + 9.)) * near);
+            york *= .80 + .40 * b.g; york *= 1. - .55 * near * (1. - smoothstep(.004, .010 + px, min(ye.x, ye.y)));
+            t.rgb = york * mix(1., clamp(dot(t.rgb, vec3(.34)) / .3, .6, 1.4), .35);
+          }
+        #endif
+        `,
+  /** The leases say when a house is painted, and every five years it is: hardly any of them peel. */
+  kept: '\n          if (style == 1 && vBal.w > 3.5) age *= .3;',
   marble: false,
   climber: 'vine',
   /** How thick the air is, a day for each of these. */

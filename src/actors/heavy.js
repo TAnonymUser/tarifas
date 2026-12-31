@@ -8,13 +8,13 @@ import { PEEL } from '../world/grain.js';
 import { spent } from '../world/photo.js';
 import { curve, puff, rbox, skin, sm, soften } from '../cab/kit.js';
 import { AMBER, dress, rail } from './coat.js';
-import { PLATE_GLSL, UNMOUNT, letters } from './plates.js';
+import { PLATE_GLSL, REAR, UNMOUNT, letters } from './plates.js';
 import { BLURRED, TURNS } from './sway.js';
 import { PLATES } from '../level.js';
 
 // The lowest row of the texts is that of the number plates. A machine that goes without them (level.js) has none, and grey ones
 const MORE = PLATES ? 1 : 0, NO = MORE ? { type: 'vec3', take: `${UNMOUNT} vHub.z = plateNo;` } : { type: 'vec2', take: 'vPaint = iPaint;' };
-const numbers = (y, grey) => (MORE ? `if (plate > .01) base = mix(base, plateOf(tText, uRows + 1., vHub.z + (p.x < 0. ? .25 : 0.), face - vec2(0., ${y}), fx, fy), plate);` : `base = mix(base, ${grey}, plate);`);
+const numbers = (y, grey) => (MORE ? `if (plate > .01) base = mix(base, plateOf(tText, uRows + 1., vHub.z${REAR}, face - vec2(0., ${y}), fx, fy), plate);` : `base = mix(base, ${grey}, plate);`);
 const DARK = [0.012, 0.013, 0.015], GREY = [0.1, 0.104, 0.11];
 // what a surface is: 0 plain, 1 the poles of a trolley, 2 what a trolley has on its roof, 3 a wheel with holes in it, 4 a lamp on the roof,
 // 10 the body of a bus, 20 the cab of a lorry, 21 its box, 22 the board with the tail lamps, 30 what the refuse lorry carries
@@ -196,7 +196,7 @@ export function heavyMaterial(mats) {
           base = mix(base, vec3(.01), mix(fill(hole - .032), .4 * fill(abs(r - .2) - .032), fast)); base *= 1. - .6 * ink(r - .115, .004);
         }
         if (kind == 10) {
-          float coach = step(1.5, style), trolley = step(.5, style) * (1. - coach), city = 1. - coach - trolley, dd = ${DOUBLE ? 'city' : '0.'};
+          float coach = step(1.5, style), trolley = step(.5, style) * (1. - coach), city = 1. - coach - trolley; ${DOUBLE ? 'float dd = city' : 'const float dd = 0.'}; // a constant is worked out before anything is drawn
           const vec3 WHITE = ${linear(0xe9ebe8)}, BLUE = ${linear(0x1c57a5)}, SKY = ${linear(0x7fb2dd)}, YELLOW = ${linear(0xf0bd08)}, VIOLET = ${linear(0x3f3d95)}, LILAC = ${linear(0xa8a7d6)};
           // the blue and white of the buses: a skirt, and a sweep up to the roof at the back
           float up = p.x + 3.4 + (p.y - .8) * 1.15;

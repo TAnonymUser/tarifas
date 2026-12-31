@@ -1,6 +1,12 @@
 // What people keep shop with in London, in the words of TRADES in src/world/signs.js. No name of a real firm. Round Moscow Road the Greeks have been since the 1870s, and their shops say so.
 import { GREEKS } from './quarters.js';
 
+const NAMES = ['PERKINS', 'BOTTOMLEY', 'HIGGINBOTHAM', 'WAINWRIGHT', 'PETTIGREW', 'CRUMPTON', 'THISTLETHWAITE', 'MARMADUKE', 'OGLETHORPE', 'SNODGRASS', 'BICKERSTAFF', 'WIGGLESWORTH'], AFTER = ['', '', ' & SONS', ' & DAUGHTERS', ' LTD', ' BROS'];
+const OURS = ['PERDIKOULIS', 'KALAMIDAS', 'STAMBOLIDIS', 'TSIROYANNIS', 'KOUKOULAS', 'XYDAKIS']; // the same families as at home, on boards that their neighbours can read
+/** Who keeps the shop. part: of town. */
+export const firm = (r, part) => { const all = part === GREEKS && r(18) < 0.6 ? OURS : NAMES; return `${'ABCEGHJMPT'[Math.floor(r(3) * 10)]}. ${all[Math.floor(r(2) * all.length)]}${AFTER[Math.floor(r(5) * AFTER.length)]}`; };
+export const girls = ['Doris', 'Maureen', 'Beryl', 'Sheila', 'Pauline', 'Tracey', 'Soula', 'Voula'];
+
 export const TRADES = [
   ['CHEMIST|PHARMACY|DISPENSING CHEMIST', 'prescriptions · plasters · advice', 'green leaf white', 'wb', 5, 'cross', 'plain soft tight'],
   ['BAKERY|BAKERS|PIES & PASTIES', 'still warm, if you hurry', 'brown cream yellow', 'wt', 5, 'loaf', 'brush slab didot'],

@@ -60,7 +60,7 @@ const colour = (first) => `
             if (layer == ${first + 3} && f.x > .3 && f.x < .7 && f.y < .655) t.rgb = (w < .4 ? vec3(.012) : w < .55 ? vec3(.02, .09, .05) : w < .72 ? vec3(.02, .045, .13) : w < .9 ? vec3(.33, .02, .025) : vec3(.62, .42, .03)) * dot(t.rgb, vec3(.9)) * 1.4;`;
 /** Whose ground floor is white though the house is of brick, and the bands of the red ones. */
 const tint = `
-          float brick = style == 1 && vBal.w > 4.5 && vBal.w < 11. && abs(vBal.w - 8.) > .5 ? 1. : 0.;
+          float brick = style == 1 && (vBal.w > 4.5 && vBal.w < 6.5 || vBal.w > 8.5 && vBal.w < 10.5) ? 1. : 0.;
           if (brick > .5 && flag == 1 && vB.y < 1.) { bool red = abs(vBal.w - 6.) < .5 || vBal.w > 9.5; if (!red) { tint = vec3(.86, .83, .75); brick = 0.; } }
           if (brick > .5 && flag == 1 && vB.y > 1. && (abs(vBal.w - 6.) < .5 || vBal.w > 9.5) && abs(fract(vB.y) - .5) > .455) { tint = vec3(.80, .74, .62); brick = 0.; }`;
 /** Courses of bricks, 225 by 75 mm with their joints; from afar only the unevenness of them is left. */

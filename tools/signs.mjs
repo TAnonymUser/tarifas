@@ -172,6 +172,7 @@ export function signs({ els, nodes, edges, P, nearestEdge, log }) {
     set.push(b);
     post(b.e, b.d, b.dir, [[BOARD, b.lines]], 3), say('direction');
   }
+  PLACE.signs.sift?.(want); // where other rules hold
   log('traffic signs wanted', want.length, JSON.stringify(count), 'zebras without lights', zebras.length);
   return { want, zebras };
 }
