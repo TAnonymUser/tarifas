@@ -10,7 +10,7 @@ import { rise } from './front.js';
 import { compiled, lerp, mesh, skin, sm, stuff, tube, V } from './kit.js';
 import { again, pack } from './pack.js';
 import { lathe, like, mirrored } from './star.js';
-import { picture } from '../side.js';
+import { picture } from '../facing.js';
 
 const W = 0.0857, H = 0.086, D = 0.017; // the packet, in metres: a flat, wide case for two rows of ten. The picture is as wide as it is high, almost
 const LID = 0.0057; // the whole wide face is its lid, this thick. It opens like a book, so the seam runs round the narrow sides and never over the picture

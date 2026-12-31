@@ -8,14 +8,14 @@
 //   what they hear     every panner (street/sounds.js, game/window.js, game/audio.js, cab/gps-voice.js)
 //   what they are told `right` for every «δεξιά» and «αριστερά», spoken or written, and for the arrow of the next turn
 // So `side`, `h` and `dz` mean the same in every city. Whoever adds a word, a key or a sound with a left and a right to it asks here.
-import { CITY } from '#here';
+import { hand } from './here/hand.js';
 
 /** 1, or -1 where the game is turned round. A function, as the web reads some of these files and is in no city. */
-export const turn = () => (CITY.left ? -1 : 1);
+export const turn = () => (hand.of.left ? -1 : 1);
 /** Whether something that is to the right on the map is to the right for whoever sits in the cab. v: how far to the right, or 1 and -1. */
 export const right = (v) => v * turn() > 0;
 /** A direction on the map, as an angle on paper with north at the top. */
-export const way = (h) => (CITY.left ? Math.PI - h : h);
+export const way = (h) => (hand.of.left ? Math.PI - h : h);
 
 /** Paper: a canvas that is looked at as it is, and not through the windscreen. Its words stay as they are. */
 export const flat = (g) => ((g.flat = true), g);
@@ -42,5 +42,3 @@ export function write(...kinds) {
 
 /** A picture of its own on a thing in the cab, w dots wide: the dials, the taximeter, the card with the driver's name. All of it is laid the other way round before anything is drawn, so that one sees it as it was drawn, words, figures and what stands left and right. */
 export const sheet = (g, w) => (turn() < 0 && (flat(g), g.translate(w, 0), g.scale(-1, 1)), g);
-/** The same for a single picture or a drawn name in a sheet that it shares with others, w wide from 0 on. For whoever has just moved there, between save and restore. */
-export const picture = (g, w) => (turn() < 0 && !g.flat && (g.translate(w, 0), g.scale(-1, 1)), g);

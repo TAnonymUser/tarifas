@@ -7,7 +7,7 @@ import { LOOK } from '#look';
 import { SMALL } from '../level.js';
 import { free, once } from './free.js';
 import { H, MOST, POSTERS, W, hang, vacant } from './posters.js';
-import { picture as facing } from '../side.js';
+import { picture as facing } from '../facing.js';
 
 const w = SMALL ? W / 2 : W, h = SMALL ? Math.floor(H / 2) : H, OWN = POSTERS.map((p) => p.id);
 const wait = (ms) => new Promise((go) => setTimeout(go, ms));

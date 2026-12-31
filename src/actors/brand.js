@@ -1,7 +1,7 @@
 // What is written on the cabs of whoever has it from us. First the logo of Wealthyhood, who advertise in the game: only on what we give to them (GIFTS in game/bought.js), never on anything for sale. It is theirs, so it is not ours to redraw: traced from the banners that they sent, all in one colour.
 // Here for whoever draws it on a cab (finery.js) or into one (cab/trinkets.js).
 
-import { picture } from '../side.js';
+import { picture } from '../facing.js';
 
 /** How large it is, in the numbers of the outlines below. The mark stands at its left end. */
 export const LOGO = { w: 2304, h: 384, mark: 468 };

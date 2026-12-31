@@ -45,6 +45,14 @@ Every key is explained where Athens has it. Those that are easily forgotten for 
 - `ROADS.haunts`: places that passengers ask for more often than others: `[name, from hour, to hour, one ride in how many]`.
 - `LOOK.lean`: how the slope turns the view where a shift begins; `LOOK.kerb`, which may be left out: how many metres to the right of the driver people walk there, if a bicycle path comes first. The start page needs it for the post of its road signs, and four pictures of that view next to its page, with where the post is seen in them (`app/(game)/still.tsx`).
 - `CITY.late`: whether late.js knows its nights.
+- `CITY.left`: they drive on the left (London; Cyprus would). The map is laid out as in a mirror, x = metres **west**, and what a person sees, hears, says and does is turned round once more: `src/side.js` says where, and `src/turned.js` draws all writing for it. Whoever adds a left or a right, a dial or a picture with words asks there.
+- `CITY.miles`: signs and dials are in miles. The game counts in km/h everywhere.
+- `CITY.plain`: the map has one name for a street, not a Greek and a Latin one.
+- `CITY.cab.shape`: every cab is this car of `src/actors/makes.js` (`only`), and a few ordinary cars too. `CITY.plates.british`: number plates.
+- `GROUND.abroad`: not in Greece. No pergolas, bitter oranges or yellow guiding strips, and none of the shops and words that all Greek cities share. `GROUND.plate`: draws the name of a street at its corner.
+- `GROUND.folk` may also say how high its parapet is (`PARAPET`) and what its ground floors sell (`bay`), and `PLACE.storeys` in `terrace.js` how many floors a row has.
+- `LOOK.heavy.double`: red buses with a second floor.
+- `TALK.english`: how many of a hundred speak English though they are no visitors, and with which voices. `TALK.greets`: nobody there knows the open palm, so they wave back and say one of these (`src/street/greets.js`).
 
 Made by tools and never by hand: `*-map.js`, `bans.js`, `beyond.*`, `coast.js`, `dividers.js`, `narrow.js`, `hills/`.
 
@@ -56,7 +64,7 @@ Fields of `PLACE` that a city may leave out: `board` (what a shop is called on i
 
 Rules:
 
-- World metres: x east, z **south**, x = z = 0 in the middle of the city. Squares of 250 m. Streets, junctions and names are numbered from 0 in each city.
+- World metres: x east (west where `CITY.left` is true), z **south**, x = z = 0 in the middle of the city. Squares of 250 m. Streets, junctions and names are numbered from 0 in each city.
 - A city is a woman in Greek unless `him` in `SIGNS` (`signs.js`) says otherwise, as for Βόλος. So no text writes «στην» or «η» before the name of a city that may change: `where`, `real`, `into` and `the` in `signs.js` do.
 - These files are data. They import nothing that is shared with other cities: shared code is loaded after them and reads them at once.
 - Whoever loads one city downloads nothing of another.

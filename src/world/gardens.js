@@ -3,7 +3,7 @@
 import { GROUND } from '#ground';
 import { CHUNK, pointInRing, rnd } from '../../tools/grid.mjs';
 
-const Q = 1 / 50, ORANGE = GROUND.abroad ? 1 : 0 /* a mulberry where no orange grows */, CYPRESS = 3, BUSH = 6, THICKET = 7; // kinds of trees: props.js
+const Q = 1 / 50, orange = () => (GROUND.abroad ? 1 : 0) /* a mulberry where no orange grows */, CYPRESS = 3, BUSH = 6, THICKET = 7; // kinds of trees: props.js
 const PATH = 1.6, DEEP = 9, APART = 2.6; // metres: left free for whoever walks along the kerb, how far from it somebody still sees into a yard, and from one plant to the next
 
 /** Everything that is planted in a piece: [x, z, kind, size, seed]. list: its houses (homely: flats without shops; own: with a yard of their own, see lowly.js). hedged: whether a front (a house, and which of its walls) has a hedge of its own.
@@ -23,7 +23,7 @@ export function gardens(list, { hedged, door, toKerb, taken, paved }) {
       const k = toKerb(x, z, DEEP);
       if (k < PATH + 0.6 || k === DEEP || toKerb(...at(0), o) < o || !free(x, z)) continue;
       full.push([x, z]);
-      out.push([x, z, tree ? (s < 0.75 ? ORANGE : CYPRESS) : s < 0.8 ? BUSH : THICKET, tree ? 0.6 + 0.3 * s : front ? 0.6 + 0.35 * s : 0.75 + 0.5 * s, q]);
+      out.push([x, z, tree ? (s < 0.75 ? orange() : CYPRESS) : s < 0.8 ? BUSH : THICKET, tree ? 0.6 + 0.3 * s : front ? 0.6 + 0.35 * s : 0.75 + 0.5 * s, q]);
     }
   });
   return out;
