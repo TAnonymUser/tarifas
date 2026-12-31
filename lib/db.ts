@@ -8,12 +8,12 @@ import { key } from './keys';
 export type Db = PgDatabase<PgQueryResultHKT, typeof schema>;
 // one for all requests, also when the development server reloads this file
 const kept = globalThis as unknown as { tarifasDb?: Promise<Db | null>; tarifasAside?: Promise<Db | null> };
-const ASIDE = 2; // connections for the panel's questions, in each copy of the web
+const ASIDE = 1; // connection for the panel's questions, in each copy of the web. With the 4 for players that is 30 while a release has six copies, and 56 more for seven cities (server/index.ts): 86 of the 97 that there are. One, so nothing in here may ask for a second while it is in a transaction
 const panel = new AsyncLocalStorage<true>();
-/** Runs what only reads for the panel, on connections of its own. One look at the numbers asks some thirty questions at once and some take many seconds: with them on the players' five, on 31 December 2026, whoever played or paid had to wait for one to come free. */
+/** Runs what only reads for the panel, on a connection of its own, one after the other. One look at the numbers asks some thirty questions at once and some take many seconds: with them on the players' connections, on 31 December 2026, whoever played or paid had to wait for one to come free. */
 export const aside = <T>(work: () => T): T => panel.run(true, work);
 
-async function open(max = +(process.env.DB_POOL || 5)): Promise<Db | null> {
+async function open(max = +(process.env.DB_POOL || 4)): Promise<Db | null> {
   const url = key('DATABASE_URL');
   if (url) {
     const [{ default: postgres }, { drizzle }] = await Promise.all([import('postgres'), import('drizzle-orm/postgres-js')]);
