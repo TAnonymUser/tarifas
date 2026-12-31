@@ -146,10 +146,12 @@ if (process.argv[1] === import.meta.filename) {
     console.log(p ? `${called(p)}: ${p.long} by ${p.deep} m, ${Math.round(p.off)} m from the real one` : `no room for ${lat}, ${lon}`);
     if (p) put(p, p.long / 2, PUMPS, p.long, p.deep);
   }
+  const taken = []; // two real ones close together can find the same pavement: in Volos two stations stood in one another until 31 December 2026
   for (const [lat, lon] of PAVEMENT) {
     const p = paved(toX(lon), toZ(lat)) || paved(toX(lon), toZ(lat), BLOCK, { hilly: HILLY });
     console.log(p ? `${called(p)}: on the pavement, ${p.deep.toFixed(1)} m wide, ${Math.round(p.off)} m from the real one` : `no pavement for ${lat}, ${lon}`);
-    if (p) put(p, 0, PAVED, ALONG, dm(p.deep), 1);
+    if (p && taken.some((o) => Math.hypot(o.x - p.x, o.z - p.z) < 2 * ALONG)) { console.log('  another one stands there already: left out'); continue; }
+    if (p) taken.push(p), put(p, 0, PAVED, ALONG, dm(p.deep), 1);
   }
   writeFileSync(inCity('fuel-map.js'), `// Written by tools/fuel.mjs. Petrol stations: x and z of the middle of the pumps, which way the street goes there in thousandths (the kerb is ${PUMPS} m to the left of that), and how long and deep the plot is, in metres. A 1 behind that: on the pavement before a house, the kerb is ${PAVED} m away and the wall as far from it as the plot is deep.\nexport const FUEL = [\n${rows.join('\n')}\n];\n`);
   console.log(`${rows.length} of ${real.length + PAVEMENT.length} stations`);
