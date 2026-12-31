@@ -63,7 +63,7 @@ export default {
   famous: FAMOUS,
   tall: /^(Park Lane)$/,
   /** London planes and limes; no olive, no palm, no bitter orange. */
-  trees: { avenue: [0.72, 1], main: [0.7, 1], small: [0.5, 1], single: [0.7, 1], grove: [0.62, 0.7, 0.7, 0.92, 0.94] },
+  trees: { avenue: [0.72, 1], main: [0.7, 1], small: [0.5, 1], single: [0.7, 1], grove: [0.04, 0.05, 0.05, 0.72, 0.72], slim: 1 },
   rows: true,
   leafy: /^(Park Lane|Bayswater Road|The Mall)$/,
   kiosks: { many: 0, apart: () => 1e9 },

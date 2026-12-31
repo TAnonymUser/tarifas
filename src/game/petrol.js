@@ -93,8 +93,10 @@ export class Petrol {
     this.told = bought.fuel <= LAST ? 2 : bought.fuel <= LOW ? 1 : 0; // how much of it the driver has heard: that it runs low, and that this is the last of it
   }
   price(finer) { return price(this.g.clock.now, this.city, finer); }
-  get low() { return bought.fuel <= LOW; }
-  get dry() { return bought.fuel <= 0; }
+  /** A city without a single station has cabs that need none: nothing burns there, and what is in the tank waits for the next city. */
+  get idle() { return !this.all.length; }
+  get low() { return !this.idle && bought.fuel <= LOW; }
+  get dry() { return !this.idle && bought.fuel <= 0; }
   get finer() { return bought.finer > 0; }
   /** The nearest station. */
   get next() { const { car } = this.g; return nearest(this.all, car.x, car.z); }
@@ -108,7 +110,7 @@ export class Petrol {
   }
   /** The finer of the two burns first: whoever has paid for it feels it at once, and for as many litres as it was. */
   burn(part) {
-    if (!part || this.dry) return;
+    if (!part || this.dry || this.idle) return;
     bought.fuel = Math.max(0, bought.fuel - part), bought.finer = Math.min(bought.fuel, Math.max(0, bought.finer - part));
     if (this.kept - bought.fuel > SAVE || this.dry) this.keep();
   }
