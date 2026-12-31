@@ -292,7 +292,7 @@ export const trials = pgTable('trials', {
 }, (t) => [primaryKey({ columns: [t.name, t.playerId] }), index('trials_at').on(t.name, t.at), index('trials_player').on(t.playerId)]);
 
 /** Something that a passenger is to bring up. at: on which ride of theirs at the earliest, as `rides` counts them. told, ride: on which they had the chance. tries: in how many answers. */
-export type Beat = { at: number; who: string; what: string; city: string; told?: number; ride?: string; tries?: number };
+export type Beat = { at: number; who: string; what: string; city: string; told?: number; ride?: string; tries?: number; v?: number };
 /** The story that goes on between the rides of one player (lib/story.ts): only what they made up, never anything about them. */
 export const stories = pgTable('stories', {
   playerId: uuid('player_id').primaryKey().references(() => players.id, { onDelete: 'cascade' }),

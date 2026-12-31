@@ -159,3 +159,15 @@ test('it waits while the driver asks something, and is not said while they speak
   const q = (text: string, more = {}) => ({ story: { what: 'One.', now: true }, rhythm: 'give', talk: [{ who: 'd', text }], ...more }) as unknown as Question;
   assert.deepEqual([brings(q('Έτσι είναι κάθε μέρα.')), brings(q('Τι ομάδα είστε;')), brings(q('What team?')), brings(q('Μάλιστα.', { map: 'x' })), brings(q('', { rhythm: 'alone' }))], [true, false, false, false, false]);
 });
+test('what was left in the old way nobody tells, and the next reading begins anew', async () => {
+  await settle({ story: 'all' }), wait();
+  const d = await driver(), has = () => carries(d.who, id(), WHO, 'athens');
+  for (let i = 0; i < 3; i++) await ride(d);
+  await ask(sql`update stories set rides = ${(await row(d.who)).beats[0].at} where player_id = ${d.who}`);
+  assert.ok(await has());
+  await ask(sql`update stories set beats = (select jsonb_agg(b - 'v') from jsonb_array_elements(beats) b) where player_id = ${d.who}`);
+  assert.equal(await has(), null);
+  given = [];
+  await read(d.who, 'athens', S);
+  assert.deepEqual([given[0][2], (await row(d.who)).beats.every((b) => b.v)], ['', true]);
+});

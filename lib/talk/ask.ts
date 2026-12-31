@@ -182,12 +182,16 @@ ${deal ? `You have agreed to pay ${euros(deal)} in all, fare included. You stand
 If they insist, you never go round in circles: say something new, shorter and firmer each time, and after the second time it is settled for you. A crash, a detour or rudeness in this ride is a good reason to give nothing on top. Asked for a tip, you say that you will see when you get out, and name no sum. You pay in cash and have the right money.`}
 While you settle this, no word about what you spoke of before.`;
 /**
- * Whether this answer may be the one for it: not while they speak of the way or of money, and not when the driver has just asked something. Then it waits, and no chance is lost:
- * on 30 Dec 2026 one driver had a question in every line, and the passenger never came to it.
+ * Whether this answer may be the one for it: in a lull, when the driver has said something short that asks for nothing. Not while they speak of the way or of money, not when they have just asked
+ * something, and not when the passenger has, for then this is their answer and wants a word. Until then it waits, and no chance is lost. If there is no lull on this ride, nothing is said.
  */
-export const brings = (q: Question) => !!q.story?.now && !q.map && !q.money && q.rhythm !== 'alone' && !/[;?\u037e]/.test(q.talk.at(-1)?.text || '');
-/** Short, and with little to weigh: asked to find the right moment itself, Claude thought about it for up to two seconds before the first word, and the line came out of the blue. */
-const HEARD = ' And there is what is in <heard>. If the driver is telling a story of their own, or is rude or upset, forget the rest of this. Otherwise your line this time is what is in <heard>, unless you have said it already: first two or three words on what the driver has just said, then only the oddest detail of it, at most ten words, as something that this reminds you of. Leave it there: no question, no explanation, and not a word that it came from the driver. You know no more about it, and it does not surprise you.';
+export const brings = (q: Question) => {
+  const last = q.talk.at(-1)?.text || '', before = q.talk.at(-2)?.text || '';
+  return !!q.story?.now && !q.map && !q.money && q.rhythm !== 'alone' && !ASKS.test(last) && !ASKS.test(before) && last.trim().split(/\s+/).length <= LULL;
+};
+const ASKS = /[;?\u037e]/, LULL = 8; // words
+/** With little to weigh: asked to find the right moment itself, Claude thought about it for seconds before the first word. And whole: said in half a sentence, and as if it followed from what the driver had said, nobody understood it (the owner, 31 Dec 2026). */
+const HEARD = ' If the driver is rude or upset, forget the rest of this. Otherwise, unless you have told it already, now you tell what is in <heard>, in two short sentences. The first answers what the driver has just said, and nothing else. The second begins as people do who have been wanting to tell something, and tells it so that somebody who hears of it for the first time understands it: who, where, what happened and what came of it, in at most 25 words. If you heard it from others, say so. No question. You know no more about it than that.';
 const speaks = (p: Person, english: boolean, at: Local) => (english ? 'Speaks English.' : `Speaks Greek${p.woman ? ', a woman' : ', a man'}.${p.away ? ' ' + (at.away || '') : ''}`.trim());
 /** What the one who gives the marks reads. A page from before this was added does not say who the passenger was. */
 export const court = (talk: Said[], at: Local, p?: Person) => `${p ? `<passenger>${p.name}, ${p.about}. ${`${p.woman ? 'A woman' : 'A man'}. ${(p.away && at.away) || ''}`.trim()}</passenger>\n` : ''}<conversation>\n${lines(talk)}\n</conversation>`;
