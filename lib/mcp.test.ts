@@ -110,7 +110,7 @@ test('whatever the panel does a tool does as well, and nobody can add to one wit
   }
 });
 test('whatever a page of the panel reads a tool reads as well', () => {
-  const other: Record<string, string> = { 'figures.places': 'results.results', 'box.crews': 'front.machines', 'city.headcount': 'city.count', 'city.maps': 'city.built', 'city.state': 'city.everywhere', 'stats.daily': 'stats.stats', 'stats.answered': 'stats.stats', 'log.everything': 'log.shifts', 'find.found': 'find.bare', 'updates.html': 'updates.everyUpdate', 'terms.shelter': 'terms.sheltered', 'packs.tried': 'packs.allPacks', 'codes.everyCode': 'codes.codesOn' }; // the same, had in another way
+  const other: Record<string, string> = { 'figures.places': 'results.results', 'box.crews': 'front.machines', 'city.headcount': 'city.count', 'city.maps': 'city.built', 'city.state': 'city.everywhere', 'stats.daily': 'stats.stats', 'stats.answered': 'stats.stats', 'log.everything': 'log.shifts', 'find.found': 'find.bare', 'updates.html': 'updates.everyUpdate', 'terms.shelter': 'terms.sheltered', 'terms.brief': 'terms.until', 'packs.tried': 'packs.allPacks', 'codes.everyCode': 'codes.codesOn' }; // the same, had in another way
   const from = (file: string, where: RegExp) => [...readFileSync(file, 'utf8').matchAll(where)].flatMap(([, names, lib]) => names.split(',').map((n) => n.trim().split(' as ')[0]).filter((n) => /^[a-z]/.test(n) && !n.startsWith('type ')).map((n) => `${lib}.${n}`));
   const has = from('lib/mcp.ts', /^import \{(.+)\} from '\.\/([\w/]+)'/gm), pages = globSync('app/admin/**/*.{ts,tsx}').filter((f) => !/admin\/(actions|login|connect|tape|ear\/)/.test(f)); // no tool plays how drivers sounded, on purpose. ear shows nothing: it only gives a line of the page its pass to the city
   const lacks = pages.flatMap((f) => from(f, /^import \{(.+)\} from '@\/lib\/([\w/]+)'/gm).filter((n) => !/^(admin|cities)\.|^city\.cityOf$/.test(n) && !has.includes(other[n] || n)).map((n) => `${n} of ${f}`));
@@ -407,8 +407,14 @@ test('the city', async () => {
   await bad('change_settings', {}, /καμία αλλαγή/);
   await bad('change_settings', { licences: 0 }, /nvalid|mall/);
   const days = async (list: 'quiet' | 'banned') => Object.entries((await settled())[list]).map(([id, t]) => [id, Math.min(366, Math.round((t - Date.now()) / 86400e3))]);
+  const hours = async () => Math.round(((await settled()).quiet[ME] - Date.now()) / 3600e3);
   await good('silence_driver', { driver: '00000000' });
-  assert.deepEqual(await days('quiet'), [[ME, 1]]);
+  assert.equal(await hours(), 1, 'an hour, if nobody says for how long');
+  await good('silence_driver', { driver: '00000000', for: '3 hours' });
+  assert.equal(await hours(), 3);
+  await good('silence_driver', { driver: '00000000', to_protect: true });
+  assert.equal(await hours(), 24, 'a child is off for a day');
+  await bad('ban_player', { driver: '00000000', for: 'hour' }, /nvalid/); // only the radio has such short ones
   await good('silence_driver', { driver: '00000000', for: 'week' }), await good('ban_player', { driver: '00000000', for: 'ever' });
   await seen(ME, '1.2.3.4'), await seen('00000001-0000-4000-8000-000000000001', '1.2.3.4');
   const p = await good('get_player', { driver: '00000000' }), { drivers, kept_out } = await good('get_city');
