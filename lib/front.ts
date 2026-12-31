@@ -1,8 +1,9 @@
-// How the front is doing, the machine with the web, Caddy and the database, which all cities need. Since the first city has a machine of its own, what its server notes (lib/box.ts) says nothing about this one.
+// How the front is doing, the machine with the web, Caddy and the database, which all cities need. Since the cities have machines of their own, what their servers note (lib/box.ts) says nothing about this one.
 import { performance } from 'node:perf_hooks';
 import { sql } from 'drizzle-orm';
 import { front } from '../db/schema';
-import { type Machines, copied, lately as cityLately, lent, look, mark, meter, newest, ticks, used } from './box';
+import { copied, crews, lent, look, mark, meter, ticks, used } from './box';
+import { built } from './city';
 import { type Range, stretch } from './crowd';
 import { db, maybeDb, rows } from './db';
 import { why } from './why';
@@ -49,8 +50,8 @@ export async function past(days: Range): Promise<Stretch[]> {
     from front where at >= ${from}::timestamptz group by 1 order by 1`);
   return list.map(({ i, ...m }) => ({ from: start + i * step, ...m }));
 }
-/** Both machines. Only the web may ask: `b` is the machine of whoever does. */
-export async function machines() {
-  const [b, front, its, city, copy] = await Promise.all([look(), lately(), newest(), cityLately(), copied()]);
-  return { b, front, its, city, copy, one: its?.whole ? its.whole.id === b.id : null } satisfies Machines;
+/** All of them. Only the web may ask: `b` is the machine of whoever does. */
+export async function machines(cities: string[] = built()) {
+  const [b, front, all, copy] = await Promise.all([look(), lately(), crews(cities), copied()]);
+  return { b, front, copy, cities: all.map((c) => ({ ...c, one: c.its?.whole ? c.its.whole.id === b.id : null })) };
 }

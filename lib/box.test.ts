@@ -5,7 +5,8 @@ import { type Box, type Machines, ails, lent, look, meter, pulse, stroll, swappe
 const fine: Box = { id: 'front', memory: 1500, memoryOf: 3900, swap: 100, swapOf: 4096, disk: 20_000, diskOf: 78_000, processors: 2, hours: 30 }, now = Date.now(), copy = { at: now - 20 * 3600e3, mb: 5, trouble: '' };
 const calm = { cpu: 0.2, busy: 0.2, late: 80 }, quiet = { cpu: 0.1, busy: 0.3, connections: 20, connectionsOf: 100 };
 const its = { at: now, cpu: 0.2, lent: 0, memory: 3000, swap: 0, disk: 9000, whole: { id: 'athens', processors: 4, memory: 8000, swap: 0, disk: 80_000 } };
-const both = (o: Partial<Machines> = {}): Machines => ({ b: fine, front: quiet, its, city: calm, one: false, copy, ...o });
+type One = Machines['cities'][number];
+const both = ({ its: i = its, city = calm, one = false, ...o }: Partial<Machines> & { its?: One['its']; city?: One['last']; one?: One['one'] } = {}): Machines => ({ b: fine, front: quiet, copy, cities: [{ town: 'athens', its: i, last: city, one }, { town: 'patra', its, last: calm, one: false }], ...o });
 
 test('swap in megabytes, and none where nobody says anything about it', () => {
   assert.deepEqual(swapped('MemTotal:        4015000 kB\nSwapCached:        900 kB\nSwapTotal:       4194304 kB\nSwapFree:        4091904 kB\n'), [100, 4096]);
@@ -22,7 +23,7 @@ test('the same small piece of work each time', () => {
   assert.ok(took.every((ms) => ms > 0 && ms < 50), `${took}`);
 });
 test('it only speaks up when something runs short, and says of which machine or city', () => {
-  const says = (o: Partial<Machines>) => worries(both(o)).join();
+  const says = (o: Parameters<typeof both>[0]) => worries(both(o)).join();
   assert.deepEqual(worries(both()), []);
   assert.deepEqual(worries(both({ b: { ...fine, swap: 0, swapOf: 0 }, front: { cpu: null, busy: null, connections: null, connectionsOf: null }, its: null, city: { cpu: null, busy: null, late: null }, one: null })), []);
   assert.match(says({ b: { ...fine, memory: 3500 } }), /^the front: memory is 90% full$/);
@@ -46,11 +47,11 @@ test('it only speaks up when something runs short, and says of which machine or 
 });
 test('what is short on the one is not said of the other, and with both on one machine only once', () => {
   const hot = { city: { cpu: 0.9, busy: 0.9, late: 80 }, its: { ...its, memory: 7200 } };
-  assert.deepEqual(ails(both(hot)), { city: { memory: 90, cpu: 90, busy: 90 } });
+  assert.deepEqual(ails(both(hot)), { athens: { memory: 90, cpu: 90, busy: 90 } });
   assert.deepEqual(ails(both({ front: { ...quiet, cpu: 0.9 } })), { front: { cpu: 90 } });
-  assert.deepEqual(ails(both({ ...hot, b: { ...fine, memory: 3510 }, front: { ...quiet, cpu: 0.9 }, one: true })), { front: { memory: 90, cpu: 90 }, city: { busy: 90 } });
+  assert.deepEqual(ails(both({ ...hot, b: { ...fine, memory: 3510 }, front: { ...quiet, cpu: 0.9 }, one: true })), { front: { memory: 90, cpu: 90 }, athens: { busy: 90 } });
   assert.match(worries(both({ front: { ...quiet, cpu: 0.9 }, one: true })).join(), /^the front, where the city server of athens runs too: /);
-  assert.deepEqual(ails(both({ ...hot, its: { ...hot.its, whole: null }, one: null })), { city: { cpu: 90, busy: 90 } }, 'of a server that does not say how much its machine has');
+  assert.deepEqual(ails(both({ ...hot, its: { ...hot.its, whole: null }, one: null })), { athens: { cpu: 90, busy: 90 } }, 'of a server that does not say how much its machine has');
 });
 test('the machine that this runs on', async () => {
   const b = await look(), busy = meter();
@@ -68,6 +69,11 @@ test('the slowest step of the city since it was last asked', () => {
   assert.deepEqual([one.late, one.city! > 10, one.busy! >= 0 && one.busy! <= 1], [240, true, true]);
   (t += 130), p.step();
   assert.equal(p.since().late, 30);
+  for (const until = performance.now() + 30; performance.now() < until; );
+  (t += 1100), p.step();
+  const { worst, busy } = p.since();
+  assert.ok(worst > 0 && worst <= 1 && busy > 0, `${worst} ${busy}`);
+  assert.equal(p.since().worst, 0);
   assert.equal(pulse(100, () => t, () => null).since().queue, null); // where the machine does not say
 });
 test('of a long one it says what the city did meanwhile', async () => {

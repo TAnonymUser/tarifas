@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { requireReader } from '@/lib/admin';
 import { RINGS } from '@/lib/afar';
-import { elsewhere, lately } from '@/lib/box';
+import { crews } from '@/lib/box';
 import { type Id, built, state } from '@/lib/city';
 import { KINDS, holders } from '@/lib/codes';
 import { type Range, history } from '@/lib/crowd';
@@ -40,7 +40,7 @@ export default async function Page({ params, searchParams }: PageProps<'/admin/c
   const said = (await params).id, id = said as Id;
   if (!isCity(said) || !built().includes(id)) notFound();
   const back = pick((await searchParams).back, [1, 7, 30], 1) as Range, name = SIGNS[id].is;
-  const [{ licences, radio, open, members }, city, today, crowd, away, log, box, eta, stand] = await Promise.all([settled(id), state(id), day(id), history(back, id), spread(back, id), transcript({ city: id }), id === FIRST ? lately() : elsewhere().then((l) => l.find((t) => t.town === id) || null), guesses(id), ranks(id, WEEK)]);
+  const [{ licences, radio, open, members }, city, today, crowd, away, log, box, eta, stand] = await Promise.all([settled(id), state(id), day(id), history(back, id), spread(back, id), transcript({ city: id }), crews([id]).then(([c]) => (c.last.city === null ? null : c)), guesses(id), ranks(id, WEEK)]);
   const ids = city?.drivers.map((d) => d.id) || [], [has, rode] = await Promise.all([holders(ids), done(ids)]), cabs = (city?.drivers || []).map((d): Cabbie => {
     const h = has.get(d.id), now = h?.now;
     return { ...d, rides: rode.get(d.id) || { all: 0, today: 0 }, bought: h?.bought || 0, pass: now ? { paid: now.kind === 'paid', kind: KINDS[now.kind], name: now.name, fine: now.fine, until: now.until } : null };
@@ -95,8 +95,11 @@ export default async function Page({ params, searchParams }: PageProps<'/admin/c
         <section className="c4">
           <header><h2>Ο διακομιστής της</h2><Link className="onward right" href="/admin/system">Σύστημα →</Link></header>
           {box && city ? rows([
-            ['Μνήμη', box.city === null ? '–' : `${n1(Math.round(box.city))} MB`], ['Δουλεύει', box.busy === null ? '–' : `${Math.round(box.busy * 100)}% του χρόνου`],
-            ['Άλλα αυτοκίνητα στους δρόμους', city.traffic ? n1(city.traffic.cars) : '–'], ['Το πιο μεγάλο κόλλημα, τελευταίο τέταρτο', box.late === null ? '–' : `${n1(box.late / 1000)} δευτ.`],
+            ['Μνήμη', `${n1(Math.round(box.last.city!))} MB`], ['Δουλεύει', box.last.busy === null ? '–' : `${Math.round(box.last.busy * 100)}% του χρόνου`],
+            ['Κεντρικό νήμα', `${Math.round((box.last.main ?? 0) * 100)}%, ως ${Math.round((box.last.worst ?? 0) * 100)}%`, box.last.main !== null],
+            ['Ένα βήμα της κίνησης', `${n1(Math.round(box.last.step ?? 0))} ms`, box.last.step !== null],
+            ['Επεξεργαστές του μηχανήματος', `${Math.round((box.last.cpu ?? 0) * 100)}%`, box.last.cpu !== null],
+            ['Άλλα αυτοκίνητα στους δρόμους', city.traffic ? n1(city.traffic.cars) : '–'], ['Το πιο μεγάλο κόλλημα, τελευταίο τέταρτο', box.last.late === null ? '–' : `${n1(box.last.late / 1000)} δευτ.`],
           ]) : <p className="soft">{city ? 'Δεν έχει σημειώσει τίποτα το τελευταίο τέταρτο.' : 'Δεν απαντάει.'}</p>}
         </section>
       </div>

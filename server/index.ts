@@ -475,7 +475,7 @@ if (key('DATABASE_URL')) {
   const past = () => (void prune().catch((e) => console.warn('[city] wireless:', why(e))), shifts().then((l) => void (city.shifts = l)).catch((e) => console.warn('[city] shifts:', why(e))));
   void past();
   setInterval(past, 600_000);
-  const busy = meter(), walk = stroll(), ours = () => { const all = health.since(), cars = traffic.since(); return { ...all, ...cars, busy: Math.max(all.busy, cars.busy ?? 0) }; }; // busy: the busiest thread, for that is the one which cannot do more
+  const busy = meter(), walk = stroll(), ours = () => { const all = health.since(), cars = traffic.since(); return { ...all, ...cars, main: all.busy, busy: Math.max(all.busy, cars.busy ?? 0) }; }; // busy: the busiest thread, for that is the one which cannot do more
   const again = () => times().then((all) => void (rammed = all)).catch((e) => console.warn('[city] rams:', why(e)));
   await again();
   let minutes = 0, was = await ticks();

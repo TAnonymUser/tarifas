@@ -1,4 +1,4 @@
-// The front and the machine of the first city: each copy of the web notes the one, the city server the other, and neither is taken for the other.
+// The front and the machine of a city: each copy of the web notes the one, the city server the other, and neither is taken for the other.
 import assert from 'node:assert/strict';
 import { before, test } from 'node:test';
 import { eq } from 'drizzle-orm';
@@ -13,8 +13,8 @@ before(async () => {
 });
 
 test('before anybody has noted anything', async () => {
-  const { front: f, its, one } = await machines();
-  assert.deepEqual([f.cpu, f.connections, its, one, await past(1)], [null, null, null, null, []]);
+  const { front: f, cities: [{ town, its, one }] } = await machines();
+  assert.deepEqual([f.cpu, f.connections, town, its, one, await past(1)], [null, null, 'athens', null, null, []]);
 });
 test('several copies of the web write one row a minute: of the machine the last word, of themselves the busiest', async () => {
   const d = await db();
@@ -38,13 +38,13 @@ test('the last quarter of an hour, and the history', async () => {
 test('whether the first city runs on the front is what its server says, and it may move', async () => {
   const d = await db(), b = await look(), how = { cpu: 0.9, memory: 7000, swap: 0, disk: 10_000 }, says = (w?: ReturnType<typeof whole>) => minute({ free: 1, paid: 0, waiting: 0 }, [], { ...how, ...(w && { whole: w }) });
   await says({ id: 'another', processors: 4, memory: 8000, swap: 0, disk: 80_000 });
-  const away = await machines();
-  assert.deepEqual([away.one, away.its?.whole?.processors, ails(away).city, round(away.front.cpu)], [false, 4, { memory: 88, cpu: 90 }, 0.4]);
+  const first = async () => { const all = await machines(); return { ...all.cities[0], ills: ails(all).athens, front: all.front }; }, away = await first();
+  assert.deepEqual([away.one, away.its?.whole?.processors, away.ills, round(away.front.cpu)], [false, 4, { memory: 88, cpu: 90 }, 0.4]);
   await d.delete(box), await says(whole(b));
-  const home = await machines();
-  assert.deepEqual([home.one, ails(home).city], [true, undefined]);
+  const home = await first();
+  assert.deepEqual([home.one, home.ills], [true, undefined]);
   await d.delete(box), await says();
-  assert.equal((await machines()).one, null);
+  assert.equal((await first()).one, null);
   await d.update(box).set({ at: new Date(Date.now() - 20 * 60_000) }).where(eq(box.memory, 7000));
-  assert.equal((await machines()).its, null, 'what it said long ago is not how it is now');
+  assert.equal((await first()).its, null, 'what it said long ago is not how it is now');
 });

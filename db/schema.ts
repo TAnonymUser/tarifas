@@ -377,6 +377,8 @@ export const box = pgTable('box', {
   lent: real(), // how much of the minute's work of this machine had to wait because the host gave its processors to other customers, from 0 to 1
   walk: real(), // milliseconds that the same small piece of work took (stroll() in lib/box.ts): how fast the machine was in that minute
   whole: jsonb().$type<Whole>(), // which machine it was. Null: the version that ran then did not say
+  main: real(), // `busy` of the main thread alone, which has the pages and the queue
+  worst: real(), // and in the second of that minute in which it had the most to do
 });
 
 /** The same of the front, the machine with the web, Caddy and the database: every copy of the web notes it (lib/front.ts). */
@@ -412,6 +414,16 @@ export const towns = pgTable('towns', {
   each: real(),
   own: real(),
   pace: real(),
+  // the machine, which may be that of several cities. Null: until 31 December 2026 only the first one said
+  cpu: real(),
+  memory: integer(),
+  swap: integer(),
+  disk: integer(),
+  lent: real(),
+  walk: real(),
+  whole: jsonb().$type<Whole>(),
+  main: real(),
+  worst: real(),
 }, (t) => [primaryKey({ columns: [t.town, t.at] })]);
 
 /** Everything of one advertiser together: posters, radio adverts and passengers of theirs, from one moment to another. See lib/packs.ts. */
