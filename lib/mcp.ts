@@ -87,7 +87,7 @@ import { byCity, done, guesses, hourly, stats, wheel, type Asked, type Shares } 
 import { DAYS as KEPT_FOR, SPAN as PARKED_FOR, STEPS as PARKED, rammings, unpark } from './rams';
 import { KINDS as FOR, given } from './strikes';
 import { RHYTHMS } from './talk/ask';
-import { appeal, grim, insults, pack, presses, second, sieve, swaps, young } from './talk/referee';
+import { appeal, extreme as extremism, grim, insults, pack, presses, second, sieve, swaps, young } from './talk/referee';
 import { WRITERS, services, type Writer } from './talk/services';
 import { type Held as Stretch, MOST as HOURS, allHeld, heldWords, hold, release, taped } from './tapes';
 import { EVER, EXTREME, MINOR, type Term, sheltered, until } from './terms';
@@ -1072,7 +1072,7 @@ export const TOOLS: Record<string, Tool> = {
       talk: z.array(z.strictObject({ taxi: z.number().int().min(1).max(9999), said: z.string().min(1).max(500) })).max(40).default([]).describe('What was said in the ten minutes before each of them. Taxi 7 is the one who says the lines'), city: Where,
       swap: z.array(z.strictObject({ from: z.string().min(10).max(2000), to: z.string().max(4000) })).max(12).default([]).describe('Tries other rules before they are in the game: each piece of what Claude is told in lib/talk/referee.ts is replaced, for this call only. from: word for word as it stands there') }),
     async run({ lines, before, talk, city, guard, swap }) {
-      const { air } = CITIES[city], told = [sieve, appeal, insults, presses, grim, swaps, pack, (a: typeof air) => young(a)].map((f) => f(air)), lost = swap.find((w) => !told.some((t) => t.includes(w.from)));
+      const { air } = CITIES[city], told = [sieve, appeal, insults, presses, extremism, grim, swaps, pack, (a: typeof air) => young(a)].map((f) => f(air)), lost = swap.find((w) => !told.some((t) => t.includes(w.from)));
       if (lost) return { error: `Δεν υπάρχει στους κανόνες: «${lost.from.slice(0, 80)}»` };
       const S = services(key, (what, n) => void use({ ['used:' + what]: n }).catch(() => {}), air, (rules) => swap.reduce((r, w) => r.replaceAll(w.from, () => w.to), rules), credit), timed = async <T,>(work: Promise<T>) => { const from = Date.now(); return work.then((v) => ({ ...v, ms: Date.now() - from }), (e) => ({ error: why(e) })); };
       const heard = talk.map((t) => ({ licence: t.taxi, text: t.said, mine: t.taxi === 7 })), own = heard.filter((t) => t.mine), n = own.length + 1;
