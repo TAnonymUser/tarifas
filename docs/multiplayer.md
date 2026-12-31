@@ -387,7 +387,7 @@ In Greek it is **ο ασύρματος**. «Ραδιόφωνο» is already the 
 
 ## Adverts on the car's radio
 
-The one with the music. An admin uploads a recording in `/admin/radio`, says how often it plays and switches it on, or plays it at once by hand. It plays in every city, or only in the one that they choose.
+The one with the music. An admin uploads a recording in `/admin/radio`, says how often there is a break and switches it on, or plays it at once by hand. It plays in every city, or only in the one that they choose. The page has the adverts of each package together, with when that runs, apart from those in none, and for each city what its next break will have (`due` in `server/adverts.ts`).
 
 - **Everybody hears the same one at the same moment.** The page says when its radio is on (`dial`); one turned down to nothing is off, so nothing is played to it or counted. `server/adverts.ts` picks the advert and tells those pages 6 seconds before its first word, so that they can fetch it. Who turns the radio on in the middle hears the rest.
 - **A package of an advertiser** (`lib/packs.ts`) **has one place in a break,** however many adverts it holds: the one of them that has not been on for longest. They go out only while the package runs, and `airings` says for which one it was.
