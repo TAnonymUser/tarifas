@@ -118,20 +118,28 @@ const LONGEST = 15_000; // milliseconds that one question of these may take, wai
 const heavy = async <T>(work: (t: Pick<Db, 'execute'>) => Promise<T>): Promise<T> => (await db()).transaction(async (t) => {
   await t.execute(sql`set local statement_timeout = ${sql.raw(String(LONGEST))}`);
   await t.execute(sql`select pg_advisory_xact_lock(hashtext('events'))`);
+  // without this it sorts and counts on the disk. Without helpers, because those would keep their tables in the shared memory of the container, which is small
+  await t.execute(sql`set local work_mem = '64MB'`);
+  await t.execute(sql`set local max_parallel_workers_per_gather = 0`);
   return work(t);
 });
 /** Who it was, once for each visit, and only then joined: Postgres cannot guess how many a 'limit 1' for each note brings, and went through all of them again for every driver. */
 const VISITS = sql`v as materialized (select distinct on (visit) visit, player_id as who from sessions where visit is not null)`;
 
+/** What only drivers of the tests and the trial meet is not among them. */
+const SHOWN = sql`e.what not in ('cut', 'host')`;
 export type Met = { what: Kind; players: number; times: number; yesterday: number; wait: number | null; since: number; how: { how: string; players: number; times: number }[]; days: { day: string; players: number; times: number }[] };
 /** How many met each of them in the last days, today included, or in the last 24 hours (lib/period.ts). since: the first time in those days. yesterday: how many players until this time of day, 0 for the last 24 hours. wait: seconds, for half of them it was less. */
 export async function met(days: number): Promise<Met[]> {
-  const { of, name, start } = period(days), list = await heavy((t) => rows<{ what: Kind; how: string | null; day: string | null; players: number; times: number; yesterday: number; wait: number | null; since: number }>(sql`
-    with e as (
-      select what, how, secs, at, who, early, ${name('slot')} as day from (
-        select e.what, e.how, e.secs, e.at, s.player_id as who, ${period(TODAY).inside('e.at', 1)} as early, ${of('e.at')} as slot from events e join sessions s on s.visit = e.visit where e.at >= ${start} and e.what not in ('cut', 'host')) m)
-    select what, how, day, count(distinct who)::int as players, count(*)::int as times, count(distinct who) filter (where early)::int as yesterday, (percentile_cont(0.5) within group (order by secs))::float as wait, (extract(epoch from min(at)) * 1000)::float8 as since
-    from e group by grouping sets ((what), (what, how), (what, day)) order by day desc, players desc`, t));
+  const { of, name, start } = period(days), early = { from: sql`(${today} - 1)::timestamp at time zone 'Europe/Athens'`, to: sql`(now() at time zone 'Europe/Athens' - interval '1 day') at time zone 'Europe/Athens'` }; // each in its own select, or it is worked out again for every note
+  const list = await heavy((t) => rows<{ what: Kind; how: string | null; day: string | null; players: number; times: number; yesterday: number; wait: number | null; since: number }>(sql`
+    with e as materialized (
+      select e.what, e.how, ${of('e.at')} as slot, s.player_id as who, count(*) as n, bool_or(e.at >= (select ${early.from}) and e.at < (select ${early.to})) as early, min(e.at) as first
+      from events e join sessions s on s.visit = e.visit where e.at >= (select ${start}) and ${SHOWN} group by 1, 2, 3, 4),
+    w as materialized (select e.what, percentile_cont(0.5) within group (order by e.secs) as wait from events e join sessions s on s.visit = e.visit where e.secs is not null and e.at >= ${start} and ${SHOWN} group by 1)
+    select what, how, case when grouping(slot) = 0 then ${name('slot')} end as day, count(distinct who)::int as players, sum(n)::int as times, count(distinct who) filter (where early)::int as yesterday, (select wait from w where w.what = e.what)::float as wait, (extract(epoch from min(first)) * 1000)::float8 as since
+    from e group by grouping sets ((what), (what, how), (what, slot))
+    order by day desc, players desc`, t));
   return (Object.keys(KINDS) as Kind[]).flatMap((what) => {
     const mine = list.filter((r) => r.what === what), all = mine.find((r) => r.how === null && r.day === null);
     if (!all) return [];
