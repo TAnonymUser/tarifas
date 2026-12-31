@@ -20,7 +20,7 @@ export function Chart({ of: r, cols }: { of: Results; cols: (keyof typeof DAILY)
         const most = Math.max(...slots.map((s) => s[k])), top = round(most), y = (v: number) => (v / top) * H;
         return (
           <figure className="chart" key={k}>
-            <figcaption><b>{DAILY[k]}</b> <span>{most ? `Τα περισσότερα: ${most.toLocaleString('el')}, ${when(slots.find((s) => s[k] === most)!.at)}` : 'Τίποτα ακόμα'}</span></figcaption>
+            <figcaption><b>{DAILY[k]}</b> <span>{most ? `Μέγιστο: ${most.toLocaleString('el')}, ${when(slots.find((s) => s[k] === most)!.at)}` : 'Τίποτα ακόμα'}</span></figcaption>
             <div>
               {most > 0 && <i>κλίμακα ως {top.toLocaleString('el')}</i>}
               <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" role="img" aria-label={`${DAILY[k]}, στον χρόνο`}>
