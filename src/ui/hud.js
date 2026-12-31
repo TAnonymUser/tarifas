@@ -112,10 +112,10 @@ export class Hud {
     this.tk.querySelector('kbd').textContent = key;
     this.tk.querySelector('.hold b').innerHTML = say;
   }
-  /** In the same place, for somebody whom no passenger hears: what it takes, and one press opens the page about it (game/shop.js). price: null when the moment is over, asked: the passenger has just brought something up. */
-  offers(price, asked) {
+  /** In the same place, for somebody whom no passenger hears: what it takes, and one press opens the page about it (game/shop.js). price: null when the moment is over, asked: the passenger has just brought something up. again: they have a pass, and have had all of its answers. */
+  offers(price, asked, again) {
     this.mic(price ? 'pass' : null, 'Enter');
-    if (price) this.tk.querySelector('.hold b').innerHTML = `${asked ? 'Απαντήστε' : 'Μιλήστε'} με πάσο, από ${price}`;
+    if (price) this.tk.querySelector('.hold b').innerHTML = `${asked ? 'Απαντήστε' : 'Μιλήστε'} με ${again ? 'νέο ' : ''}πάσο, από ${price}`;
   }
   /** What there is to buy with the Enter key, and how it is counted: whatever says so on the page at this moment. Null for nothing.
       Whoever has shut that page at once twice in this shift gets the price in the button first, and only the next press opens it: some opened it by mistake ten times. The small button on a phone does the same, since it has no words of its own. */
