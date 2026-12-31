@@ -5,6 +5,7 @@ import { settings } from '../db/schema';
 import { FIRST } from '../src/cities/signs.js';
 import { EVERY } from '../src/game/onair.js';
 import { CABS } from '../src/game/wire.js';
+import { wrote } from './changes';
 import { type Db, db, early, rows } from './db';
 import { handy } from './handy';
 import { GUARDS } from './shield';
@@ -92,12 +93,13 @@ async function through(list: Settings['quiet']) {
 /** The same for the pages that everybody opens. */
 export const current = handy('settings', settled, DEFAULTS);
 export async function settle(change: Partial<Settings>, city: string = FIRST) {
-  const d = await db();
-  for (const [what, value] of Object.entries(change)) {
+  const d = await db(), all = Object.entries(change), before = new Map((await rows<{ key: string; value: unknown }>(sql`select key, value from settings where ${inArray(sql`key`, ['', ...all.map(([what]) => named(what, city))])}`)).map((r) => [r.key, r.value]));
+  for (const [what, value] of all) {
     const key = named(what, city);
     await d.insert(settings).values({ key, value }).onConflictDoUpdate({ target: settings.key, set: { value, updatedAt: sql`now()` } });
   }
   await rows(sql`select pg_notify('city', '')`);
+  await wrote(all.map(([what, to]) => ({ what, city: OWN.includes(what) ? city : null, from: before.get(named(what, city)) ?? null, to })));
 }
 /** Puts a player on one of these lists until then, or with 0 takes them off it. Whose time is over goes with them, and so do the passes that this player has: what is said now replaces what came with those. on: in a transaction. */
 export async function hold(list: 'quiet' | 'banned' | 'parked', who: string, until: number, on?: Pick<Db, 'execute'>) {

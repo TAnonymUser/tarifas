@@ -753,6 +753,15 @@ test('where many drive with a pass the queue is told nothing until the city has 
     assert.equal(!!c.last('q', 'wait')?.eta, tells, `${passes} of 4`);
   }
 });
+test('how long somebody would wait who joins now: not at all where a place is free, and nobody knows where nobody gets in without a pass', () => {
+  const c = open(2);
+  c.drive('a');
+  assert.deepEqual(c.city.next, { eta: [0, 0], got: 0, minutes: 0, pass: true, paid: 0 });
+  c.city.join('p', undefined, { until: c.t + DAY, which: 'p' }), c.city.take('p');
+  assert.deepEqual([c.city.next.eta, c.city.next.paid], [null, 1]);
+  c.city.change({ licences: 9, members: true, radio: 0, moderate: false, quiet: {} } as never);
+  assert.equal(c.city.next.eta, null);
+});
 test('the city notes who of the queue gets in and who gives up, and a new version of it knows that', () => {
   const c = open(1), noted = () => (c.city.save().pace as { in: number; left: number }[]).reduce((s, m) => [s[0] + m.in, s[1] + m.left], [0, 0]);
   c.drive('a');
