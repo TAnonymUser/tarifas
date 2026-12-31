@@ -70,7 +70,7 @@ const DEADLY = said('(?<!\\p{L})(?:(?:ξε)?σκοτω[νσ]|(?:εσφα|σφα)
 export const deadly = (text: string) => DEADLY.test(bare(text).replace(/\s+/g, ' ').trim());
 
 // A disability as an insult, and a slur for trans people. Jev hardly notices these words (0.06 to 0.12 on 30 Dec 2026, less than for a curse at the traffic), so with one of them Claude hears the line however low the doubt is. It decides: «καθυστερημένος» is also whoever is late, and a customer may be in a wheelchair. For «τραβέλι» Jev gives 0.12 to 0.4. For calling on a driver to do something with their mouth it gives 0.04 to 0.06 (31 Dec 2026), and a grandfather may smoke a pipe. A curse at somebody's mother is here for when it is written down half wrong.
-const SLURS = said('(?<!\\p{L})(?:καθυστερημεν|αναπηρ|σακατ[ηε]|μογγολ|αυτιστικ|αυτισμ|[γρ]?αμ[ωοη]\\p{L}*(?: τ(?:η|ην|ισ|ησ))? μα[νμ]αδ?(?:α|εσ)? σ(?:ασ|ου)(?!\\p{L})|σπαστικ|τραβελι(?!ν)|(?:αμεα|νταουν)(?!\\p{L})|retard|τσιμπουκ|(?:παρ|κανε|καντε|ρουφα)\\p{L}*(?: \\p{L}+){0,3} πιπα(?!\\p{L}))');
+const SLURS = said('(?<!\\p{L})(?:καθυστερημεν|αναπηρ|σακατ[ηε]|μογγολ|αυτιστικ|αυτισμ|[γρ]?αμ[ωοη]\\p{L}*(?: τ(?:η|ην|ισ|ησ))? μα[νμ]αδ?(?:α|εσ)? σ(?:ασ|ου)(?!\\p{L})|σπαστικ|τραβελι(?!ν)|τραβεστι|(?:αμεα|νταουν)(?!\\p{L})|retard|τσιμπουκ|(?:παρ|κανε|καντε|ρουφα)\\p{L}*(?: \\p{L}+){0,3} πιπα(?!\\p{L}))');
 /** Whether somebody may have used a disability as an insult, or a slur for trans people, or asked for sex. */
 export const slurs = (text: string) => SLURS.test(bare(text).replace(/\s+/g, ' ').trim());
 
