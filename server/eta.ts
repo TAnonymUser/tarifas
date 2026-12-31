@@ -53,6 +53,9 @@ const DOUBT = 5;
     came: how many are new, and gone: how many went away sooner than that. sure: how many got in of whom we had reckoned something when they came, off: how much longer it took, as a logarithm, all of them together. */
 export type Minute = { at: number; open: number; in: number; left: number; waited: number; came: number; gone: number; sure?: number; off?: number };
 
+/** How long somebody would wait who joins the queue now without a pass, in minutes: null if we do not know, or nobody gets in without one. got, minutes: how many the queue has let in of late, and in how long. pass: with one they get in at once. paid: how many drive with one. */
+export type Next = { eta: Eta | null; got: number; minutes: number; pass: boolean; paid: number };
+
 /** How the queue moves. */
 export class Pace {
   private list: Minute[] = [];
@@ -77,20 +80,34 @@ export class Pace {
   load(list: Minute[] = []) {
     this.list = list.filter((m) => m.came !== undefined); // the version before this one counted all who left alike
   }
-  /** For each place in the queue, or null as long as we do not know enough. stood: how many minutes each of them has been there, the first in line first. */
-  etas(now: number, stood: number[]): (Eta | null)[] | null {
-    this.means = [];
+  private sum(now: number) {
     const sum = { open: 0, in: 0, left: 0, waited: 0, came: 0, gone: 0 };
     for (const m of this.list) if (m.at > now / 60_000 - SPAN) for (const k in sum) sum[k as keyof typeof sum] += m[k as keyof typeof sum];
+    return sum;
+  }
+  /** For each place in the queue, or null as long as we do not know enough. stood: how many minutes each of them has been there, the first in line first. */
+  etas(now: number, stood: number[]): (Eta | null)[] | null {
+    const all = this.ends(now, stood);
+    this.means = all?.map(([, , mean]) => mean) ?? [];
+    return all?.map(([a, b]) => range(a, b)) ?? null;
+  }
+  /** For somebody who joins behind all of these. Whoever runs the game also wants a number that is too vague for a player, so nothing is held back for that. got, open: how many the queue has let in, and in how many minutes. */
+  next(now: number, stood: number[]): { eta: Eta | null; got: number; open: number } {
+    const { in: got, open } = this.sum(now), last = this.ends(now, [...stood, 0])?.at(-1);
+    return { eta: last ? [Math.floor(last[0]), Math.ceil(last[1])] : null, got, open: Math.round(open) };
+  }
+  /** From and to, and what we reckon ourselves, without what we have learnt from those who got in. */
+  private ends(now: number, stood: number[]): [number, number, number][] | null {
+    const sum = this.sum(now);
     if (sum.open < SEEN || sum.in < TAKEN) return null;
-    const rate = sum.in / sum.open, tired = Math.max(0, sum.left) / Math.max(1, sum.waited), stay = 1 - Math.min(1, sum.gone / Math.max(1, sum.came)), all: (Eta | null)[] = [];
+    const rate = sum.in / sum.open, tired = Math.max(0, sum.left) / Math.max(1, sum.waited), stay = 1 - Math.min(1, sum.gone / Math.max(1, sum.came)), all: [number, number, number][] = [];
     // whoever stands behind `ahead` others has one step more to go than those are, and the more there are ahead the more of them give up. Of those who are new only some will stay
     let ahead = 0, mean = 0, spread = 0, told = 0, late = 0;
     for (const m of this.list) if (m.at > now / 60_000 - SPAN) (told += m.sure || 0), (late += m.off || 0);
     const right = Math.exp(late / (told + DOUBT));
     for (const m of stood) {
       const step = 1 / (rate + tired * ahead), to = mean + step, real = to * right, off = Math.exp(Z * Math.sqrt(Math.log(1 + (spread + step ** 2) / to ** 2 + 1 / sum.in + (DRIFT * (1 + to / 60)) ** 2)));
-      this.means.push(to), all.push(range(real / off, real * off));
+      all.push([real / off, real * off, to]);
       const counts = m < FRESH ? stay : 1;
       (ahead += counts), (mean += step * counts), (spread += step ** 2 * counts);
     }

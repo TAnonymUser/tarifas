@@ -8,8 +8,9 @@ import { warn } from '../lib/alarm';
 import { came, newcomers, played, seen, shut } from '../lib/bans';
 import { passed } from '../lib/straight';
 import { PLAYER, count as use, reopened, seal, signed } from '../lib/guard';
-import { lent, look as machine, meter, pulse, stroll, ticks } from '../lib/box';
-import { DESK, FRESH, type OnAir, WEB, stamp } from '../lib/city';
+import { lent, look as machine, meter, pulse, stroll, ticks, whole } from '../lib/box';
+import { opened } from '../lib/changes';
+import { type Brief, DESK, FRESH, type OnAir, RUNS, WEB, stamp } from '../lib/city';
 import { note as credits } from '../lib/credits';
 import { key, secret } from '../lib/keys';
 import { circle } from '../lib/mates';
@@ -197,6 +198,7 @@ async function takeOver() {
   else await fine(() => jams.load(was.jams));
   open = true, city.took = performance.now() - from, away = Date.now() + BACK;
   console.log(was ? `Taken over in ${Math.round(performance.now() - from)} ms: ${JSON.stringify(city.counts)}, ${traffic.state.cars} cars.` : 'Open. Nobody was here before.');
+  if (key('DATABASE_URL')) void opened(CITY.id, RUNS.commit, was ? city.handover : null).catch((e) => console.warn('[city] changes:', why(e)));
 }
 let taking: Promise<void> | null = null;
 const begin = async () => void (open || closing || (await (taking ??= takeOver().finally(() => (taking = null)))));
@@ -254,6 +256,7 @@ const server = createServer(async (req, res) => {
   }
   await ready();
   if (req.url === '/city/drivers') return say(200, { ...city.counts, drivers: city.drivers, ranks: city.ranks, second: city.two, fill: city.fill, handover: city.handover, traffic: { ...traffic.state, jams: jams.lasting } });
+  if (req.url === '/city/brief') return say(200, brief());
   if (req.url === '/city/traffic') return say(200, jams.state(Date.now()));
   if (req.url === '/city/streets') return say(200, Object.fromEntries(city.drivers.flatMap((d) => (d.at ? [[d.licence, traffic.street(...d.at)]] : []))));
   if (req.url === '/city/radio') return say(200, { radios: adverts.dials.size, air: adverts.air, next: adverts.next } satisfies OnAir);
@@ -271,6 +274,14 @@ const server = createServer(async (req, res) => {
     say(400);
   }
 });
+let own = 0; // of the open lines, those that did not come by the front
+/** Several may ask at the same time, and looking through all who are here is only worth it once. */
+let told: { at: number; what: Brief } | null = null;
+function brief() {
+  if (told && Date.now() - told.at < 2000) return told.what;
+  const next = city.next, { cars, thin } = traffic.state;
+  return (told = { at: Date.now(), what: { ...city.counts, paid: next.paid, cars, thin, next, lines: { all: lines.size, own }, blocks: jams.blocks.size, runs: RUNS } }).what;
+}
 const sockets = new WebSocketServer({ noServer: true, maxPayload: 2048, perMessageDeflate: false });
 server.on('upgrade', async (req, socket, head) => {
   socket.on('error', () => socket.destroy());
@@ -286,7 +297,10 @@ server.on('upgrade', async (req, socket, head) => {
   if (!open) await ready();
   if (socket.destroyed) return;
   if (closing || lines.size >= CROWD || [...lines.values()].filter((l) => l.player === id).length >= EACH) return refuse('503 Service Unavailable');
-  sockets.handleUpgrade(req, socket, head, (ws) => connected(ws, id, String(req.headers['x-forwarded-for'] || '')));
+  sockets.handleUpgrade(req, socket, head, (ws) => {
+    if (shown !== null) own++, ws.once('close', () => own--);
+    connected(ws, id, String(req.headers['x-forwarded-for'] || ''));
+  });
 });
 
 function connected(ws: WebSocket, id: string, ip: string) {
@@ -472,7 +486,7 @@ if (key('DATABASE_URL')) {
   const past = () => (void prune().catch((e) => console.warn('[city] wireless:', why(e))), shifts().then((l) => void (city.shifts = l)).catch((e) => console.warn('[city] shifts:', why(e))));
   void past();
   setInterval(past, 600_000);
-  const busy = meter(), walk = stroll(), ours = () => { const all = health.since(), cars = traffic.since(); return { ...all, ...cars, busy: Math.max(all.busy, cars.busy ?? 0) }; }; // busy: the busiest thread, for that is the one which cannot do more
+  const busy = meter(), walk = stroll(), ours = () => { const all = health.since(), cars = traffic.since(); return { ...all, ...cars, main: all.busy, busy: Math.max(all.busy, cars.busy ?? 0) }; }; // busy: the busiest thread, for that is the one which cannot do more
   const again = () => times().then((all) => void (rammed = all)).catch((e) => console.warn('[city] rams:', why(e)));
   await again();
   let minutes = 0, was = await ticks();
@@ -480,7 +494,7 @@ if (key('DATABASE_URL')) {
     if (!open || closing) return;
     const paid = city.drivers.filter((d) => d.paid).length, { driving, waiting } = city.counts;
     const far = city.drivers.flatMap((d) => (d.at && !d.away ? [Math.hypot(...d.at)] : []));
-    const how = Promise.all([machine(), ticks()]).then(([{ memory, swap, disk }, is]) => { const now = { cpu: busy(), memory, swap, disk, ...ours(), lent: lent(is, was), walk: walk() }; return (was = is), now; });
+    const how = Promise.all([machine(), ticks()]).then(([b, is]) => { const { memory, swap, disk } = b, now = { cpu: busy(), memory, swap, disk, ...ours(), lent: lent(is, was), walk: walk(), whole: whole(b) }; return (was = is), now; });
     void how.catch((e) => (console.warn('[city] machine:', why(e)), null)).then((how) => minute({ free: driving - paid, paid, waiting }, far, how)).catch((e) => console.warn('[city] minute:', why(e)));
     void again();
     void reopened().then((yes) => yes && city.anew()).catch((e) => console.warn('[city] reopened:', why(e)));

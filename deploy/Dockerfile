@@ -68,4 +68,6 @@ ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1
 # Next names the actions behind the buttons of /admin after this key. With a new one for each version, no button worked any more on a page that had been opened before.
 # So all versions are built with the same one, which is no secret, and get another before anybody uses it: tools/keys.mjs
 RUN NEXT_SERVER_ACTIONS_ENCRYPTION_KEY=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA= SITE_URL=$SITE_URL BUILD_SHA=$BUILD_SHA npx next build && node tools/pack.mjs code && node tools/keys.mjs && rm -rf .next/cache
+# under another name, because next.config.ts goes by BUILD_SHA and must not find it a second time when the pages are served
+ENV COMMIT=$BUILD_SHA
 USER node
