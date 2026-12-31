@@ -3,7 +3,7 @@ import { notFound } from 'next/navigation';
 import { connection } from 'next/server';
 import { Listen } from '@/app/listen';
 import { maybeDb } from '@/lib/db';
-import { calendar, DAILY, phase, places, standing, type Place } from '@/lib/figures';
+import { calendar, DAILY, phase, places, standing, told, type Place } from '@/lib/figures';
 import { behind, type Results } from '@/lib/results';
 import { Chart } from './chart';
 import { Fresh } from './fresh';
@@ -43,7 +43,7 @@ export default async function Page({ params }: PageProps<'/apotelesmata/[key]'>)
   await connection();
   const { key } = await params, r = (await maybeDb()) && (await behind(key));
   if (!r) notFound();
-  const { radio, guests, posters } = r, soon = phase(r) === 'wait', days = calendar(r), [air, rider, stops] = places(r), cols = (['heard', 'met', 'opened'] as const).filter((k) => soon || (k === 'heard' ? radio.spots.length : k === 'met' ? guests.list.length : r.link || days.some((d) => d.opened) || radio.spots.some((s) => s.link)));
+  const { radio, guests, posters, breaks } = r, soon = phase(r) === 'wait', days = calendar(r), [air, rider, stops] = places(r), cols = (['heard', 'met', 'opened'] as const).filter((k) => soon || (k === 'heard' ? radio.spots.length : k === 'met' ? guests.list.length : r.link || days.some((d) => d.opened) || radio.spots.some((s) => s.link)));
   return (
     <main className="results">
       <h1>{r.name}</h1>
@@ -58,7 +58,16 @@ export default async function Page({ params }: PageProps<'/apotelesmata/[key]'>)
           <tbody>{radio.spots.map((s, i) => <tr key={i}><th scope="row">{s.name}<Hear of={s} /></th><td>{num(s.people)}</td><td>{num(s.heard)}</td><td>{s.link || s.opened ? num(s.opened) : '–'}</td></tr>)}</tbody>
         </table>}
         {radio.spots.length > 0 && <p className="small">Όταν ακούτε ένα σποτ εδώ, δεν μετράει στα νούμερα.</p>}
+        {soon && <p className="small">Μόλις αρχίσει η καμπάνια, εδώ θα βλέπετε και την ώρα του επόμενου διαλείμματος σε κάθε πόλη.</p>}
       </Figures>}
+      {breaks && breaks.next.length > 0 && <section>
+        <h2>Επόμενο διάλειμμα στο ραδιόφωνο</h2>
+        <table className="narrow breaks">
+          <thead><tr><td>Πόλη</td><td>Ώρα Ελλάδας</td></tr></thead>
+          <tbody>{breaks.next.map((b) => { const [time, more] = told(b, r.at); return <tr key={b.city}><th scope="row">{b.city}</th><td><b>{time}</b><span>{more}</span></td></tr>; })}</tbody>
+        </table>
+        <p className="small">Σε κάθε διάλειμμα παίζει ένα από τα σποτ σας. Ξεκινά μόνο αν κάποιος οδηγεί στην πόλη με το ραδιόφωνο ανοιχτό, αλλιώς περιμένει. Από το ένα ως το επόμενο περνούν τουλάχιστον {breaks.every} λεπτά.</p>
+      </section>}
       {(soon || guests.list.length > 0) && <Figures of={guests.list.length > 1 ? { ...rider, title: 'Ειδικοί επιβάτες' } : rider}>
         {guests.list.length > 1 ? <table className="narrow">
           <thead><tr><td>Κάθε επιβάτης χωριστά</td><td>Παίκτες που τον πήραν</td><td>Τον πήγαν ως τον προορισμό</td><td>Φορές που άνοιξε ο σύνδεσμος</td></tr></thead>
