@@ -5,10 +5,10 @@ import { randomUUID } from 'node:crypto';
 import { eq } from 'drizzle-orm';
 import { passes } from '../db/schema';
 import * as FINE from '../src/game/fine.js';
-import { lasts } from '../src/game/lasts.js';
+import { lasts, says } from '../src/game/lasts.js';
 import { shown } from './codes';
 import { db } from './db';
-import { PAYING, count, crowded, enough, sign } from './guard';
+import { count, crowded, enough, sign } from './guard';
 import { held } from './hours';
 import { AGAIN, FAINT, type Letter, address, button, carry, mails, mute, para, sheet } from './letters';
 import { OFTEN, typed } from './pay';
@@ -24,7 +24,7 @@ const greek = (o: Intl.DateTimeFormatOptions, t: Date) => t.toLocaleString('el',
 /** The letter itself. Nothing in it comes from the buyer. */
 export function letter({ code, fine, hours, until }: Bought): Letter {
   const it = shown(code), to = link(code), end = `${greek({ day: 'numeric', month: 'long' }, until)}, ${greek({ hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }, until)}`;
-  const what = `${fine ? `${FINE.NAME}: ` : ''}${lasts(hours)} με κουβέντα και χωρίς ουρά${fine ? `, ${FINE.BRIEF}` : ''}.`, much = `Έχει ${PAYING.toLocaleString('el')} απαντήσεις πελατών. Αν τελειώσουν, οδηγείτε χωρίς κουβέντα.`, ends = `Ισχύει ως: ${end} (ώρα Ελλάδας).`;
+  const what = `${fine ? `${FINE.NAME}: ` : ''}${lasts(hours)} με κουβέντα και χωρίς ουρά${fine ? `, ${FINE.BRIEF}` : ''}.`, much = `Έχει ${says(hours)} πελατών. Αν τελειώσουν, οδηγείτε χωρίς κουβέντα.`, ends = `Ισχύει ως: ${end} (ώρα Ελλάδας).`;
   const here = 'Εκεί που πληρώσατε παίζετε ήδη και δεν χρειάζεται να κάνετε τίποτα. Ο κωδικός είναι για άλλη συσκευή, ή αν τον ξεχάσει ο browser σας.';
   const one = 'Δουλεύει σε ένα ταξί τη φορά. Αν τον δώσετε στον κουνιάδο σας, οδηγεί εκείνος.', moves = `Το πάσο αλλάζει συσκευή ή browser ως ${OFTEN} φορές τη μέρα.`, slip = 'Η απόδειξη έρχεται χωριστά, από τη Stripe. Για ό,τι άλλο, απαντήστε σε αυτό το email.';
   return {

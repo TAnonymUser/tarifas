@@ -5,11 +5,11 @@ import Stripe from 'stripe';
 import { passes, rebates, usage } from '../db/schema';
 import { FIRST, SIGNS } from '../src/cities/signs.js';
 import * as FINE from '../src/game/fine.js';
-import { lasts } from '../src/game/lasts.js';
+import { lasts, says } from '../src/game/lasts.js';
 import type { Id } from './city';
 import { make, read } from './codes';
 import { db, rows } from './db';
-import { PAYING, seal, today, type Paid } from './guard';
+import { seal, today, type Paid } from './guard';
 import { FINER, HOUR, MOVED, alone, lay, main, own, put, row } from './hours';
 import { key } from './keys';
 import { post, type Bought } from './mail';
@@ -88,7 +88,7 @@ export async function checkout(player: string, { hours, cents, fine, sort }: Pas
       currency: 'eur', unit_amount: cents, tax_behavior: 'inclusive', // the price is the price: left out, the VAT comes on top
       product_data: {
         name: `${fine ? FINE.NAME : 'Ταρίφας'}: ${long} με κουβέντα και χωρίς ουρά`, tax_code: 'txcd_10201003', // a video game, streamed, for a limited time
-        description: `Οι πελάτες σάς ακούν και απαντούν, και μπαίνετε αμέσως στην πόλη, όσοι κι αν περιμένουν. Έχει ${PAYING.toLocaleString('el')} απαντήσεις πελατών, και μετά οδηγείτε χωρίς κουβέντα.${fine ? ` ${FINE.SOLD}` : ''} Πληρώνετε μία φορά, δεν είναι συνδρομή. Πληρώνοντας ζητάτε να αρχίσουν αμέσως οι ${long}. Όροι: ${SITE.replace(/^https?:\/\//, '')}/oroi`,
+        description: `Οι πελάτες σάς ακούν και απαντούν, και μπαίνετε αμέσως στην πόλη, όσοι κι αν περιμένουν. Έχει ${says(hours)} πελατών, και μετά οδηγείτε χωρίς κουβέντα.${fine ? ` ${FINE.SOLD}` : ''} Πληρώνετε μία φορά, δεν είναι συνδρομή. Πληρώνοντας ζητάτε να αρχίσουν αμέσως οι ${long}. Όροι: ${SITE.replace(/^https?:\/\//, '')}/oroi`,
       },
     } }],
     client_reference_id: player,
