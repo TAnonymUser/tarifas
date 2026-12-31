@@ -440,6 +440,10 @@ map.mates = () => [...others.all.values()].filter((c) => mates.pals.has(c.licenc
 map.rest = () => [...others.all.values()].filter((c) => !mates.pals.has(c.licence));
 const known = (game.streets = map.known = new Streets(game));
 const fares = (game.fares = new Fares(game));
+if (DEBUG && ALONE && !window.trying && params.has('patrol')) {
+  const { startPatrol } = await import('./game/solo.js');
+  startPatrol(game, params.get('patrol') === 'practice');
+}
 const petrol = (game.petrol = new Petrol(game, ROADS.fuel, CITY.id, was?.secs));
 const garages = (game.garages = new Garages(game, ROADS.garages || [], () => drivesIn()));
 map.garages = () => garages.all;
@@ -549,6 +553,7 @@ game.ended = ended;
 /** Out of a place that the driver does not get out of (tips.js): onto the nearest road where nobody stands. by: what holds them. In the traffic they are on one, so a bit further on; and what holds without touching is a slope, and an avenue has none.
     Where the map has ended ('map') it is one of the last streets, on the way back into town. */
 game.free = (by) => {
+  if (game.patrol?.active && by !== 'map') return false;
   const jam = by === 'car', out = by === 'map', all = [...traffic.cars, ...others.solid, ...trams.solid, ...(afloat?.solid ?? []), ...street.closed.solid, ...street.police.solid], { h } = car, { x, z } = out ? inTown(car) : car, clear = (x, z) => !all.some((m) => Math.hypot(m.x - x, m.z - z) < 8 + m.len / 2), ok = (e) => (out ? homeward(e) : by ? e.cls < 5 : e.main) && !nav.shut.off(e), any = (e) => inTheTown(e) && !nav.shut.off(e);
   for (const R of jam ? [20, 35, 55, 80] : [0, 12, 25, 45, 70, 120])
     for (let k = 0; k < (R ? 8 : 1); k++) {
@@ -1257,10 +1262,14 @@ function tick(dt, now, real = dt) {
   const movers = [...traffic.cars, ...others.solid, ...trams.solid, ...(afloat?.solid ?? []), ...street.closed.solid, ...street.police.solid, ...street.onward.solid];
   if (blind && playing && !door.open) Object.assign(input, blind.drives(dt, movers));
   const does = aid && playing && fares.done < RIDES ? aid.drives(dt, input, weather.wet, movers) : input;
+  const patrol = playing && !going && game.patrol;
+  if (patrol) patrol.control(car, does);
   car.update(dt, does, weather.wet, movers);
+  if (game.patrol) game.patrol.tick(dt, !patrol || !!(hud.card || map.open || door.open));
   if (playing && !going) car.damage?.update(dt, car.hits, car.h);
   if (playing) for (const h of car.hits) sound.crash(h.force), pad.shake(h.force / 9), record.hit(h, car, does), h.by && licence.ran(h);
-  if (playing) street.police.witness(car.hits), dents.update(dt, car.hits, others.solid);
+  // The solo patrol handles collisions itself. Never issue two fines for the same crash.
+  if (playing) !game.patrol && street.police.witness(car.hits), dents.update(dt, car.hits, others.solid);
   if (car.pulse) playing && (sound.abs(), pad.shake(0.12, 50)), (car.pulse = false);
   if (car.told) {
     if (playing) sound.stall(car.told === 'died'), car.told === 'died' && (pad.shake(0.4, 160), hud.toast('Έσβησε. Πατήστε τον συμπλέκτη και ξαναπαίρνει', 4));
