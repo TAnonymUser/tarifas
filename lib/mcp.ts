@@ -18,7 +18,7 @@ import { ALL as SHELTERS, MOST as PANELS, spread } from '../src/world/posters.js
 import { everybody } from './accounts';
 import { KEPT, adverts, hanging, light, picture, takeDown, words } from './ads';
 import { came, cohorts, reach, week, type Crowd } from './back';
-import { ails, crews, filled, full, lent, mark, meter, past, stood, ticks, used, weight, whole, worries, type Box, type Lately } from './box';
+import { ails, crews, filled, full, lent, look, mark, meter, past, stood, ticks, used, weight, whole, worries, type Box, type Lately } from './box';
 import { FIRST, mapOf } from '../src/cities/signs.js';
 import { byHour as cityHours } from './byhour';
 import { since as changed } from './changes';
@@ -33,7 +33,7 @@ import { db, rows } from './db';
 import { DOORS, doors } from './doors';
 import { EDGES, LOSSES, RANKS, SHELVES, economy, type Sums } from './economy';
 import { DID, KINDS, type Kind, type Until, met, talk } from './events';
-import { machines, past as pastFront } from './front';
+import { lately as frontLately, machines, past as pastFront } from './front';
 import { guests } from './guests';
 import { named as rankOf, ranks } from './ranks';
 import { HEAVY, Refused, file, fit, loudness } from './files';
@@ -97,6 +97,7 @@ import { EVER, EXTREME, MINOR, type Term, sheltered, until } from './terms';
 import { APART, DAILY, ENOUGH, correct, thanked } from './thanks';
 import { type Town, day as dayOf, towns } from './towns';
 import { LONGEST as LETTERS, dropUpdate, everyUpdate, liked, pinUpdate, saveUpdate } from './updates';
+import { KEEP as FORTNIGHT, SLOW as LONGER, base as baseNow, routes, running } from './webs';
 import { why } from './why';
 
 const MANY = 1000; // shifts or visits that one read_log goes through at the most: with `only` hardly anything of each is left, and one request went through a whole day of them
@@ -392,6 +393,24 @@ server: which commit it runs and since when, and of the last 15 minutes how long
             },
           }];
         })),
+      };
+    },
+  }),
+  get_website: tool({
+    title: 'How the website answers', reads: true,
+    about: `The copies of the website that run now, each over the last 15 minutes: which commit, since when, how much of the time it was at work (each can only do one thing at a time: at 100 whoever is sent to it waits) and how many processors it took. For an hour after a release the ones of the version before are there too.
+processors_of_the_front: how many of them were busy over the last 15 minutes, and how many of those for the copies of the website. rest is everything else on that machine, which cannot be told apart from in here: Postgres, Caddy, a version that is being built.
+routes: what all copies together have answered over the last \`hours\`, those that took the most time in all first. failed: with 500 or more. cut: the line was gone before the end, because somebody closed the page, or Caddy gave up. ms is until the end of the answer, so for one that is sent bit by bit, like a voice, that is no waiting time. 404: whatever is not there; other: what we have no name for. A 502 or a timeout of Caddy itself is not in here: the website never hears of it.
+database: what it is at this very moment: connections, questions at work, those that wait for another one to let go, transactions that somebody left open, and the seconds of the longest one still running. Written down every five minutes since 31 December 2026.`,
+    takes: z.strictObject({ hours: z.number().int().min(1).max(FORTNIGHT * 24).default(24).describe('How far back the routes go') }),
+    async run({ hours }) {
+      const [copies, list, now, b, f] = await Promise.all([running(), routes(hours), baseNow(), look(), frontLately()]), web = copies.reduce((n, c) => n + c.used, 0), all = f.cpu === null ? null : f.cpu * b.processors, two = (v: number) => Math.round(v * 100) / 100;
+      return {
+        measured: when(Date.now(), 19),
+        copies: copies.map((c) => ({ copy: c.copy, commit: c.commit, noted_since: when(c.since), at_work_percent: percent(c.busy), processors: two(c.used), mb: c.mb })),
+        processors_of_the_front: { there_are: b.processors, busy: all === null ? null : two(all), website: copies.length ? two(web) : null, rest: all === null || !copies.length ? null : two(Math.max(0, all - web)) },
+        routes: { hours, columns: ['route', 'answers', 'failed', 'cut', 'ms on average', 'ms at most', `longer than ${LONGER} ms`], rows: list.map((r) => [r.route, r.n, r.failed, r.cut, Math.round(r.ms), r.most, r.slow]) },
+        database: { connections: now.open, at_work: now.busy, waiting_for_a_lock: now.held, idle_in_a_transaction: now.idle, seconds_of_the_longest: n1(now.longest), read_from_memory_percent: percent(now.hits), deadlocks_so_far: now.deadlocks },
       };
     },
   }),

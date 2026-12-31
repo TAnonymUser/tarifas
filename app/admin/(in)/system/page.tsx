@@ -8,6 +8,7 @@ import { counted, left, short } from '@/lib/credits';
 import type { Range } from '@/lib/crowd';
 import { machines, past as pastFront } from '@/lib/front';
 import { sells, testing } from '@/lib/pay';
+import { routes, running } from '@/lib/webs';
 import { FIRST, SIGNS } from '@/src/cities/signs.js';
 import { Columns, Gauge, Rest } from '../charts';
 import { Fresh } from '../city/forms';
@@ -25,11 +26,12 @@ const lastly = (t: number, now: number) => { const days = Math.round((Date.parse
 export default async function Page({ searchParams }: PageProps<'/admin/system'>) {
   await requireReader();
   const back = pick((await searchParams).back, BACK.map(([b]) => b), 1) as Range, now = Date.now(), ids = built();
-  const [both, list, front, db, c, used, run] = await Promise.all([machines(), past(back), pastFront(back), weight(), left(), counted(), everywhere()]), { b, copy } = both, { its = null, one = null, last = null } = both.cities.find((c) => c.town === FIRST) || {};
+  const [both, list, front, db, c, used, run, copies, paths] = await Promise.all([machines(), past(back), pastFront(back), weight(), left(), counted(), everywhere(), running(), routes(24)]), { b, copy } = both, { its = null, one = null, last = null } = both.cities.find((c) => c.town === FIRST) || {};
   const sick = ails(both), wrong = sick.front || {}, ill = sick[FIRST] || {}, dry = short(c).length > 0, down = ids.filter((id) => !run.some((r) => r.city === id)), heed = Object.values(sick).reduce((n, a) => n + Object.keys(a).length, 0) + +dry + down.length + +!sells();
   const all = c.of !== undefined && typeof c.more === 'number' ? c.of + c.more : null, day = (t: number) => (t - (used[0]?.end ?? c.at ?? now)) / DAYS;
   const points = all !== null && c.left !== null && c.at ? [...used.filter((d) => d.end < c.at! && d.n <= c.used!).map((d): [number, number] => [day(d.end), all - d.n]), [day(c.at), c.left] as [number, number]] : [];
   const until = c.until ? day(c.until) : 0, to: [number, number] | null = c.pace && c.left !== null && c.at ? (c.gone && c.gone < c.until! ? [day(c.gone), 0] : [until, c.left - c.pace * (until - day(c.at))]) : null;
+  const asked = paths.reduce((n, r) => n + r.n, 0), failed = paths.reduce((n, r) => n + r.failed, 0);
   const name = BACK.find(([d]) => d === back)!;
   const servers = ids.map((id) => { const c = both.cities.find((o) => o.town === id)!; return { id, now: run.find((r) => r.city === id)?.now, ...c.last, its: c.its, ill: sick[id] || {} }; });
   const when = (t: number) => `${back > 1 ? at(t, DAY) + ', ' : ''}${at(t, CLOCK)}`;
@@ -76,6 +78,8 @@ export default async function Page({ searchParams }: PageProps<'/admin/system'>)
         <div className="c7 stack">
           {busy('Το κεντρικό μηχάνημα', front, <>
             Έχει την ιστοσελίδα και τη βάση δεδομένων{one && ` και τον διακομιστή της πόλης ${SIGNS[FIRST].is}`}.{both.front.busy !== null && <> Το τελευταίο τέταρτο <span className={wrong.web ? 'bad' : undefined}>το πιο απασχολημένο αντίγραφο της ιστοσελίδας δούλευε το {percent(both.front.busy)} του χρόνου</span> και <span className={wrong.connections ? 'bad' : undefined}>η βάση είχε ως {n1(both.front.connections || 0)} συνδέσεις από {n1(both.front.connectionsOf || 0)}</span>.</>}
+            {copies.length > 0 && ` Τρέχουν ${n1(copies.length)} ${copies.length === 1 ? 'αντίγραφο' : 'αντίγραφα'} της ιστοσελίδας, που πιάνουν ${n1(Math.round(copies.reduce((n, c) => n + c.used, 0) * 10) / 10)} από τους ${n1(b.processors)} επεξεργαστές.`}
+            {asked > 0 && <> Στις τελευταίες 24 ώρες απάντησε {n1(asked)} φορές{failed ? <>, και <span className="bad">{failed === 1 ? 'μία από αυτές απέτυχε' : `${n1(failed)} από αυτές απέτυχαν`}</span></> : ', και καμία δεν απέτυχε'}.</>}
             {' '}Μια νέα έκδοση που χτίζεται εκεί κρατάει τους επεξεργαστές απασχολημένους για λίγα λεπτά. Αυτό δεν είναι λόγος ανησυχίας.{b.hours > 0 && ` Το μηχάνημα είναι ανοιχτό ${long(Math.round(b.hours) * 3600)}.`}
           </>)}
           {!one && busy(`Το μηχάνημα της πόλης ${SIGNS[FIRST].is}`, list, <>

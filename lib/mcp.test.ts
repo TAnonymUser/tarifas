@@ -379,6 +379,9 @@ test('the city', async () => {
   assert.equal((await good('change_settings', { city: 'patra', own_door: true })).now.own_door, true);
   assert.deepEqual([(await settled()).direct, (await good('get_city')).settings.own_door, (await good('get_city', { city: 'patra' })).settings.own_door], [['patra'], undefined, true]);
   assert.equal((await good('change_settings', { city: 'patra', own_door: false })).now.own_door, undefined);
+  await (await db()).insert(s.webs).values({ at: new Date(), copy: 'aaa', commit: 'abc1234', busy: 0.25, used: 0.4, mb: 300, routes: { '/play/beat': [10, 1, 0, 500, 200, 0] } });
+  const site = await good('get_website');
+  assert.deepEqual([site.copies[0].commit, site.copies[0].at_work_percent, site.processors_of_the_front.website, site.routes.rows], ['abc1234', 25, 0.4, [['/play/beat', 10, 1, 0, 50, 200, 0]]]);
   const byHour = await good('get_hours', { days: 7 });
   assert.deepEqual([byHour.cities.athens.at(-1)[1], byHour.columns.length, byHour.cities.athens.at(-1).length], [1, 6, 6]);
   const { rows: log } = await good('get_changes'), of = (what: string) => log.filter((r: unknown[]) => r[1] === what).map((r: unknown[]) => r.slice(2));

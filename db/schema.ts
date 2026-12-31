@@ -395,6 +395,17 @@ export const front = pgTable('front', {
   connectionsOf: integer('connections_of').notNull(), // as many as it allows
 });
 
+/** Every five minutes, each copy of the web about itself: see lib/webs.ts, which keeps two weeks of it. */
+export const webs = pgTable('webs', {
+  at: timestamp({ withTimezone: true }).notNull(),
+  copy: text().notNull(), // made up when it starts
+  commit: text(),
+  busy: real().notNull(), // as in `front`, and so is the next one
+  used: real().notNull(),
+  mb: integer().notNull(),
+  routes: jsonb().$type<Record<string, number[]>>().notNull(), // what it answered: `Did` in lib/webs.ts
+}, (t) => [primaryKey({ columns: [t.at, t.copy] }), index('webs_copy').on(t.copy, t.at)]);
+
 /** What was changed from when on, to hold against how things went: a setting (lib/settings.ts), or a new version. Not by whom, and nothing about a player: see lib/changes.ts. */
 export const changes = pgTable('changes', {
   id: serial().primaryKey(), // in the order in which they came, which the time alone does not tell
