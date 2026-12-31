@@ -65,6 +65,10 @@ export const ONCE = 'Πληρώνετε μία φορά, για τις μέρε�
 export const MOVES = 'Το πάσο αλλάζει συσκευή ή browser ως 3 φορές τη μέρα.';
 /** Where a pass is sold: on 30 December 2026 two buyers took the limit of game/helps.js for a fault of their pass, and one had expected a GPS. */
 export const WAY = `Το πάσο δεν έχει GPS: το «Πού στρίβω;» μένει ως ${MOST} φορές συνολικά.`;
+/** How many answers of passengers one pass is good for: PAYING in lib/guard.ts, and lib/mail.test.ts sees to it that it is the same number. It stands wherever a pass is sold with talking, and in the letter: until 31 December 2026 only the terms had it, and whoever had used them up took it for a fault. */
+export const SAYS = '3.000 απαντήσεις';
+/** The same with what it means. The hours are those of the first three who used one up: they talked all the way, and had played for 15 to 21 hours. */
+export const LIMIT = [`Κάθε πάσο έχει ${SAYS} πελατών.`, 'Αν μιλάτε συνέχεια, φτάνουν για 15 με 20 ώρες παιχνίδι. Μετά οδηγείτε χωρίς κουβέντα.'];
 /** The last day of a pass that begins now: «τις 29 Ιανουαρίου». One that is over within three days: with the hour. */
 export const last = (hours, now = Date.now()) => (hours < 72 ? till(now + hours * 3600e3, now) : `τις ${new Date(now + hours * 3600e3).toLocaleDateString('el', { day: 'numeric', month: 'long' })}`);
 /** ONCE for one pass, with its own days. more: they have one already, and the days of this one come on top, so we do not say here when they end. */
