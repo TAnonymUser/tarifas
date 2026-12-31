@@ -1365,10 +1365,10 @@ export class Flow {
         if (most < first.most) first.from = this.time;
         first.most = most;
         // nor does a long one give up its turn as long as the queue beyond moves on and leaves it more and more room. A trolley at Πλατεία Πλαστήρα needed three cars' worth of it, and after 10 s one car came in from the side each time: it stood there for seven minutes, and the whole square behind it (31 Dec 2026)
-        if (c.no === 'exit' && c.room > first.room + 0.5) (first.room = c.room), (first.from = this.time);
+        if (c.no === 'exit' && first.space > first.room + 0.5) (first.room = first.space), (first.from = this.time);
         if (this.time - first.from > (c.no === 'exit' ? (small ? 25 : c.len > 7 ? 20 : 10) : c.no === 'box' ? 40 : 20)) (box.first = null), (c.queued = patience - 4); // did not work out: let somebody else try. Not so soon where it only waits for those in there to get out: of a queue on an avenue the next two came in each time, and whoever wanted to join it stood for minutes
-      } else box.first = { c, T, t: this.time, from: this.time, room: -1e9 };
-    } else if (chain && next === 1) box.first = { c, T, t: this.time, from: this.time, room: -1e9 }; // its turn there as well
+      } else box.first = { c, T, t: this.time, from: this.time, room: -1e9, space: -1e9 };
+    } else if (chain && next === 1) box.first = { c, T, t: this.time, from: this.time, room: -1e9, space: -1e9 }; // its turn there as well
     // nobody waits for ever because somebody is stuck in there, but whoever is only just setting off is not stuck. `stuck` begins anew at every red light, and a green is shorter than 20 s: a bus stood behind a motorcycle through one green after the other, and Βασιλίσσης Σοφίας, Αλεξάνδρας and Μεσογείων behind it (30 Dec 2026)
     for (const [o, P] of box) if (o !== c && this.clash(T, P, c, o) && !this.gone(o, P, c, T, dist) && !(T.to !== P.to && o.v < 0.3 && this.time - o.got > 5 && Math.max(c.stuck, c.stood - RED) > (next > 1 ? 14 : 20))) return chain || this.claim(c, T), (c.no = 'box'), false;
     // never stop in the middle: there must be space on the far side, once everybody on the way there has come up to the last one who stands, or to a red light
@@ -1397,7 +1397,7 @@ export class Flow {
     let space = wall - clear - c.len - 1.5;
     if (space < 60) for (let k = 0; k < m; k += 2) if (rears[k] < wall) space -= rears[k + 1];
     for (const [o, P] of box) if (P !== T && P.to === T.to && o !== c && o.kind !== MOTO && o.route.indexOf(P) >= o.i) space -= o.len + 2; // whoever goes in there before it from another street
-    if (!chain) c.room = space;
+    if (!chain && box.first?.c === c) box.first.space = space; // not on the car: one more field that only some of them have made every step 10% slower
     space -= this.due(c, T);
     if (space < 0 && !(next < 2 && (this.over(N, T) || (first?.c === c && this.juttingIn(N, T))))) return chain || this.claim(c, T), (c.no = 'exit'), false; // an avenue queues past a small street as if it were not there
     // give way: side street to avenue, left turn to oncoming
