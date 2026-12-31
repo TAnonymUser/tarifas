@@ -1,5 +1,6 @@
 // What the page says about paying, in the menu, on the black screen and in the street, and the way to Stripe's page. The one of ours is till.js.
 import { here as room } from '../game/room.js';
+import { leaving } from '../going.js';
 import { called } from '../game/bought.js';
 import { MOST } from '../game/helps.js';
 import { lasts } from '../game/lasts.js';
@@ -111,5 +112,6 @@ export async function buy(hud, what, from, sheets, { renew, ...more } = {}) {
 }
 export function go(url) {
   addEventListener('pageshow', (e) => e.persisted && location.reload()); // the browser's own way back shows this page as it was left
+  leaving();
   location.assign(url);
 }
