@@ -500,6 +500,7 @@ export async function savePack(_: Told, f: FormData): Promise<Told> {
     id: text(f, 'id', 20) || undefined, ...(has('name') && { name: text(f, 'name', 60) }), ...(has('link') && { link: text(f, 'link', 300) }), ...(has('small') && { small: text(f, 'small', 90) }), ...(has('starts') && { starts: text(f, 'starts', 20) }), ...(has('ends') && { ends: text(f, 'ends', 20) }),
     ...(has('share') && { share: share ? +share : null }), ...(has('adults') && { adults: text(f, 'adults') === 'on' }), ...(has('on') && { on: text(f, 'on') === 'on' }), ...(has('shared') && { shared: text(f, 'shared') === 'on' }),
   }))!;
+  revalidatePath('/admin/radio');
   revalidatePath('/admin/packs');
   return ok ? { ok } : { error };
 }
@@ -508,6 +509,7 @@ export async function packUp(_: Told, f: FormData): Promise<Told> {
   await requireAdmin();
   const what = text(f, 'what', 10);
   const told = what === 'poster' || what === 'radio' || what === 'guest' ? await fillPack(what, text(f, 'id', 40), text(f, 'pack', 20) || null) : { error: GONE };
+  revalidatePath('/admin/radio');
   revalidatePath('/admin/packs');
   return told;
 }
@@ -519,5 +521,6 @@ export async function renewPack(f: FormData) {
 export async function dropPack(f: FormData) {
   await requireAdmin();
   await erasePack(text(f, 'id', 20));
+  revalidatePath('/admin/radio');
   revalidatePath('/admin/packs');
 }

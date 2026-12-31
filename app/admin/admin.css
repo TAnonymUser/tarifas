@@ -975,3 +975,26 @@ section > .upload { margin-top: 30px; }
 .part details { margin-top: 12px; } .part summary { width: max-content; max-width: 100%; font-weight: 600; } .part details > .form { max-width: 640px; padding: 16px 0 8px; }
 .pack .upload { grid-template-columns: minmax(0, 1fr); } .pack .upload .panel { width: 170px; }
 .form fieldset.form { border: 0; border-left: 3px solid var(--rule); padding: 0 0 0 14px; margin: 0; min-width: 0; } .form legend { padding: 0; margin-bottom: 10px; font-size: 14px; color: var(--soft); }
+
+/* ---- the adverts on the cars' radios */
+.breaks { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 230px), 1fr)); gap: 10px; margin: 14px 0; list-style: none; }
+.breaks > li { min-width: 0; padding: 12px 14px; border-radius: 8px; background: var(--wash); }
+.breaks h3 { font-size: 13px; color: var(--soft); } .breaks b { display: block; font-size: 19px; line-height: 1.3; }
+.breaks ul { margin-top: 8px; padding-top: 7px; border-top: 1px solid var(--rule); list-style: none; font-size: 13px; }
+.breaks ul li { display: flex; justify-content: space-between; gap: 10px; } .breaks .in { color: var(--sign); font-weight: 600; } /* of a package, in the colour of one */
+section:has(> .breaks) details > .form { max-width: 480px; padding-top: 14px; }
+section > p + .list { margin-top: 12px; }
+.pack > header .onward { margin-left: auto; }
+.advert { grid-template-columns: minmax(0, 1fr) 372px auto; }
+.advert .what { overflow-wrap: anywhere; }
+.advert dl.did { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0 12px; } .advert dl.did div { display: flex; flex-direction: column-reverse; justify-content: flex-end; }
+.advert dd { font-size: 17px; font-weight: 700; line-height: 1.4; font-variant-numeric: tabular-nums; } .advert dt { font-size: 12px; line-height: 1.25; color: var(--soft); }
+.advert p.did { padding-top: 5px; }
+.advert .act { align-items: center; flex-wrap: nowrap; } .advert .lit { min-width: 124px; justify-content: flex-end; }
+.lit[data-now=wait] .switch[aria-checked=true] { background: var(--data); } .lit[data-now=still] .switch { opacity: .5; }
+.advert .now { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; padding-top: 14px; }
+.advert details > form:last-child { margin-top: 10px; }
+.page > section > details:only-child > summary h2 { display: inline; } .page > section > details:only-child > .form { max-width: 640px; padding-top: 16px; }
+.aired td > .small { display: block; } .aired td:first-child { white-space: nowrap; }
+@media (max-width: 1240px) { .advert { grid-template-columns: minmax(0, 1fr) auto; } .advert .did { grid-area: 2 / 1 / 3 / 3; margin-top: 4px; } dl.did { max-width: 460px; } }
+@media (max-width: 620px) { .breaks { grid-template-columns: repeat(2, minmax(0, 1fr)); } .breaks > li { padding: 10px 11px; } .breaks b { font-size: 16px; } .advert { grid-template-columns: minmax(0, 1fr); } .advert .did { grid-area: auto; } .advert .act { justify-content: space-between; margin-top: 6px; } }

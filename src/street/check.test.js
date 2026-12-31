@@ -140,6 +140,12 @@ test('no fine where nobody saw it, or where it was nobody’s fault, or not ours
     s.saw(), s.wait(3), assert.deepEqual([s.g.fares.money, s.notes], [50, []], why);
   }
 });
+test('whoever another player throws into a car pays nothing for it, unless the city blames them', () => {
+  const s = crash(), shove = () => s.police.witness([{ kind: 'car', own: 0, force: 9, shoved: true }]);
+  shove(), s.saw(), s.wait(1), s.saw(), s.wait(3), assert.deepEqual([s.g.fares.money, s.notes], [50, []], 'at once, or a second later');
+  shove(), s.police.caught(), s.wait(3), assert.equal(s.g.fares.money, 40, 'their own fault');
+  s.wait(20), s.saw(), s.wait(3), assert.equal(s.g.fares.money, 30, 'and later on they pay for what they hit');
+});
 test('the patrol car itself has its own words, a player who is to blame pays, and who has nothing is let off', () => {
   const own = crash(), blamed = crash(), broke = crash({ money: 1 });
   own.saw({ them: own.patrol }), own.wait(3), assert.deepEqual([own.which(), own.notes[0][1]], [['ours'], { crash: true, own: true, fine: 10 }]);
