@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import { connection } from 'next/server';
-import { GIVEN, PAYING } from '@/lib/guard';
+import { GIVEN } from '@/lib/guard';
 import { key } from '@/lib/keys';
 import { CUTS, HASTY, KEEP, SOON, SPAN, WORST } from '@/lib/moderate';
 import { MOST } from '@/lib/moves';
@@ -13,7 +13,7 @@ import { CHILD } from '@/lib/shield';
 import { MAIL } from '@/lib/site';
 import { shared } from '@/app/shared';
 import * as FINE from '@/src/game/fine.js';
-import { lasts } from '@/src/game/lasts.js';
+import { lasts, says } from '@/src/game/lasts.js';
 import { CHANGED, Us } from '../us';
 
 export const metadata: Metadata = shared('Όροι – Ταρίφας', 'Οι όροι του παιχνιδιού: τι επιτρέπεται, τι παίρνετε με το πάσο και πότε παίρνετε πίσω τα χρήματά σας.', '/oroi');
@@ -62,7 +62,7 @@ export default async function Page() {
       {shop && <>
         <h2 id="pass">Το πάσο, με {PRICES} ευρώ</h2>
         <p>Μπαίνετε αμέσως στην πόλη, όσοι κι αν περιμένουν στην ουρά, και παίζετε {plain.map((p) => `${lasts(p.hours)} με ${price(p.cents)} ευρώ`).join(' ή ')}. Οι πελάτες σάς ακούν και απαντούν. Μπαίνετε και βγαίνετε όσες φορές θέλετε. Η άδειά σας δεν πάει σε άλλον αν λείψετε.</p>
-        <p>Παίζετε όποια ώρα θέλετε και μιλάτε στους πελάτες όσο παίζετε. Για να μη μοιράζεται ένα πάσο σε πολλούς, υπάρχει όριο δίκαιης χρήσης: {PAYING.toLocaleString('el')} απαντήσεις για κάθε πάσο, που φτάνουν για 15 με 20 ώρες παιχνίδι αν μιλάτε συνέχεια. Αν το φτάσετε, συνεχίζετε να οδηγείτε χωρίς κουβέντα.</p>
+        <p>Παίζετε όποια ώρα θέλετε και μιλάτε στους πελάτες όσο παίζετε. Για να μη μοιράζεται ένα πάσο σε πολλούς, υπάρχει όριο δίκαιης χρήσης: {plain.map((p) => `${says(p.hours)} για ${lasts(p.hours)}`).join(' και ')}. Αν μιλάτε συνέχεια, οι 3.000 φτάνουν για 15 με 20 ώρες παιχνίδι. Αν το φτάσετε, συνεχίζετε να οδηγείτε χωρίς κουβέντα.</p>
         <p>Οι τιμές είναι τελικές, με τον ΦΠΑ. Αν η χώρα σας έχει άλλο νόμισμα, η σελίδα πληρωμής μπορεί να σας δείξει την τιμή σε εκείνο. Πληρώνετε μία φορά. Δεν υπάρχει συνδρομή και τίποτα δεν ανανεώνεται μόνο του.</p>
         {fine && <>
           <h2>{FINE.NAME}, με {MORE} ευρώ</h2>

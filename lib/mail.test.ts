@@ -5,7 +5,7 @@ import { fresh } from './fresh';
 
 // a database of its own, in memory, and a Resend that says what it is told to
 Object.assign(process.env, { LOCAL_DB: 'memory://', DATABASE_URL: '', SESSION_SECRET: 'x'.repeat(40), STRIPE_SECRET_KEY: 'sk_test_none', STRIPE_WEBHOOK_SECRET: 'whsec_none', RESEND_API_KEY: 're_none', SITE_URL: 'https://www.tarifas.cab' });
-const { OFTEN, claim, grant, revoke } = await import('./pay'), { give } = await import('./codes'), { held } = await import('./hours'), { MORE, letter, link, more, post, went } = await import('./mail'), { counts } = await import('./log'), { read } = await import('./codes'); const { LIMIT, MOVES, SAYS } = await import('../src/ui/pay.js'); const { PAYING } = await import('./guard');
+const { OFTEN, claim, grant, revoke } = await import('./pay'), { give } = await import('./codes'), { held } = await import('./hours'), { MORE, letter, link, more, post, went } = await import('./mail'), { counts } = await import('./log'), { read } = await import('./codes'); const { MOVES } = await import('../src/ui/pay.js');
 
 type Asked = { url: string; key: string; name: string; body: { from: string; to: string; subject: string; text: string; html: string } };
 let asked: Asked[] = [], answers: (() => Response | Promise<Response>)[] = [], said: string[] = [];
@@ -93,8 +93,7 @@ test('it says until when, by the clock of Athens, and its link does not take the
   }
   for (const t of [text, html]) assert.ok(t.includes(MOVES), 'the same as where it is sold');
   assert.ok(MOVES.includes(` ${OFTEN} φορές`));
-  for (const t of [text, html, LIMIT[0]]) assert.ok(t.includes(SAYS));
-  assert.equal(SAYS, `${PAYING.toLocaleString('el')} απαντήσεις`);
+  for (const [hours, many] of [[168, '3.000'], [720, '5.000']] as const) for (const t of Object.values(letter({ ...PASS, hours })).slice(1)) assert.ok(t.includes(`Έχει ${many} απαντήσεις πελατών.`));
   assert.ok(fine.text.includes('Ταρίφας Excellence: 7 μέρες με κουβέντα και χωρίς ουρά, με καλύτερο ταξί και αναλυτικό χάρτη.'));
 });
 
