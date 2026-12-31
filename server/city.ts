@@ -16,6 +16,7 @@ import type { Driver as AtWheel } from './traffic';
 import { Airtime, CHANNELS, type Channel, ROOM, ROOMS, TURN } from './turns';
 import { isFine } from '../src/game/adpcm.js';
 import { carOf, heard as worn } from '../src/game/cars.js';
+import { LAST } from '../src/game/dents.js';
 import { KEEP } from '../src/game/blame.js';
 import { spent } from './parts';
 import { BASE, TAPED } from '../src/game/wire.js';
@@ -82,6 +83,8 @@ export type Cab = [licence: number, ...Spot, age: number];
 export type AtStand = [key: string, cabs: number[], folk: [n: number, seed: number, at: number][], given: [licence: number, n: number, seed: number][]];
 /** Whose cab it is, and what it looks like. */
 export type Fit = [licence: number, ...told: number[]];
+/** What crashes have left on a cab, as one number (src/game/dents.js). 0: nothing any more. */
+export type Dent = [licence: number, dents: number];
 /** What one city hands to the next. */
 export type Saved = ReturnType<City['save']>;
 /** Who speaks on the radio: a cab, or an admin. */
@@ -105,7 +108,7 @@ export type ToPlayer =
   | { t: 'air'; licence: Voice | null; late?: number; fine?: boolean; all?: true } // who speaks on it, or nobody any more. all: an admin, on all channels at once. late: the longest pause between two pieces of what they have just said, in milliseconds. A piece is 100 long. When they begin: of what they have said lately, so that whoever hears them waits a little longer for the first word and has no holes later. fine: whoever speaks sends a finer copy as well, which nobody hears (src/game/adpcm.js)
   | { t: 'stands'; at: AtStand[] } // the taxi ranks nearby where anybody waits, all of them each time that one has changed, and an empty list where nobody does
   | { t: 'top'; euros: Board; stars: Board } // the leaderboard (top.ts), when something in it has changed
-  | { t: 'fits'; of: Fit[]; all?: true } // what the cabs of others look like, as told() in src/game/cars.js has it: those that have changed, or with `all` every one that is known. Only the number: it is as it always was
+  | { t: 'fits'; of: Fit[]; all?: true; dents?: Dent[] } // what the cabs of others look like, as told() in src/game/cars.js has it: those that have changed, or with `all` every one that is known. Only the number: it is as it always was
   | { t: 'mates'; here: [id: string, licence: number, new: 0 | 1, says?: string][]; asks: number; last?: number } // friends who drive here, whether they have only just become friends, and what this player calls them. asks: how many wait for an answer, and last: the taxi of the last of them
   | { t: 'busy'; mum?: number } // somebody else does. mum: not that, but they have held the key again and again with nothing to hear, and may speak in so many seconds. A page from before 27 Dec 2026 says that somebody else speaks
   | { t: 'mine'; ears: number; fine?: true } // to an admin who has asked for it: speak, so many hear you. fine: as above
@@ -147,7 +150,7 @@ type Person = {
   trip: Trip | null; // of whoever is in the back
   told: string; of: number; ticketAt: number; // of: how long the queue was when we last said so
   stands: boolean; line: string; // whether their page knows of the taxi ranks, and what we last said about those nearby
-  garage: boolean; fit: string; shown: string; fitted: number; fits: boolean; // whether their page draws the cabs of others as they are, what it says its own looks like, or '', what the others have heard of that and since when, and whether it has been told of all the others
+  garage: boolean; fit: string; shown: string; fitted: number; fits: boolean; dents: boolean; hurt: number; // whether their page draws the cabs of others as they are, what it says its own looks like, or '', what the others have heard of that and since when, and whether it has been told of all the others
   mates: boolean; circle: string; // the same for friends (lib/mates.ts)
   top: boolean; board: string; says: Says | null; apart?: string; // the same for the leaderboard, and what their page says of its own stars. apart: through whom they drive, as we last said
 };
@@ -222,6 +225,7 @@ export class City {
   private missed = new Map<string, { since: number; until: number }>(); // who has not taken what they were offered: since when they had been in the queue, and until when that counts if they come back. Nothing is offered to them before they do, so no licence waits for them
   private returned = new Set<string>(); // payments whose money went back
   private news: News[] = [];
+  private hurt = new Map<number, number>(); // the same of what crashes have left on it
   private fits = new Map<number, string>(); // what all of them have been told of each cab
   private stands: Stands;
   private concerns: (id: string, n: News) => boolean = () => false; // whether news for one city only are for this one
@@ -342,7 +346,7 @@ export class City {
     return until > this.io.now() ? until : 0;
   }
   /** past: they come with an app that is too old. stands: their page knows what to do at a taxi rank. top: and with the leaderboard. first: the web says that they need not queue this once. */
-  join(id: string, ticket?: string, paid: Bought | null = null, stands = false, first = false, top = false, mates = false, garage = false, past = false) {
+  join(id: string, ticket?: string, paid: Bought | null = null, stands = false, first = false, top = false, mates = false, garage = false, past = false, dents = false) {
     if (this.barred(id)) return this.out(id, 'admin');
     const here = this.people.get(id);
     if (past && !(here ? here.state === 'drive' : ticket && this.io.open(ticket, id)?.startsWith('drive '))) { // whoever has only lost the line drives their passenger to the end: the page sees to it that nobody gets in after that
@@ -359,10 +363,10 @@ export class City {
     if (old) {
       if (old.state === 'drive' && old.lost && old.lost === this.moved) this.came?.ms.push(now - this.moved);
       this.over(id); // it was another page of theirs that spoke, and this one knows nothing of it
-      Object.assign(old, { apart: undefined, paid, paying: false, busy: 0, lost: 0, again: 0, two: false, three: false, told: '', ears: -1, there: -1, elders: -1, marks: '', ticketAt: 0, stands, top, mates, garage, fits: false, first, line: '', board: '', circle: '' });
+      Object.assign(old, { apart: undefined, paid, paying: false, busy: 0, lost: 0, again: 0, two: false, three: false, told: '', ears: -1, there: -1, elders: -1, marks: '', ticketAt: 0, stands, top, mates, garage, dents, fits: false, first, line: '', board: '', circle: '' });
       if (old.state === 'drive') Object.assign(old, { touched: now, warned: 0 }), this.io.send(id, { t: 'back', licence: old.licence, at: old.at });
     } else {
-      const p = { ...this.person(id), paid, stands, top, mates, garage, first }, missed = this.missed.get(id);
+      const p = { ...this.person(id), paid, stands, top, mates, garage, dents, first }, missed = this.missed.get(id);
       if (missed && missed.until > now) p.since = missed.since;
       this.missed.delete(id);
       this.restore(p, ticket);
@@ -382,7 +386,7 @@ export class City {
   /** Somebody new. */
   private person(id: string): Person {
     const now = this.io.now();
-    return { id, state: 'wait', hope: null, channel: 1, two: false, three: false, vain: -TURN.vain, gave: false, radio: false, muted: new Set(), spoke: 0, late: 0, mum: 0, ears: -1, there: -1, elders: -1, only: undefined, marks: '', paid: null, first: false, paying: false, busy: 0, since: now, licence: 0, spawn: null, offered: 0, hurry: 0, started: 0, touched: now, warned: 0, lost: 0, again: 0, at: null, atTime: 0, jumps: 0, bumped: 0, trip: null, told: '', of: 0, ticketAt: 0, stands: false, line: '', top: false, mates: false, circle: '', garage: false, fit: '', shown: '', fitted: 0, fits: false, board: '', says: null };
+    return { id, state: 'wait', hope: null, channel: 1, two: false, three: false, vain: -TURN.vain, gave: false, radio: false, muted: new Set(), spoke: 0, late: 0, mum: 0, ears: -1, there: -1, elders: -1, only: undefined, marks: '', paid: null, first: false, paying: false, busy: 0, since: now, licence: 0, spawn: null, offered: 0, hurry: 0, started: 0, touched: now, warned: 0, lost: 0, again: 0, at: null, atTime: 0, jumps: 0, bumped: 0, trip: null, told: '', of: 0, ticketAt: 0, stands: false, line: '', top: false, mates: false, circle: '', garage: false, fit: '', shown: '', fitted: 0, fits: false, dents: false, hurt: 0, board: '', says: null };
   }
   /** After a restart people come back with what they had, signed by us. They have as long for it as if there had been none: ten minutes for a place in the queue, one for a licence,
       which after the first moments may be somebody else's. Each ticket is good once, or it would be a way past the queue. */
@@ -399,7 +403,7 @@ export class City {
   take(id: string) {
     const p = this.people.get(id), now = this.io.now();
     if (p?.state !== 'offer') return;
-    Object.assign(p, { state: 'drive', fit: '', shown: '', fitted: 0, fits: false, roomy: undefined, started: now, touched: now, warned: 0, at: null, trip: null, jumps: 0, ticketAt: 0, paying: false, busy: 0 }); // the first word from the page says where it is
+    Object.assign(p, { state: 'drive', fit: '', shown: '', fitted: 0, fits: false, hurt: 0, roomy: undefined, started: now, touched: now, warned: 0, at: null, trip: null, jumps: 0, ticketAt: 0, paying: false, busy: 0 }); // the first word from the page says where it is
     this.io.send(id, { t: 'seat', licence: p.licence });
     this.settle();
   }
@@ -701,10 +705,11 @@ export class City {
   }
 
   /** What a page says its own cab looks like. Null: nothing that is worth a word. Nothing goes out here: the others hear of it with the next second, however often it has changed in between. */
-  fit(id: string, told: unknown) {
+  fit(id: string, told: unknown, dents: unknown = 0) {
     const p = this.people.get(id), said = worn(told) ? JSON.stringify(told) : '';
     if (p?.state !== 'drive' || (told !== null && !said)) return;
     p.fit = said;
+    p.hurt = Number.isInteger(dents) && (dents as number) > 0 && (dents as number) <= LAST ? (dents as number) : 0;
   }
   private has(p: Person, id: string, now: number) { const c = carOf(id)!; return c.pass ? (p.paid?.fine || 0) > now : !c.looks; }
   /** Once a second: to everybody which cabs have changed, and to whoever has just come all of them. The car of the finer pass is only for as long as it runs and those that nobody can have are for nobody, whatever a page says: such a cab is drawn like one without a garage. */
@@ -716,13 +721,16 @@ export class City {
       if (may !== had && (!may || now - p.fitted >= T.fits)) (p.shown = may), (p.fitted = now);
       if (p.shown) is.set(p.licence, p.shown);
     }
+    // dents need no such patience: they come from crashes, and go in a garage
+    const old = this.hurt, dented = new Map(all.filter((p) => p.hurt).map((p) => [p.licence, p.hurt])), marks: Dent[] = [...[...dented].filter(([n, d]) => old.get(n) !== d), ...[...old.keys()].filter((n) => !dented.has(n)).map((n): Dent => [n, 0])];
+    this.hurt = dented;
     const row = ([licence, fit]: [number, string]): Fit => [licence, ...JSON.parse(fit)];
     const news: Fit[] = [...[...is].filter(([n, fit]) => was.get(n) !== fit).map(row), ...[...was.keys()].filter((n) => !is.has(n)).map((n): Fit => [n])];
     this.fits = is;
     for (const p of all) {
       if (!p.garage || p.lost) continue;
-      if (!p.fits) (p.fits = true), this.io.send(p.id, { t: 'fits', of: [...is].map(row), all: true });
-      else if (news.length) this.io.send(p.id, { t: 'fits', of: news });
+      if (!p.fits) (p.fits = true), this.io.send(p.id, { t: 'fits', of: [...is].map(row), all: true, ...(p.dents && dented.size && { dents: [...dented] }) });
+      else if (news.length || (p.dents && marks.length)) this.io.send(p.id, { t: 'fits', of: news, ...(p.dents && marks.length && { dents: marks }) });
     }
   }
   /** What the books say of friends, requests and blocks among those who are here (lib/mates.ts). */

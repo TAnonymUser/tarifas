@@ -277,6 +277,24 @@ test('after one crash too many they get out where the cab stands, pay nothing an
   assert.equal(r.toasts.at(-1), 'Μετά από 4 τρακαρίσματα ο πελάτης κατέβηκε χωρίς να πληρώσει και σας έβαλε ένα αστέρι', 'and the driver reads why');
   assert.ok(ENOUGH.some((l) => l[0] === r.said.at(-1)));
 });
+test('who gets into a dented cab leaves less of the tip, and it stands on the receipt, in the purse and on the server alike', async () => {
+  const drives = async (keeps, crashes) => {
+    const r = ride({ x: 160 }), papers = [];
+    Object.assign(r.f.g.hud, { receipt: (p) => p && papers.push(p) }), (r.f.ride.worn = keeps);
+    if (crashes) await crash(r, 14, 10);
+    (r.car.x = 0), await r.go(5, { until: r.left });
+    return { r, p: papers[0], paid: r.notes.find(([what]) => what === 'paid')[1] };
+  };
+  for (const crashes of [false, true]) {
+    const { r, p, paid } = await drives(0.3, crashes);
+    assert.ok(p.tip > 0 && Math.abs(p.worn - p.tip * 0.3) <= 0.051 && paid.dents === p.worn);
+    assert.ok(p.bumps > 0 === crashes && p.bumps <= p.tip - p.worn + 1e-9);
+    assert.ok(Math.abs(r.f.money - 10 - (p.fare + p.tip + p.proper - p.worn - p.bumps)) < 1e-9);
+    assert.ok(Math.abs(r.ends[0][1].cut - p.worn - p.bumps) < 1e-9);
+  }
+  const { p, paid } = await drives(0);
+  assert.ok(p.worn === 0 && !('dents' in paid));
+});
 test('what they promised to a driver who refused is not cut by crashes, but goes with them when they leave', async (t) => {
   const haggle = async (secs) => {
     const r = ride({ x: 700 }), { hud } = r.f.g, shown = [], papers = [];
