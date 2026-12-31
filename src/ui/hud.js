@@ -157,7 +157,7 @@ export class Hud {
     this.new.hidden = !lost;
     const [costs, more] = this.new.querySelectorAll('i'), none = !free && !left;
     this.new.classList.toggle('none', none);
-    costs.textContent = free ? 'δωρεάν στην πρώτη' : none ? 'αύριο πάλι' : 'μισή κούρσα';
+    costs.textContent = free ? 'δωρεάν στην πρώτη' : none ? 'μόνο με GPS' : 'μισή κούρσα';
     more.textContent = free || none || left === Infinity ? '' : left > 1 ? `μένουν ${left}` : 'μένει 1';
   }
   /** What the passenger pays on top of everything, on their note. */
