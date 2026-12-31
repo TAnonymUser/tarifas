@@ -384,6 +384,8 @@ test('the city', async () => {
   assert.deepEqual([site.copies[0].commit, site.copies[0].at_work_percent, site.processors_of_the_front.website, site.routes.rows], ['abc1234', 25, 0.4, [['/play/beat', 10, 1, 0, 50, 200, 0]]]);
   const byHour = await good('get_hours', { days: 7 });
   assert.deepEqual([byHour.cities.athens.at(-1)[1], byHour.columns.length, byHour.cities.athens.at(-1).length], [1, 6, 6]);
+  assert.deepEqual([byHour.all_cities.rows.at(-1)[0], byHour.all_cities.rows.at(-1)[2], byHour.all_cities.columns.length, byHour.all_cities.rows.at(-1).length], [byHour.cities.athens.at(-1)[0], 1, 5, 5]);
+  assert.equal((await good('get_hours', { city: 'athens' })).all_cities, undefined);
   const { rows: log } = await good('get_changes'), of = (what: string) => log.filter((r: unknown[]) => r[1] === what).map((r: unknown[]) => r.slice(2));
   assert.deepEqual([of('licences')[0].at(-1), of('direct').slice(0, 2)], [9, [[null, ['patra'], []], [null, of('direct')[1][1], ['patra']]]]);
   assert.deepEqual((await settled()).direct, []);

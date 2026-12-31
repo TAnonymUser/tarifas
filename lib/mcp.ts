@@ -84,7 +84,7 @@ import { CHILD, GUARDS, HARD, PACK, READ, WITHIN, childish, courting, crowded, d
 import { PAUSE } from './shifts';
 import { QUEUE, heed, latest, sofar, type Heed, type Item, type SoFar } from './sofar';
 import { AT, credit } from './spent';
-import { bought, buyers, kind, played, queues, rate, sorts } from './sold';
+import { bought, buyers, hourly as soldHourly, kind, played, queues, rate, sorts } from './sold';
 import { byDay, ORDERS as ORDERED, social, standing, TOLD } from './circles';
 import { byCity, done, guesses, hourly, stats, wheel, type Asked, type Shares } from './stats';
 import { DAYS as KEPT_FOR, SPAN as PARKED_FOR, STEPS as PARKED, rammings, unpark } from './rams';
@@ -417,11 +417,11 @@ database: what it is at this very moment: connections, questions at work, those 
   }),
   get_hours: tool({
     title: 'Players by hour and city', reads: true,
-    about: 'For each city, hour by hour of Athens time over the last 1 to 7 days: how many different players drove in that hour (also those who had begun before it, and everybody once), the most who drove and who waited in the queue in one minute of it, and how many on average. The last hour has only just begun. An hour in which nobody was there is left out, and null means that the city noted nothing then.',
+    about: 'For each city, hour by hour of Athens time over the last 1 to 7 days: how many different players drove in that hour (also those who had begun before it, and everybody once), the most who drove and who waited in the queue in one minute of it, and how many on average. The last hour has only just begun. An hour in which nobody was there is left out, and null means that the city noted nothing then. Without a city, all_cities has them together: who waited on average, everybody once who played, the passes sold that did not go back, and those for every hundred players, which tells a queue that sells from an evening on which more play.',
     takes: z.strictObject({ days: z.number().int().min(1).max(7).default(1), city: z.enum(IDS as [Id, ...Id[]]).optional().describe('Only this one') }),
     async run({ days, city }) {
-      const all = await cityHours(days, city);
-      return { columns: ['hour', 'players', 'most driving', 'driving on average', 'most waiting', 'waiting on average'], cities: Object.fromEntries([...new Set(all.map((h) => h.city))].map((id) => [id, all.filter((h) => h.city === id).map((h) => [h.at.slice(5, 13), h.players, h.driving, h.usual === null ? null : n1(h.usual), h.waiting, h.queue === null ? null : n1(h.queue)])])) };
+      const [all, sold] = await Promise.all([cityHours(days, city), city ? null : soldHourly(days)]), hour = (t: number) => new Date(t).toLocaleString('sv', { timeZone: 'Europe/Athens' }).slice(5, 13);
+      return { ...(sold && { all_cities: { columns: ['hour', 'waiting on average', 'players', 'passes sold', 'for every 100 players'], rows: sold.filter((h) => h.players || h.sold || h.queue).map((h) => [hour(h.at), n1(h.queue), h.players, h.sold, n1(h.each)]) } }), columns: ['hour', 'players', 'most driving', 'driving on average', 'most waiting', 'waiting on average'], cities: Object.fromEntries([...new Set(all.map((h) => h.city))].map((id) => [id, all.filter((h) => h.city === id).map((h) => [h.at.slice(5, 13), h.players, h.driving, h.usual === null ? null : n1(h.usual), h.waiting, h.queue === null ? null : n1(h.queue)])])) };
     },
   }),
   get_changes: tool({
