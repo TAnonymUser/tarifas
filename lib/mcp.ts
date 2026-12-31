@@ -29,7 +29,7 @@ import { counted, left, short } from './credits';
 import { RANGES, history, moment, type Range } from './crowd';
 import { type Away, LONG_RIDE, RINGS, afar } from './afar';
 import { HOT, sharing } from './bans';
-import { db, rows } from './db';
+import { aside, db, rows } from './db';
 import { DOORS, doors } from './doors';
 import { EDGES, LOSSES, RANKS, SHELVES, economy, type Sums } from './economy';
 import { DID, KINDS, type Kind, type Until, met, talk } from './events';
@@ -1432,7 +1432,7 @@ export async function run(name: string, input: object, c: With): Promise<Answer>
   const about = Object.entries(input).map(([k, v]) => (['id', 'ids', 'what', 'on', 'driver'].includes(k) ? `${k}=${v}` : k)).join(' ').slice(0, 300);
   let r: object;
   try {
-    r = await t.run(input as never, c);
+    r = await (t.reads ? aside(() => t.run(input as never, c)) : t.run(input as never, c));
   } catch (e) {
     if (!(e instanceof Refused)) console.warn(`[mcp] ${name} broke:`, String((((e as Error).cause as Error) || (e as Error)).message).replace(/\s+/g, ' ').slice(0, 200)); // of a query only what was wrong, without the query
     r = { error: e instanceof Refused ? e.message : 'Κάτι χάλασε στον διακομιστή. Δοκιμάστε ξανά.' };

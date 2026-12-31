@@ -1,11 +1,12 @@
 import { afar } from '@/lib/afar';
 import { came, cohorts, reach, week } from '@/lib/back';
 import type { Range } from '@/lib/crowd';
+import { aside } from '@/lib/db';
 import { economy } from '@/lib/economy';
 import { met, talk } from '@/lib/events';
 import { firsts, hostedTalk, tried } from '@/lib/firsttime';
 import { guests } from '@/lib/guests';
-import { kept } from '@/lib/minute';
+import { kept as minute } from '@/lib/minute';
 import { money } from '@/lib/money';
 import { heed, sofar } from '@/lib/sofar';
 import { bought, buyers, hourly, queues } from '@/lib/sold';
@@ -15,6 +16,7 @@ import { towns } from '@/lib/towns';
 import { FIRST } from '@/src/cities/signs.js';
 import type { Glance } from './nav';
 
+const kept = <A extends (string | number | undefined)[], T>(ask: (...of: A) => Promise<T>) => minute((...of: A) => aside(() => ask(...of)));
 /** The sums over many days, which are much work and change little. Never what an admin can change. */
 export const sums = kept(stats), earned = kept(money), spoke = kept(talk), struck = kept(given), small = kept(met), apart = kept(byCity), drove = kept(wheel), spread = kept((days: Range, city: string = FIRST) => afar(days, city));
 export const soon = kept(sofar), arrived = kept(came), again = kept(cohorts), weekly = kept(week), far = kept(reach), sales = kept(bought), waits = kept(queues), byHour = kept(hourly), payers = kept(buyers), purses = kept(economy), newcomers = kept(firsts), trial = kept(tried), hosts = kept(hostedTalk), rare = kept(guests);
