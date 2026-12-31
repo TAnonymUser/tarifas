@@ -7,6 +7,10 @@ process.env.CITY_ID = 'volos'; // before anything asks which city it is: every t
 const [{ PLACE }, { inPublic }, { everything, dividers, pieces }] = await Promise.all(['cities/index', 'whole', 'dividers'].map((f) => import(`../../../tools/${f}.mjs`)));
 const HERE = existsSync(inPublic('map/graph.json')), only = { skip: !HERE && 'its map is not here yet' }, read = (f) => JSON.parse(readFileSync(inPublic(`map/${f}.json`), 'utf8'));
 
+test('no petrol station stands in another one: CITY_ID=volos node --import tsx tools/fuel.mjs', async () => {
+  const { FUEL } = await import('./fuel-map.js');
+  FUEL.forEach(([x, z], i) => FUEL.slice(i + 1).forEach(([a, b]) => assert.ok(Math.hypot(a - x, b - z) > 15, `two at ${x}, ${z}`)));
+});
 test('every famous building that somebody drew stands in the map', only, () => {
   const there = new Set(read('landmarks').map((l) => l.name));
   assert.deepEqual(PLACE.landmarks.map(([name]) => name).filter((name) => !there.has(name)), []);
