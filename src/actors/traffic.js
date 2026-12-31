@@ -130,6 +130,11 @@ export class Traffic extends Flow {
     this.others = others;
     this.playerAt = player;
     this.cabs = [player, ...others.filter((o) => !o.idle && Math.hypot(o.x - player.x, o.z - player.z) < 420)];
+    if (this.patrol) {
+      this.patrol.paint = WHITE;
+      this.patrol.plate ??= plate(5181, FORCED);
+      this.cabs.push(this.patrol);
+    }
     if (this.shared && (this.quiet += dt) > CUT) this.alone(true); // the city's numbers stay known, in case it was only us
     if (this.shared) this.glide(dt);
     else {
@@ -151,10 +156,10 @@ export class Traffic extends Flow {
 
   /** A picture with other cars than those that are there now (src/clip). */
   show(cars, dt, player) {
-    const { others, playerAt } = this, now = this.cars;
-    Object.assign(this, { cars, others: [], playerAt: player });
+    const { others, playerAt, patrol } = this, now = this.cars;
+    Object.assign(this, { cars, others: [], playerAt: player, patrol: null });
     this.draw(dt);
-    Object.assign(this, { cars: now, others, playerAt });
+    Object.assign(this, { cars: now, others, playerAt, patrol });
   }
   /** Whoever the camera or a mirror can see, or no more than this computer can draw of them: those who matter most, on the way ahead and where the driver looks. */
   choose(eye) {
@@ -200,7 +205,7 @@ export class Traffic extends Flow {
     for (const p of all) p.n = 0;
     let shades = 0;
     const eye = this.playerAt, on = (this.time * 1.5) % 1 < 0.5;
-    for (const list of [this.choose(eye), this.others, this.posts]) for (const c of list) {
+    for (const list of [this.choose(eye), this.others, this.patrol ? [this.patrol, ...this.posts] : this.posts]) for (const c of list) {
       if (c.pool === undefined || c.finer !== c.fine || c.fitted !== c.fit) (c.finer = c.fine), (c.fitted = c.fit), (c.pool = this.vehicles.poolOf(c)), (c.paint = this.vehicles.paintOf(c)), (c.tint = undefined);
       const full = this.pools[c.pool], cs = Math.cos(c.h), sn = Math.sin(c.h);
       if (!full) continue;
@@ -249,7 +254,7 @@ export class Traffic extends Flow {
       p.mesh.before(i, c);
       if (on && c.blink === BOTH) this.hazards.add(c, _m);
       if (eye) this.hazards.tail(c, _m, full.model?.lamp, eye, d);
-      if (c.post) this.hazards.flash(_m, this.time);
+      if (c.post || c === this.patrol) this.hazards.flash(_m, this.time);
       this.shade.setMatrixAt(shades++, c.len > 5 ? _t.copy(_m).multiply(_s.makeScale((c.len + 0.5) / 5.1, 1, (c.hw * 2 + 0.7) / 2.5)) : _m);
       // the third: see wheels(). Last number: 1 for a taxi, which is always another player's, plus 2 or 4 while the left or right indicator is lit, or both. For another player: 8 while one can drive through it, 16 while it is taken, and 32 times its licence
       const own = c.look === POLICE ? 1 + 32 * FORCE : (c.taxi ? 1 : 0) + (c.licence ? (c.ghost ? 8 : 0) + (c.busy ? 16 : 0) + 32 * c.licence : 0);
