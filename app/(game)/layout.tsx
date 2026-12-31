@@ -1,13 +1,13 @@
 import type { Metadata, Viewport } from 'next';
 import { connection } from 'next/server';
-import { NAME, about } from '@/lib/site';
+import { NAME } from '@/lib/site';
 import { shared } from '@/app/shared';
 import { cities } from '@/lib/cities';
 import { latest } from '@/lib/updates';
 import '../../src/ui/style.css';
 
 export const metadata: Metadata = {
-  ...shared('Ταρίφας: οδηγείτε ταξί στην αληθινή Ελλάδα', about('Ελλάδα'), '/'),
+  ...shared('Ταρίφας: οδηγείτε ταξί στην αληθινή Ελλάδα', 'Οδηγείτε ταξί στην αληθινή Ελλάδα, χωρίς GPS. Ο πελάτης λέει πού πάει, τον δρόμο τον βρίσκετε εσείς. Τα άλλα ταξί τα οδηγούν παίκτες.', '/'),
   // what a search engine shows: nobody there knows yet that this is a game
   title: 'Ταρίφας: το παιχνίδι που σας κάνει ταξιτζή στην Ελλάδα',
   description: 'Ο πελάτης θέλει Κυψέλη. GPS δεν έχει, κομπολόι έχει. Τα άλλα ταξί τα οδηγούν παίκτες. Παίζεται δωρεάν και στο κινητό και στον υπολογιστή, στον browser, χωρίς κατέβασμα.',
