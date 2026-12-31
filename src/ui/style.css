@@ -1222,7 +1222,14 @@ body:not(.geared) .with-gears { display: none !important; }
   .touch .talkbar { bottom: 165px; } /* between the two */
   .touch .hold { min-height: 44px; padding: 5px 14px; }
 }
-@media (orientation: landscape) and (max-height: 350px) { .extras [data-do="palm"] { grid-area: 2 / 4; } .touch :is(.toast, .keys) { right: 214px; max-width: max(200px, min(276px, 100% - 430px)); } } /* here the button to talk comes up as far as that: they stand beside it */
+@media (orientation: landscape) and (max-height: 362px) { .extras [data-do="palm"] { grid-area: 2 / 4; } }
+@media (orientation: landscape) and (max-height: 312px) { /* under the bars of Safari it comes up as far as the coffee, and lay on it (31 Dec 2026): the two stand to the left of it, with words on it too */
+  .extras [data-do="palm"] { grid-area: 2 / 2; }
+  .extras [data-do="freddo"] { grid-area: 2 / 3; }
+  .touch .hold { padding-block: 7px; }
+  .playing:has(.talkbar.on:not([data-state="small"])) .extras :is([data-do="palm"], [data-do="freddo"]) { translate: -172px 0; }
+}
+@media (orientation: landscape) and (max-height: 350px) { .touch :is(.toast, .keys) { right: 214px; max-width: max(200px, min(276px, 100% - 430px)); } } /* here the button to talk comes up as far as that: they stand beside it */
 /* a phone held sideways, and lower still under the bars of its browser: on 30 Dec 2026 the sign, the news and the wireless together hid the street from a driver, and the GPS */
 @media (orientation: landscape) and (max-height: 430px) {
   .touch .prompt { top: 10px; padding: 7px 14px; outline-width: 1.5px; outline-offset: -4px; }
