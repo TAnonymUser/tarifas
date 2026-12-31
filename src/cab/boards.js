@@ -12,6 +12,7 @@ import { joined } from './joined.js';
 import { canvas, compiled, curve, frame, GRAIN, lerp, mesh, oval, pane, panel, plain, puff, rbox, sheer, skin, sm, stuff, sweep, tube } from './kit.js';
 import { again, gone, packing } from './pack.js';
 import { mirrored, shines, star } from './star.js';
+import { CITY } from '#here';
 import { turn } from '../side.js';
 
 const PI = Math.PI;
@@ -22,6 +23,7 @@ const range = (n) => Array.from({ length: n }, (_, i) => i);
 
 // ---------------------------------------------------------------- the cars
 const hours = (v) => String(v || 12); // where it ends it also begins
+const UNIT = CITY.miles ? 'mph' : 'km/h';
 /** Those of both older Mercedes: the speed in the middle and larger, the clock to its left and the revs to its right. */
 const three = (side, y, r, R) => [
   { ...HAND, what: 'speed', x: 0, y: 0.003, r: R, max: 260, step: 20, minor: 10, blade: [0.6, 0.95] },
@@ -48,7 +50,7 @@ const clockwork = [{ ...CLOCK, what: 'hour', max: 12, blade: [-0.15, 0.5], thick
 function glow(g, cx, cy, px) {
   for (const s of [-1, 1]) {
     g.strokeStyle = '#7fc4ff', g.lineWidth = 0.0009 * px, g.beginPath(), g.arc(cx + s * 0.102 * px, cy, 0.0402 * px, 0, 7), g.stroke();
-    g.fillStyle = '#eaf4fb', g.font = `600 ${0.006 * px}px Arial`, g.fillText(s < 0 ? 'km/h' : 'x1000', cx + s * 0.102 * px, cy + 0.016 * px);
+    g.fillStyle = '#eaf4fb', g.font = `600 ${0.006 * px}px Arial`, g.fillText(s < 0 ? UNIT : 'x1000', cx + s * 0.102 * px, cy + 0.016 * px);
   }
 }
 /** Per car, all lengths in metres. dash and wheel: what is built, in the order of BUILD and WHEEL below; what is not there is that of the first car. tones: of the materials of the cabin. */
@@ -723,13 +725,13 @@ function figures(g, t) {
   const GREEN = '#9dffcf', DIM = '#1d5a43';
   let was;
   return (speed, rpm, { shown, low, finer }, { gear, clock, lights, brake }) => {
-    const v = String(Math.round(speed)), work = Math.round(Math.min(1, Math.max(0, (rpm - 0.8) / 4)) * 16), key = [v, work, gear, clock, Math.round(shown * 10), low, finer, lights, brake].join();
+    const v = String(Math.round(CITY.miles ? speed / 1.609 : speed)), work = Math.round(Math.min(1, Math.max(0, (rpm - 0.8) / 4)) * 16), key = [v, work, gear, clock, Math.round(shown * 10), low, finer, lights, brake].join();
     if (key === was) return;
     was = key;
     const says = (s, x, y, size, colour = GREEN, align = 'left') => ((g.fillStyle = colour), (g.font = `700 ${size}px "Helvetica Neue", Arial`), (g.textAlign = align), g.fillText(s, x, y)), rect = (x, y, w, h, colour) => ((g.fillStyle = colour), g.fillRect(x, y, w, h));
     g.textBaseline = 'alphabetic', rect(0, 0, 2048, 176, '#020403');
     says('ECO', 120, 66, 46, '#54ff8f'), says('MODE', 120, 104, 34, '#54ff8f');
-    says(v, 560, 154, 178, GREEN, 'right'), says('km/h', 576, 154, 46);
+    says(v, 560, 154, 178, GREEN, 'right'), says(UNIT, 576, 154, 46);
     if (lights) says('≡D', 588, 72, 50, '#4dff8a');
     // where the lever is: the letters stand as on its knob
     for (const [q, i, k] of [['R', 0, 0], ['N', 0, 1], ['D', 0, 2], ['B', 1, 2]]) { const on = q === String(gear)[0]; if (on) rect(752 + i * 62, 14 + k * 52, 50, 48, GREEN); says(q, 777 + i * 62, 54 + k * 52, 44, on ? '#020403' : DIM, 'center'); }
@@ -763,14 +765,14 @@ function road(side, map) {
     t.needsUpdate = true;
   };
   return (speed, rpm, { shown, low, finer }, { gear, clock, lights, brake }) => {
-    const v = String(Math.round(speed)), full = Math.round(shown * 100), key = [v, gear, clock, full, low, finer, lights, brake].join();
+    const v = String(Math.round(CITY.miles ? speed / 1.609 : speed)), full = Math.round(shown * 100), key = [v, gear, clock, full, low, finer, lights, brake].join();
     if (key === was) return;
     if (!!lights !== dark) (dark = !!lights), streets(map);
     was = key;
     const { p: { box, says, g, X, Y }, t } = side, ink = dark ? '#eef2f5' : '#101214', pale = dark ? '#7b838a' : '#59616a', ground = dark ? '#101214' : '#bcc1c5', c = 0.014; // c: the middle of what one sees of it beside the wheel
     box(0, 0, 0.125, 0.186, ground, 0);
     ['P', 'R', 'N', 'D'].forEach((q, i) => says(q, c + (i - 1.5) * 0.0135, 0.081, 0.0115, q === (brake && v === '0' ? 'P' : String(gear)[0]) ? ink : pale)); // its indicators are to both sides of these
-    says(v, c, 0.0505, 0.045, ink, 600), says('km/h', c, 0.0225, 0.0095, pale);
+    says(v, c, 0.0505, 0.045, ink, 600), says(UNIT, c, 0.0225, 0.0095, pale);
     if (lights) says('≡D', c - 0.03, 0.0225, 0.0105, '#2fb457');
     if (brake) says('(P)', c + 0.03, 0.0225, 0.0105, '#d02a20');
     // the cab from behind, on its lane

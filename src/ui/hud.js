@@ -181,10 +181,11 @@ export class Hud {
     b.textContent = dist, i.textContent = s.says;
   }
   /** Over somebody's head. x and y: where on the screen, from -1 to 1. At the edges it stays in view, to say which way to look. */
-  flag(x, y) {
+  flag(x, y, says = 'Ταξί!') {
     const on = x !== null;
     if (on !== this.flOn) this.fl.classList.toggle('on', (this.flOn = on));
     if (!on) return;
+    if (says !== this.flSays) this.fl.firstChild.textContent = this.flSays = says;
     const k = Math.max(-0.94, Math.min(0.94, x)), j = Math.max(-0.2, Math.min(0.62, y));
     this.fl.style.transform = `translate(${((k + 1) * 50).toFixed(2)}vw, ${((1 - j) * 50).toFixed(2)}vh)`;
   }

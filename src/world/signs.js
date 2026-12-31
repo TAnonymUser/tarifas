@@ -1,6 +1,7 @@
 // What is written over the shops, and the traffic signs. The map knows the names of some shops; for the rest there are only plain
 // words and invented families here, no real firms.
 import { GROUND } from '#ground';
+import { CITY } from '#here';
 import { forsaken } from './houses.js';
 import { type } from './letters.js';
 import { FRONTS, OLD } from './quarters.js';
@@ -337,7 +338,7 @@ export function paintPlate(g, S, kind, value) {
     g.save(), g.beginPath(), g.arc(c, c, c * 0.8, 0, 7), g.clip(), (g.strokeStyle = RED), (g.lineWidth = S * 0.095);
     for (const a of kind === 5 ? [1] : [1, -1]) g.beginPath(), g.moveTo(0, a > 0 ? 0 : S), g.lineTo(S, a > 0 ? S : 0), g.stroke();
     g.restore();
-  } else if (kind === 7) fill(RED), disc(0.74, PALE), (g.fillStyle = '#15171a'), (g.font = `700 ${S * 0.42}px "Arial Narrow", "Helvetica Neue", Arial, sans-serif`), g.fillText(value, c, S * 0.65, S * 0.6);
+  } else if (kind === 7) fill(RED), disc(0.74, PALE), (g.fillStyle = '#15171a'), (g.font = `700 ${S * 0.42}px "Arial Narrow", "Helvetica Neue", Arial, sans-serif`), g.fillText(CITY.miles ? Math.round(value / 16.09) * 10 : value, c, S * 0.65, S * 0.6);
   else if (kind === 8) {
     fill(PALE), (g.fillStyle = BLUE), g.fillRect(S * 0.04, S * 0.04, S * 0.92, S * 0.92), shape(PALE, [0.5, 0.14], [0.88, 0.82], [0.12, 0.82]);
     // somebody on the stripes

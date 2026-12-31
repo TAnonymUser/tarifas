@@ -1175,18 +1175,19 @@ export class Fares {
   /** What is written over the road, once the camera has turned. */
   point(camera) {
     const R = this.ride;
-    this.flag(camera, this.looks && !this.g.map.open ? this.sees : null);
+    const greets = this.g.moutza?.greets?.says, waves = this.looks && !this.g.map.open ? this.sees : null;
+    greets && !this.g.map.open ? this.flag(camera, greets.p, greets.says) : this.flag(camera, waves, waves?.tourist ? 'Taxi!' : 'Ταξί!');
     this.g.hud.lead((this.state === 'ride' && R.arrow && !R.quits && this.lead?.sign) || null);
   }
   /** A «Ταξί!» over the head of whoever is waving, at every rank: a raised arm is easy to miss among the people walking by. */
-  flag(camera, p) {
+  flag(camera, p, says) {
     const { hud, city } = this.g;
     if (!p) return hud.flag(null);
     const m = camera.matrixWorld.elements, lens = camera.projectionMatrix.elements;
     const x = p.x - camera.position.x, y = city.H(p.x, p.z) + 2.35 - camera.position.y, z = p.z - camera.position.z;
     const ahead = -(x * m[8] + y * m[9] + z * m[10]);
     if (ahead < 1) return hud.flag(null);
-    hud.flag((turn() * (x * m[0] + y * m[1] + z * m[2]) / ahead) * lens[0], ((x * m[4] + y * m[5] + z * m[6]) / ahead) * lens[5]);
+    hud.flag((turn() * (x * m[0] + y * m[1] + z * m[2]) / ahead) * lens[0], ((x * m[4] + y * m[5] + z * m[6]) / ahead) * lens[5], says);
   }
   /** A question about the way. kind: place, turn, right (am I going right?) or far. */
   ask(kind) {

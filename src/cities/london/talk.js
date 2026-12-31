@@ -196,4 +196,7 @@ const places = [
 const sights = [], towns = {};
 const more = { openers: [], openersEn: [], talks: [], tourist: [] };
 
-export default { english, swap, dialect, prompt, people, dealers, openers, openersEn, talks, tourist, more, hers, remarks, ranks, shouts, wares, admired, causes, snack, police, walls, shops, posters, radio, places, sights, towns };
+/** What people on the pavement answer to the open palm, which they take for a wave (src/street/greets.js). */
+const greets = ['Hello!', 'Hiya!', 'All right, mate?', 'Oh, hello there!', 'Lovely to see you!', 'Cheers!', 'Bless you!', 'High five!'];
+
+export default { english, greets, swap, dialect, prompt, people, dealers, openers, openersEn, talks, tourist, more, hers, remarks, ranks, shouts, wares, admired, causes, snack, police, walls, shops, posters, radio, places, sights, towns };

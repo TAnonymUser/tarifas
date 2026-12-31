@@ -6,6 +6,8 @@ export default {
   of: 'ΛΟΝΔΙΝΟΥ',
   /** They drive on the left here. The map is laid out as in a mirror, x = metres WEST, everybody on it keeps to the right as in every other city, and whatever a person sees, hears, says or does with their hands is turned round at the edge: src/side.js. */
   left: true,
+  /** Signs and dials are in miles. The game itself counts in km/h everywhere. */
+  miles: true,
   /** The names of its streets are written one way only, in English: there is no Greek beside them (tools/planet/raw.mjs). */
   plain: true,
   /** The middle of the world, x = z = 0: Hyde Park Corner end of the park, half way between Moscow Road and Trafalgar Square. */

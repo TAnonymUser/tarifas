@@ -116,6 +116,8 @@ export const FACE = {
   info: [0, (-10 / 640) * 0.14, 1], lamps: [0, 0.0416], flash: [0.03, 0.0455],
   radio: LCD,
 };
+/** A dial for the speed where they count in miles. */
+const miles = (d) => (d.what === 'speed' ? { ...d, max: d.max > 200 ? 160 : 120, step: 20, minor: 10, label: d.label && 'mph' } : d);
 const SHEET = [0.316, 0.1934, -0.0155]; // the print around the radio: how wide, how high, and how far its middle is above that of the radio's front
 const PLAIN = pad({ line: [[1.075, 0.9], [0.93, 0.907], [0.8, 0.914], [0.68, 0.916], [0.6, 0.913], [0.565, 0.904], [0.549, 0.887], [0.549, 0.869], [0.562, 0.861]], tray: 0.004 }); // the top of the dashboard: a little squarer than the one before it
 /** What the colours of a cabin hang on, and what another car may have differently (boards.js). */
@@ -813,10 +815,10 @@ export class Cabin {
 
   /** The needles move every frame; the printed face is redrawn only when its text changes. */
   drawDials(speed, rpm, tank, flags) {
-    const { shown, low, finer } = tank, { dials, lamps, paint, more } = this.face, [h, m] = flags.clock.split(':').map(Number);
+    const { shown, low, finer } = tank, { lamps, paint, more } = this.face, dials = CITY.miles ? this.face.dials.map(miles) : this.face.dials, [h, m] = flags.clock.split(':').map(Number);
     if (flags.clock !== this.watched) this.watch.set((this.watched = flags.clock));
     if (paint) return paint(speed, rpm, tank, flags); // a car that has no dials
-    const says = { revs: rpm, speed, fuel: shown, hour: (h % 12) + m / 60, minute: m };
+    const says = { revs: rpm, speed: CITY.miles ? speed / 1.609 : speed, fuel: shown, hour: (h % 12) + m / 60, minute: m };
     this.needles.forEach((needle, i) => { const { what, from, span, max } = dials[i]; const a = from + span * Math.min(says[what] / max, 1); needle.rotation.z = turn() < 0 ? Math.PI + a : -a; }); // the picture under them is turned round (side.js)
     const info = [flags.gear, flags.clock, Math.round(shown * 40), low, finer].join();
     if (info !== this.infoKey) (this.infoKey = info), this.drawInfo(flags, shown, low, finer);
