@@ -293,7 +293,7 @@ export function* readBuildings(c) {
         if (c.numbers && faces) ring[i][4] = c.numbers[no++];
         if (c.sold) ring[i][3] = faces ? c.sold[front++] : 0; // what is sold there, better known than by the map: trade.js
         const back = lowly.yard(B[p + 2]);
-        if (back >= 0) b.own = { i, back };
+        if (back >= 0 && !GROUND.abroad) b.own = { i, back }; // a low house in its yard, with a pergola: Greek ones only
       }
       b.rings.push(ring);
     }
@@ -1283,6 +1283,7 @@ function signsMesh(c, ox, oz, P, shops) {
     P.box([px, y, pz], [1, 0], [0, 1], 0.035, 0.035, 3.0 + up, L.plain, 0x8b8f92);
     [[a1, n1, e1, 2.62], [a2, n2, e2, 2.2]].forEach(([a, name, en, h]) => {
       const j = want('s' + name, 256, RH, (g) => {
+        if (GROUND.plate) return GROUND.plate(g, 256, RH, name, ox + px);
         g.fillStyle = '#123f94';
         g.fillRect(0, 0, 256, RH);
         g.strokeStyle = '#fff';

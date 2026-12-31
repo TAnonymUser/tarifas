@@ -72,6 +72,7 @@ export function side({ x, z, h }, to) {
   return Math.abs(ahead) > Math.abs(right) ? (ahead > 0 ? 'μπροστά' : 'πίσω') : right > 0 ? 'δεξιά' : 'αριστερά';
 }
 
+const NOWHERE = { s: plan([1e7, 1e7, 0, 20, 14]), metres: Infinity }; // the nearest station of a city without any
 const HERE = 90; // metres to a station from where the driver is told what to do there
 const LONG = 7200, HALF = 0.5, SPARE = 0.25; // seconds of driving, and of a tank
 /** The first tank of somebody who has driven for so many seconds in all: half a one for whoever has done more than two hours (the owner, 27 Dec 2026), so that they meet a station soon, and a full one for everybody else.
@@ -99,7 +100,7 @@ export class Petrol {
   get dry() { return !this.idle && bought.fuel <= 0; }
   get finer() { return bought.finer > 0; }
   /** The nearest station. */
-  get next() { const { car } = this.g; return nearest(this.all, car.x, car.z); }
+  get next() { const { car } = this.g; return this.idle ? NOWHERE : nearest(this.all, car.x, car.z); }
   /** dt: seconds, metres: so far has the cab gone. */
   update(dt, metres, playing) {
     const { car } = this.g;

@@ -10,6 +10,7 @@ export default {
   life, march, folk,
   metro: null,
   heavy: {
+    double: true, // red, with an upstairs
     buses: ['3 PICCADILLY - NEVER MIND', '9 HAMMERSMITH', '23 WESTBOURNE PARK', '94 ACTON GREEN', '148 WHITE CITY', '274 LANCASTER GATE', '390 VICTORIA', 'SORRY NOT IN SERVICE'],
     trolleys: [],
     coaches: ['OXFORD', 'BRIGHTON', 'ATHENS VIA DOVER', 'PRIVATE HIRE'],

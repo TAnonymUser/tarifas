@@ -1,5 +1,6 @@
 // The taxi seen from the driver's seat. Car space: x forward, y up, z right; origin on the road under the car.
 import * as THREE from 'three';
+import { CITY } from '#here';
 import { LOOK } from '#look';
 import { LIGHT, SMALL } from '../level.js';
 import { coins } from '../world/letters.js';
@@ -27,6 +28,7 @@ import { paintMaterial } from './paint.js';
 import { SKODA, badge } from '../actors/makes.js';
 import { Sleeve, Watch } from './sleeve.js';
 import { Soap } from './soap.js';
+import { turn } from '../side.js';
 
 const FLESH = { buildHands, clothe, Fingers, Sleeve, Watch };
 export const EYE = new THREE.Vector3(-0.24, 1.2, -0.37);
@@ -272,12 +274,12 @@ export class Cabin {
     this.needleMat = needleMat;
     this.face = FACE;
     this.needles = FACE.dials.map(({ x }) => {
-      const bez = add(new THREE.TorusGeometry(0.0615, 0.0026, 10, 72), M.chrome, x, 0, 0.004, cl);
+      const bez = add(new THREE.TorusGeometry(0.0615, 0.0026, 10, 72), M.chrome, turn() * x, 0, 0.004, cl);
       bez.scale.z = 1.6;
       const funnel = new THREE.CylinderGeometry(0.0612, 0.056, 0.006, 64, 1, true).rotateX(Math.PI / 2);
-      add(funnel, M.void, x, 0, 0.003, cl);
+      add(funnel, M.void, turn() * x, 0, 0.003, cl);
       const n = new THREE.Group();
-      n.position.set(x, 0, 0.0045);
+      n.position.set(turn() * x, 0, 0.0045);
       cl.add(n);
       const blade = skin([[-0.012, 0.0017], [0.02, 0.0014], [0.051, 0.0006]].map(([l, w]) => [[l, -w, 0], [l, 0, 0.0009], [l, w, 0]]));
       add(blade, needleMat, 0, 0, 0, n);
@@ -681,7 +683,8 @@ export class Cabin {
   paintBadge(make) {
     const { g, t } = canvas(128, 128);
     g.fillStyle = '#08090a', g.fillRect(0, 0, 128, 128);
-    badge(g, make, 64, 64, 54);
+    if (CITY.cab.shape) (g.fillStyle = '#e9ebec'), (g.textAlign = 'center'), (g.textBaseline = 'middle'), (g.font = '800 40px Arial'), g.fillText('TAXI', 64, 67); // a cab that no single make built
+    else badge(g, make, 64, 64, 54);
     return spent(t);
   }
   /** Who made this car: a place in MAKES. */
@@ -814,7 +817,7 @@ export class Cabin {
     if (flags.clock !== this.watched) this.watch.set((this.watched = flags.clock));
     if (paint) return paint(speed, rpm, tank, flags); // a car that has no dials
     const says = { revs: rpm, speed, fuel: shown, hour: (h % 12) + m / 60, minute: m };
-    this.needles.forEach((needle, i) => { const { what, from, span, max } = dials[i]; needle.rotation.z = -(from + span * Math.min(says[what] / max, 1)); });
+    this.needles.forEach((needle, i) => { const { what, from, span, max } = dials[i]; const a = from + span * Math.min(says[what] / max, 1); needle.rotation.z = turn() < 0 ? Math.PI + a : -a; }); // the picture under them is turned round (side.js)
     const info = [flags.gear, flags.clock, Math.round(shown * 40), low, finer].join();
     if (info !== this.infoKey) (this.infoKey = info), this.drawInfo(flags, shown, low, finer);
     const key = [flags.lights, flags.brake, more && Math.round(shown * 10)].join();

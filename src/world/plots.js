@@ -4,12 +4,13 @@
 // Everything follows from the shapes of the piece itself, as it comes in: where its pavement ends, bare ground begins and such a home stands further back, there is a wall. A shop has none before it, nor
 // does a kiosk, a bus stop or the way down to the metro, and nobody who walks or waits on the pavement loses any of it: the wall stands behind its edge.
 // It goes into the ground, the props and the trees of the piece: no material, no picture and no draw call of its own.
+import { GROUND } from '#ground';
 import { CHUNK, rnd } from '../../tools/grid.mjs';
 import { EXARCHIA, PLAKA, PORT } from './quarters.js';
 import { HEDGE, lay, layer, PIC } from './grounds.js';
 
 const Q = 1 / 50, hyp = Math.hypot, PLAIN = 0, BARS = 1, PLANT = 7;
-const [ORANGE, MULBERRY, PINE, CYPRESS, BUSH, THICKET] = [0, 1, 2, 3, 6, 7]; // sorts of trees: props.js
+const [ORANGE, MULBERRY, PINE, CYPRESS, BUSH, THICKET] = [GROUND.abroad ? 1 : 0, 1, 2, 3, 6, 7]; // sorts of trees: props.js
 const LEAST = 1.1, DEEP = 14; // metres: a yard is at least so deep, and what stands further back than this has something else before it
 const STEP = 1.2, SHORT = 4; // metres between two looks at what is behind; shorter than this no wall is built
 const LOT = 45; // an empty plot is fenced in when it is no longer than this

@@ -12,6 +12,7 @@ import { joined } from './joined.js';
 import { canvas, compiled, curve, frame, GRAIN, lerp, mesh, oval, pane, panel, plain, puff, rbox, sheer, skin, sm, stuff, sweep, tube } from './kit.js';
 import { again, gone, packing } from './pack.js';
 import { mirrored, shines, star } from './star.js';
+import { turn } from '../side.js';
 
 const PI = Math.PI;
 const HAND = { from: PI * 0.75, span: PI * 1.5 }, CLOCK = { from: -PI / 2, span: PI * 2 };
@@ -330,7 +331,7 @@ class Maker {
   /** Of a dial, on whatever its face is on. */
   needle({ r, blade: [from, to] = [-0.2, 0.91], thick = 1 }, x, y, z, on) {
     const n = new THREE.Group(), w = thick * (r > 0.03 ? 1 : 0.6);
-    n.position.set(x, y, z), on.add(n), this.needles.push(n);
+    n.position.set(turn() * x, y, z), on.add(n), this.needles.push(n);
     this.add(skin([[from, 0.0016], [lerp(from, to, 0.4), 0.0013], [to, 0.0005]].map(([l, t]) => [[l * r, -t * w, 0], [l * r, 0, 0.0008], [l * r, t * w, 0]])), this.needleMat, 0, 0, 0, n).castShadow = false;
   }
   ring(r, t, mat, x, y, z, to, n = 40) { return this.add(new THREE.TorusGeometry(r, t, 6, n), mat, x, y, z, to); }
@@ -365,14 +366,14 @@ const BUILD = {
     B.add(panel(0.37, 0.17, Math.max(0.05, corner)), 'void', 0, -0.008, -0.004, cl);
     flat(B.add(panel(0.336, 0.14, corner), cabin.dialMat, 0, 0, 0, cl));
     const [x, y, k] = face.info;
-    flat(B.add(panel(0.0376 * k, 0.0586 * k, 0.0026), cabin.infoMat, x, y, 0.0004, cl));
+    flat(B.add(panel(0.0376 * k, 0.0586 * k, 0.0026), cabin.infoMat, turn() * x, y, 0.0004, cl));
     B.needleMat = B.keep(sheer(white ? { color: 0xe8e4dc, roughness: 0.4, emissive: 0xffe9d0, emissiveIntensity: 0.5 } : { color: 0xd22a10, roughness: 0.4, emissive: 0xff3a12, emissiveIntensity: 0.5 }));
     for (const { x, y, r, what, hidden, from: begins, span, blade: [from, to] = [-0.2, 0.91], thick = 1 } of face.dials) {
-      if (open) B.add(new THREE.TorusGeometry(r * 1.09, lip, 6, 48, span), rims, x, y, 0.003, cl).rotation.z = -begins - span; // its ends show where the scale does
-      else if (!hidden) B.ring(r * 1.09, lip * (r > 0.03 ? 1 : 0.6), rims, x, y, 0.003, cl, r > 0.03 ? 56 : 28);
+      if (open) B.add(new THREE.TorusGeometry(r * 1.09, lip, 6, 48, span), rims, turn() * x, y, 0.003, cl).rotation.z = turn() < 0 ? PI + begins : -begins - span; // its ends show where the scale does
+      else if (!hidden) B.ring(r * 1.09, lip * (r > 0.03 ? 1 : 0.6), rims, turn() * x, y, 0.003, cl, r > 0.03 ? 56 : 28);
       if (what === 'warm') continue; // painted: warmth
       B.needle({ r, blade: [from, to], thick }, x, y, hidden ? 0.0053 : 0.0045, cl);
-      if (from < 0 && !hidden) B.disc(r * 0.14, 0.005, 'gloss', x, y, 0.0025, cl, 20);
+      if (from < 0 && !hidden) B.disc(r * 0.14, 0.005, 'gloss', turn() * x, y, 0.0025, cl, 20);
     }
     const lens = B.add(panel(0.36, 0.158, Math.max(0.045, corner)), B.keep(pane({ color: 0x000000, opacity: 0.06, roughness: 0.04, specularIntensity: 1 })), 0, -0.004, 0.019, cl);
     lens.castShadow = lens.receiveShadow = false, (lens.rotation.x = 0.16);
@@ -448,7 +449,7 @@ const BUILD = {
     if (brow) B.add(skin([[0.114, 0.9515], [0.05, 0.9535], [0, 0.9535], [-0.008, 0.9515], [-0.0095, 0.9485], [-0.006, 0.946], [0.034, 0.9455]].map(([a, b]) => zs.map((z) => [x + a, b + y - 0.9 - z * z * 0.02, z]))), 'dash');
     flat(B.add(printed(shield(0.166, 0.166, h / 2 - 0.004, 0.004 - h / 2, 0.006), 0.336, 0.14, 0), cabin.dialMat, 0, 0, 0, cl));
     const [ix, iy, k] = face.info;
-    flat(B.add(panel(0.0376 * k, 0.0586 * k, 0.0026), cabin.infoMat, ix, iy, 0.0004, cl));
+    flat(B.add(panel(0.0376 * k, 0.0586 * k, 0.0026), cabin.infoMat, turn() * ix, iy, 0.0004, cl));
     B.needleMat = B.keep(sheer({ color: 0xe8e4dc, roughness: 0.4, emissive: 0xffe9d0, emissiveIntensity: 0.5 }));
     for (const d of face.dials) if (!d.apart) B.needle(d, d.x, d.y, 0.0012, cl);
   },
@@ -832,7 +833,7 @@ export class Boards {
     scene.add((hideRear[at] = use('dash'))), wheel.add(use('wheel'));
     for (const k of ['needles', 'needleMat', 'stackMat', 'face', 'pad', 'places']) cabin[k] = use(k);
     const { flash } = cabin.face;
-    (next.panel ?? this.home).add(flashes), cabin.arrows.forEach((m, i) => m.position.set((cabin.face.flashAt ?? 0) + (i ? 1 : -1) * flash[0], flash[1], 0.0008));
+    (next.panel ?? this.home).add(flashes), cabin.arrows.forEach((m, i) => m.position.set(turn() * (cabin.face.flashAt ?? 0) + (i ? 1 : -1) * flash[0], flash[1], 0.0008));
     cabin.dialKey = cabin.infoKey = null; // both cars draw on the same pictures
     cabin.drawRadio(...cabin.radioSays);
     const rests = cabin.cup.position.equals(cabin.stand);

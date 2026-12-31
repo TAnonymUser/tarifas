@@ -39,3 +39,8 @@ export function write(...kinds) {
     }
   }
 }
+
+/** A picture of its own on a thing in the cab, w dots wide: the dials, the taximeter, the card with the driver's name. All of it is laid the other way round before anything is drawn, so that one sees it as it was drawn, words, figures and what stands left and right. */
+export const sheet = (g, w) => (turn() < 0 && (flat(g), g.translate(w, 0), g.scale(-1, 1)), g);
+/** The same for a single picture or a drawn name in a sheet that it shares with others, w wide from 0 on. For whoever has just moved there, between save and restore. */
+export const picture = (g, w) => (turn() < 0 && !g.flat && (g.translate(w, 0), g.scale(-1, 1)), g);
