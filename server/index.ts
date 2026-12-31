@@ -9,6 +9,7 @@ import { came, newcomers, played, seen, shut } from '../lib/bans';
 import { passed } from '../lib/straight';
 import { PLAYER, count as use, reopened, seal, signed } from '../lib/guard';
 import { lent, look as machine, meter, pulse, stroll, ticks, whole } from '../lib/box';
+import { opened } from '../lib/changes';
 import { type Brief, DESK, FRESH, type OnAir, RUNS, WEB, stamp } from '../lib/city';
 import { note as credits } from '../lib/credits';
 import { key, secret } from '../lib/keys';
@@ -197,6 +198,7 @@ async function takeOver() {
   else await fine(() => jams.load(was.jams));
   open = true, city.took = performance.now() - from, away = Date.now() + BACK;
   console.log(was ? `Taken over in ${Math.round(performance.now() - from)} ms: ${JSON.stringify(city.counts)}, ${traffic.state.cars} cars.` : 'Open. Nobody was here before.');
+  if (key('DATABASE_URL')) void opened(CITY.id, RUNS.commit, was ? city.handover : null).catch((e) => console.warn('[city] changes:', why(e)));
 }
 let taking: Promise<void> | null = null;
 const begin = async () => void (open || closing || (await (taking ??= takeOver().finally(() => (taking = null)))));

@@ -379,6 +379,8 @@ test('the city', async () => {
   assert.equal((await good('change_settings', { city: 'patra', own_door: true })).now.own_door, true);
   assert.deepEqual([(await settled()).direct, (await good('get_city')).settings.own_door, (await good('get_city', { city: 'patra' })).settings.own_door], [['patra'], undefined, true]);
   assert.equal((await good('change_settings', { city: 'patra', own_door: false })).now.own_door, undefined);
+  const { rows: log } = await good('get_changes'), of = (what: string) => log.filter((r: unknown[]) => r[1] === what).map((r: unknown[]) => r.slice(2));
+  assert.deepEqual([of('licences')[0].at(-1), of('direct').slice(0, 2)], [9, [[null, ['patra'], []], [null, of('direct')[1][1], ['patra']]]]);
   assert.deepEqual((await settled()).direct, []);
   const { wireless_channels: air, second_channel_opens_at: from } = await good('get_city');
   assert.deepEqual([air, from], [[{ channel: 1, for: 'work', listen: 1, percent_full: 62, drivers_who_spoke: 7 }, { channel: 2, for: 'chat', open_since: '2026-12-25 12:00', listen: 0, percent_full: 10, drivers_who_spoke: 2 }, { channel: 3, for: 'experienced drivers', have_it: 0, listen: 0 }], undefined], 'nothing opens it by itself');

@@ -20,6 +20,7 @@ import { KEPT, adverts, hanging, light, picture, takeDown, words } from './ads';
 import { came, cohorts, reach, week, type Crowd } from './back';
 import { ails, crews, filled, full, lent, mark, meter, past, stood, ticks, used, weight, whole, worries, type Box, type Lately } from './box';
 import { FIRST, mapOf } from '../src/cities/signs.js';
+import { since as changed } from './changes';
 import { IDS, type Id, RUNS, brief as inShort, built, count as heads, everywhere, onAir, putOut, room, streets, traffic } from './city';
 import { type Code, SPANS, allow as allowPass, bring as bringThings, drop as dropPass, everyCode, holders, link, shown } from './codes';
 import { CLAUDE, HOME, connected, disconnect, holder, stranger, type Who } from './connect';
@@ -391,6 +392,15 @@ server: which commit it runs and since when, and of the last 15 minutes how long
           }];
         })),
       };
+    },
+  }),
+  get_changes: tool({
+    title: 'What was changed when', reads: true,
+    about: `Every change of a setting and every new version, the newest first, to hold against how things went from then on. what: the setting by the name that the code has for it (licences, members, direct for own_door, second for wireless_second_channel and so on), with from and to; from is null if nobody had ever set it. city: null if it is for all of them. website: the first copy of another commit began to serve pages. city server: one took over, with its commit, how long that took and how many drove; the same commit as before means that the one before had gone down or was started anew. Written down since 31 December 2026. Not who did it, and nothing about who was taken off the air or kept out.`,
+    takes: z.strictObject({ days: z.number().int().min(1).max(365).default(7), city: z.enum(IDS as [Id, ...Id[]]).optional().describe('Only what is for this one, or for all') }),
+    async run({ days, city }) {
+      const all = await changed(days, city);
+      return { columns: ['at', 'what', 'city', 'from', 'to'], rows: all.map((c) => [when(c.at, 19), c.what, c.city, c.from, c.to]), ...(all.length === 300 && { there_are_more: 'ask for fewer days' }) };
     },
   }),
   get_city: tool({

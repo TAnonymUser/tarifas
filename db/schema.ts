@@ -395,6 +395,16 @@ export const front = pgTable('front', {
   connectionsOf: integer('connections_of').notNull(), // as many as it allows
 });
 
+/** What was changed from when on, to hold against how things went: a setting (lib/settings.ts), or a new version. Not by whom, and nothing about a player: see lib/changes.ts. */
+export const changes = pgTable('changes', {
+  id: serial().primaryKey(), // in the order in which they came, which the time alone does not tell
+  at: now('at'),
+  what: text().notNull(), // the name of the setting, or `website` or `city server` for a version that began to run
+  city: text(), // null: it is for all of them
+  from: jsonb(), // null: nobody had ever set it
+  to: jsonb().notNull(),
+}, (t) => [index('changes_at').on(t.at)]);
+
 /** What `crowd`, `afar` and `box` have about the first city, for all the others: how many there were minute by minute, how far from the middle, and how their city server was doing. The names are the same, so whoever asks one of them can ask this: `about` in lib/crowd.ts. */
 export const towns = pgTable('towns', {
   town: text().notNull(),
