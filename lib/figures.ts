@@ -79,5 +79,5 @@ const clock = (t: number) => new Date(t).toLocaleTimeString('el', { timeZone: 'E
 /** The same in words: the time, and what stands beside it. */
 export function told(b: Break, now: number): [time: string, more: string] {
   if (b.is === 'at') return [clock(b.at), b.at - now < 60_000 ? 'σε λιγότερο από 1 λεπτό' : `σε ${length(b.at - now)}`];
-  return { now: ['Τώρα', 'γίνεται διάλειμμα'], late: ['Σε αναμονή', 'ώσπου να ανοίξει κάποιος το ραδιόφωνο'], over: ['–', 'η καμπάνια τελειώνει πριν'], silent: ['–', 'δεν έχουμε απάντηση από την πόλη'] }[b.is] as [string, string];
+  return { now: ['Τώρα', 'γίνεται διάλειμμα'], late: ['Σε αναμονή', 'δεν ακούει κανείς τώρα'], over: ['–', 'η καμπάνια τελειώνει πριν'], silent: ['–', 'δεν απαντά η πόλη'] }[b.is] as [string, string];
 }
