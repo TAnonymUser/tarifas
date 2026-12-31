@@ -33,6 +33,7 @@ const MASTER = 0.7;
 const SAID = 1.6; // how loud the passenger is
 export const LOUDEST = 10, USUAL_VOLUME = 7; // the radio's own volume: from 0 to LOUDEST, and where it stands until somebody touches it
 const VOLUME = 'tarifas-volume'; // kept in the browser
+const YIELDS = 'tarifas-yields'; // so is whether the radio goes down for the wireless
 const FM = 0.8, HISS = 0.012; // adverts: makes up for what the station's compressor adds, and how much hiss there is
 const LATE = 12e3, HELP = 2e3; // milliseconds that a station has to start, and after which the page fetches it itself, where that may help (live.js)
 const wait = (ms) => new Promise((ok) => setTimeout(ok, ms));
@@ -82,6 +83,14 @@ function kept() {
     return USUAL_VOLUME;
   }
 }
+/** Whether they have asked for the radio to go down for the wireless. */
+function asked() {
+  try {
+    return localStorage.getItem(YIELDS) === '1';
+  } catch {
+    return false;
+  }
+}
 
 const EARSHOT = 120, HOARSE = 6, TAKEN = 1.5; // metres in which one hears which horn another player has; seconds until the same cab, and until any cab, is heard with it again
 export class Sound {
@@ -89,6 +98,7 @@ export class Sound {
   low = 0; // how far the station is turned down for an advert, 0 to 1
   spots = new Set(); // those of one break, each with its own volume
   volume = kept(); // the radio's, which its knob sets; everything else in the cab stays as loud as it is
+  yields = asked(); // whether it goes down for the wireless
   report() {} // (what, more): something for the record
   start() {
     if (this.ctx) return this.ctx.resume();
@@ -343,10 +353,22 @@ export class Sound {
     } catch {}
     this.mix();
   }
-  /** The radio's, whatever it plays. However loud they like it, it does not drown anybody who speaks. */
+  /** Whether the radio goes down while another driver speaks on the wireless. Only for whoever has asked for it: since 31 Dec 2026 it plays on, or the adverts on it are not heard. */
+  setYields(on) {
+    this.yields = on;
+    try {
+      localStorage.setItem(YIELDS, on ? 1 : 0);
+    } catch {}
+    this.mix();
+  }
+  /** Somebody is on the wireless, and the radio goes down for them. While the driver speaks there it is down in any case (listen). */
+  get yielding() {
+    return !!(this.aired && this.yields);
+  }
+  /** The radio's, whatever it plays. However loud they like it, it does not drown a passenger, or the driver. */
   get loud() {
     const { knob } = this, under = Math.min(1, knob);
-    return this.paused ? 0 : this.listening ? 0.02 * under : this.speaking || this.aired ? 0.06 * under : this.guided ? 0.16 * under : 0.38 * knob;
+    return this.paused ? 0 : this.listening ? 0.02 * under : this.speaking || this.yielding ? 0.06 * under : this.guided ? 0.16 * under : 0.38 * knob;
   }
   /** The station's: during an advert there is nothing left of it. */
   level() {
@@ -354,9 +376,9 @@ export class Sound {
   }
   /** Where the page cannot turn a station down it has to go. */
   get silent() {
-    return !!(this.paused || this.listening || ((this.speaking || this.aired || this.low > 0.5) && this.fixedVolume));
+    return !!(this.paused || this.listening || ((this.speaking || this.yielding || this.low > 0.5) && this.fixedVolume));
   }
-  /** Nobody talks over the radio. */
+  /** Nobody talks over the radio: also not another driver for whom it does not go down, or adverts would count as heard under somebody's voice. */
   get clear() {
     return !this.listening && !this.speaking && !this.aired && this.ctx.state === 'running';
   }
@@ -410,7 +432,7 @@ export class Sound {
     this.speaking = on;
     this.mix();
   }
-  /** Somebody is on the wireless, a colleague or the driver: the passenger, the radio and the street go down. */
+  /** Somebody is on the wireless, a colleague or the driver: the passenger and the street go down, and the radio for whoever wants that (setYields). */
   wireless(on) {
     if (on === !!this.aired) return;
     this.aired = on;

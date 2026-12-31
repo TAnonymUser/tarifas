@@ -39,25 +39,51 @@ test('what cuts a live voice off is told apart from its end, and so is why nothi
   s.quiet(false), (s.ctx.state = 'interrupted');
   assert.equal(s.deaf, 'interrupted');
 });
-test('while somebody is on the wireless the passenger and the radio are quieter, also when either begins or ends meanwhile', () => {
-  const s = new Sound(), gain = () => { const g = { at: null, gain: { setTargetAtTime: (v) => (g.at = v) } }; return g; };
-  Object.assign(s, { ctx: { currentTime: 0 }, street: gain(), said: gain(), live: {} });
-  const now = () => [s.said.at, s.live.volume, s.live.muted];
+const gauge = () => { const g = { at: null, gain: { setTargetAtTime: (v) => (g.at = v) } }; return g; };
+test('while somebody is on the wireless the passenger is quieter, and the radio plays on as it was', () => {
+  const s = new Sound(), spot = gauge();
+  Object.assign(s, { ctx: { currentTime: 0, state: 'running' }, street: gauge(), said: gauge(), live: {} }), s.spots.add(spot);
+  const radio = () => [s.live.volume, s.live.muted, spot.at];
   s.mix();
-  const usual = now();
+  const usual = radio(), [said, street] = [s.said.at, s.street.at];
   s.wireless(true);
-  const down = now();
-  assert.ok(down[0] < usual[0] / 3 && down[1] < usual[1] / 3, `${usual} ${down}`);
-  s.duck(true), s.duck(false); // a whole line of the passenger
-  assert.deepEqual(now(), down);
-  s.duck(true), s.wireless(false);
-  assert.deepEqual([s.said.at, s.live.volume], [usual[0], down[1]]); // the passenger still talks over the radio
-  s.duck(false);
-  assert.deepEqual(now(), usual);
-  s.fixedVolume = true, s.wireless(true); // an iPhone
-  assert.equal(s.live.muted, true);
-  s.wireless(false);
+  assert.deepEqual([s.yields, radio()], [false, usual]);
+  assert.ok(s.said.at < said / 3 && s.street.at < street);
+  assert.equal(s.clear, false); // an advert under their voice is not counted as heard
+  s.listen(true); // the driver answers, and the microphone must not hear the radio
+  assert.ok(s.live.volume < usual[0] / 3);
+  s.listen(false), assert.deepEqual(radio(), usual);
+  s.fixedVolume = true, s.mix(); // an iPhone
   assert.equal(s.live.muted, false);
+});
+test('whoever wants it has the radio go down for the wireless, also when either begins or ends meanwhile, and it stays so', () => {
+  const kept = {}, was = Object.getOwnPropertyDescriptor(globalThis, 'localStorage');
+  Object.defineProperty(globalThis, 'localStorage', { configurable: true, value: { getItem: (k) => kept[k] ?? null, setItem: (k, v) => (kept[k] = String(v)) } });
+  try {
+    const s = new Sound();
+    Object.assign(s, { ctx: { currentTime: 0 }, street: gauge(), said: gauge(), live: {} });
+    const now = () => [s.said.at, s.live.volume, s.live.muted];
+    s.mix();
+    const usual = now();
+    s.wireless(true), s.setYields(true); // in the middle of somebody's words
+    const down = now();
+    assert.ok(down[0] < usual[0] / 3 && down[1] < usual[1] / 3, `${usual} ${down}`);
+    s.duck(true), s.duck(false); // a whole line of the passenger
+    assert.deepEqual(now(), down);
+    s.duck(true), s.wireless(false);
+    assert.deepEqual([s.said.at, s.live.volume], [usual[0], down[1]]); // the passenger still talks over the radio
+    s.duck(false);
+    assert.deepEqual(now(), usual);
+    s.fixedVolume = true, s.wireless(true); // an iPhone
+    assert.equal(s.live.muted, true);
+    s.wireless(false);
+    assert.equal(s.live.muted, false);
+    assert.equal(new Sound().yields, true);
+    s.setYields(false), assert.equal(new Sound().yields, false);
+  } finally {
+    if (was) Object.defineProperty(globalThis, 'localStorage', was);
+    else delete globalThis.localStorage;
+  }
 });
 test('the knob of the radio changes the radio alone, and a loud radio does not drown who speaks', () => {
   const s = new Sound(), gain = () => { const g = { at: null, gain: { setTargetAtTime: (v) => (g.at = v) } }; return g; }, spot = gain();

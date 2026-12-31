@@ -937,7 +937,7 @@ export default class Wireless {
     this.show();
   }
 
-  /** While somebody is on the air the passenger and the radio are turned down, until the last of it has been heard. */
+  /** While somebody is on the air the passenger is turned down, and the radio if they want that, until the last of it has been heard. */
   hush() {
     const { sound } = this.g;
     clearTimeout(this.after);
