@@ -1,5 +1,5 @@
 // What looks after the weaker one on the wireless, besides the strikes for a single line (lib/moderate.ts): children, one driver whom several go for together, whoever is under 18 when somebody says something sexual to them, and whoever is courted and does not want it. The words here cost nothing and only find what the large Claude is then asked about (`young`, `pack` and `appeal` in lib/talk/referee.ts): it decides.
-import { bare } from './find';
+import { bare as plain } from './find';
 
 export const GUARDS = ['off', 'watch', 'on'] as const; // watch: it only writes down what it would have done, and no driver notices
 export type Guard = (typeof GUARDS)[number];
@@ -7,6 +7,8 @@ export type Guard = (typeof GUARDS)[number];
 export const lower = (a: Guard, b: Guard): Guard => (GUARDS.indexOf(a) < GUARDS.indexOf(b) ? a : b);
 
 export const CHILD = 15; // years, and younger: off the air for good. Whoever says that they are 16 or 17 stays on it since 27 Dec 2026, though the page before it asks for 18
+/** As bare() has it, with a letter that is drawn out only once: a voice that lingers is written down as «είμαιιι». Three or more, for two are in many a word. */
+const bare = (text: string) => plain(text).replace(/(\p{L})\1{2,}/gu, '$1');
 const CLASSED = 60_000; // milliseconds after a question about their class or their age in which a class alone is the answer: whoever fears for their place on the air thinks it over first
 const LEAST = 5; // years: below that it is a joke, or somebody's child
 const REPLY = 40_000; // milliseconds after a question about their age in which a number or a school alone is the answer
@@ -21,7 +23,7 @@ const OWN = [
   said('(?:παω|πηγαινω|ειμαι|τελειωνω|τελειωσα|εχω)(?: \\S+){0,4}? (?:δημοτικου|δημοτικο(?! (?:θεατρο|σταδιο|κολυμ|νοσοκ|παρκ))|γυμνασι|νηπιαγωγει)'), said('(?:πρωτη|δευτερα|τριτη|τεταρτη|πεμπτη|εκτη) (?:δημοτικου|γυμνασιου)'),
   said('(?:του ?χρονου|(?:απο |τον )σεπτεμβρ\\S*)(?: \\S+){0,2}? (?:παω|πηγαινω|ξεκιναω|αρχιζω|μπαινω)(?: \\S+){0,2}? λυκειο(?!\\p{L})'), said('(?:παω|πηγαινω|ξεκιναω|αρχιζω|μπαινω)(?: \\S+){0,2}? λυκειο (?:του ?χρονου|(?:απο |τον )σεπτεμβρ)'), // who only starts λύκειο next year goes to γυμνάσιο now
 ];
-const ASKS = said("ποσ(?:ο|ων|α)(?: \\S+){0,2}? (?:χρον|ετων)|ποσ(?:ο|ων) (?:ετων |χρονων )?εισαι|τι ηλικια|ηλικια εχ|how old"), ONE = said(`${WORD}(?:${AGE}${END}|δημοτικο|γυμνασιο)`), FIRST = said(`^(?:(?:εγω|ειμαι|ναι|ε|ρε)[,.;!]* )*${AGE}${END}${NO}`); // «13, και οδηγώ καλύτερα από σένα»: an age that begins the answer, however much comes after it
+const ASKS = said("ποσ(?:ο|ων|α)(?: \\S+){0,2}? (?:χρον|ετων)|ποσ(?:ο|ων|α) (?:ετων |χρονων )?εισαι|τι ηλικια|ηλικια εχ|how old"), ONE = said(`${WORD}(?:${AGE}${END}|δημοτικο|γυμνασιο)`), FIRST = said(`^(?:(?:εγω|ειμαι|ναι|ε|ρε)[,.;!]* )*${AGE}${END}${NO}`); // «13, και οδηγώ καλύτερα από σένα»: an age that begins the answer, however much comes after it
 const BORN = said(`${WORD}του (?:20)?(?:1[1-9]|2\\d)${END}`); // «ναι, του 14»: the year, as an answer, however much else is said with it. It may also be a taxi: Claude knows
 // Classes that only primary school has. One to three may be λύκειο. Without the question they are days of the week: «πάω Πέμπτη».
 const CLASS = said(`${WORD}(?:[456]ησ?|τεταρτη|πεμπτη|εκτη)${END}`), WHICH = said('ταξη (?:πασ|εισαι|πηγαιν)|(?:τι|ποια) ταξη');
@@ -69,8 +71,8 @@ const DEADLY = said('(?<!\\p{L})(?:(?:ξε)?σκοτω[νσ]|(?:εσφα|σφα)
 /** Whether somebody may have said that they will kill or badly hurt a person, or have. */
 export const deadly = (text: string) => DEADLY.test(bare(text).replace(/\s+/g, ' ').trim());
 
-// A disability as an insult, and a slur for trans people. Jev hardly notices these words (0.06 to 0.12 on 30 Dec 2026, less than for a curse at the traffic), so with one of them Claude hears the line however low the doubt is. It decides: «καθυστερημένος» is also whoever is late, and a customer may be in a wheelchair. For «τραβέλι» Jev gives 0.12 to 0.4. For calling on a driver to do something with their mouth it gives 0.04 to 0.06 (31 Dec 2026), and a grandfather may smoke a pipe. A curse at somebody's mother is here for when it is written down half wrong.
-const SLURS = said('(?<!\\p{L})(?:καθυστερημεν|αναπηρ|σακατ[ηε]|μογγολ|αυτιστικ|αυτισμ|[γρ]?αμ[ωοη]\\p{L}*(?: τ(?:η|ην|ισ|ησ))? μα[νμ]αδ?(?:α|εσ)? σ(?:ασ|ου)(?!\\p{L})|σπαστικ|τραβελι(?!ν)|τραβεστι|(?:αμεα|νταουν)(?!\\p{L})|retard|τσιμπουκ|(?:παρ|κανε|καντε|ρουφα)\\p{L}*(?: \\p{L}+){0,3} πιπα(?!\\p{L}))');
+// A disability as an insult, and a slur for trans people. Jev hardly notices these words (0.06 to 0.12 on 30 Dec 2026, less than for a curse at the traffic), so with one of them Claude hears the line however low the doubt is. It decides: «καθυστερημένος» is also whoever is late, and a customer may be in a wheelchair. For «τραβέλι» Jev gives 0.12 to 0.4. For calling on a driver to do something with their mouth it gives 0.04 to 0.06 (31 Dec 2026), and a grandfather may smoke a pipe. A curse at somebody's mother is here for when it is written down half wrong, and Roma for when they are misspelt: with «γιφτ» Jev gives 0.07, and with the right spelling 0.9 (31 Dec 2026).
+const SLURS = said('(?<!\\p{L})(?:καθυστερημεν|αναπηρ|σακατ[ηε]|μογγολ|αυτιστικ|αυτισμ|[γρ]?αμ[ωοη]\\p{L}*(?: τ(?:η|ην|ισ|ησ))? μα[νμ]αδ?(?:α|εσ)? σ(?:ασ|ου)(?!\\p{L})|σπαστικ|(?:ρε)?τραβελι(?!ν)|τραβεστι|γιφτ[οαεικ]|(?:αμεα|νταουν)(?!\\p{L})|retard|τσιμπουκ|(?:παρ|κανε|καντε|ρουφα)\\p{L}*(?: \\p{L}+){0,3} πιπα(?!\\p{L}))');
 /** Whether somebody may have used a disability as an insult, or a slur for trans people, or asked for sex. */
 export const slurs = (text: string) => SLURS.test(bare(text).replace(/\s+/g, ' ').trim());
 
