@@ -52,13 +52,21 @@ export class Rare {
     const { f } = this;
     if (!f.done || f.stranger) return;
     const paid = this.sponsors.filter(({ guest: id }) => !f.hail.some((p) => p.guest === id) && f.g.sound.recorded(GUESTS[id].mum, id) && this.places(id, at).length);
-    if (paid.length && paying < PAID) {
+    // whoever tries one from /admin/packs (src/trying.js) meets them at once
+    if (paid.length && (paying < PAID || globalThis.trying)) {
       const s = paid[Math.floor(Math.random() * paid.length)];
       return { ...this.stands(s.guest), sponsor: s }; // goes along with them: when they get in, the package may be over
     }
     if (luck > OFTEN) return;
     const can = NAMES.filter((id) => !GUESTS[id].sponsor && !AWAY.includes(id) && (!this.met.includes(id) || this.again(id)) && !f.hail.some((p) => p.guest === id) && f.g.sound.recorded(GUESTS[id].mum, id) && this.places(id, at).length), guest = can[Math.floor((luck / OFTEN) * can.length)];
     return guest && this.stands(guest);
+  }
+  /** Somebody tries one from /admin/packs (src/trying.js): of those who stood there before our server had said who may come, nobody stays, and that one waves a little further on. */
+  tried() {
+    const { f } = this;
+    if (!globalThis.trying || !this.sponsors.length) return;
+    for (const p of [...f.hail]) f.drop(p);
+    for (let i = 0; i < 20 && !f.hail.length; i++) f.addHailer(50, 170, true);
   }
   /** The start of a hailer. */
   stands(guest) {

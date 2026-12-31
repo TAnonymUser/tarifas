@@ -316,6 +316,15 @@ test('the passenger of an advertiser comes only while our server says so, and on
   assert.ok(!f.rare.met.includes('lent'), 'and may come again with another package');
   f.g.record.sponsors = [{ ...s, pack: 'p2' }], assert.equal(share(), PAID);
 });
+test('whoever tries one from the panel meets them at once, and nobody else does', (t) => {
+  const s = lent(t), { f } = cab(), hail = f.hail;
+  t.after(() => delete globalThis.trying);
+  f.drop = (p) => hail.splice(hail.indexOf(p), 1), f.addHailer = () => hail.push({ ...f.rare.next(KERB, 1, 0.99) });
+  hail.push({ old: true }), (f.g.record.sponsors = [s]), f.rare.tried();
+  assert.deepEqual(hail.map((p) => p.old), [true], 'on an ordinary page nothing changes');
+  globalThis.trying = true, f.rare.tried();
+  assert.deepEqual(hail.map((p) => p.guest), ['lent']);
+});
 test('for all of that ride the screen says that it is an advert and whose, also when the page was opened anew, and a little longer', (t) => {
   t.mock.timers.enable({ apis: ['setTimeout'] });
   const s = lent(t), r = cab(), shown = [], visits = [];

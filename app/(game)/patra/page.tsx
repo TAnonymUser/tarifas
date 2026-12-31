@@ -3,7 +3,7 @@ import { type Asked, cities, leadTo, opened } from '@/lib/cities';
 import { NAME, about } from '@/lib/site';
 import { PICTURES, shared } from '@/app/shared';
 import { CITIES } from '@/src/cities/all.js';
-import { FIRST, SIGNS } from '@/src/cities/signs.js';
+import { FIRST, SIGNS, real, where } from '@/src/cities/signs.js';
 import { Game } from '../game';
 import { Still } from '../still';
 import behindTall from './behind-tall.png';
@@ -13,11 +13,11 @@ import wide from './street-wide.avif';
 import festiveTall from './xmas-tall.avif';
 import festiveWide from './xmas-wide.avif';
 
-const { is, path } = SIGNS.patra, ABOUT = about(is), COLOURS = Object.fromEntries(Object.entries(CITIES.patra.poster).map(([k, v]) => [`--${k}`, v])); // those of its cabs
+const { path } = SIGNS.patra, ABOUT = about('patra'), COLOURS = Object.fromEntries(Object.entries(CITIES.patra.poster).map(([k, v]) => [`--${k}`, v])); // those of its cabs
 
 export async function generateMetadata(): Promise<Metadata> {
   if (!(await opened()).includes('patra')) return { robots: { index: false, follow: false } };
-  return { ...shared(`${NAME}: οδηγείτε ταξί στην αληθινή ${is}`, ABOUT, path, PICTURES.patra), title: `${NAME}: το παιχνίδι που σας κάνει ταξιτζή στην ${is}` };
+  return { ...shared(`${NAME}: οδηγείτε ταξί ${real('patra')}`, ABOUT, path, PICTURES.patra), title: `${NAME}: το παιχνίδι που σας κάνει ταξιτζή ${where('patra')}` };
 }
 
 /** Patra. While it is closed its address is the ordinary start page, as that of ../thessaloniki. */
