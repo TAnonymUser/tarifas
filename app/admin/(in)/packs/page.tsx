@@ -6,7 +6,7 @@ import { places, type Place } from '@/lib/figures';
 import { allPacks, called, KEPT, sponsored, typed, type Pack } from '@/lib/packs';
 import { radioAdverts, type RadioAd } from '@/lib/radio';
 import { results, type Results } from '@/lib/results';
-import { state, type State } from '@/lib/runs';
+import { state } from '@/lib/runs';
 import { SITE } from '@/lib/site';
 import { tryLink } from '@/lib/trying';
 import { SIGNS } from '@/src/cities/signs.js';
@@ -20,12 +20,12 @@ import { Listen } from '../../../listen';
 import { Switch as Air, Upload as Spot } from '../radio/forms';
 import { Sure } from '../stories/sure';
 import type { Towns } from '../updates/forms';
+import { PILL } from '../words';
 import { Lit, Move, Pick, Settings, Turn } from './forms';
 
 export const metadata: Metadata = { title: 'Πακέτα διαφημίσεων' };
 
 const n = (v: number) => v.toLocaleString('el'), when = (t: number) => new Date(t).toLocaleString('el', { timeZone: 'Europe/Athens', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', hour12: false });
-const PILL: Record<State, [string, string]> = { off: ['pill off', 'Δεν παίζει'], wait: ['pill pass', 'Δεν άρχισε ακόμα'], runs: ['pill', 'Παίζει τώρα'], over: ['pill off', 'Τελείωσε'] };
 type All = { posters: Ad[]; spots: RadioAd[]; towns: Towns };
 
 /** One of the three places: what it has brought, what is in it, and how to put more in. */

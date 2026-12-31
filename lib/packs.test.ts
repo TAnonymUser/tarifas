@@ -211,3 +211,17 @@ test('the advertiser reads when the next break of each city is, and no promise t
   await turnOn(ad.id, false), assert.equal(await look(), null, 'none is on');
   await wipe();
 });
+
+test('the panel says of every time on the radio for which package it was, also once the advert is in none', async () => {
+  const { aired, coming, daily } = await import('./radio'), p = await made({ name: 'Φούρνος', on: true, starts: Date.now() + HOUR });
+  assert.equal(await keep({ name: 'ψωμί', sound: mp3(3, 9), pack: p }), null);
+  const { id: ad } = (await radioAdverts()).find((a) => a.name === 'ψωμί')!, at = Date.now(), next = async (ahead: number) => (await coming(await radioAdverts(), { radios: 1, air: null, next: { at: at + ahead } }, 'patra')).some((a) => a.id === ad);
+  await turnOn(ad, true);
+  assert.deepEqual([await next(0), await next(2 * HOUR)], [false, true], 'it is in the next break if the package has begun by then');
+  await wentOut({ id: ad, at, byHand: false, radios: 1 }, 'patra');
+  await putIn('radio', ad, null);
+  await wentOut({ id: ad, at: at + 60e3, byHand: true, radios: 1 });
+  assert.deepEqual((await aired(2)).map((r) => [r.name, r.city, r.pack]), [['ψωμί', 'athens', null], ['ψωμί', 'patra', 'Φούρνος']]);
+  assert.deepEqual((await daily()).filter((d) => d.id === ad).map((d) => d.pack)[0], 'Φούρνος');
+  await wipe();
+});
