@@ -20,6 +20,7 @@ import { KEPT, adverts, hanging, light, picture, takeDown, words } from './ads';
 import { came, cohorts, reach, week, type Crowd } from './back';
 import { ails, crews, filled, full, lent, mark, meter, past, stood, ticks, used, weight, whole, worries, type Box, type Lately } from './box';
 import { FIRST, mapOf } from '../src/cities/signs.js';
+import { byHour as cityHours } from './byhour';
 import { since as changed } from './changes';
 import { IDS, type Id, RUNS, brief as inShort, built, count as heads, everywhere, onAir, putOut, room, streets, traffic } from './city';
 import { type Code, SPANS, allow as allowPass, bring as bringThings, drop as dropPass, everyCode, holders, link, shown } from './codes';
@@ -392,6 +393,15 @@ server: which commit it runs and since when, and of the last 15 minutes how long
           }];
         })),
       };
+    },
+  }),
+  get_hours: tool({
+    title: 'Players by hour and city', reads: true,
+    about: 'For each city, hour by hour of Athens time over the last 1 to 7 days: how many different players drove in that hour (also those who had begun before it, and everybody once), the most who drove and who waited in the queue in one minute of it, and how many on average. The last hour has only just begun. An hour in which nobody was there is left out, and null means that the city noted nothing then.',
+    takes: z.strictObject({ days: z.number().int().min(1).max(7).default(1), city: z.enum(IDS as [Id, ...Id[]]).optional().describe('Only this one') }),
+    async run({ days, city }) {
+      const all = await cityHours(days, city);
+      return { columns: ['hour', 'players', 'most driving', 'driving on average', 'most waiting', 'waiting on average'], cities: Object.fromEntries([...new Set(all.map((h) => h.city))].map((id) => [id, all.filter((h) => h.city === id).map((h) => [h.at.slice(5, 13), h.players, h.driving, h.usual === null ? null : n1(h.usual), h.waiting, h.queue === null ? null : n1(h.queue)])])) };
     },
   }),
   get_changes: tool({

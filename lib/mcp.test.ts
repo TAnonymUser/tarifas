@@ -379,6 +379,8 @@ test('the city', async () => {
   assert.equal((await good('change_settings', { city: 'patra', own_door: true })).now.own_door, true);
   assert.deepEqual([(await settled()).direct, (await good('get_city')).settings.own_door, (await good('get_city', { city: 'patra' })).settings.own_door], [['patra'], undefined, true]);
   assert.equal((await good('change_settings', { city: 'patra', own_door: false })).now.own_door, undefined);
+  const byHour = await good('get_hours', { days: 7 });
+  assert.deepEqual([byHour.cities.athens.at(-1)[1], byHour.columns.length, byHour.cities.athens.at(-1).length], [1, 6, 6]);
   const { rows: log } = await good('get_changes'), of = (what: string) => log.filter((r: unknown[]) => r[1] === what).map((r: unknown[]) => r.slice(2));
   assert.deepEqual([of('licences')[0].at(-1), of('direct').slice(0, 2)], [9, [[null, ['patra'], []], [null, of('direct')[1][1], ['patra']]]]);
   assert.deepEqual((await settled()).direct, []);
