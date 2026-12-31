@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mirrored, metric } from './left.mjs';
+import { mirrored, metric } from '../tools/planet/left.mjs';
 
 test('sides and lanes change places, names do not', () => {
   assert.deepEqual(mirrored({ 'parking:left': 'lane', 'cycleway:right': 'track', sidewalk: 'left', name: 'Left Bank|Right', 'turn:lanes:forward': 'left|through|through;right' }),
