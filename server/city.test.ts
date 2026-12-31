@@ -426,15 +426,15 @@ test('with fifty licences the numbers still go to the last one there is and no f
   c.city.leave('f0');
   assert.deepEqual([c.city.counts.driving, c.city.room], [FULL - 1, true]);
 });
-test('a city with more than 150 licences holds twenty more than those, up to the last number, and one that gets fewer again puts nobody out', () => {
-  assert.deepEqual([1, 135, 150, 151, 180, MOST].map(holds), [170, 170, 170, 171, 200, LAST]);
+test('a city with more than 150 licences holds twenty more than those, or a tenth more, up to the last number, and one that gets fewer again puts nobody out', () => {
+  assert.deepEqual([1, 135, 150, 151, 180, 200, 400, MOST].map(holds), [170, 170, 170, 171, 200, 220, 440, LAST]);
   const c = open(MOST), pass = (which: string) => ({ until: c.t + DAY, which });
   for (let i = 0; i < MOST + 5; i++) c.city.join(`f${i}`), c.city.take(`f${i}`);
   for (let i = 0; i < LAST - MOST; i++) assert.ok(c.city.room, `${i}`), c.city.join(`p${i}`, undefined, pass(`x${i}`)), c.city.take(`p${i}`);
   assert.deepEqual([c.city.counts.driving, c.city.counts.waiting, c.city.room, new Set(c.city.drivers.map((d) => d.licence)).size], [LAST, 5, false, LAST]);
   c.city.change({ licences: 150, radio: 0, moderate: false, quiet: {} });
   c.city.leave('f3'), c.city.join('late', undefined, pass('late'));
-  assert.deepEqual([c.city.counts.driving, c.state('late'), c.state('f200')], [LAST - 1, 'offer', 'wait']); // there is a number and a place: more than 170 count only without a pass
+  assert.deepEqual([c.city.counts.driving, c.state('late'), c.state(`f${MOST}`)], [LAST - 1, 'offer', 'wait']); // there is a number and a place: more than 170 count only without a pass
 });
 test('a city for those with a pass alone holds as many of them as there are numbers', () => {
   const c = open(20);
