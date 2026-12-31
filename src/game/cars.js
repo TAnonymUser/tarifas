@@ -40,6 +40,8 @@ export const fitOf = (kind, id) => { const f = FITS[kind]?.all.find((f) => f[0] 
 /** The horns, as HORNS in bought.js has them. New ones go to the end here as well. */
 export const TOOTS = ['', 'wheezy', 'limo', 'truck', 'melody'];
 
+/** The largest number that dents have (`packed` in dents.js). It stands here because the city server needs it, and is not to start anew whenever the panel beater has other prices. */
+export const LAST = 80;
 /** What others are told of a cab: [car, ...SEEN, horn], all of them small whole numbers. */
 export const told = ({ car, on = {}, horn = '' }) => [Math.max(0, CARS.findIndex((c) => c.id === car)), ...SEEN.map((kind) => Math.max(0, FITS[kind].all.findIndex(([id]) => id === on[kind]))), Math.max(0, TOOTS.indexOf(horn))];
 /** That in words again, or null if it is nothing that anybody could have: { car, on, horn }, the last only if it is not the one of every cab. */
