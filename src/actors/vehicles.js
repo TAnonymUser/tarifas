@@ -166,7 +166,8 @@ const ROOF = CITY.cab.roof && new THREE.Color(CITY.cab.roof), glsl = (c) => `vec
 const WHITE = new THREE.Color(0xf0f0ec);
 export const paintOf = (v) => PAINTS[Math.floor(((v * 7919) % 1000) / 1000 * PAINTS.length)];
 export const KINDS = ['sedan', 'hatch', 'van'];
-const some = REAL.filter((m) => REAL_CARS.split(',').includes(m.id)), REALS = !REAL_CARS ? [] : some.length ? some : REAL;
+const HERE = REAL.filter((m) => !m.only || m.id === CITY.cab.shape), some = HERE.filter((m) => REAL_CARS.split(',').includes(m.id)), REALS = !REAL_CARS ? [] : some.length ? some : HERE;
+const CAB_HERE = CITY.cab.shape ? REALS.findIndex((m) => m.id === CITY.cab.shape) : -1; // the one that every cab of this city is, whatever its driver has at home
 /** What there has to be of them before anything is drawn. */
 export const FIRST_CARS = [...REALS, ...(REAL_CARS ? MOTOS : [])].map((m) => file(m.id, PLAIN));
 let loaded = []; // as in REALS, with a gap for each one that did not come
@@ -222,7 +223,7 @@ export class Vehicles {
   /** Where in the pools a car of the traffic is drawn. The police have no real one yet. */
   poolOf(c) {
     if (c.kind === MOTO) { const i = bikes ? bikes.of(c.plate || 0, c.look % 2) : -1; return i < 0 ? MOTO : BIKES + i; }
-    const i = c.kind >= KINDS.length || c.look === POLICE ? -1 : realOf(REALS, c.kind, c.plate || 0, c);
+    const i = c.kind >= KINDS.length || c.look === POLICE ? -1 : c.taxi && CAB_HERE >= 0 ? CAB_HERE : realOf(REALS, c.kind, c.plate || 0, c);
     return !loaded[i] ? c.kind : FIRST + i;
   }
   /** The colour of a car whose pool is known. */
