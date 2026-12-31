@@ -711,6 +711,7 @@ hud.options.switches = () => {
     { name: 'Ένταση ραδιοφώνου', key: '− +', least: 0, most: LOUDEST, there: () => !sound.fixedVolume, now: () => sound.volume, set: (v) => volume(0, v) },
     extra && (extra.on || fares.done) && { name: 'Ασύρματος', key: 'L', now: () => extra.on, turn: () => (extra.turn(!extra.on), door.open && hud.card?.close(true)) }, // whoever has never had it on reads first who hears them, on the black screen
     extra?.knob,
+    extra && (extra.on || fares.done) && { name: 'Ο ασύρματος χαμηλώνει το ραδιόφωνο', now: () => sound.yields, turn: () => sound.setYields(!sound.yields) },
     ...(extra?.switches || []),
   ];
 };
