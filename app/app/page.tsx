@@ -4,6 +4,7 @@ import { connection } from 'next/server';
 import { shared } from '@/app/shared';
 import { newest } from '@/lib/releases';
 import { MAIL } from '@/lib/site';
+import { INSTAGRAM, PAGE } from '@/src/game/follow.js';
 import cabs from '../(text)/odigos/cabs.avif';
 import { LOGOS } from './logos';
 import { CALL, FAULTS, rank, system } from './rank';
@@ -71,7 +72,7 @@ export default async function Page() {
 
       <section className="faults">
         <h2>Βρήκατε βλάβη;</h2>
-        <p>Γράψτε μας στο <a href={FAULTS}>{MAIL}</a> τι κάνατε και τι έγινε. Δεκτή και η γκρίνια.</p>
+        <p>Γράψτε μας στο <a href={FAULTS}>{MAIL}</a> ή με μήνυμα στο Instagram, <a href={PAGE} target="_blank" rel="me noopener">@{INSTAGRAM}</a>, τι κάνατε και τι έγινε. Δεκτή και η γκρίνια.</p>
       </section>
 
       <footer><p>Ο Ταρίφας παίζεται και <a href="/">στον browser</a>, χωρίς να κατεβάσετε τίποτα.</p><nav><a href="/odigos">Πώς παίζεται</a> <a href="/nea">Τα νέα</a> <a href="/aporrito">Τι κρατάμε</a> <a href="/oroi">Όροι</a></nav></footer>

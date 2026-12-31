@@ -23,7 +23,7 @@ import { FIRST, mapOf } from '../src/cities/signs.js';
 import { byHour as cityHours } from './byhour';
 import { since as changed } from './changes';
 import { IDS, type Id, RUNS, brief as inShort, built, count as heads, everywhere, onAir, putOut, room, streets, traffic } from './city';
-import { type Code, SPANS, allow as allowPass, bring as bringThings, drop as dropPass, everyCode, holders, link, shown } from './codes';
+import { SPANS, allow as allowPass, bring as bringThings, codeSums, codesOn, drop as dropPass, holders, link, shown } from './codes';
 import { CLAUDE, HOME, connected, disconnect, holder, stranger, type Who } from './connect';
 import { counted, left, short } from './credits';
 import { RANGES, history, moment, type Range } from './crowd';
@@ -653,13 +653,13 @@ And how many credits are left at ElevenLabs, without which no passenger answers,
     about: 'The codes that let somebody into the city at once, given or paid for, 50 at a time: who each is for, who has it now (driver, for get_player), whether it is good and until when, what it puts into the cab (things, see set_code_things), how often it went to another browser because somebody typed it in there (changed_browser, since 27 Dec 2026: three times a day at most, and often three may mean that friends share it), how many answers it had, about what these cost and what is left of its price (cost_euros, profit_euros), and the same for all of a kind together, on all pages (all_together). Whoever sees a code can use it, so a reader does not get to see them, and an admin only the first two letters, to tell them apart: the whole one is in the panel, and give_codes says it once when it makes one.',
     takes: z.strictObject({ kind: z.enum(['paid', 'friend', 'press', 'gift', 'prize', 'test', 'referral', 'rider']).optional().describe('referral: earned by bringing three friends, nobody gives it by hand. rider: left by the rare passenger Χρήστος at the end of a ride'), page: Page }),
     async run({ kind, page }, { who }) {
-      const [all, each] = await Promise.all([everyCode(500, kind), answer()]), { list, ...rest } = part(all, page, 50);
-      const sum = (those: Code[]) => ({ codes: those.length, answers: those.reduce((n, c) => n + c.said, 0), cost_euros: n1(those.reduce((n, c) => n + c.cost, 0), 2), profit_euros: n1(those.reduce((n, c) => n + c.profit, 0), 2) });
+      const most = 50, price = answer(), [sums, list, each] = await Promise.all([codeSums(price), codesOn(page, most, kind, price), price]), of = kind ? sums.get(kind)?.n || 0 : [...sums.values()].reduce((n, s) => n + s.n, 0), rest = { of, ...(of > (page + 1) * most && { next_page: page + 1 }) };
+      const sum = (those: { n: number; said: number; cost: number; profit: number }[]) => ({ codes: those.reduce((n, s) => n + s.n, 0), answers: those.reduce((n, s) => n + s.said, 0), cost_euros: n1(those.reduce((n, s) => n + s.cost, 0), 2), profit_euros: n1(those.reduce((n, s) => n + s.profit, 0), 2) });
       return {
         ...rest, link: `${link('')}`.replace(/-$/, '') + '<code>', payments: !sells() ? 'closed: the keys of Stripe are missing' : testing() ? 'open, with a test key' : 'open',
         cost_and_profit: {
           means: `Estimates. cost_euros: the answers of a code times euros_per_answer, which is what Claude and ElevenLabs took in the last ${LATELY} days at list prices, by all answers of those days; null: nobody was answered then, and nothing is counted as cost. profit_euros: the price without ${VAT * 100}% VAT and what Stripe keeps (${FEE.each} and ${FEE.part * 100}%), without that cost. A code that nobody paid for has only its cost; one whose money went back (euros_back: how much) has that and what Stripe keeps all the same. The server is not in it. all_together: of the codes on all pages`,
-          euros_per_answer: n1(each, 4), all_together: kind ? sum(all) : { ...sum(all), by_kind: Object.fromEntries(Object.entries(Object.groupBy(all, (c) => c.kind)).map(([k, those]) => [k, sum(those!)])) },
+          euros_per_answer: n1(each, 4), all_together: kind ? sum([sums.get(kind)].filter((s) => !!s)) : { ...sum([...sums.values()]), by_kind: Object.fromEntries([...sums].map(([k, s]) => [k, sum([s])])) },
         },
         codes: list.map((c) => ({ ...(c.kind !== 'paid' && { id: c.id }), code: who.role === 'admin' ? c.code && masked(c.code) : HIDDEN, kind: c.kind, ...brief({ finer: c.fine, only_past_the_queue: c.skip, for: c.name, driver: c.player?.slice(0, 8), things: c.things.length ? c.things : undefined }), ...(c.kind === 'paid' && { euros: euro(c.cents), ...(c.back > 0 && { euros_back: euro(c.back) }) }), made: when(c.at), state: { new: `not used yet, good for ${c.hours} hours from the first time`, good: `good until ${when(c.until)}`, over: `over since ${when(c.until)}`, gone: c.kind === 'paid' ? 'the money went back' : 'taken back' }[c.is], ...(c.moved > 0 && { changed_browser: { times: c.moved, most_in_a_day: c.most } }), answers: c.said, cost_euros: n1(c.cost, 2), profit_euros: n1(c.profit, 2) })),
       };
