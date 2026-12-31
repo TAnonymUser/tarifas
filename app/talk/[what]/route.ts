@@ -5,7 +5,7 @@ import { cookies } from 'next/headers';
 import { after } from 'next/server';
 import { z } from 'zod';
 import { maybeDb, rows } from '@/lib/db';
-import { GIVEN, HOSTED, PAYING, PLAYER, closed, cookie, count, crowded, dry, heard as answered, limited, ours, ranDry, seal, signed } from '@/lib/guard';
+import { HOSTED, PLAYER, closed, cookie, count, crowded, dry, heard as answered, limited, ours, ranDry, seal, signed } from '@/lib/guard';
 import { bind, first, friendly, greeting, waiting } from '@/lib/friends';
 import { key, secret } from '@/lib/keys';
 import { mails } from '@/lib/letters';
@@ -40,6 +40,7 @@ import { DRY, services, type Quick } from '@/lib/talk/services';
 import { TWO, both, voicesOf } from '@/lib/talk/two';
 import { why } from '@/lib/why';
 import { LATE, pairs, writer } from '@/lib/writer';
+import { spent } from '../spent';
 
 export const maxDuration = 60;
 
@@ -87,9 +88,6 @@ function lines(req: Request, work: (out: (m: object) => void, gone: AbortSignal)
 
 /** How many whole hours somebody has driven, on all their shifts together. */
 const driven = async (player: string) => (await rows<{ hours: number }>(sql`select floor(sum(seconds) / 3600.0)::int as hours from sessions where player_id = ${player}`))[0].hours;
-
-/** They have had every answer of their pass, and the page says so, or they take it for broken: how many those were, or 'today' if there are more tomorrow. */
-const spent = ({ pots }: NonNullable<Awaited<ReturnType<typeof held>>>) => (pots.some((p) => p.free && !p.once) ? 'today' : pots.at(-1)?.free ? GIVEN : PAYING);
 
 export async function GET(req: Request, { params }: RouteContext<'/talk/[what]'>) {
   if ((await params).what !== 'status') return json({ error: 'no such thing' }, 404);
