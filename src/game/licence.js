@@ -3,7 +3,7 @@ import { CITY } from '#here';
 import { FLAG } from '../actors/others.js';
 import { SIGNS, depart } from '../cities/signs.js';
 import { BOTH } from './flow.js';
-import { ANEW, goOn } from '../going.js';
+import { ANEW, goOn, leaving } from '../going.js';
 import { watched } from './season.js';
 import { Sheets } from '../ui/sheet.js';
 import { Line } from './line.js';
@@ -63,6 +63,7 @@ export class Licence {
   /** To the page of another city. */
   travel(to) {
     depart(CITY.id, to), this.g.hud.onUse?.('to ' + to);
+    leaving();
     location.href = SIGNS[to].path;
   }
   /** From the wheel to another server of this city, because they ask for it in the menu (ui/other.js). Their place here is free at once. The page loads anew, as there is another street full of cars, and goes on to the road or into the queue there. */
@@ -70,6 +71,7 @@ export class Licence {
     this.g.record.note('other city', { from: here(), to, went: true, twin: true, asked: true });
     this.line.leave();
     goOn();
+    leaving();
     location.href = `${SIGNS[to].path}?room=${to}`;
   }
   /** From the queue of one server of this city into that of another, if their turn comes sooner there. The page stays, and the street in it. Not while they pay or read: the city that they pay in keeps a seat for them. */
