@@ -1129,11 +1129,11 @@ export class Fares {
   price(R) {
     return R.lead || R.asks < this.level.free ? 0 : Math.max(0, Math.min(this.level.cost, MOST - R.help));
   }
-  /** The button for the lost: a sign over the road with the next turn, until the cab gets there, for half the fare. On the first ride it is free, and comes by itself after a wrong turn. given: it did. After that so many times a day, see helps.js. */
+  /** The button for the lost: a sign over the road with the next turn, until the cab gets there, for half the fare. On the first ride it is free, and comes by itself after a wrong turn. given: it did. After that so many times in all, see helps.js. */
   arrow(given = false) {
     const R = this.ride;
     if (this.state !== 'ride' || R.arrow || (bought.guided && !given)) return; // nobody pays half a ride for what the GPS says anyway
-    if (!given && !R.first && !help()) return this.g.hud.toast(`Ως ${HELPS} φορές τη μέρα, και με πάσο. Αύριο πάλι. Με GPS δεν έχει όριο: το πουλάνε τα γκαράζ, με λεφτά του παιχνιδιού.`, 9);
+    if (!given && !R.first && !help()) return this.g.hud.toast(`Ζητήσατε οδηγίες και τις ${HELPS} φορές. Τόσες έχετε συνολικά, και με πάσο. Με GPS δεν έχει όριο: το πουλάνε τα γκαράζ, με λεφτά του παιχνιδιού.`, 9);
     R.arrow = true;
     R.given = given;
     this.g.record.note('arrow', { ...(given && { given }), t: Math.round(R.t), left: Math.round(R.left) });
