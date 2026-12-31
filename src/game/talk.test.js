@@ -6,7 +6,7 @@ import { CITIES } from '../cities/all.js';
 
 globalThis.location = new URL('http://localhost/');
 globalThis.localStorage = { kept: {}, getItem(k) { return this.kept[k] ?? null; }, setItem(k, v) { this.kept[k] = v; } };
-const { used } = await import('../ui/pay.js'), { decode } = await import('./adpcm.js'), { Ear, Talk, cut, status: ask } = await import('./talk.js'), { HEARD, HEAVY, LOUD, OPENERS, OPENERS_EN, REACT, nodding } = await import('./tales.js'), { even, key, voices } = await import('./cast.js');
+const { till, used } = await import('../ui/pay.js'), { decode } = await import('./adpcm.js'), { Ear, Talk, cut, status: ask } = await import('./talk.js'), { HEARD, HEAVY, LOUD, OPENERS, OPENERS_EN, REACT, nodding } = await import('./tales.js'), { even, key, voices } = await import('./cast.js');
 const BOOK = JSON.parse(readFileSync(new URL('../../public/voices/voices.json', import.meta.url), 'utf8'));
 const shipped = Object.fromEntries(Object.entries(BOOK.secs).map(([who, sets]) => [who, new Set(Object.entries(sets).flatMap(([set, secs]) => secs.flatMap((s, i) => (s ? [key(BOOK.lines[set][i])] : []))))]));
 
@@ -344,7 +344,7 @@ test('whoever has had all the answers of their pass hears that it is this, once 
   v.t.enough({ message: 'enough', who: 'you' });
   assert.equal(v.t.on, false, 'nobody waits for the server');
   await soon();
-  assert.deepEqual([v.toasts, again, v.over()], [['Το πάσο σας έφτασε το όριο των 3.000 απαντήσεων, γι’ αυτό οι πελάτες δεν σας απαντούν πια. Η βάρδιά σας συνεχίζεται.'], [['1,80\u00a0€', true]], 1]);
+  assert.deepEqual([v.toasts, again, v.over()], [['Το πάσο σας έφτασε το όριο των 3.000 απαντήσεων, γι’ αυτό οι πελάτες δεν σας απαντούν πια. Χωρίς ουρά μπαίνετε ως ' + till(until) + '.'], [['1,80\u00a0€', true]], 1]);
   v.t.explains(3000);
   assert.equal(v.toasts.length, 1);
   assert.match(used('today'), /αύριο/, 'one that was given has more tomorrow');

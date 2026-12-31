@@ -574,7 +574,7 @@ export class Talk {
   explains(spent) {
     if (this.explained) return;
     this.explained = true;
-    this.g.hud.toast(`${used(spent)} Η βάρδιά σας συνεχίζεται.`, 12);
+    this.g.hud.toast(`${used(spent)} Χωρίς ουρά μπαίνετε ως ${till(this.can.paid.until)}.`, 12);
   }
   /** The city says that what they have may have changed, in the middle of a shift: most often their pass is over. Whoever is talking finishes first. */
   async changed() {
