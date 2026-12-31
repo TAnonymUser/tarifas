@@ -1,7 +1,7 @@
 // What the words alone find of the things that lib/shield.ts looks for. All of these lines are made up. Whether Claude judges them well is tried with try_moderation (lib/mcp.ts).
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { EVENING, childish, courting, courts, crowded, deadly, extremist, hunters, minor, refuses, slurs, youths } from './shield';
+import { EVENING, childish, courting, courts, crowded, deadly, extremist, grown, hunters, minor, refuses, slurs, youths } from './shield';
 import { numbered } from './talk/referee';
 
 const T = 1e12, after = (question: string, secs = 5, own = false) => [{ text: question, at: T - secs * 1000, own }];
@@ -66,6 +66,11 @@ test('somebody may have said that they are under 18', () => {
   assert.deepEqual([minor('Δεκαεφτά.', T, after('Πόσα είσαι;')), childish('Δεκατέσσερα.', T, after('Πόσα είσαι ρε;')), minor('Δεκαεφτά.', T, after('Πόσα έβγαλες;'))], [true, true, false]);
   for (const t of ['Είμαι το 16.', 'είμαι 17 λεπτά μακριά', 'Είμαι 45 χρονών', 'είμαι 18', 'έβγαλα 16 ευρώ', 'πελάτης για το λύκειο', 'καλησπέρα', '16'])
     assert.ok(!minor(t, T, []), t);
+});
+test('somebody may have said that they are grown up', () => {
+  for (const t of ['Είμαι 22.', 'είμαι 18', '34 χρονών', '22 είμαι, εννοώ', 'είμαι είκοσι πέντε', 'είμαι ενήλικη']) assert.ok(grown(t, T, []) && !minor(t, T, []), t);
+  for (const t of ['Είμαι το 22.', 'είμαι 20 λεπτά μακριά', 'δεν είμαι 18', 'είμαι 14', 'έβγαλα 30 ευρώ', '22', 'είμαι 25 χρόνια ταρίφας', 'είμαι στα 30 μέτρα']) assert.ok(!grown(t, T, []), t);
+  assert.deepEqual([grown('22', T, after('Πόσο χρονών είσαι;')), grown('22', T, after('Πού είσαι;'))], [true, false]);
 });
 test('who may be under 18 is told by what they said, while they are there, or by how others treat them, and never by what the speaker says of themselves', () => {
   const l = (id: string | null, text: string, at = T) => ({ id, text, at }), said = l('a', 'έλα'), age = l('b', 'είμαι 16', T - EVENING / 2), here = l('b', 'ναι');

@@ -781,6 +781,8 @@ test('one sexual line to somebody under 18 is a strike, and Claude hears every l
   assert.equal(r.told.length, 1, 'three hours later nobody goes by it');
   await say(C, 3, 202, 'πού πας ρε μικρέ;'), await say(B, 9, 203, 'hint');
   assert.deepEqual([r.shields.at(-1), r.told.at(-1)], ['9 hint|3 πού πας ρε μικρέ;|hint', [B, 60, 180, 'filth']], 'somebody who is treated as a child is one as well');
+  await say(C, 5, 230, 'είμαι 22 χρονών'), await say(B, 9, 235, 'πού πας ρε μικρέ;'), await say(C, 5, 241, 'πού έχει κίνηση;'), await say(A, 7, 242, 'hint');
+  assert.match(r.shields.at(-1)!, /5 είμαι 22 χρονών\|.*μικρέ/, 'who is called little has said that they are grown up: Claude reads that as well');
 });
 test('whoever goes on courting a driver who does not want it gets a strike, and two who court each other none', async () => {
   let t = 0;

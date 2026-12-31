@@ -13,7 +13,7 @@ import { CHANNELS, type Channel, ROOM } from '../server/turns';
 import { holds } from './find';
 import { owe } from './owed';
 import { GOOD, hold, settled } from './settings';
-import { APART as QUIET, EVENING, type Guard, HARD, JOINS, MORE, READ, WITHIN, childish, courting, courts, crowded, deadly, extremist, hunters, lower, minor, refuses, slurs, youths } from './shield';
+import { APART as QUIET, EVENING, type Guard, HARD, JOINS, MORE, READ, WITHIN, childish, courting, courts, crowded, deadly, extremist, hunters, lower, grown, minor, refuses, slurs, youths } from './shield';
 import { behind, retire } from './strikes';
 import { KEEP, drop as dropTapes, sheet, silent, tape, wav, young } from './tapes';
 import { CHATS, type Heard, ROLE, type Judged, type Ruling, chatting, second } from './talk/referee';
@@ -92,6 +92,7 @@ const WARNED = 'Πρώτη φορά και φιλικά, χωρίς σίγαση
 /** What stands beside a line that is no strike. While `guard` only watches it says so: nobody was cut off. */
 const noted = (guard: Guard, reason: string | null) => reason === null ? '' : `${guard === 'watch' ? 'Δοκιμή, δεν κόπηκε κανείς. ' : ''}${reason}`;
 
+const ADULTS = 3; // such lines of theirs that Claude gets at most
 /** Listens. Several at once, but what one of them says in the order in which they said it, and each line knows what was said before it. */
 export class Moderator {
   private lines: Line[] = []; // of the last ten minutes
@@ -101,6 +102,7 @@ export class Moderator {
   private turns = new Map<string, Promise<void>>(); // the last thing that each of them has said, for as long as it takes. In a quarrel one waited for the lines of all the others
   private children = new Map<string, number>(); // who has said that they are one, and when
   private ages = new Map<string, Line>(); // the last line in which each of them may have said that they are under 18
+  private adults = new Map<string, Line>(); // the last line in which each of them may have said that they are 18 or older
   private hunted = new Map<string, number>(); // whom several have gone for, and until when that counts for them
   private courted = new Map<string, Line>(); // with which line Claude was last asked whether somebody does not let go of another one, and it was not so
   private idled = new Map<string, { at: number; told: boolean }>(); // when Claude was last asked whether somebody keeps singing or chattering, and whether they have read that there is room for it elsewhere
@@ -122,7 +124,10 @@ export class Moderator {
     const all = this.lines.filter((l) => at - l.at < TWICE), line: Line = { id: licence === BASE ? null : id, licence, channel, text, at, rude: false, hard: 0 }, recent = all.filter((l) => near(l, channel));
     if (text) this.lines = [...all, line];
     for (const [who, l] of this.ages) if (at - l.at > EVENING) this.ages.delete(who);
-    if (line.id && minor(text, at, recent.map((l) => ({ text: l.text, at: l.at, own: l.id === id })))) this.ages.set(id, line);
+    for (const [who, l] of this.adults) if (at - l.at > EVENING) this.adults.delete(who);
+    const earlier = recent.map((l) => ({ text: l.text, at: l.at, own: l.id === id }));
+    if (line.id && minor(text, at, earlier)) this.ages.set(id, line);
+    if (line.id && grown(text, at, earlier)) this.adults.set(id, line);
     return { line, before: recent.filter((l) => at - l.at < TALK).slice(-LINES) };
   }
   /** Whether it is a strike. Without Jev Claude hears all of it. Before anybody is cut off it is written down once more, without a hint of what to expect, and the large one decides on both: nobody gets a strike for a word that was misheard. role: how much it sounds like a real cabbie, if we want to know and Jev has said. twice: it is none by itself, but their second insult. That is looked for where Jev or the small one saw an attack. shields: it matters whether somebody there may be under 18. Then Claude hears all of it as well: a hint has no word that Jev would notice. The same goes for a disability as an insult, «τραβέλι» and asking a driver for sex (`slurs`). early: whether the small one may already look if several go for one (`pack`). */
@@ -137,7 +142,9 @@ export class Moderator {
     said.bare = (jev?.tells ?? 1) < TELLING;
     const several = early ? this.crowd(said) : null;
     if (several) said.gang = ears.ganging(several); // beside the ruling: nobody is cut off later because of it
-    const young = shields ? youths(said, this.lines.filter((l) => l.at <= said.at && said.at - l.at < TWICE && near(l, said.channel)), [...this.ages.values()]) : null, heard = young ? [...new Set([...young, ...before])].sort((a, b) => a.at - b.at) : before;
+    const young = shields ? youths(said, this.lines.filter((l) => l.at <= said.at && said.at - l.at < TWICE && near(l, said.channel)), [...this.ages.values()]) : null;
+    const old = young ? [...this.adults.values()].filter((a) => a.id !== said.id && a.at <= said.at && this.lines.some((l) => l.id === a.id && said.at - l.at < TWICE && near(l, said.channel))).slice(-ADULTS) : []; // who is called a child, and has said that they are none
+    const heard = young ? [...new Set([...young, ...old, ...before])].sort((a, b) => a.at - b.at) : before;
     const slur = slurs(said.text);
     if (doubt !== null && doubt < DOUBT && !young && !slur) return { ...none, role };
     const small = grave(doubt, null) ? null : (await ears.referee(said, heard, !!young)).verdict;
