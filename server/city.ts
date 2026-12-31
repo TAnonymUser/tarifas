@@ -131,7 +131,7 @@ type Person = {
   elders: number; // and for the third, if they have it and are elsewhere
   only: Only | undefined; // whether they may only listen, as we last said
   marks: string; // what colleagues have told of, as we last said, or '' for nothing at all
-  eta?: Eta | null; hope: { at: number; place: number; eta: Eta } | null; // hope: the first thing they were told
+  eta?: Eta | null; hope: { at: number; place: number; eta: Eta; mean?: number } | null; // hope: the first thing they were told
   since: number; // in the queue
   paid: Bought | null;
   first: boolean; // a friend of somebody, on their first visit: in front of those who wait (lib/friends.ts)
@@ -557,7 +557,7 @@ export class City {
         const [p] = queue.splice(i, 1);
         held.add(licence);
         Object.assign(p, { state: 'offer', licence, offered: now, hurry: 0, told: '', ticketAt: 0, spawn: null });
-        if (p.hope && !this.vip(p)) this.io.waited?.(p.hope.place, p.hope.eta, (now - p.hope.at) / 60_000); // whoever buys a pass meanwhile goes past the queue: what we said was about something else
+        if (p.hope && !this.vip(p)) this.io.waited?.(p.hope.place, p.hope.eta, (now - p.hope.at) / 60_000), p.hope.mean !== undefined && this.pace.took(now, (now - p.hope.at) / 60_000, p.hope.mean); // whoever buys a pass meanwhile goes past the queue: what we said was about something else
         p.hope = null;
         return true;
       };
@@ -613,7 +613,7 @@ export class City {
     queue.forEach((p, i) => {
       if (!due && p.eta !== undefined) return;
       p.eta = told[i] || null;
-      if (p.eta) p.hope ||= { at: now, place: i + 1, eta: p.eta };
+      if (p.eta) p.hope ||= { at: now, place: i + 1, eta: p.eta, mean: this.pace.means[i] };
     });
   }
   /** What to show us if we are not here any more when they next call. */
