@@ -100,7 +100,7 @@ test('where they want to go, and what they say when they are put out, is recorde
   assert.deepEqual([said.slice(0, 4).every((t) => t.endsWith('Και τώρα;')), said.slice(4).sort()], [true, ['anna', 'chrysa', 'miltiadis', 'stavros'].map((w) => `${w}: ${some[0].el}`).concat(`sloane: ${some[1].en}`).sort()]);
   await voiced({ by, now }, some);
   assert.equal(asked.length, 0);
-  const { NAMES } = await import('../src/game/guests.js'), got = (await playing()).said.filter((l) => !NAMES.some((n) => n in l.say) && !Object.values(l.say).some(([file]) => file.slice(0, -4) in AGAIN)); // those came with the game
+  const { ALL: NAMES } = await import('../src/game/guests.js'), got = (await playing()).said.filter((l) => !NAMES.some((n) => n in l.say) && !Object.values(l.say).some(([file]) => file.slice(0, -4) in AGAIN)); // those came with the game
   assert.deepEqual(got.map((l) => [l.text, Object.keys(l.say).length]).sort((a, b) => +a[1] - +b[1]), [[some[1].en, 1], [some[0].el, 4]]);
   // each line is there once, and none that the game came with
   assert.equal(new Set(LATER.map((l) => l.el + l.en)).size, LATER.length);
@@ -175,11 +175,11 @@ test('what is said in Thessaloniki only came with the game: nobody pays for it, 
   assert.deepEqual(Object.keys(tower).sort(), ['anna', 'chrysa', 'miltiadis', 'stavros']);
   assert.ok(Object.values(tower).every(([file, secs]) => /^[0-9a-f]{24}\.mp3$/.test(file) && secs > 0.5));
   for (const text of ['Στο Ντεπώ, όσο πιο γρήγορα γίνεται.', 'Λίγο πιο πέρα, αν ξέρετε να πάτε στην Τούμπα.', 'Near Kapani Market.', 'Μη με το λέτε!']) assert.ok(got.has(text), text);
-  const { NAMES } = await import('../src/game/guests.js');
+  const { ALL: NAMES } = await import('../src/game/guests.js');
   assert.deepEqual((await playing('athens')).said.filter((l) => Object.entries(l.say).some(([who, say]) => !NAMES.includes(who) && say[0].endsWith('.mp3') && !(say[0].slice(0, -4) in AGAIN))), []);
 });
 test('what the rare passengers say came with the game, and the server records none of it', async () => {
-  const { BROUGHT, ways } = await import('./spoken'), { rare } = await import('./prompts'), { NAMES } = await import('../src/game/guests.js'), { statSync } = await import('node:fs'), folder = new URL('../public/spoken/', import.meta.url);
+  const { BROUGHT, ways } = await import('./spoken'), { rare } = await import('./prompts'), { ALL: NAMES } = await import('../src/game/guests.js'), { statSync } = await import('node:fs'), folder = new URL('../public/spoken/', import.meta.url);
   const lines = rare().flatMap(ways), secs = (id: string) => BROUGHT[id];
   assert.deepEqual([...new Set(lines.map((w) => w.who))].sort(), [...NAMES].sort());
   // whoever changes a line brings its recording along: npx tsx tools/said.ts guests

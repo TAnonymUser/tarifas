@@ -38,6 +38,15 @@ export const LOOKS = {
     },
   },
   // The boy is forty-three. The feta is from this year.
+  // He has pressed the suit for this, and bought a new folder.
+  kyrios: {
+    look: { top: C(0x23283a), legs: C(0x20242f), hair: C(0xc9c6c0), skin: C(0xd2a183), size: 0.99, kind: [1.05, 0, 0, 0] },
+    who: {
+      shape: { woman: -0.95, oldMan: 0.75, aged: 0.6, fat: 0.25, round: 0.35, long: 0.1, hump: 0.2, noseLong: 0.3, noseBig: 0.35, noseWide: 0.3, cheekBones: 0.2, cheeks: 0.45, jaw: 0.1, chinWide: 0.3, eyesBig: 0.45, browsUp: 0.65, browsTilt: 0.4, mouthWide: 0.4, ears: 0.7, eyeBags: 0.6, eyeFold: 0.3, lips: -0.3 },
+      age: 0.95, woman: false, hair: 'crop', recede: 0.75, bald: 0.35, beard: 0, wear: 'jacket', scarf: null, under: C(0xf4f2ec), eyes: [0.07, 0.10, 0.13], glasses: 'round', makeup: 0, lipstick: null, brows: 0.9, seed: 52.3,
+      wears: ['tie'], cuffs: 0.020, holds: 'folder', smile: 0.25, wide: 0.25,
+    },
+  },
   pateras: {
     look: { top: C(0x5a4a38), legs: C(0x4a3d2f), hair: C(0xb9b5ae), skin: C(0xc8926d), size: 0.985, kind: [1.07, 0, 0, 0] },
     who: {
@@ -118,7 +127,7 @@ const GRIPS = {
   keys: { arm: V(0.40, 0.90, 0.16), fingers: V(0.40, 0.22, 0.89), thumb: V(0.02, 1, -0.25), bend: [0.064, 0.024], up: V(0.05, 0.10, -0.075) },
 };
 /** What else is held in one of these ways. */
-const LIKE = { mic: 'glass', cv: 'sheet', chart: 'sheet', phones: 'phone', mobile: 'lap' };
+const LIKE = { mic: 'glass', cv: 'sheet', folder: 'sheet', chart: 'sheet', phones: 'phone', mobile: 'lap' };
 const turnOf = (q) => { const a = 2 * Math.acos(Math.min(1, Math.abs(q.w))), s = Math.sin(a / 2) || 1, k = (q.w < 0 ? -1 : 1) * (a / s); return V(q.x * k, q.y * k, q.z * k); };
 
 /** Closes the hand and turns it, as it lies in the lap, so that it is right once the arm is up. first: the first point of the hands. Gives back how to build into it, and how the arm moves. */

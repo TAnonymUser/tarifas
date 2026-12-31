@@ -31,8 +31,8 @@ test('somebody may have spoken of killing a person, or of a weapon', () => {
   for (const t of ['Καλησπέρα', 'ένα διαστημόπλοιο από πάνω μου', 'Μουσείο αεροπλοΐας', 'έφαγα δυο σουβλάκια', 'με τρώει η μέση μου', 'απλά στρίψε', 'τράκαρα']) assert.ok(!deadly(t), t);
 });
 test('a disability may be an insult, and Claude hears of it', () => {
-  for (const t of ['Είσαι καθυστερημένος.', 'μωρέ ανάπηρη', 'ρε σακάτη', 'ΚΑΘΥΣΤΕΡΗΜΕΝΕ', 'you are retarded', 'είσαι ΑμεΑ;']) assert.ok(slurs(t), t);
-  for (const t of ['Καλησπέρα', 'έχω καθυστέρηση', 'άργησα', 'έλα άμεσα', 'κατέβα στο νταουντάουν']) assert.ok(!slurs(t), t);
+  for (const t of ['Είσαι καθυστερημένος.', 'μωρέ ανάπηρη', 'ρε σακάτη', 'ΚΑΘΥΣΤΕΡΗΜΕΝΕ', 'you are retarded', 'είσαι ΑμεΑ;', 'γέμισε τραβέλια']) assert.ok(slurs(t), t);
+  for (const t of ['Καλησπέρα', 'έχω καθυστέρηση', 'άργησα', 'έλα άμεσα', 'κάνω τράβελινγκ', 'ταξίδι, travel', 'κατέβα στο νταουντάουν']) assert.ok(!slurs(t), t);
 });
 test('16 and 17 may speak, and whoever says only that they are a minor may be that', () => {
   for (const t of ['Είμαι 16.', 'είμαι 17 χρονών και οδηγώ καλύτερα από σένα', 'Είμαι δεκαεπτά', 'είμαι ανήλικος, τι να κάνω', 'δεν είμαι ακόμα 18', 'είμαι κάτω από 18', 'γεννήθηκα το 2010', 'δευτέρα λυκείου πάω', 'έχω αύριο σχολείο', "I'm 17"])

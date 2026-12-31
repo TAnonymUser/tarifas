@@ -1175,6 +1175,19 @@ body:not(.geared) .with-gears { display: none !important; }
   .touch .hold { min-height: 44px; padding: 5px 14px; }
 }
 @media (orientation: landscape) and (max-height: 350px) { .extras [data-do="palm"] { grid-area: 2 / 4; } .touch :is(.toast, .keys) { right: 214px; max-width: max(200px, min(276px, 100% - 430px)); } } /* here the button to talk comes up as far as that: they stand beside it */
+/* a phone held sideways, and lower still under the bars of its browser: on 30 Dec 2026 the sign, the news and the wireless together hid the street from a driver, and the GPS */
+@media (orientation: landscape) and (max-height: 430px) {
+  .touch .prompt { top: 10px; padding: 7px 14px; outline-width: 1.5px; outline-offset: -4px; }
+  .touch .prompt b { font-size: 15px; }
+  .touch .prompt.no { gap: 11px; padding-left: 12px; }
+  .touch .prompt em { min-width: 34px; font-size: 30px; line-height: 34px; }
+  .touch .onair.update:not(.late, .big) { max-width: 224px; min-height: 0; padding-block: 5px; font-size: 12.5px; line-height: 1.35; }
+  .touch .onair.update:not(.late, .big) i { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; } /* a press shows all of it */
+}
+@media (orientation: landscape) and (max-width: 760px) and (max-height: 430px) {
+  .touch .prompt { left: 190px; }
+  .touch .playing:has(.onair.update:not([hidden])) .prompt { visibility: hidden; } /* no room for both: the news goes after a few seconds */
+}
 @media (orientation: portrait) and (max-width: 380px) { .extras { grid-template-columns: repeat(4, 40px); gap: 4px; } .extras button { width: 40px; } .touch .job { max-width: calc(100% - 206px); } .touch .note b { font-size: 14px; } }
 @media (orientation: portrait) and (max-width: 340px) { .extras [data-do="window"] { display: none; } /* the passenger's note needs its place */ .touch .stats b { font-size: 22px; } .touch .job { top: 58px; max-width: calc(100% - 162px); } .touch .choices button { padding-inline: 11px; } }
 @media (orientation: landscape) and (max-width: 760px) { .touch .plate { left: calc(50% - 56px); } .touch .prompt { top: 10px; padding: 6px 14px; } } /* between the money and the buttons, and above the lines */
