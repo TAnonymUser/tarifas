@@ -16,6 +16,8 @@ test('whoever starts λύκειο next year goes to γυμνάσιο now', () =>
 test('a number is an answer when somebody else has just asked for it', () => {
   for (const q of ['Πόσο χρονών είσαι ρε;', 'Πόσων ετών είσαι;', '63 πόσο είσαι;', 'Τι ηλικία έχεις;']) for (const a of ['13', 'Δεκατρία.', '14 ρε', 'εγώ; 15', '13, και οδηγώ καλύτερα από όλους εσάς', 'Δεκατέσσερα, αλλά τι σε νοιάζει εσένα ρε φίλε', 'Γυμνάσιο πάω.'])
     assert.ok(childish(a, T, after(q)), `${q} ${a}`);
+  for (const t of ['Εγώ παιδιά είμαιιι εννιά.', 'Είμαι δώδεκααα', 'Είμαιιιι 11']) assert.ok(childish(t, T, []), t); // drawn out
+  assert.ok(!childish('Είμαιιι το 11, πού είστεεε;', T, []) && !childish('Είμαιιι 5 λεπτά μακριά', T, []));
   for (const a of ['13 λεπτά περιμένω στο ίδιο φανάρι ρε', '15 ευρώ μου έδωσε ο πελάτης τώρα']) assert.ok(!childish(a, T, after('Πόσο χρονών είσαι;')), a);
   assert.deepEqual([childish('13', T, []), childish('13', T, after('Πόσο χρονών είσαι;', 60)), childish('13', T, after('Πόσο χρονών είσαι;', 5, true)), childish('Πού είναι το 13;', T, after('Ποιος πάει Κηφισιά;')), childish('35', T, after('Πόσο χρονών είσαι;')), childish('Το 13 να πάει από την άλλη μεριά καλύτερα', T, after('Πόσο χρονών είσαι;'))], [false, false, false, false, false, false]);
 });
