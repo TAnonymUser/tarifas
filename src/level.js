@@ -37,11 +37,13 @@ const ABOVE = { bare: 'least', least: 'light', light: 'low', low: 'medium', medi
 const CLIMBS = { bare: 'least', least: 'light', light: 'phone' };
 const STORE = 'tarifas-level', DAY = 86400e3, KEEP = 14 * DAY;
 
+/** The browser of an Xbox says that it is Windows, and its card is a good one. On 31 Dec 2026 one closed the page a few seconds after the start, each time again: for want of memory, we think, and nothing took less the next time. So it is treated as a phone. */
+const CONSOLE = /\bXbox\b/.test(globalThis.navigator?.userAgent);
 /** What this machine could take the last time, for two weeks. climbed: it got there from below, and stays longer than that. trial: and has not shown yet that it can. waits: for so many days it does not try again, from `at` on. lost: it was too much for the card itself, and is not tried again. */
 const known = (() => {
   try {
     const was = JSON.parse(localStorage.getItem(STORE));
-    return LEVELS[was.level] && (was.climbed || Date.now() - was.at < KEEP) ? was : {};
+    return LEVELS[was.level] && !(CONSOLE && /ultra|high|medium|low/.test(was.level)) && (was.climbed || Date.now() - was.at < KEEP) ? was : {};
   } catch {
     return {};
   }
@@ -89,7 +91,7 @@ export const fell = /^till (open|ready|slow)$/.test(killed?.last);
 /** What was too much a moment ago is too much again: a phone begins with less then, from now on. On a computer that was closed with the browser open, the mark says nothing. */
 export const after = (level, killed) => (killed?.ago < 120 && !killed.film && /phone|light/.test(level) && BELOW[level]) || level; // over a film it was that, and the film goes (FILMS)
 // an iPad with a keyboard says that it is a Mac with a mouse, but no Mac can be touched
-const HANDHELD = TOUCH || (globalThis.navigator?.maxTouchPoints > 1 && /Mac|iPad/.test(navigator.platform));
+const HANDHELD = CONSOLE || TOUCH || (globalThis.navigator?.maxTouchPoints > 1 && /Mac|iPad/.test(navigator.platform));
 /** name: what the card calls itself, for whoever has asked it already. */
 function first(name) {
   // An iPhone does not say which one it is, and is not to be bothered for nothing while it loads

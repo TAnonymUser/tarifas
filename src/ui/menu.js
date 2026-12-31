@@ -17,7 +17,7 @@ import { secret } from './secret.js';
 import { gets, gives, why } from './move.js';
 import { mates } from './mates.js';
 import { news } from './news.js';
-import { buy, early, gained, plainOne, ticket, till } from './pay.js';
+import { buy, early, gained, plainOne, ticket, till, used } from './pay.js';
 import { Sheets } from './sheet.js';
 import { TOUCH } from './touch.js';
 import { DEAF, beforehand, chrome, elsewhere, friend, handed, leave, posted, sentWord, stay, tuck, untuck } from './where.js';
@@ -334,10 +334,10 @@ export class Menu {
     const is = JSON.stringify([paid, think && 1]);
     if (!paid || is === this.has) return; // it is told again when the city is there, and somebody may be typing in it
     this.has = is;
-    const { name, code, mail, until, fine, waits, talk = until } = paid; // talk: until when the passengers answer, or 0
+    const { name, code, mail, until, fine, waits, spent, talk = until } = paid; // talk: until when the passengers answer, or 0. spent: no longer, for they have had all the answers there are
     e.classList.toggle('fine', !!name);
     e.innerHTML = `<p><b>${name ? CREST + esc(name) : think && talk ? 'Παίζετε με κουβέντα' : 'Παίζετε χωρίς ουρά'}</b><span>${waits ? 'για 2 ώρες, από την πρώτη σας κουβέντα' : `ως ${till(name ? fine : talk || until)}`}</span></p>
-      ${name && talk - fine > 60e3 ? `<p class="then">Μετά συνεχίζετε με το απλό πάσο, ως ${till(talk)}.</p>` : ''}
+      ${spent ? `<p class="then">${used(spent)}</p>` : name && talk - fine > 60e3 ? `<p class="then">Μετά συνεχίζετε με το απλό πάσο, ως ${till(talk)}.</p>` : ''}
       ${!talk ? '<p class="then">Δεν έχει κουβέντα: οι πελάτες δεν σας απαντούν.</p>' : until - talk > 60e3 ? `<p class="then">Μετά μπαίνετε χωρίς ουρά, αλλά χωρίς κουβέντα, ως ${till(until)}.</p>` : ''}`;
     if (code) e.append(secret(code, 'Πάσο για άλλη συσκευή'), ...(mail ? [(this.elsewhere ??= another())] : []));
     if (mail) typing?.focus?.({ preventScroll: true });
