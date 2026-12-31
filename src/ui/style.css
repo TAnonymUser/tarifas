@@ -1125,11 +1125,15 @@ body:not(.geared) .with-gears { display: none !important; }
 /* the road signs to the other cities: links that lie on the boards in the street outside (street/onward.js, where the menu gets their places from), drawn alike, one em is a tenth of 336 parts of the width */
 .signs a { position: fixed; display: grid; grid-template: 1fr auto auto 1fr / 1fr auto 5.8em; column-gap: 1.4em; align-items: baseline; box-sizing: border-box; padding: 1.2em 1.2em 1.2em 1.8em; border-radius: .5em; background: var(--plate); box-shadow: inset 0 0 0 .4em #fff; color: #fff; line-height: 1; text-decoration: none; white-space: nowrap; rotate: var(--turn); visibility: hidden; opacity: 0; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; transition: scale .18s cubic-bezier(.2,1.5,.4,1), filter .18s, box-shadow .18s, opacity .4s, rotate 1.2s; --in: 0em; --down: -.293em; animation: wind 9s ease-in-out infinite; }
 .signs .up { visibility: visible; opacity: 1; }
-.signs b { grid-area: 2 / 1 / 3 / 3; color: #ffd21f; font-size: 3.05em; font-weight: 800; }
+.signs a > b { grid-area: 2 / 1 / 3 / 3; color: #ffd21f; font-size: 3.05em; font-weight: 800; }
 .signs i { grid-area: 3 / 1; font-size: 2em; font-style: normal; font-weight: 700; }
 .signs em { grid-area: 3 / 2; font-size: 2.6em; font-style: normal; font-weight: 800; font-variant-numeric: tabular-nums; }
-.signs svg { grid-area: 1 / 3 / 5 / 4; width: 100%; height: 100%; border-radius: .25em; background: #ffd21f; fill: none; stroke: var(--plate); stroke-width: 9; }
-.signs path { transition: translate .18s; }
+.signs a > svg { grid-area: 1 / 3 / 5 / 4; width: 100%; height: 100%; border-radius: .25em; background: #ffd21f; fill: none; stroke: var(--plate); stroke-width: 9; }
+.signs a > svg path { transition: translate .18s; }
+.signs span { grid-area: 1 / 3 / 5 / 4; align-self: end; justify-self: center; display: flex; align-items: center; gap: .22em; margin-bottom: .45em; color: var(--plate); font-size: 2em; font-weight: 800; font-variant-numeric: tabular-nums; }
+.signs span[hidden] { display: none; }
+.signs span svg { height: .95em; fill: currentColor; }
+.signs a:has(span:not([hidden])) > svg { padding-bottom: 2em; box-sizing: border-box; } /* the arrow goes up a little and makes room */
 @keyframes wind { /* a light one: about the post on the right, so for each degree the middle goes as far as --in and --down say */
   14% { transform: translate(calc(var(--in) * .55), calc(var(--down) * .55)) rotate(.55deg); }
   29% { transform: translate(calc(var(--in) * -.4), calc(var(--down) * -.4)) rotate(-.4deg); }
@@ -1139,7 +1143,7 @@ body:not(.geared) .with-gears { display: none !important; }
   88% { transform: translate(calc(var(--in) * -.2), calc(var(--down) * -.2)) rotate(-.2deg); }
 }
 .signs a:not(.past):is(:hover, :focus-visible, :active) { animation-play-state: paused; }
-@media (hover: hover) { .signs a:hover { scale: 1.07; filter: brightness(1.12); } .signs a:hover path { translate: 5px -5px; } }
+@media (hover: hover) { .signs a:hover { scale: 1.07; filter: brightness(1.12); } .signs a:hover > svg path { translate: 5px -5px; } }
 .signs a:focus-visible { outline: 3px solid #ffd21f; outline-offset: 3px; }
 .signs a:active { scale: .96; filter: brightness(.9); transition-duration: .06s; }
 .signs .past { animation: past .75s cubic-bezier(.7,0,.9,.5) forwards; }

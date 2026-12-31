@@ -70,11 +70,12 @@ function old({ money, stars, secs, rank, spot }) {
 
 /** The start page of another city, with what this address says about a friend. */
 const to = (id) => SIGNS[id].path + (window.trying ? esc(location.search) : friend() ? `?f=${esc(friend())}` : '');
+const ONE = '<svg viewBox="0 0 12 20"><circle cx="6" cy="3.6" r="3.4"/><path d="M0 11.5a3.5 3.5 0 0 1 3.5-3.5h5a3.5 3.5 0 0 1 3.5 3.5V20H0Z"/></svg>';
 /** Where else one can drive: road signs over the street outside, one for each city. A link like any other: whoever wants it in a new tab gets it. The post stands in the street: street/onward.js. */
 function signs() {
   const open = onwards(CITY.id, document.documentElement.dataset.cities);
   if (!open.length) return '';
-  return `<nav class="signs" aria-label="Άλλη πόλη">${open.map(({ id, km }) => `<a href="${to(id)}" data-city="${id}"><b>${SIGNS[id].sign}</b> <i lang="en">${SIGNS[id].latin}</i> <em>${km}</em><svg viewBox="-29 -44 58 88"><path d="M-14 14 14-14M-8-14H14V8"/></svg></a>`).join('')}</nav>`;
+  return `<nav class="signs" aria-label="Άλλη πόλη">${open.map(({ id, km }) => `<a href="${to(id)}" data-city="${id}"><b>${SIGNS[id].sign}</b> <i lang="en">${SIGNS[id].latin}</i> <em>${km}</em><svg viewBox="-29 -44 58 88"><path d="M-14 14 14-14M-8-14H14V8"/></svg><span role="img" hidden>${ONE}<b></b></span></a>`).join('')}</nav>`;
 }
 
 /** The same in words, right under the start button: the road sign alone was taken for scenery, also by those who looked for the other city (29 Dec 2026). */
@@ -88,6 +89,15 @@ function change() {
 /** Who else is driving: the name of the city along the upper edge of the disc, those in the other cities along the lower one. Where there is no room for a disc all of it stands in two lines. */
 const DISC = `<figure class="others" hidden><figcaption><b>${SIGNS[CITY.id].is}</b><span>Παίζουν τώρα <strong></strong></span><small></small></figcaption><div class="athens"></div>
   <svg class="rim" aria-hidden="true" viewBox="0 0 320 320"><path id="rim-up" d="M32 160a128 128 0 0 1 256 0"/><path id="rim-down" d="M14.5 160a145.5 145.5 0 0 0 291 0"/><text><textPath href="#rim-up" startOffset="50%">${SIGNS[CITY.id].sign}</textPath></text><text class="far"><textPath href="#rim-down" startOffset="50%"></textPath></text></svg></figure>`;
+/** On each road sign, how many drive in that city now. Nothing while the server says 0, which is also what it says of one or two, or while it does not answer. */
+export function crowd(links, towns) {
+  for (const a of links) {
+    const n = towns?.[a.dataset.city] || 0, e = a.querySelector('span');
+    e.hidden = !n;
+    e.setAttribute('aria-label', `Παίζουν τώρα ${n}`);
+    e.querySelector('b').textContent = n;
+  }
+}
 /** Those in the other cities. towns: how many drive in each, this one among them. One other city is called by its name. */
 export function beyond(towns, here) {
   const all = Object.entries(towns || {}).filter(([id, n]) => id !== mapOf(here) && n > 0), n = all.reduce((sum, [, k]) => sum + k, 0);
@@ -408,6 +418,7 @@ export class Menu {
       f.hidden = !n;
       for (const a of this.streams) tell(a, +streams || 0, a.parentElement.matches('.foot'));
       this.high();
+      crowd(this.links, towns);
       const far = beyond(towns, CITY.id);
       this.at('.others strong').textContent = `${n} ταρίφες`;
       for (const e of f.querySelectorAll('small, .far textPath')) e.textContent = far;
