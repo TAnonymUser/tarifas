@@ -42,7 +42,7 @@ export function mates(sheets, from, street) {
   const e = sheets.show('mates', from, '<div class="page"><h2>Φίλοι</h2><p>Οι φίλοι σας βλέπουν πότε οδηγείτε, σε ποια πόλη και σε ποιο ταξί. Τίποτα άλλο.</p></div>'), page = e.querySelector('.page');
   const slow = page.appendChild(el('p', 'slow', 'Μια στιγμή…')), parts = [asks, friends].map((html) => [page.appendChild(el('section', '')), html]);
   slow.setAttribute('role', 'status');
-  const add = street && page.appendChild(el('section', 'add', `<h3>Νέος φίλος</h3><p>Στείλτε αίτημα σε ένα ταξί που οδηγεί τώρα εδώ.</p><div class="near"></div><form><input name="cab" inputmode="numeric" pattern="[0-9]*" maxlength="3" autocomplete="off" aria-label="Αριθμός ταξί" placeholder="Αριθμός"><button>Αίτημα</button></form><p role="status"></p>`));
+  const add = street && page.appendChild(el('section', 'add', `<h3>Νέος φίλος</h3><p>Στείλτε αίτημα σε ένα ταξί που οδηγεί τώρα εδώ.</p><div class="near"></div><form><input name="cab" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" aria-label="Αριθμός ταξί" placeholder="Αριθμός"><button>Αίτημα</button></form><p role="status"></p>`));
   const own = street?.room && page.appendChild(company(street.room, street.onUse));
   parts.push([page.appendChild(el('section', '')), blocked]);
   const shy = page.appendChild(el('button', 'switch', '<span>Χωρίς αιτήματα από άλλους</span><i></i>'));

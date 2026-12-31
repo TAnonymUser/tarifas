@@ -10,11 +10,11 @@ import { handy } from './handy';
 import { GUARDS } from './shield';
 
 export const FREE = 20; // how many licences a city has, until an admin says otherwise
-export const MOST = 200; // 150 until 29 Dec 2026, and the most that an admin can say. The numbers above it are for those with a pass, who get in also when all licences are taken
+export const MOST = 1000; // 200 until 30 Dec 2026, and the most that an admin can say. A city server or a website from before takes any higher number for none at all and gives FREE licences, so nobody may say one before all of them are newer, nor go back to an older version after that. The numbers above it are for those with a pass, who get in also when all licences are taken
 export const LAST = CABS; // the highest number there is in any city
-const SPARE = 20, ROOM = 170;
-/** How many a city holds in any case, with and without a pass, which is also its highest number: 170, as since 28 Dec 2026, and more only where an admin gives more licences than 150, because then its machine has the room. */
-export const holds = (licences: number) => Math.min(LAST, Math.max(ROOM, licences + SPARE));
+const SPARE = 20, SHARE = 0.1, ROOM = 170;
+/** How many a city holds in any case, with and without a pass, which is also its highest number: 170, as since 28 Dec 2026, and more only where an admin gives more licences than 150, because then its machine has the room: twenty more than those, or a tenth where that is more. */
+export const holds = (licences: number) => Math.min(LAST, Math.max(ROOM, licences + Math.max(SPARE, Math.ceil(licences * SHARE))));
 export const STANDS = ['on', 'ending', 'off'] as const; // of three friends for a pass
 export const DAILY = 200; // the most passes in a day that friends can bring
 export const TASTES = 20000; // the most answers in a day that an admin can give away to those who are new. Each costs about 0.6 cents
