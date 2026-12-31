@@ -10,7 +10,7 @@ import { AIR, RULES } from './wire.js';
 import { open } from './workshop.js';
 
 export const OFTEN = 1 / 10; // of all who wait at the kerb, until this player has met them all. One in five while there were three of them; with eight in Athens the owner wants them rarer
-export const PAID = 1 / 100; // of all who wait, while an advertiser has a passenger here whom this player has not met yet (`sponsor` in guests.js): as rare as one of the others was while there were ten in Athens, for the owner wants few to meet them. It stays when more of those come. Each comes once
+export const PAID = 1 / 110; // of all who wait, while an advertiser has a passenger here whom this player has not met yet (`sponsor` in guests.js): as rare as one of the eleven others is in Athens, for the owner wants few to meet them. Each comes once
 const LINGERS = 20; // seconds that the link of such a one stays after the ride: at the wheel hardly anybody opens it
 const MET = 'tarifas-guests'; // kept in the browser, for all cities together: each comes once
 const GIFT = 'tarifas-gift', DAY = 86400e3, NEVER = 9e15; // from when on whoever leaves a pass may come again to a driver who has met them and got none, in ms since 1970

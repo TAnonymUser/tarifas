@@ -342,10 +342,10 @@ const { LOOKS } = await import('../cab/guests.js');
 /** An advertiser's passenger, who is in no release: like one of the others, and with a `sponsor`. */
 const lent = (t) => { GUESTS.lent = { ...GUESTS.airbnb, sponsor: true }, LOOKS.lent = LOOKS.airbnb; NAMES.push('lent'); t.after(() => (delete GUESTS.lent, delete LOOKS.lent, NAMES.splice(NAMES.indexOf('lent'), 1))); return { guest: 'lent', pack: 'p1', name: 'Κουλούρια', link: 'https://koulouria.gr', small: 'Με σουσάμι' }; };
 test('the passenger of an advertiser comes only while our server says so, and once', (t) => {
-  const s = lent(t), r = cab({ met: NAMES.filter((n) => n !== 'lent') }), { f } = r, share = (n = 4000) => Array.from({ length: n }, (_, i) => f.rare.next(KERB, 1, i / n)?.guest).filter((g) => g === 'lent').length / n; // every luck once
+  const s = lent(t), r = cab({ met: NAMES.filter((n) => n !== 'lent') }), { f } = r, share = (n = 4400) => Array.from({ length: n }, (_, i) => f.rare.next(KERB, 1, i / n)?.guest).filter((g) => g === 'lent').length / n; // every luck once
   assert.equal(share(), 0, 'by themselves they never do');
   f.g.record.sponsors = [s];
-  assert.equal(share(), PAID), assert.equal(PAID, 1 / 100, 'one in a hundred, however many others there are (README.md, on adverts)');
+  assert.equal(share(), PAID), assert.equal(1 / PAID, NAMES.filter((n) => n !== 'lent').length / OFTEN, 'as rare as each of the others');
   f.done = 0, assert.equal(share(200), 0, 'not on the first ride'), (f.done = 5);
   f.g.record.sponsors = [{ ...s, until: Date.now() - 1 }], assert.equal(share(200), 0, 'over');
   f.g.record.sponsors = [{ ...s, guest: 'nobody' }], assert.equal(share(200), 0, 'one whom this page does not know');
