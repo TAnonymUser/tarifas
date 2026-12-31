@@ -12,6 +12,6 @@ test('the dearest stands first and is chosen, unless there is a price that is on
   assert.deepEqual(choices({}).list, []);
 });
 test('who talks to the passengers already is not told that a pass brings it', () => {
-  assert.equal(brings(true).length, 3);
+  assert.equal(brings(true).length, 4);
   assert.deepEqual(brings(false), brings(true).slice(0, 1));
 });

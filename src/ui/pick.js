@@ -2,7 +2,7 @@
 import { lasts } from '../game/lasts.js';
 import { esc } from './bits.js';
 import { TICKET, write } from './finer.js';
-import { euros, MOVES, once, REAL, WAY } from './pay.js';
+import { euros, MOVES, once, REAL, SAYS, WAY } from './pay.js';
 
 /** Whether this browser can pay with Apple Pay in Stripe's form, which stands in a frame there: that takes Safari 17, the first one that knows a popover. */
 const apple = () => {
@@ -23,10 +23,10 @@ export function choices({ passes = [], fine }) {
   return { list, first: list.find((p) => p.was) || list[0] };
 }
 
-/** What every pass brings. plain: the passengers do not talk to them yet, so that comes with it as well. Each of them fits on one line of a phone. */
+/** What every pass brings. plain: the passengers do not talk to them yet, so that comes with it as well. Each of them fits on one line of a phone, except for how much talking it is good for: what comes after that has to stand with it. */
 export const brings = (plain) => [
   '<b>Μπαίνετε αμέσως,</b> χωρίς ουρά',
-  ...(plain ? ['<b>Μιλάτε με τους πελάτες,</b> κι απαντούν', '<b>Έξτρα λεφτά</b> για κάθε καλή ιστορία'] : []),
+  ...(plain ? ['<b>Μιλάτε με τους πελάτες,</b> κι απαντούν', `<b>Ως ${SAYS},</b> μετά χωρίς κουβέντα`, '<b>Έξτρα λεφτά</b> για κάθε καλή ιστορία'] : []),
 ];
 
 export class Pick {
