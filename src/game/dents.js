@@ -16,7 +16,7 @@ const TIMES = 3, LATER = 4; // how often a driver is told where it is put right,
 
 /** Four sides as one number, for the card and for the city: 0 is a cab without a mark. */
 export const packed = (all) => (all ? all.reduceRight((n, l) => n * 3 + l, 0) : 0);
-export const LAST = 80;
+// LAST in cars.js is all four of them dented
 /** And back. */
 export const unpacked = (n) => SIDES.map((_, i) => Math.floor(n / 3 ** i) % 3);
 export const valid = (all) => Array.isArray(all) && all.length === SIDES.length && all.every((l) => l === 0 || l === 1 || l === 2);

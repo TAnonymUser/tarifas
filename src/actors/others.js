@@ -1,7 +1,6 @@
 // The other players' cabs. The city says ten times a second where they are; here they are drawn a moment late, on their way between two places we know.
 
-import { heard as worn } from '../game/cars.js';
-import { LAST } from '../game/dents.js';
+import { heard as worn, LAST } from '../game/cars.js';
 import { BOTH } from '../game/flow.js';
 import { delay, easing, heard, settle, where } from './track.js';
 

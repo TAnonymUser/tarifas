@@ -4,7 +4,7 @@ import { test } from 'node:test';
 
 const kept = {};
 globalThis.localStorage = { getItem: (k) => kept[k] ?? null, setItem: (k, v) => (kept[k] = v), removeItem: (k) => delete kept[k] };
-const { cost, DENT, Dents, FREE, keeps, LAST, packed, SCRATCH, sideOf, unpacked } = await import('./dents.js'), { Garage } = await import('./garage.js');
+const { cost, DENT, Dents, FREE, keeps, packed, SCRATCH, sideOf, unpacked } = await import('./dents.js'), { Garage } = await import('./garage.js'), { LAST } = await import('./cars.js');
 
 const CLEAN = [0, 0, 0, 0], AHEAD = [1, 0], wall = (own, way = AHEAD) => ({ force: own, own, kind: 'wall', way });
 function cab({ done = 20, x = 0, z = 0, h = 0 } = {}) {
