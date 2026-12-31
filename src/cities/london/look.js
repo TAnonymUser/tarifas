@@ -5,7 +5,7 @@ import { folk } from './terrace-look.js';
 import talk from './talk.js';
 
 export default {
-  lean: [0, 0],
+  lean: [-0.0544, 0.007],
   seen: [],
   life, march, folk,
   metro: null,

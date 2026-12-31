@@ -18,10 +18,10 @@ const FULL = 3, SMALLER = 0.85;
 const _v = new THREE.Vector3();
 /** Where all of it hangs for so many cities, in metres, as `camera` sees it from a cab at `car`. room: how many pixels the poster takes on the left. kerb(x, z): how far to the right of there the pavement begins. */
 function hang(cities, room, car, camera, kerb) {
-  const { right, up, s: one } = innerWidth < innerHeight ? TALL : WIDE, s = one * (cities > FULL ? SMALLER : 1), w = BOARD.w * s, sharp = innerHeight / 2 / Math.tan((camera.fov * Math.PI) / 360), c = Math.cos(car.h), n = Math.sin(car.h), at = (a, r) => [car.x + c * a - n * r, car.z + n * a + c * r];
+  const { right, up, s: one } = innerWidth < innerHeight ? TALL : WIDE, s = one * (cities > FULL ? SMALLER : 1), w = BOARD.w * s, sharp = innerHeight / 2 / Math.tan((camera.fov * Math.PI) / 360), c = Math.cos(car.h), n = Math.sin(car.h), T = turn(), at = (a, r) => [car.x + c * a - n * r * T, car.z + n * a + c * r * T]; // r: to the right as one sees it, which where they drive on the left is over the other half of the street: the name of the game is on the left everywhere
   camera.updateMatrixWorld();
-  const eye = camera.position, free = (room + CLEAR - innerWidth / 2) / sharp + w / 2 / AHEAD, ray = _v.set(Math.max(right, free), up, -1).applyQuaternion(camera.quaternion), far = AHEAD / (ray.x * c + ray.z * n), [mx, my, mz] = [eye.x + ray.x * far, eye.y + ray.y * far, eye.z + ray.z * far];
-  const ahead = (mx - car.x) * c + (mz - car.z) * n, middle = (mz - car.z) * c - (mx - car.x) * n;
+  const eye = camera.position, free = (room + CLEAR - innerWidth / 2) / sharp + w / 2 / AHEAD, ray = _v.set(T * Math.max(right, free), up, -1).applyQuaternion(camera.quaternion), far = AHEAD / (ray.x * c + ray.z * n), [mx, my, mz] = [eye.x + ray.x * far, eye.y + ray.y * far, eye.z + ray.z * far];
+  const ahead = (mx - car.x) * c + (mz - car.z) * n, middle = T * ((mz - car.z) * c - (mx - car.x) * n);
   const step = (BOARD.h + BOARD.gap) * s, high = cities * step - BOARD.gap * s, low = my + (BOARD.h * s) / 2 - high; // more than one: the first is where a single one would be
   const side = Math.max(kerb(...at(ahead, 0)) + BEHIND, middle + w / 2 + LEAVE + POST), from = middle - w * 0.36, rows = Array.from({ length: cities }, (_, k) => low + (cities - 1 - k) * step);
   return {
@@ -74,7 +74,7 @@ export class Onward {
   }
   stand(room) {
     const { car, nav, city, camera } = this.g, { things } = this.st, { s, at, ahead, side, from, top, boards, arms } = hang(this.to.length, room, car, camera, (x, z) => this.kerb(nav, x, z));
-    const [x, z] = at(ahead, side), foot = city.H(x, z), h = car.h + Math.PI, [ax, az] = at(ahead + 0.1, from);
+    const [x, z] = at(ahead, side), foot = city.H(x, z), h = car.h + Math.PI, [ax, az] = at(ahead + 0.1, turn() < 0 ? side : from);
     this.post = things.put('onwardPost', x, foot, z, h, { s: [1, top - foot, 1], blob: [0.6, 0.6] });
     this.hung = boards;
     this.boards = boards.map(({ at: [bx, bz], y }, k) => things.put(`onward${k}`, bx, y, bz, h, { s })).filter(Boolean);
@@ -82,12 +82,12 @@ export class Onward {
     this.all = [this.post, ...this.boards, ...arms.map((y) => things.put('onwardArm', ax, y, az, car.h, { s: [1, 1, side - from] }))].filter(Boolean);
     this.solid = [{ x, z, h, len: POST * 2, hw: POST, is: 'post' }];
   }
-  /** Metres from here to the kerb on the right, or to where people walk if there is a bicycle path before that. */
+  /** Metres from here to the kerb on the right as one sees it, or to where people walk if there is a bicycle path before that. */
   kerb(nav, x, z) {
     const { car } = this.g, on = nav.under({ x, z, deck: car.deck }, 25);
     if (!on) return KERB;
-    const right = (x - on.x) * -Math.sin(car.h) + (z - on.z) * Math.cos(car.h);
-    const [, , dx, dz] = nav.at(on.e, on.s, 1), side = dx * Math.cos(car.h) + dz * Math.sin(car.h) > 0 ? 1 : -1;
+    const right = turn() * ((x - on.x) * -Math.sin(car.h) + (z - on.z) * Math.cos(car.h));
+    const [, , dx, dz] = nav.at(on.e, on.s, 1), side = dx * Math.cos(car.h) + dz * Math.sin(car.h) > 0 ? turn() : -turn();
     return on.e.hw - right + (nav.beyond(on.e, side)?.[0] || 0);
   }
 }
