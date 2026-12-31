@@ -30,7 +30,7 @@ const WRONG = { attack: 'προσβολή ή επίθεση σε άλλον πα
 const OTHERS = { attack: 'βρισιές ή απειλές', hate: 'μίσος', filth: 'χυδαιότητες', contact: 'προσωπικά στοιχεία', press: 'επίμονο φλερτ' }; // the same, for those who hear that somebody was cut
 const LOST = 9, SEEN = 5000; // seconds for which the others read that somebody was cut, and milliseconds after which they have read it, whatever comes then
 const YEARS = 3 * 365 * 86400; // from here on it is for good
-const EXTREMISM = 'Ασύρματος: το AI έκοψε έναν για πάντα, για εξτρεμισμό. Υποστήριξε τους ναζί ή τη Χρυσή Αυγή.'; // the same for good (lib/shield.ts). Kasidiaris counts as well, but nothing that players read names him (the owner, 31 Dec 2026)
+const EXTREMISM = 'Άλλος οδηγός, όχι εσείς, έχασε τον ασύρματο για πάντα: υποστήριξε τους ναζί ή τη Χρυσή Αυγή.'; // the same for good (lib/shield.ts). Not them: one took it for a word about themselves on 31 Dec 2026. Kasidiaris counts as well, but nothing that players read names him (the owner, 31 Dec 2026)
 const TWICE = 'δεύτερη προσβολή σε άλλον οδηγό μέσα σε 10 λεπτά'; // where neither was clear enough alone
 const WORST = 'Για ρατσισμό, ομοφοβία, απειλές, βρισιές για μάνες και επιθέσεις σε παιδιά κλείνει για μία μέρα από την πρώτη φορά.'; // why it is a day and no hour
 const PRESS = 'επίμονο φλερτ σε οδηγό που δεν το θέλει'; // a compliment passes, and so do two
