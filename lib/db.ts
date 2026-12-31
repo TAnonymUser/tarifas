@@ -13,7 +13,7 @@ async function open(): Promise<Db | null> {
   if (url) {
     const [{ default: postgres }, { drizzle }] = await Promise.all([import('postgres'), import('drizzle-orm/postgres-js')]);
     // prepare: false, because pooled connections do not keep prepared statements
-    // jit: Postgres gets ready to compile whatever it takes for a big question, and for the friends of everybody at the wheel, asked several times a second, that took longer than the answer
+    // jit: `numbers()` in lib/mates.ts needs it off. Postgres takes that question for a very big one and would compile it each time, several times a second: 15 to 20 ms for an answer of 2
     return drizzle({ client: postgres(url, { prepare: false, max: +(process.env.DB_POOL || 5), idle_timeout: 20, connect_timeout: 8, connection: { jit: 'off' } }), schema }) as unknown as Db;
   }
   if (process.env.VERCEL) return null; // the game runs without one, but nobody can talk and nothing is kept
