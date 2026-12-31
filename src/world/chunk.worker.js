@@ -1,5 +1,6 @@
 // Turns chunk files into GPU-ready geometry off the main thread.
 import earcut from 'earcut';
+import '../turned.js';
 import { GROUND } from '#ground';
 import { X0, Z0, CHUNK, CELL, SOUTH, DYTIKA, central, makeHeight, pointInRing, rnd, TINTS, tintIndex, yard } from '../../tools/geo.mjs';
 import { apace } from '../apace.js';

@@ -2,6 +2,7 @@
 // grade -> enlarged and sharpened for the screen. Which of these a machine gets is in level.js.
 import * as THREE from 'three';
 import { angle } from './angle.js';
+import { turn } from './side.js';
 import { U } from './world/materials.js';
 import { chosen, higher, holds, LEVEL, LEVELS, LIGHT, lower, meant, PLATES, SCALE, settle, SIXTY, SMALL, TRIAL } from './level.js';
 import { Pace } from './picture/pace.js';
@@ -319,7 +320,7 @@ const sharpens = (read) => /* glsl */ `
   /** Two throws of the dice, so that most specks are faint and few are strong. */
   float speck(uvec3 v){ v = v * 1664525u + 1013904223u; v.x += v.y * v.z; v.y += v.z * v.x; v.z += v.x * v.y; v ^= v >> 16u; v.x += v.y * v.z; v.y += v.z * v.x; return float(v.x >> 8u) / 16777216. + float(v.y >> 8u) / 16777216. - 1.; }
   void main(){
-    ivec2 p = ivec2(gl_FragCoord.xy), last = textureSize(t, 0) - 1;
+    ivec2 p = ivec2(gl_FragCoord.xy), last = textureSize(t, 0) - 1;${turn() < 0 ? ' p.x = last.x - p.x;' : ''}
     #define S(x, y) ${read}.rgb
     vec3 e = S(0, 0), b = S(0, -1), d = S(-1, 0), f = S(1, 0), h = S(0, 1), lo = min(min(b, d), min(f, h)), hi = max(max(b, d), max(f, h));
     vec3 lobe = max(-min(lo, e) / (4. * hi + 1e-4), (1. - max(hi, e)) / (4. * lo - 4.0001));

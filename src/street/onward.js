@@ -4,6 +4,7 @@
 // screen that comes between the two (ui/door.js), and nobody meets it in the street (the owner, 26 Dec 2026).
 import * as THREE from 'three';
 import { angle } from '../angle.js';
+import { turn } from '../side.js';
 
 export const AWAY = 4; // so many boards have room on the printed sheet (kit.js)
 export const BOARD = { w: 3.9, h: 1.3, gap: 0.12 }; // metres, before it is made larger
@@ -30,10 +31,10 @@ function hang(cities, room, car, camera, kerb) {
   };
 }
 /** Where the camera sees a place, in pixels. */
-const seen = (camera) => (x, y, z) => { _v.set(x, y, z).project(camera); return [((_v.x + 1) / 2) * innerWidth, ((1 - _v.y) / 2) * innerHeight]; };
+const seen = (camera) => (x, y, z) => { _v.set(x, y, z).project(camera); return [((turn() * _v.x + 1) / 2) * innerWidth, ((1 - _v.y) / 2) * innerHeight]; };
 /** The boards as the menu wants them: { left, right, top, bottom, turn } in pixels. */
 const onScreen = (camera, boards) => boards.map(({ at: [x, z], y, half, tall }) => {
-  const see = seen(camera), [l, r] = [-1, 1].map((k) => [0, tall].map((up) => see(x + half[0] * k, y + up, z + half[1] * k)));
+  const see = seen(camera), [l, r] = [-turn(), turn()].map((k) => [0, tall].map((up) => see(x + half[0] * k, y + up, z + half[1] * k)));
   return { left: (l[0][0] + l[1][0]) / 2, right: (r[0][0] + r[1][0]) / 2, top: (l[1][1] + r[1][1]) / 2, bottom: (l[0][1] + r[0][1]) / 2, turn: Math.atan2(r[0][1] - l[0][1], r[0][0] - l[0][0]) };
 });
 /** The same before there is a street, for the picture that is there until then (app/(game)/still.tsx). lean: how the driver's view is turned where a shift begins, up and to the side (LOOK.lean). kerb: as for hang(), where something is between the street and the pavement (LOOK.kerb).

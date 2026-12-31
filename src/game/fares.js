@@ -46,6 +46,7 @@ import { Smell } from './souvlaki.js';
 import { inFront } from './guests.js';
 import { gapBy, half } from '../world/halfup.js';
 import { dressed, quarter, theirs } from '../world/quarters.js';
+import { right, turn } from '../side.js';
 
 /** How far ahead of the middle of the cab the door is at which somebody gets in and out, in metres. */
 const door = (p) => (inFront(p) ? 0.15 : -0.75);
@@ -476,7 +477,7 @@ export class Fares {
   /** On which side of the cab. */
   hand(p) {
     const { car } = this.g;
-    return -(p.x - car.x) * Math.sin(car.h) + (p.z - car.z) * Math.cos(car.h) > 0 ? 'δεξιά' : 'αριστερά';
+    return -(p.x - car.x) * Math.sin(car.h) + (p.z - car.z) * Math.cos(car.h) > 0 === right(1) ? 'δεξιά' : 'αριστερά';
   }
   drop(p) {
     this.pair?.drop(p);
@@ -839,7 +840,7 @@ export class Fares {
   }
   /** Ahead, behind, left or right of the driver, in words. */
   bearing(x, z) {
-    const { car } = this.g, a = Math.atan2(z - car.z, x - car.x) - car.h, u = Math.cos(a), v = Math.sin(a);
+    const { car } = this.g, a = Math.atan2(z - car.z, x - car.x) - car.h, u = Math.cos(a), v = turn() * Math.sin(a);
     return Math.abs(u) > Math.abs(v) ? (u > 0 ? ['Ευθεία μπροστά σας', 'Straight ahead of you'] : ['Πίσω σας', 'Behind you']) : v > 0 ? ['Στα δεξιά σας', 'To your right'] : ['Στα αριστερά σας', 'To your left'];
   }
 
@@ -1185,7 +1186,7 @@ export class Fares {
     const x = p.x - camera.position.x, y = city.H(p.x, p.z) + 2.35 - camera.position.y, z = p.z - camera.position.z;
     const ahead = -(x * m[8] + y * m[9] + z * m[10]);
     if (ahead < 1) return hud.flag(null);
-    hud.flag(((x * m[0] + y * m[1] + z * m[2]) / ahead) * lens[0], ((x * m[4] + y * m[5] + z * m[6]) / ahead) * lens[5]);
+    hud.flag((turn() * (x * m[0] + y * m[1] + z * m[2]) / ahead) * lens[0], ((x * m[4] + y * m[5] + z * m[6]) / ahead) * lens[5]);
   }
   /** A question about the way. kind: place, turn, right (am I going right?) or far. */
   ask(kind) {

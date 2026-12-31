@@ -16,6 +16,7 @@ import { brief } from '../game/onair.js';
 import { SWAP } from '../game/remarks.js';
 import { pageOf } from '../game/updates.js';
 import { APPLE } from '../level.js';
+import { flat, turn, way } from '../side.js';
 
 export { FONT };
 const BROKEN = {
@@ -40,9 +41,10 @@ const DOOR = 'M4 3h9v2H6v14h7v2H4zM15.6 7.4 20.2 12l-4.6 4.6-1.4-1.4 2.2-2.2H9v-
 const NEAR = 45; // metres to a turn, from where on the sign is yellow
 const ARROW = 'M12 98V54Q12 32 34 32H56V8L94 42 56 76V54H38Q36 54 36 58V98Z'; // round the corner
 /** An arrow of so many pixels, drawn onto its canvas once more. */
-function sketch(c, turn, size, ink) {
+/** next: the turn, as the map has it. */
+function sketch(c, next, size, ink) {
   c.width = c.height = size;
-  arrow(c.getContext('2d'), turn, size / 2, size / 2, size * 0.94, ink);
+  arrow(flat(c.getContext('2d')), next && { ...next, side: turn() * next.side }, size / 2, size / 2, size * 0.94, ink);
 }
 
 export class Hud {
@@ -438,7 +440,7 @@ export const SMALL = 0.17, TINY = 0.05; // pixels to a metre: with fewer the map
 export function chart(g, nav, { x, z, k }, [W, H], { sea, known = [], shut = [], taken = () => [] }) {
   g.fillStyle = '#efe6cf';
   g.fillRect(0, 0, W, H);
-  const X = (a) => (a - x) * k + W / 2, Z = (b) => (b - z) * k + H / 2;
+  const X = (a) => turn() * (a - x) * k + W / 2, Z = (b) => (b - z) * k + H / 2;
   if (sea) {
     g.beginPath();
     for (const ring of sea) for (let i = 0; i < ring.length; i += 2) i ? g.lineTo(X(ring[i]), Z(ring[i + 1])) : g.moveTo(X(ring[i]), Z(ring[i + 1]));
@@ -521,7 +523,7 @@ export function chart(g, nav, { x, z, k }, [W, H], { sea, known = [], shut = [],
   for (const e of [...best.values()].sort((a, b) => a.cls - b.cls || b.len - a.len)) {
     const [mx, mz, dx, dz] = nav.at(e, e.len / 2, 1), a = X(mx), b = Z(mz), t = nav.names[e.name][0], w = g.measureText(t).width;
     if (a < 10 || a > W - 10 || b < 10 || b > H - 10 || !free(a, b, w * 0.42)) continue;
-    let r = Math.atan2(dz, dx);
+    let r = Math.atan2(dz, turn() * dx);
     if (Math.abs(r) > Math.PI / 2) r += Math.PI;
     g.save();
     g.translate(a, b);
@@ -545,7 +547,7 @@ function cab(g, a, b, h, size = 1) {
   g.beginPath();
   g.arc(0, 0, 46, 0, 7);
   g.fill();
-  g.rotate(h);
+  g.rotate(way(h));
   g.fillStyle = '#da2e1c';
   g.strokeStyle = '#fff';
   g.lineWidth = 3;
@@ -605,7 +607,7 @@ export class PaperMap {
     this.pieces = pieces; // who has the whole map, as the one in /admin does, has none
     this.car = car;
     this.c = el('canvas', 'map');
-    this.g = this.c.getContext('2d', WITHOUT);
+    this.g = flat(this.c.getContext('2d', WITHOUT));
     this.spot = el('div', 'spot', '<p></p><b></b><p></p><button>Πάμε</button>');
     this.spot.setAttribute('role', 'dialog');
     this.shut = el('button', 'fold', `✕ Κλείσιμο${cap('b', 'M')}`);
@@ -630,9 +632,9 @@ export class PaperMap {
       down.set(e.pointerId, [e.clientX, e.clientY]);
       const [u, v, now] = grip(), { view } = this, box = this.c.getBoundingClientRect(), cx = box.x + box.width / 2, cy = box.y + box.height / 2;
       // what was under the fingers stays under them
-      const wx = view.x + (x - cx) / view.k, wz = view.z + (y - cy) / view.k;
+      const wx = view.x + (turn() * (x - cx)) / view.k, wz = view.z + (y - cy) / view.k;
       if (far > 20 && now > 20) view.k = Math.min(1.6, Math.max(LEAST, (view.k * now) / far));
-      view.x = wx - (u - cx) / view.k;
+      view.x = wx - (turn() * (u - cx)) / view.k;
       view.z = wz - (v - cy) / view.k;
       this.moved();
     });
@@ -666,7 +668,7 @@ export class PaperMap {
   }
   /** With the sticks of a controller. x and y: pixels over the paper. by: so many times as large. */
   push(x, y, by) {
-    this.view.x += x / this.view.k;
+    this.view.x += (turn() * x) / this.view.k;
     this.view.z += y / this.view.k;
     this.zoom(by);
     this.moved();
@@ -702,7 +704,7 @@ export class PaperMap {
   }
   /** A tap on the paper. With a GPS and nobody in the back that is where it leads to, and a tap on the pin takes it out again. */
   pin(u, v) {
-    const { guide, view } = this, box = this.c.getBoundingClientRect(), x = view.x + (u - box.x - box.width / 2) / view.k, z = view.z + (v - box.y - box.height / 2) / view.k;
+    const { guide, view } = this, box = this.c.getBoundingClientRect(), x = view.x + (turn() * (u - box.x - box.width / 2)) / view.k, z = view.z + (v - box.y - box.height / 2) / view.k;
     if (this.here) return;
     this.note = lost(guide);
     if (this.note) return this.draw();
@@ -793,12 +795,12 @@ export class PaperMap {
   over() {
     const { g } = this, { x, z, k } = this.view, W = this.c.width / this.pr, H = this.c.height / this.pr, { drawn } = this, by = k / drawn.k;
     if (x !== drawn.x || z !== drawn.z || k !== drawn.k) (g.fillStyle = '#efe6cf'), g.fillRect(0, 0, W, H);
-    g.drawImage(this.paper, (drawn.x - x) * k + (W / 2) * (1 - by), (drawn.z - z) * k + (H / 2) * (1 - by), W * by, H * by);
+    g.drawImage(this.paper, turn() * (drawn.x - x) * k + (W / 2) * (1 - by), (drawn.z - z) * k + (H / 2) * (1 - by), W * by, H * by);
     g.textAlign = 'center';
     g.textBaseline = 'middle';
-    for (const m of this.marks || []) if (m.what !== 'closed') this.tells(m, (m.x - x) * k + W / 2, (m.z - z) * k + H / 2); // a closed street is on it already
+    for (const m of this.marks || []) if (m.what !== 'closed') this.tells(m, turn() * (m.x - x) * k + W / 2, (m.z - z) * k + H / 2); // a closed street is on it already
     g.font = `800 13px ${FONT}`;
-    const all = [...(this.cabs?.values() || [])], at = (c) => [(c.x - x) * k + W / 2, (c.z - z) * k + H / 2];
+    const all = [...(this.cabs?.values() || [])], at = (c) => [turn() * (c.x - x) * k + W / 2, (c.z - z) * k + H / 2];
     const plate = (c, pal) => {
       const [a, b] = at(c);
       g.fillStyle = pal ? '#16150f' : PLATE.cab;
@@ -820,7 +822,7 @@ export class PaperMap {
     }
     g.font = `800 13px ${FONT}`;
     for (const c of pals) plate(c, true);
-    if (this.guide && !this.here) cab(g, (this.car.x - x) * k + W / 2, (this.car.z - z) * k + H / 2, this.car.h, 0.7); // it knows where it is
+    if (this.guide && !this.here) cab(g, turn() * (this.car.x - x) * k + W / 2, (this.car.z - z) * k + H / 2, this.car.h, 0.7); // it knows where it is
   }
   /** What the GPS has in mind, in pen: the way, and the pin that the driver has put there. */
   way(g, X, Z) {

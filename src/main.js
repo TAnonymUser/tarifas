@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import './turned.js';
 import { CITY, ROADS } from '#here';
 import { LOOK } from '#look';
 import { remember } from './cities/signs.js';
@@ -103,6 +104,7 @@ import { Inside } from './cab/inside.js';
 import { Own } from './cab/own.js';
 import { observe } from './stood.js';
 import { called as shaderOf, refusal, watch as timed } from './made.js';
+import { turn } from './side.js';
 
 const DEBUG = import.meta.env.DEV || !!process.env.NEXT_PUBLIC_DEBUG; // window.dbg, for the tests
 const params = new URLSearchParams(location.search);
@@ -808,7 +810,7 @@ addEventListener('keydown', (e) => {
   if (/^(Digit|Numpad)4$/.test(e.code)) hud.toast(WAY, 6);
   if (/^(Digit|Numpad)5$/.test(e.code)) moutza?.ask(); // one for each finger
   if (e.code === 'KeyG') pressGps();
-  if (e.code === 'KeyZ' || e.code === 'KeyX') flash.press(e.code === 'KeyZ' ? -1 : 1, keys.has('KeyZ') && keys.has('KeyX')), flash.side === BOTH && record.use('hazard');
+  if (e.code === 'KeyZ' || e.code === 'KeyX') flash.press(e.code === 'KeyZ' ? -turn() : turn(), keys.has('KeyZ') && keys.has('KeyX')), flash.side === BOTH && record.use('hazard');
   if (e.code === 'Period' || e.code === 'Comma') change(e.code === 'Period' ? 1 : -1);
   if (e.code === 'KeyP') void send();
   if (e.code === 'KeyO') hud.visit();
@@ -823,7 +825,7 @@ let drag = null, idle = 0;
 const FINGER = 10; // pixels that a finger may miss by
 const STRIP = [5, 16]; // and a mouse and a finger the strip of blue lights, which is thin
 const turnHead = (dx, dy) => {
-  gaze.ty = THREE.MathUtils.clamp(gaze.ty - dx * 0.0036, -2.3, 2.3);
+  gaze.ty = THREE.MathUtils.clamp(gaze.ty - turn() * dx * 0.0036, -2.3, 2.3);
   gaze.tp = THREE.MathUtils.clamp(gaze.tp - dy * 0.003, -0.95, 0.6);
   idle = 0;
 };
@@ -841,7 +843,7 @@ map.onOpen = () => gaze.free && setLook(false); // the mouse is for the map now
 const onIt = (it, { clientX, clientY }, more = 0) => {
   if (!it || !playing || map.open) return false;
   const { left, top, width, height } = canvas.getBoundingClientRect();
-  return it.at(((clientX - left) / width) * 2 - 1, 1 - ((clientY - top) / height) * 2, [(more * 2) / width, (more * 2) / height]);
+  return it.at((((clientX - left) / width) * 2 - 1) * turn(), 1 - ((clientY - top) / height) * 2, [(more * 2) / width, (more * 2) / height]);
 };
 const onGps = (e, more) => onIt(own.gps, e, more), onLights = (e, more) => onIt(own.dress, e, STRIP[more ? 1 : 0]);
 /** The driver's window goes down and up with a finger on it, but not where the thumb steers. A mouse turns the head there, and has a key. */
@@ -890,7 +892,7 @@ function readInput(dt) {
   input.brake += (brake - input.brake) * Math.min(1, dt * 11);
   if (input.brake < 0.02) input.brake = 0;
   if (input.gas < 0.02) input.gas = 0;
-  input.steer = steer;
+  input.steer = turn() * steer;
   input.soft = steering.soft;
   input.by = pad.holds ? 'wheel' : pad.steer || touch?.steer ? 'thumb' : 'keys';
   gears.foot(car, withClutch ? pad.clutch : null);
@@ -901,10 +903,10 @@ function readInput(dt) {
   if (wheel && !taught && foot.waits) (taught = true), hud.toast('Για όπισθεν πατήστε το φρένο δύο φορές γρήγορα', 6);
   input.stay = fares.state === 'boarding' || fares.state === 'paying' || handbrake.on || (wheel && !foot.back); // nobody rolls back while somebody is getting in or out
   input.hand = on('ShiftLeft', 'ShiftRight') || handbrake.on || !!hud.card?.holds;
-  gaze.glance = on('KeyB') ? OVER : ((on('KeyQ') ? 1 : 0) - (on('KeyE') ? 1 : 0)) * 1.2;
+  gaze.glance = on('KeyB') ? OVER : ((on('KeyQ') ? 1 : 0) - (on('KeyE') ? 1 : 0)) * 1.2 * turn();
   if (pad.look) {
     if (!gaze.stick) tips.used('look');
-    gaze.ty = -pad.look[0] * 2.1; // as far as the window behind the driver
+    gaze.ty = -pad.look[0] * 2.1 * turn(); // as far as the window behind the driver
     gaze.tp = -0.06 - pad.look[1] * 0.6;
   } else if (gaze.stick) rest();
   gaze.stick = !!pad.look;
@@ -1271,7 +1273,7 @@ function tick(dt, now, real = dt) {
   if (shop.paying) record.input = performance.now();
   people.update(dt, car, weather.rain);
   flash.update(dt, now, car);
-  if (touch) touch.flash(flash.side, flash.lit);
+  if (touch) touch.flash(flash.side === BOTH ? BOTH : flash.side * turn(), flash.lit);
   licence.update();
   map.update(others.all);
   if (fares.ride) {

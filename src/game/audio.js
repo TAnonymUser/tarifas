@@ -12,6 +12,7 @@ import { able, live } from './live.js';
 import { CHILDREN } from './pairs.js';
 import { Rain } from './rain.js';
 import { Small } from './small.js';
+import { turn } from '../side.js';
 const ERT = 'https://radiostreaming.ert.gr/ert-';
 /** What can be heard in every city. */
 const STATE = [
@@ -428,7 +429,7 @@ export class Sound {
       this.said.disconnect();
       this.said.connect(two).connect((this.side = new StereoPannerNode(this.ctx))).connect(this.master);
     }
-    (this.side.on = front), (this.side.pan.value = front ? BESIDE : 0);
+    (this.side.on = front), (this.side.pan.value = front ? turn() * BESIDE : 0);
   }
   /** How loud the passenger speaks at this moment, 0 to 1, for their lips. */
   mouth() {

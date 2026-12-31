@@ -14,7 +14,7 @@ import { PLATES } from '../level.js';
 
 // The lowest row of the texts is that of the number plates. A machine that goes without them (level.js) has none, and grey ones
 const MORE = PLATES ? 1 : 0, NO = MORE ? { type: 'vec3', take: `${UNMOUNT} vHub.z = plateNo;` } : { type: 'vec2', take: 'vPaint = iPaint;' };
-const numbers = (y, grey) => (MORE ? `if (plate > .01) base = mix(base, plateOf(tText, uRows + 1., vHub.z, face - vec2(0., ${y}), fx, fy), plate);` : `base = mix(base, ${grey}, plate);`);
+const numbers = (y, grey) => (MORE ? `if (plate > .01) base = mix(base, plateOf(tText, uRows + 1., vHub.z + (p.x < 0. ? .25 : 0.), face - vec2(0., ${y}), fx, fy), plate);` : `base = mix(base, ${grey}, plate);`);
 const DARK = [0.012, 0.013, 0.015], GREY = [0.1, 0.104, 0.11];
 // what a surface is: 0 plain, 1 the poles of a trolley, 2 what a trolley has on its roof, 3 a wheel with holes in it, 4 a lamp on the roof,
 // 10 the body of a bus, 20 the cab of a lorry, 21 its box, 22 the board with the tail lamps, 30 what the refuse lorry carries

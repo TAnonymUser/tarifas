@@ -5,6 +5,7 @@ import { agrees } from './answers.js';
 import { bought } from './bought.js';
 import { plain } from './out.js';
 import { beside, nearest, plan } from './stations.js';
+import { turn } from '../side.js';
 
 export const TANK = 15; // litres. Full it costs 28.20 at the average price: a driver keeps 28.25 euros an hour (get_economy, 27 Dec 2026), so three hours are 85, and a third of that is 28
 export const LASTS = 109; // kilometres on one tank: 76 at first, and 30 % less is burnt on each now. 433 shifts of that day drove 25.7 in an hour of play, with all their red lights, so a tank is 4 hours and a quarter, and petrol costs 6.60 euros an hour. For the first of the cabs: others need less or more (`thirst` in cars.js). By the road and not by the clock, so that whoever waits at a rank burns nothing
@@ -67,7 +68,7 @@ export const metres = (m) => (m < 950 ? `${Math.max(100, Math.round(m / 100) * 1
 
 /** On which side of the cab a place is, in a word. */
 export function side({ x, z, h }, to) {
-  const a = Math.atan2(to.z - z, to.x - x) - h, ahead = Math.cos(a), right = Math.sin(a);
+  const a = Math.atan2(to.z - z, to.x - x) - h, ahead = Math.cos(a), right = turn() * Math.sin(a);
   return Math.abs(ahead) > Math.abs(right) ? (ahead > 0 ? 'μπροστά' : 'πίσω') : right > 0 ? 'δεξιά' : 'αριστερά';
 }
 
