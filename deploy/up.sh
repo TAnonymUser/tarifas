@@ -184,7 +184,7 @@ fetch() { # <version>
   local from
   from=$IMAGE:$(git rev-parse HEAD)
   [ "$SITE_URL" = https://www.tarifas.cab ] || return 1 # it is built for one address
-  for _ in {1..20}; do # ten minutes. If GitHub fails it says so before
+  for _ in {1..40}; do # twenty minutes: a new city is packed and sent whole the first time. If GitHub fails it says so before
     if docker pull -q "$from" > /dev/null 2>&1; then
       docker build -q --build-arg SEED="$(seed)" -t "tarifas:$1" - > /dev/null <<< "FROM $from
 USER root
