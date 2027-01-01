@@ -250,6 +250,10 @@ export class Sound {
   cash() {
     [1318, 1760].forEach((f, i) => this.tone(f, 0.22, 0.07, 'triangle', i * 0.09));
   }
+  /** The POS has taken the card. */
+  card() {
+    [0, 0.16].forEach((at) => this.tone(2093, 0.1, 0.05, 'square', at));
+  }
   horn(on) {
     if (!this.ctx) return;
     if (on && !this.h) this.h = this.blow();
