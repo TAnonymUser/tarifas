@@ -40,6 +40,7 @@ import { FINE, PASSED, WRONG, Way, bare, bareEn, called as street, metres } from
 import { FAR as HOSTS, Host } from './host.js';
 import { Workshop } from './workshop.js';
 import { Admire } from './admire.js';
+import { Pita } from './pita.js';
 import { Treat } from './chestnuts.js';
 import { Sugar } from './bougatsa.js';
 import { Smell } from './souvlaki.js';
@@ -170,6 +171,7 @@ export class Fares {
     this.admire = new Admire(this);
     this.smell = new Smell(this);
     this.sugar = new Sugar(this);
+    this.pita = new Pita(this);
     this.rare = new Rare(this);
     this.pair = new Pair(this);
     this.talk = new Talk(this);
@@ -884,7 +886,7 @@ export class Fares {
     this.g.map.ride(from, { x: dest.px, z: dest.pz });
     if (p.guest) this.rare.board(this.ride, was);
     else if (p.pair) this.pair.board(this.ride, was);
-    else if (!was && !host) this.workshop.board(this.ride), this.smell.board(this.ride), this.sugar.board(this.ride);
+    else if (!was && !host) this.workshop.board(this.ride), this.smell.board(this.ride), this.sugar.board(this.ride), this.pita.board(this.ride);
     this.talk.board(this.ride, was);
     if (was?.quits) (this.queue.length = 0), (this.ride.out = this.t || 0.01); // they were about to get out, and still are
     if (!this.ride.first && !was && !p.guest) this.refusal.begin(); // the first of all is a lesson, and nobody sends away the one whom they will never meet again
@@ -961,7 +963,7 @@ export class Fares {
     if (R.p.guest) this.rare.update(R, d, dt); // they have their own things to say
     else if (R.host) this.host.update(R, d); // and nothing of what the others see or sell
     else if (R.p.pair) this.pair.ride(R, d); // and to each other
-    else this.workshop.update(R, d), this.treat.update(R, d), this.smell.update(R, d), this.sugar.update(R, d), this.admire.update(R, d);
+    else this.workshop.update(R, d), this.pita.update(R, d), this.treat.update(R, d), this.smell.update(R, d), this.sugar.update(R, d), this.admire.update(R, d);
     // the driver has nothing to say: first the passenger brings something up, after that it is only small talk
     if (!R.p.guest && !R.p.pair && !R.host && R.chats < SMALL.length && this.hush < -1.5 && !this.asking && !this.queue.length && !this.talk.on && (R.chat -= dt) < 0 && !this.turning && !this.refusal.step && !R.quits && !this.g.onair?.soon && !this.workshop.waits(R, d)) {
       if (d > 260) {
@@ -1356,6 +1358,7 @@ export class Fares {
     if (stars >= 3) this.good++;
     this.g.record.note('paid', { ...this.progress(R), fare, ...(rig && { rig }), tip, ...(proper && { proper }), story, cut, ...(R.hurt && { bumps, hurt: Math.round(R.hurt * 100) / 100 }), half, ...(worn && { dents: worn }), ...(extra && { extra }), ...(swap && { swap }), tour, stars, times, ...(R.turns && !verdict && { unmarked: true }) });
     this.shift++;
+    if (bought.charm) bought.luck(bought.charm - 1); // another ride with the luck of the coin (pita.js)
     this.freeAt = this.t;
     this.g.record.end(R, 'paid', { fare, tip: tip + proper + extra, story, cut: Math.round((cut + bumps + worn + half + swap) * 100) / 100, stars, times }, false, own?.then);
     this.stars.push(stars);
@@ -1407,6 +1410,7 @@ export class Fares {
     this.refusal.end();
     this.rare?.left(R);
     this.workshop.end(R);
+    this.pita.end(R);
     this.g.map.ride(null, null);
     hud.job(null);
     this.empty = this.unseen = 0;
