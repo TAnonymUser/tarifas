@@ -399,6 +399,19 @@ export const front = pgTable('front', {
   connectionsOf: integer('connections_of').notNull(), // as many as it allows
 });
 
+/** How long the live voices of the passengers keep drivers waiting, all copies of the web together: lib/late.ts. */
+export const voices = pgTable('voices', {
+  at: timestamp({ withTimezone: true }).primaryKey(), // a whole minute
+  n: integer().notNull(), // lines
+  slow: integer().notNull(), // of those, that began late
+  silent: integer().notNull(), // or not at all
+  broke: integer().notNull(), // or stopped in the middle for a moment
+  ms: integer().notNull(), // that all which were heard kept waiting, together
+  open: integer().notNull(), // the most that one copy of the web had open at once
+  held: integer(), // the most that the whole account had at work at ElevenLabs when asked, and how many it may have. null: not asked, or no answer
+  most: integer(),
+});
+
 /** Every five minutes, each copy of the web about itself: see lib/webs.ts, which keeps two weeks of it. */
 export const webs = pgTable('webs', {
   at: timestamp({ withTimezone: true }).notNull(),
