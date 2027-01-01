@@ -59,7 +59,7 @@ test('it reads before the third ride with a talk and then after five more, and w
   assert.deepEqual([next.is.next, await carries(d.who, next.one, WHO, 'athens')], [WHO, null], 'on the ride after this one');
   const it = await ride(d), has = await carries(d.who, it.one, WHO, 'athens');
   assert.deepEqual([has, await carries(d.who, it.one, 'Άλλος', 'athens'), await carries(d.who, it.one, WHO, 'patra')], [{ what: says.beats[0].what, now: true }, null, null]);
-  assert.deepEqual([await brought(d.who, it.one, has!.what), (await carries(d.who, it.one, WHO, 'athens'))?.now], [true, true], 'not every moment is right');
+  assert.deepEqual([await brought(d.who, it.one, has!.what), (await carries(d.who, it.one, WHO, 'athens'))?.now], [true, false], 'one answer, and no second');
   for (let i = 0; i < 3; i++) assert.equal(await brought(d.who, it.one, has!.what), false);
   assert.deepEqual([(await carries(d.who, it.one, WHO, 'athens'))?.now, (await row(d.who)).beats[0].ride], [false, it.one], 'they still know of it on the same ride');
   const after = await ride(d);
