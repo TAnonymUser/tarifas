@@ -475,8 +475,9 @@ outpost() { # <city>
     return 1
   fi
   if [ -n "$old" ] && is_city "$near:$(port "$old")"; then from=http://city-$old:5181
-  # Any answer will do, also that nobody is the city. None at all, and we would not know: one that began now might be the second, with the same database
-  elif ! curl -sS -m 5 -o /dev/null "$door/city/open"; then say "the front's door at $gate does not answer: $id not started. It opens with \`deploy/up.sh far\` there"; return 1
+  # Any answer will do, also that nobody is the city. None at all, and we would not know: one that began now might be the second, with the same database. Asked three times over nine seconds:
+  # the front starts its door anew when the settings of that have changed (`far` there), and that takes about a second
+  elif ! { curl -sS -m 5 -o /dev/null "$door/city/open" || { sleep 3; curl -sS -m 5 -o /dev/null "$door/city/open"; } || { sleep 6; curl -sS -m 5 -o /dev/null "$door/city/open"; }; }; then say "the front's door at $gate does not answer: $id not started. It opens with \`deploy/up.sh far\` there"; return 1
   elif curl -fs -m 5 -o /dev/null "$door/city/open"; then from=$door; fi
   say "starting $id, city $tag${from:+, to take over from $from}"
   TAG=$tag CITY_FROM=$from oc up -d --no-deps --force-recreate --wait --wait-timeout 300 "city-$new"
