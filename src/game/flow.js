@@ -1304,9 +1304,9 @@ export class Flow {
   lead(c, ds, out) {
     this.evenedOut(c, ds, out, 0.75); // the rest its back axle does
     let by = 0, mid = -c.s - ds; // mid: from there to the middle of each curve near it
-    for (let i = c.i - 1; i >= 0 && mid > -40; i--) { const P = c.route[i]; mid -= P.len; if (!P.lane && P !== c.tuck && this.swing(P)) by += swung(mid + P.len / 2, P.swing); }
+    for (let i = c.i - 1; i >= 0 && mid > -40; i--) { const P = c.route[i]; mid -= P.len; if (!P.lane && !c.tuck?.includes(P) && this.swing(P)) by += swung(mid + P.len / 2, P.swing); }
     mid = -c.s - ds;
-    for (let i = c.i; i < c.route.length && mid < 40; i++) { const P = c.route[i]; if (!P.lane && P !== c.tuck && this.swing(P)) by += swung(mid + P.len / 2, P.swing); mid += P.len; }
+    for (let i = c.i; i < c.route.length && mid < 40; i++) { const P = c.route[i]; if (!P.lane && !c.tuck?.includes(P) && this.swing(P)) by += swung(mid + P.len / 2, P.swing); mid += P.len; }
     out.out = by !== 0;
     if (by) {
       // to the side of the way as it runs from a little before there to a little after: it is drawn in straight bits, and with the direction of the one it is on a bus jumped 30 cm at every joint
@@ -1352,11 +1352,11 @@ export class Flow {
     return (T.swing = best);
   }
 
-  /** The lanes next to those of a curve, in which somebody may be beside or in front of whoever goes through it, and the curves from one of them to another that run beside it. line: nobody is there from so many metres on. by: how much it matters. Somebody is always beside it where they queue, and seldom where they come the other way. */
+  /** The lanes next to those of a curve, in which somebody may be beside or in front of whoever goes through it, and the curves from one of them to another that run beside it. line: nobody is there from so many metres on. by: how much it matters. Somebody is always beside it where they queue, also at the end of the street it turns into, and seldom where they come the other way out of the junction. */
   neighbours(A, T, B) {
     const out = [], all = (P) => [1, -1].flatMap((d) => (d > 0 ? P.e.fwd : P.e.bwd).map((_, k) => this.lane(P.e, P.dir * d, k)).filter((M) => M !== P));
     for (const M of all(A)) out.push({ M, line: 1e9, by: M.dir === A.dir ? 1 : ONCE });
-    for (const M of all(B)) out.push({ M, line: M.dir === B.dir ? 1e9 : (M.sig ? M.sig.s : M.len) + 0.5, by: M.dir === B.dir ? 1 : ONCE });
+    for (const M of all(B)) out.push({ M, line: M.dir === B.dir ? 1e9 : (M.sig ? M.sig.s : M.len) + 0.5, by: 1 });
     for (const a of all(A)) if (a.dir === A.dir) for (const b of all(B)) if (b.dir === B.dir && a.k < A.k === b.k < B.k) out.push({ M: this.turn(a, b), line: 1e9, by: 1 });
     return out;
   }
@@ -2161,18 +2161,20 @@ export class Flow {
   /** Is a long one in a tight corner, where its nose or its tail is in the lane beside it? Those who drive there wait until it is round. */
   wide(c) {
     const tight = (P) => P && !P.lane && Math.abs(P.ang) > 0.35, P = c.route?.[c.i];
-    return !!P && (tight(P) || (c.s < c.len && tight(c.route[c.i - 1])) || (c.v > 0.3 && P.len - c.s < (c.route[c.i + 1]?.swing && c.route[c.i + 1] !== c.tuck ? 14 : 8) && tight(c.route[c.i + 1])));
+    return !!P && (tight(P) || (c.s < c.len && tight(c.route[c.i - 1])) || (c.v > 0.3 && P.len - c.s < (c.route[c.i + 1]?.swing && !c.tuck?.includes(c.route[c.i + 1]) ? 14 : 8) && tight(c.route[c.i + 1])));
   }
-  /** Before a corner a long one looks to the side to which it has to swing out. Is somebody there, or a little further on, then it goes round without, and its back wheels over the kerb if need be. Decided before it begins to, and for good, or it would jump aside. c.looked: for which curve it has. */
+  /** Before a corner a long one looks to the side to which it has to swing out. Is somebody there, or a little further on, then it goes round without, and its back wheels over the kerb if need be. Decided before it begins to, and for good, or it would jump aside. c.looked: for which curve it has. c.tuck: those that it takes without. */
   leeway(c) {
-    const P = c.route[c.i], T = c.route[c.i + 1], left = P.len - c.s;
-    if (!P.lane || !T || T === c.looked || left > 26 || left < 18 || !this.swing(T)) return;
-    const cs = Math.cos(c.h), sn = Math.sin(c.h), to = -Math.sign(T.swing[0]);
+    let k = c.i, left = c.route[k].len - c.s; // to the next curve for which it has not done so. The street before it may be shorter than it takes
+    while (left < 26 && k + 1 < c.route.length && (c.route[k + 1].lane || c.route[k + 1] === c.looked || !this.swing(c.route[k + 1]))) left += c.route[++k].len;
+    const T = c.route[k + 1];
+    if (!T || T.lane || left > 26 || left < 18) return;
+    const [x, z, cs, sn] = T.from.at(T.from.len, (this.p7 ??= [0, 0, 0, 0])), to = -Math.sign(T.swing[0]);
     c.looked = T;
-    c.tuck = this.around(c.x, c.z).some((o) => {
-      const dx = o.x - c.x, dz = o.z - c.z, u = dx * cs + dz * sn, w = (dz * cs - dx * sn) * to;
-      return o !== c && w > 1.2 && w < 5 && u > -c.len / 2 - 2 && u < 30 && Math.cos(o.h - c.h) > 0.7 && !apart(o, c);
-    }) ? T : null;
+    if (this.around(x - cs * 10, z - sn * 10).some((o) => {
+      const dx = o.x - x, dz = o.z - z, u = dx * cs + dz * sn, w = (dz * cs - dx * sn) * to;
+      return o !== c && w > 1.2 && w < 5 && u > -left - c.len / 2 - 2 && u < 30 - left && Math.cos(o.h) * cs + Math.sin(o.h) * sn > 0.7 && !apart(o, c);
+    })) c.tuck = [...(c.tuck || []).filter((Q) => c.route.includes(Q)), T]; // it may still have its tail in the one before
   }
   /** `odd` and `still` in one go, and without a new list of either at each step. */
   strays() {
@@ -2210,7 +2212,7 @@ export class Flow {
     const soon = (this.soon ??= {}), P = c.route[c.i], brakes = 1.9, moto = c.kind === MOTO, half = c.len / 2;
     // speed for the street, and for the bends to come
     if (c.len > 7) this.leeway(c);
-    const calm = (Q) => (c.len > 7 && !Q.lane && Q.swing && Q !== c.tuck ? Q.v * Q.swing[3] : Q.v); // the longer way that a bus swings round a corner takes it longer as well, or it shot through there at twice its speed
+    const calm = (Q) => (c.len > 7 && !Q.lane && Q.swing && !c.tuck?.includes(Q) ? Q.v * Q.swing[3] : Q.v); // the longer way that a bus swings round a corner takes it longer as well, or it shot through there at twice its speed
     let wish = Math.min(calm(P) * c.eager, 17) * (1 - 0.18 * wet) * (this.time < c.parts ? c.share : 1), a = 1e9;
     const stops = this.nav.checks.lines, police = P.lane ? stops.get(id(P.e, P.dir)) : null, queues = !!police && c.clear !== police.id && !long(c.kind) && this.before(police, P) > c.s; // it stands in the queue of an alcohol test
     if (c.lined && !queues) c.lined = 0; // from now on it is one of the others
