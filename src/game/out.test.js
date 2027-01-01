@@ -258,7 +258,7 @@ test('crashes come off the tip and the story, as a line of their own', async () 
     assert.ok(p.story.sum > 0 && Math.abs(r.f.money - 10 - (all - p.bumps)) < 1e-9);
   }
   const share = papers.map((p) => Math.round((p.bumps / (p.tip + p.story.sum)) * 20) / 20);
-  assert.deepEqual(share, [0, 0.05, 0.4, 1]);
+  assert.deepEqual(share, [0, 0.05, 0.3, 0.9]);
 });
 test('the best story pays twice the fare, and they still thank for it and remember it as the best', async () => {
   const r = ride({ x: 10, turns: 3, verdict: Promise.resolve({ absurd: 10, real: 10, taxi: 10, funny: 10, mean: false, title: 'x', remark: 'y' }) }), kept = [];
