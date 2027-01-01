@@ -1,5 +1,5 @@
 {
-  "id": "987dcc83-6d14-45bc-9ef3-1464e38b36dd",
+  "id": "cc3f3d18-75f7-4c6a-ab73-75c940440a1b",
   "prevId": "12e0e61a-95d6-4f68-b367-ba573eaf0d9f",
   "version": "7",
   "dialect": "postgresql",
@@ -954,6 +954,13 @@
           "primaryKey": false,
           "notNull": true,
           "default": "'athens'"
+        },
+        "picked": {
+          "name": "picked",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
         },
         "text": {
           "name": "text",
@@ -4021,12 +4028,6 @@
           "primaryKey": false,
           "notNull": true,
           "default": false
-        },
-        "system": {
-          "name": "system",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
         },
         "quality": {
           "name": "quality",

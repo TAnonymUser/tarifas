@@ -4,7 +4,7 @@ import type { Level } from '@/lib/levels';
 import { PAUSE } from '@/lib/shifts';
 import type { System } from '@/lib/systems';
 import { Back, Head } from '../../head';
-import { sums } from '../../kept';
+import { asOf, sums } from '../../kept';
 import { SPANS, along, n1, pick } from '../../say';
 import { tabs } from '../tabs';
 
@@ -25,7 +25,7 @@ export default async function Page({ searchParams }: PageProps<'/admin/players/d
   const on = s.systems, top = Math.max(...on.list.map((l) => l.players), 1), names = along(on.days).at;
   return (
     <>
-      <Head title="Παίκτες" more={more}>
+      <Head title="Παίκτες" from={asOf(s)} more={more}>
         <span className="sign all">Όλες οι πόλεις</span>
         <Back days={days} to={(d) => `/admin/players/devices?days=${d}`} />
       </Head>
