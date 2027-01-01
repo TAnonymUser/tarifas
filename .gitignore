@@ -14,6 +14,7 @@ deploy/caddy/now
 deploy/caddy/more
 deploy/caddy/far
 deploy/caddy/many
+deploy/door/more
 # files of the versions before: the same
 deploy/caddy/kept*
 deploy/caddy/online
