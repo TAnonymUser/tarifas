@@ -4,6 +4,7 @@
 import { CITY } from '#here';
 import { TALK } from '#talk';
 import { Coder } from './adpcm.js';
+import { keyFor } from '../ui/keys.js';
 import { sight } from './admire.js';
 import { NOTHING, hears } from './aloud.js';
 import { TRACES } from './bougatsa.js';
@@ -750,7 +751,7 @@ export class Talk {
     if (!this.on) return void this.g.record.again(), hud.toast('Η κουβέντα είναι κλειστή προς το παρόν');
     if (!this.near) return this.g.record.use('talk without a passenger'), hud.toast('Δεν έχετε κανέναν να τα πείτε. Βρείτε πρώτα πελάτη.');
     if (this.can.tasting && !this.can.left) return this.tasted(true);
-    if (!this.mic.node && this.can.tasting && finger === undefined && !R?.waiting && !R?.invited && !this.braked) return (this.braked = true), hud.toast(`Με το ${this.g.pad?.on ? this.g.pad.names.lb : 'Space'} μιλάτε στον πελάτη. Πατήστε το ξανά και δώστε μικρόφωνο.`, 6); // many take it for the brake, and would get a question from the browser
+    if (!this.mic.node && this.can.tasting && finger === undefined && !R?.waiting && !R?.invited && !this.braked) return (this.braked = true), hud.toast(`Με το ${this.g.pad?.on ? this.g.pad.names.lb : keyFor('Space')} μιλάτε στον πελάτη. Πατήστε το ξανά και δώστε μικρόφωνο.`, 6); // many take it for the brake, and would get a question from the browser
     if (!this.mic.node) return void this.asks(HAS_MIC);
     const just = sound.speaking ? [] : this.mic.just; // not the end of what the passenger was saying
     this.stop();
@@ -801,7 +802,7 @@ export class Talk {
     if (ear.error) this.g.record.fault('talk ear', ear.error);
     if (text.length < 2) {
       this.state = 'idle';
-      if (held < 0.35) return this.g.hud.toast(this.finger ? 'Πείτε και κάτι' : `Κρατήστε το ${this.g.pad?.on ? this.g.pad.names.lb : 'Space'} όσο μιλάτε`);
+      if (held < 0.35) return this.g.hud.toast(this.finger ? 'Πείτε και κάτι' : `Κρατήστε το ${this.g.pad?.on ? this.g.pad.names.lb : keyFor('Space')} όσο μιλάτε`);
       if (!dead && (this.most > 0.02 || ear.error)) return this.f.answers.now?.window ? this.f.answers.now.again() : this.f.say(...(R.p.guest ? this.f.rare.mum(R) : pick(PARDON)));
       this.g.record.note('mic', 'silent');
       if (dead && (await this.another())) return;
