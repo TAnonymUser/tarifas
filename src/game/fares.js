@@ -13,7 +13,8 @@ import { walk } from '../actors/gait.js';
 import { look } from '../actors/people.js';
 import { atOnce } from '../breathe.js';
 import { spell } from './lasts.js';
-import { EASILY, ENOUGH, HEAVY, KEPT, LAST, LIGHT, SAME, SLOW, STOP, UNSEEN, cost, feel } from './bumps.js';
+import { ENOUGH, KEPT, LAST, SAME, SLOW, STOP, cost, feel } from './bumps.js';
+import { LATELY as CRIED, cry, other } from './cries.js';
 import { nextTalk } from './chat.js';
 import { castFor, voiceFor } from './audio.js';
 import { Detour } from './detour.js';
@@ -92,12 +93,6 @@ const DRIVE = 1200; // metres as the crow flies to a taxi rank that the dispatch
 // Whoever likes to drive around does so in peace: a passenger says a few things, less and less often, and then looks out of the window.
 const SMALL = [17, 40, 80], MOANS = 2, MISSED = 3, TWICE = 25; // seconds before each bit of small talk, complaints about the way, turns not taken before they stop telling, seconds within which asking the way again means that the answer was no help
 
-export const OUCH = [
-  ['Προσέχετε, άνθρωπέ μου!', 'Watch it, man!'],
-  ['Παναγία μου!', 'Good Lord!'],
-  ['Σιγά! Θα μας σκοτώσετε!', "Slow down! You'll get us killed!"],
-];
-
 // Getting out. Whoever stops a little short of the place has arrived as well, unless it is only a red light.
 const SEATED = 15; // seconds with a passenger after which whoever stands at a taxi rank is told that they wait in vain
 const SHORT = 60, HINT = 260; // metres past the circle round the destination where they still get out; metres from it at which they say how far it is
@@ -107,6 +102,7 @@ const UNPAID = 'Ο πελάτης κατέβηκε χωρίς να πληρώσ�
 const CLOSE = 150, ORDER = 60, AGAIN = 12; // metres from the destination within which whoever is told to get out pays; seconds until such a word is forgotten, and until a passenger who wants to get out says so again
 const PAPER = 8; // seconds that a receipt stays for whoever goes on standing there, once the next passenger may come
 const SOON = 60, LATER = 200; // seconds: nobody waits in a street that closes that soon, or wants to go to one
+const CRIES = 'tarifas-cries', SHOVE = 2; // what passengers said last when the cab ran into something; m/s of another one running into us that they say something to
 const LATELY = kept('tarifas-lately'), REMEMBER = 24, APART = 12; // destinations, and how many others lie between two rides to one of ROADS.haunts
 const AROUND = 400; // metres that a cab may have moved on, and the next passenger still goes where it was settled
 const CLOSER = 70; // ... and by how much closer it may get to that by then
@@ -988,8 +984,8 @@ export class Fares {
   bump(R, dt) {
     const { car, hud, record } = this.g, b = feel(R, this.fault?.of === R ? [...car.hits, this.fault] : car.hits, dt, R.first || R.p.guest || this.here);
     this.fault = null;
-    if (!b) return;
-    if (b.says === 'enough') return this.quit(pick(ENOUGH), 'had enough', `Μετά από ${R.hits} τρακαρίσματα ο${UNPAID.slice(1)}${STARRED}`, STOP, true); // the reason comes first, or it looks like a fault of the game. Never fewer than four, see bumps.js
+    if (!b) return this.rammed(R, car.hits);
+    if (b.says === 'enough') return this.quit(this.cries(ENOUGH, R), 'had enough', `Μετά από ${R.hits} τρακαρίσματα ο${UNPAID.slice(1)}${STARRED}`, STOP, true); // the reason comes first, or it looks like a fault of the game. Never fewer than four, see bumps.js
     const { busy } = this.talk, both = R.p.pair && b.says && b.says !== 'last' && !busy && this.pair.crash(R);
     let line = null;
     if (R.p.guest) {
@@ -999,16 +995,34 @@ export class Fares {
     else if (b.says === 'last') {
       record.note('last warning', { hits: R.hits, hurt: Math.round(R.hurt * 100) / 100 });
       this.hold();
-      const says = pick(LAST);
+      const says = this.cries(LAST, R);
       if (busy) this.sign('Άλλο ένα τέτοιο και ο πελάτης κατεβαίνει'); // this has to be read, whatever is being said
       else line = this.kept(says, (to) => this.say(...says, undefined, true, undefined, to));
     } else if (b.says === 'heavy' || (b.says && !busy && !R.host)) { // whoever shows somebody new around cries out at a hard one, like anybody, and has no remarks
-      const says = pick(R.host ? OUCH : R.p.mate?.child ? LIGHT.filter((l) => l !== EASILY) : b.says === 'heavy' ? [...OUCH, ...HEAVY, ...(b.car ? UNSEEN : [])] : this.hurry ? LIGHT.filter((l) => l !== EASILY) : LIGHT);
-      line = this.kept(says, (to) => this.cut(...says, true, to));
+      const says = this.cries(b.says, R, b.kind);
+      if (says) line = this.kept(says, (to) => this.cut(...says, true, to));
     }
     this.tape.moment(b.ago, { worth: (line ? 2 : 1) + b.v / 100, force: b.v, line, meter: [R.shown, R.tariff] });
     const told = this.t - this.toldAt < 1 ? this.told + ' ' : ''; // whose fault it was stays there
     if (!R.first && R.hurt - b.cost < 0.99) hud.toast(told + (R.hurt > 0.99 ? 'Το τιπ πάει, το χάσατε' : `Το τρακάρισμα κόβει ${Math.round(b.cost * 100)}% από το τιπ`), told ? 5 : undefined);
+  }
+  /** What they say to a crash, or null if they only hold on. how: light, heavy or rammed, or the lines to take one from. */
+  cries(how, R, kind) {
+    const { sound } = this.g, lately = (this.cried ??= JSON.parse(localStorage.getItem(CRIES) || '[]')), i = R.tourist ? 1 : 0;
+    const from = { can: (l) => sound.recorded?.(told(l, R)[i], R.p.voice), ride: (R.cried ??= []), lately };
+    const says = Array.isArray(how) ? other(how, from) : cry(how, { what: kind === 'wall' || kind === 'tree' ? 'fixed' : kind, again: R.hits > 1, old: R.p.old, tourist: R.tourist, host: R.host, child: R.p.mate?.child, hurry: this.hurry }, from);
+    if (!says) return null;
+    R.cried.push(says[0]);
+    this.cried = [...lately, says[0]].slice(-CRIED);
+    localStorage.setItem(CRIES, JSON.stringify(this.cried));
+    return says;
+  }
+  /** Another driver has run into us. It costs nothing, and now and then it is worth a word. */
+  rammed(R, hits) {
+    if (R.p.guest || R.host || this.talk.busy || R.ramming > R.t || !hits.some((h) => h.shoved && h.force > SHOVE)) return;
+    R.ramming = R.t + 15;
+    const says = this.cries('rammed', R);
+    if (says) this.cut(...says, true);
   }
   /** The same on the first ride: sooner, with the way back, and no harm done. */
   early(R, dt) {

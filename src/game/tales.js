@@ -112,6 +112,17 @@ export const ADVICE = {
 
 /** How many times the fare the best story pays. It was 3 until 1 January 2027. */
 export const TOP = 2;
+/** What a line is about: its longer words, without accents and endings, so that «φάντασμα» and «φαντάσματα» are one. */
+const gist = (text) => {
+  const all = text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().match(/[\p{L}\d]+/gu) || [], long = all.filter((w) => w.length > 3);
+  return [...new Set((long.length ? long : all).map((w) => w.slice(0, 5)))];
+};
+/** Whether the driver has as good as said this before on this ride. Measured against one line at a time: a long story may well use its own words again. */
+export function twice(text, before) {
+  const now = gist(text);
+  return now.length > 0 && before.some((b) => { const was = gist(b); return now.filter((w) => was.includes(w)).length >= now.length * 0.75; });
+}
+
 /** How good a story is, 0 to 3. Marks are out of ten. What it pays follows from it: `shown` in fares.js. */
 export function worth({ absurd = 0, real = 0, taxi = 0, funny = (absurd + taxi) / 2, mean = false }) {
   if (mean) return 0;

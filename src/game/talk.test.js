@@ -307,6 +307,27 @@ test('where something keeps the browser from ElevenLabs the story goes by our ow
   assert.deepEqual(await told({ page, us: { text: 'Γεια' } }), { text: 'Γεια', asked: ['them', OURS], lines: ['open', 'close'], round: 'shut', error: undefined });
   assert.deepEqual(await told({ page, us: { text: 'Hi' }, english: true }), { text: 'Hi', asked: [['talk/hear?fine&city=athens&english', ...OURS.slice(1)]], lines: [], round: 'shut', error: undefined });
 });
+test('a pass that ElevenLabs does not know is replaced once, if nothing was heard meanwhile', async () => {
+  const { Ear: page } = await import('./talk.js?refused'), press = async (known, heard) => {
+    const used = [];
+    let more = 0;
+    globalThis.WebSocket = class {
+      readyState = 1;
+      constructor() { queueMicrotask(() => (heard ? this.says({ message_type: 'session_started' }) : this.onclose())); }
+      says(m) { this.onmessage({ data: JSON.stringify(m) }); }
+      send(m) { if (JSON.parse(m).commit) queueMicrotask(() => this.says({ message_type: 'committed_transcript', text: heard })); }
+      close() { this.onclose(); }
+    };
+    globalThis.fetch = async (u) => (used.push(u.searchParams.get('token')), Response.json({ text: 'Γεια' }, { status: known.includes(used.at(-1)) ? 200 : 403 }));
+    const ear = new page(Promise.resolve({ token: 'a', whole: 'old' }), { onText() {}, again: async () => (more++, { token: 'b', whole: 'new' }) });
+    ear.hear(new Int16Array(1600)), ear.hear(new Int16Array(400), true);
+    return [await ear.words(), used, more];
+  };
+  assert.deepEqual(await press(['new']), ['Γεια', ['old', 'new'], 1]);
+  assert.deepEqual(await press([]), ['', ['old', 'new'], 1], 'and not for ever');
+  assert.deepEqual(await press(['new'], 'Γεια σας'), ['Γεια σας', ['old'], 0], 'nobody waits for what is there already');
+  assert.deepEqual(await press(['old']), ['Γεια', ['old'], 0]);
+});
 test('a line too slow for all of it: what was heard meanwhile will do, or else a quarter of the size goes by our server, and from then on nothing else', async () => {
   const { Ear: page } = await import('./talk.js?slow'), { Ear: other } = await import('./talk.js?slower');
   const ready = await told({ page, them: 'late', us: { text: 'Γεια' }, up: true, heard: 'Γεια σας' });
@@ -502,4 +523,17 @@ test('passengers answer as soon as a shift that was late has been written down, 
   up = true;
   talk.press(), await soon();
   assert.deepEqual([talk.on, asked], [true, 2]);
+});
+test('a story grows with what is new in it: the same word again and again brings nothing', () => {
+  const { t } = set({ think: true }), R = { turns: 0, worth: 0, talk: [] }, good = { absurd: 7, real: 5, taxi: 5 };
+  Object.assign(t, { tales: [] });
+  Object.assign(t.f, { ride: R, tape: { mark() {} }, shown: (w) => w });
+  t.g = { hud: { thirst() {}, advice() {} } };
+  const say = (text, marks = good) => (R.turns++, R.talk.push({ who: 'd', text }, { who: 'p', text: 'Σοβαρά;' }), t.mark(marks), R.worth);
+  const first = say('Χθες πήρα ένα φάντασμα από το νεκροταφείο.');
+  assert.ok(first > 1);
+  for (const text of ['Φάντασμα!', 'φάντασμα φάντασμα', 'Φαντάσματα.', 'Ένα φάντασμα από το νεκροταφείο πήρα χθες.']) assert.equal(say(text), first, text);
+  const more = say('Το φάντασμα πλήρωσε με δραχμές και ζήτησε απόδειξη.');
+  assert.ok(more > first);
+  assert.equal(say('Φάντασμα', { ...good, mean: true }), 0); // what is hateful still costs everything
 });

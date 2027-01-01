@@ -21,7 +21,7 @@ import { Ears } from '../ui/ears.js';
 import { euros, fetchPass, till, used } from '../ui/pay.js';
 import { keeps } from './updates.js';
 import { APP, DEAF, SAFARI, elsewhere, friend, refused, said, tuck } from '../ui/where.js';
-import { ABROAD, ADVICE, ASK, HEARD, HEAVY, HMM, LOUD, NODS, OPENERS, OPENERS_EN, PARDON, REACT, WELL, isGreek, nodding, worth } from './tales.js';
+import { ABROAD, ADVICE, ASK, HEARD, HEAVY, HMM, LOUD, NODS, OPENERS, OPENERS_EN, PARDON, REACT, WELL, isGreek, nodding, twice, worth } from './tales.js';
 import { PAIRS, voiceOf } from './pairs.js';
 import { OWNERS, deal } from './workshop.js';
 
@@ -208,8 +208,9 @@ const patience = (secs) => Math.round(2000 + 50 * secs); // milliseconds for the
  * The passenger is silent meanwhile: the microphone would take a «ναι;» from the speakers for the driver's own.
  */
 export class Ear {
-  constructor(pass, { english, onText }) {
-    Object.assign(this, { pass, english, queue: [], all: [], sure: '', part: '' });
+  /** again: fetches another pass, for when ElevenLabs does not know this one. */
+  constructor(pass, { english, onText, again }) {
+    Object.assign(this, { pass, english, again, queue: [], all: [], sure: '', part: '' });
     this.live = new Promise((ok) => (this.finish = () => ((this.at ??= performance.now()), ok())));
     if ((this.round = round)) return void this.finish(); // there it would only be in the way of the whole story, at the end
     pass.then(({ token }) => {
@@ -256,9 +257,12 @@ export class Ear {
   }
   /** The final word, when the key is up. */
   async words() {
-    const best = await this.whole().catch((e) => void (this.error = e.message));
+    let refused;
+    const best = await this.whole().catch((e) => ((this.error = e.message), void (refused = e.status === 403)));
     if (best) return best;
     await Promise.race([this.live, wait(1500)]);
+    // from 28 Dec 2026 on up to one in a hundred was refused as «not found or expired», long before its time. Most were heard all the same, as they were said; the others were lost
+    if (!this.text && refused && this.again) return (await this.again().then((next) => ((this.pass = next), this.whole())).catch(() => '')) || this.text;
     return this.text;
   }
   async whole() {
@@ -540,7 +544,7 @@ export class Talk {
   }
   /** A one-time pass for the next press, fetched ahead of time. They last fifteen minutes. */
   pass() {
-    this.passAt = performance.now();
+    this.passAt = Date.now(); // and not performance.now(), which stands still while a phone or a laptop sleeps
     const next = (this.next = json('ear', {}));
     next.catch((e) => {
       if (this.next === next) this.next = null; // the next press asks for another one, or what is said then would be lost
@@ -763,8 +767,8 @@ export class Talk {
     this.finger = finger;
     this.t = this.quietFor = this.loud = this.most = this.voice = 0;
     this.peak = 0.02;
-    if (!this.next || performance.now() - this.passAt > 13 * 60e3) this.pass();
-    const ear = (this.ear = new Ear(this.next, { english: R?.tourist && !this.f.answers.now?.window, onText: () => this.ear === ear && (this.quietFor = 0) }));
+    if (!this.next || Date.now() - this.passAt > 13 * 60e3) this.pass();
+    const ear = (this.ear = new Ear(this.next, { english: R?.tourist && !this.f.answers.now?.window, onText: () => this.ear === ear && (this.quietFor = 0), again: () => json('ear', {}) }));
     this.next = null;
     for (const pcm of just) ear.hear(pcm);
     this.mic.on = ({ pcm, level, last }) => {
@@ -1102,6 +1106,8 @@ export class Talk {
   mark(m) {
     const R = this.f.ride, w = worth(m), { hud } = this.g;
     this.f.tape.mark(w, m.mean);
+    const mine = R.talk.filter((l) => l.who === 'd').map((l) => l.text), again = !m.mean && mine.length > 1 && twice(mine.at(-1), mine.slice(0, -1));
+    if (again) return; // until 1 January 2027 every «φάντασμα» after the first brought another 0.2
     R.worth = m.mean ? 0 : Math.min(3, Math.max(R.worth, w) + (R.turns > 1 && w > 1 ? 0.2 : 0));
     hud.thirst(this.f.shown(R.worth));
     if (w > 1.3 || R.advised || this.tales.length > 5) return;
