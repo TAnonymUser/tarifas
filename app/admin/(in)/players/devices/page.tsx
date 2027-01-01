@@ -55,7 +55,7 @@ export default async function Page({ searchParams }: PageProps<'/admin/players/d
             <thead><tr><th /><th /><th className="n">Παίκτες</th><th className="n">Μέρος</th><th className="n">Ώρες</th></tr></thead>
             <tbody>{on.list.map((l) => <tr key={l.system}><td>{ON[l.system] || l.system}</td><td><i style={{ width: `${(l.players / top) * 100}%` }} /></td><td className="n">{n1(l.players)}</td><td className="n">{part(l.players / on.known)}</td><td className="n">{n1(l.hours)}</td></tr>)}</tbody>
           </table></div>
-          <p className="under">Το ξέρουμε για {n1(on.known)} από τους {n1(on.of)} παίκτες: το γράφουμε από την 1η Ιανουαρίου 2027, και όχι για όποιον έχει κλείσει τις σημειώσεις στη σελίδα απορρήτου. Όποιος παίζει σε δύο συστήματα μετράει και στα δύο.</p>
+          <p className="under">Το ξέρουμε για {n1(on.known)} από τους {n1(on.of)} παίκτες: το γράφουμε από τις αρχές Ιανουαρίου του 2027, και όχι για όποιον έχει κλείσει τις σημειώσεις στη σελίδα απορρήτου. Όποιος παίζει σε δύο συστήματα μετράει και στα δύο.</p>
         </section>
         <section className="c7">
           <header><h2>{days === 1 ? 'Συστήματα ανά ώρα' : 'Συστήματα ανά μέρα'}</h2><span className="soft">παίκτες</span></header>
