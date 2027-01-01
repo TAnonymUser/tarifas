@@ -8,7 +8,7 @@ import { warn } from '../lib/alarm';
 import { came, newcomers, played, seen, shut } from '../lib/bans';
 import { passed } from '../lib/straight';
 import { PLAYER, count as use, reopened, seal, signed } from '../lib/guard';
-import { lent, look as machine, meter, pulse, stroll, ticks, whole } from '../lib/box';
+import { heaps, lent, look as machine, meter, pulse, stroll, ticks, whole } from '../lib/box';
 import { opened } from '../lib/changes';
 import { type Brief, DESK, FRESH, type OnAir, RUNS, WEB, stamp } from '../lib/city';
 import { note as credits } from '../lib/credits';
@@ -22,6 +22,7 @@ import { settled } from '../lib/settings';
 import { credit } from '../lib/spent';
 import { services } from '../lib/talk/services';
 import { drove, isFor, recent } from '../lib/updates';
+import { near as deeds } from '../lib/owners';
 import { veterans } from '../lib/veterans';
 import { why } from '../lib/why';
 import { Adverts } from './adverts';
@@ -340,7 +341,7 @@ function connected(ws: WebSocket, id: string, ip: string) {
       m = JSON.parse(String(data));
     } catch {}
     if (Array.isArray(m)) return void (here.get(id) === l && city.at(id, m)); // where the cab is: the only thing that comes often
-    const { t, ticket, paid, first, near, cabs, stands, top, mates, voice, on, two, licence, car, n, mean, back, at, way, three, force, seen: saw, from, to, name, rules, garage, fit, dents, rooms, make, code, app } = (m || {}) as Record<'ticket' | 'paid' | 'first' | 'near' | 'cabs' | 'stands' | 'top' | 'mates' | 'voice' | 'on' | 'two' | 'licence' | 'car' | 'n' | 'mean' | 'back' | 'at' | 'way' | 'three' | 'force' | 'seen' | 'from' | 'to' | 'name' | 'rules' | 'rooms' | 'make' | 'code' | 'garage' | 'dents' | 'fit' | 'app', unknown> & { t?: string };
+    const { t, ticket, paid, first, near, cabs, stands, top, mates, voice, on, two, licence, car, n, mean, back, at, way, three, force, seen: saw, from, to, name, rules, garage, fit, dents, deeds: owns, rooms, make, code, app } = (m || {}) as Record<'ticket' | 'paid' | 'first' | 'near' | 'cabs' | 'stands' | 'top' | 'mates' | 'voice' | 'on' | 'two' | 'licence' | 'car' | 'n' | 'mean' | 'back' | 'at' | 'way' | 'three' | 'force' | 'seen' | 'from' | 'to' | 'name' | 'rules' | 'rooms' | 'make' | 'code' | 'garage' | 'dents' | 'deeds' | 'fit' | 'app', unknown> & { t?: string };
     if (t === 'join' && !l.joined) {
       const other = here.get(id);
       l.joined = true;
@@ -352,7 +353,7 @@ function connected(ws: WebSocket, id: string, ip: string) {
       adverts.dial(id, false); // the other page's: this one says so itself
       if (other) post(other, JSON.stringify({ t: 'out', why: 'elsewhere' } satisfies ToPlayer)), other.ws.close(1000);
       if (key('DATABASE_URL')) void seen(id, ip).catch((e) => console.warn('[city] address:', why(e))); // also of whoever is kept out: that is how we know them again
-      const until = doors.get(came(ip)) || 0, pass = bought(paid, id), come = () => (doorstep.in(id, l.from), city.join(id, typeof ticket === 'string' ? ticket : undefined, pass, stands === true, early(first, id), top === true, mates === true, garage === true, tooOld(apps, app), dents === true));
+      const until = doors.get(came(ip)) || 0, pass = bought(paid, id), come = () => (doorstep.in(id, l.from), city.join(id, typeof ticket === 'string' ? ticket : undefined, pass, stands === true, early(first, id), top === true, mates === true, garage === true, tooOld(apps, app), dents === true, owns === true));
       if (!pass && !city.barred(id) && !city.people.has(id) && !atWheel(ticket, id) && !doorstep.room(l.from, city.guests)) return city.refuse(id, undefined, 'crowd');
       if (until < Date.now() || pass || city.barred(id) || city.people.has(id)) return come();
       return void played(id).catch(() => true).then((yes) => {
@@ -474,6 +475,12 @@ if (key('DATABASE_URL')) {
     meeting = true;
     void circle([...city.people.keys()]).then(timed('friends', (c) => { if (!closing) city.mates(c); })).catch((e) => console.warn('[city] friends:', why(e))).finally(() => (meeting = false));
   };
+  let asking = false;
+  const owners = () => {
+    if (closing || asking) return;
+    asking = true;
+    void deeds([...city.people.keys()]).then(timed('deeds', (all) => { if (!closing) city.deeds(all); })).catch((e) => console.warn('[city] deeds:', why(e))).finally(() => (asking = false));
+  };
   const see = () => (next ??= last = last.then(async () => {
     next = null;
     const of = await books(new Map([...city.people.values()].flatMap((p) => (p.paid ? [[p.id, p.paid] as const] : [])))), back = await returned(), now = await settled(CITY.id), news = await recent();
@@ -483,7 +490,7 @@ if (key('DATABASE_URL')) {
     if (silent && !closing) for (const [id, until] of Object.entries(now.quiet)) if (until > Date.now() && until > (silent[id] || 0)) city.silenced(id, until);
     silent = now.quiet;
     spent('news', from);
-    meet();
+    meet(), owners();
     await plan(now.breaks);
     apps = await newest();
     doors = await shut();
@@ -506,7 +513,7 @@ if (key('DATABASE_URL')) {
     if (!open || closing) return;
     const paid = city.drivers.filter((d) => d.paid).length, { driving, waiting } = city.counts;
     const far = city.drivers.flatMap((d) => (d.at && !d.away ? [Math.hypot(...d.at)] : []));
-    const how = Promise.all([machine(), ticks()]).then(([b, is]) => { const { memory, swap, disk } = b, now = { cpu: busy(), memory, swap, disk, ...ours(), lent: lent(is, was), walk: walk(), whole: whole(b) }; return (was = is), now; });
+    const how = Promise.all([machine(), ticks(), 'heaps' in traffic ? traffic.heaps() : []]).then(([b, is, threads]) => { const { memory, swap, disk } = b, now = { cpu: busy(), memory, swap, disk, ...ours(), lent: lent(is, was), walk: walk(), whole: whole(b), heaps: heaps(threads) }; return (was = is), now; });
     void how.catch((e) => (console.warn('[city] machine:', why(e)), null)).then((how) => minute({ free: driving - paid, paid, waiting }, far, how)).catch((e) => console.warn('[city] minute:', why(e)));
     void again();
     void reopened().then((yes) => yes && city.anew()).catch((e) => console.warn('[city] reopened:', why(e)));

@@ -2,6 +2,8 @@
 // Only finery.js takes it out again. So it is put only into the paint of what wears that: anything else would shine like a lamp.
 import * as THREE from 'three';
 import { FITS } from '../game/cars.js';
+import { own as numbered, placeOf } from './doors.js';
+import { PLATES } from '../level.js';
 
 /** How many there may be of each kind, and in which order they stand in the number. */
 export const ROOM = { wheels: 8, sign: 8, sticker: 16, tint: 4 };
@@ -61,7 +63,8 @@ export async function staged(vehicles, id, { paint, no = 0, licence = 0, version
   model.on(mesh, g);
   if (!model.asked.has(version)) model.finer(version).catch((e) => console.warn(e));
   mesh.wear = (fit) => {
-    paint.toArray(colour.array), (colour.array[0] += 2 * no), dressed(colour.array, 0, fit), (colour.needsUpdate = true);
+    const place = PLATES && fit?.deed ? placeOf(fit.deed, Infinity) : -1; // deed: what stands on it, if it is somebody's own
+    paint.toArray(colour.array), (colour.array[0] += 2 * (place < 0 ? no : numbered(place))), dressed(colour.array, 0, fit), (colour.needsUpdate = true);
     return mesh;
   };
   mesh.set = ({ lights = 0, brake = 0, roll = 0 } = {}) => {

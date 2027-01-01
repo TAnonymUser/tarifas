@@ -557,6 +557,7 @@ body:not(.touch) .thumbs { display: none; }
 .page > .code form { margin-top: 24px; }
 /* on to another device (move.js) */
 .move .go { display: block; width: 100%; max-width: 440px; min-height: 58px; margin-top: 22px; padding: 8px 18px; border: 0; background: var(--cab); color: var(--ink); font: 900 20px/1.2 var(--text); letter-spacing: -.02em; text-wrap: balance; cursor: pointer; }
+.move .only { display: block; width: 100%; max-width: 440px; min-height: 50px; margin-top: 12px; padding: 8px 18px; border: 2px solid currentColor; background: none; color: inherit; font: 700 17px/1.2 var(--text); cursor: pointer; }
 .move .go:disabled { opacity: .7; }
 .move .go:hover:not(:disabled) { background: #fffdf4; }
 .move .goes { padding: 10px 14px; background: var(--red); color: #fff; }
@@ -1404,6 +1405,8 @@ body:not(.geared) .with-gears { display: none !important; }
 .newer .go { display: block; margin-top: 22px; padding: 17px 20px; text-align: center; text-decoration: none; }
 .newer button { display: block; min-height: 44px; margin: 8px auto 0; padding: 0 20px; border: 0; background: none; color: inherit; font: 700 16px var(--text); cursor: pointer; }
 .newer button:hover { text-decoration: underline; }
+.newer button.go { width: 100%; margin: 22px 0 0; padding: 17px 20px; background: var(--cab); color: var(--ink); font-size: 20px; }
+.newer button.go:hover { background: #ffc528; text-decoration: none; }
 .newer :is(a, button):focus-visible { outline: 3px solid currentColor; outline-offset: 3px; }
 @media (max-height: 520px) { .newer > div { padding: 18px 22px 12px; } .newer h2 { font-size: 28px; } .newer p { margin-top: 9px; font-size: 14.5px; } .newer .go { margin-top: 14px; padding: 12px 20px; font-size: 18px; } }
 .warn { position: fixed; left: 50%; top: max(18px, env(safe-area-inset-top)); z-index: 17; width: max-content; max-width: min(92vw, 560px); padding: 14px 20px; background: #0b0b0a; color: #f3eee0; font-size: 17px; line-height: 1.4; font-variant-numeric: tabular-nums; transform: translate(-50%, -160%); transition: transform .4s; }

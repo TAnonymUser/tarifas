@@ -3,14 +3,17 @@ import { TUNES } from '../cab/drive.js';
 import { bought, called, DECOR, HORNS, NAMES, PRICES, RIGGED } from '../game/bought.js';
 import { carOf, CHOICE, FITS, fitOf, GIFT, SHOWN } from '../game/cars.js';
 import { DEAR } from '../game/check.js';
+import { FEE } from '../game/pos.js';
 import { CALLED, cost, SIDES, WHAT } from '../game/dents.js';
+import { figures, lettering, PRICE, WHY } from '../game/deed.js';
+import { own as ours, wrong } from '../game/own.js';
 
 /** What is for every cab of theirs, and no matter of looks: it stays in bought.js, where the passengers and the sellers in the street put it too. So whoever has something from them has it here. All of it: [id, name, price, what it is good for]. */
 export const GOODS = {
-  works: { name: 'Συνεργείο', all: [['brakes', 'Φρένα', PRICES.brakes, 'Σταματάτε σε λιγότερα μέτρα.'], ['tyres', 'Λάστιχα βροχής', PRICES.tyres, 'Στη βροχή γλιστράτε λιγότερο.'], ['gps', 'GPS', PRICES.gps, 'Σας δείχνει τον δρόμο, με πελάτη και χωρίς.'], ['meter', NAMES.meter, PRICES.meter, `Γράφει ${Math.round((RIGGED - 1) * 100)}% παραπάνω. Αν το δουν σε μπλόκο, πρόστιμο ως ${DEAR} €.`]] },
+  works: { name: 'Συνεργείο', all: [['brakes', 'Φρένα', PRICES.brakes, 'Σταματάτε σε λιγότερα μέτρα.'], ['tyres', 'Λάστιχα βροχής', PRICES.tyres, 'Στη βροχή γλιστράτε λιγότερο.'], ['gps', 'GPS', PRICES.gps, 'Σας δείχνει τον δρόμο, με πελάτη και χωρίς.'], ['pos', NAMES.pos, PRICES.pos, `Πληρώνουν και με κάρτα. Κρατάει ${Math.round(FEE * 100)}% σε κάθε τέτοια κούρσα.`], ['meter', NAMES.meter, PRICES.meter, `Γράφει ${Math.round((RIGGED - 1) * 100)}% παραπάνω. Αν το δουν σε μπλόκο, πρόστιμο ως ${DEAR} €.`]] },
   horn: { name: 'Κόρνα', all: Object.entries(HORNS).map(([id, name]) => [id, name, PRICES[id] || 0, 'Την ακούνε και οι άλλοι γύρω σας.']) },
 };
-export const TABS = [...(CHOICE ? [['car', 'Ταξί']] : []), ['works', GOODS.works.name], ['panel', 'Φανοποιός'], ...Object.entries(FITS).filter(([, { later }]) => !later).map(([kind, { name }]) => [kind, name]), ['horn', GOODS.horn.name], ['decor', 'Στολίδια']]; // the last one only for whoever has any
+export const TABS = [...(CHOICE ? [['car', 'Ταξί']] : []), ['works', GOODS.works.name], ['panel', 'Φανοποιός'], ...Object.entries(FITS).filter(([, { later }]) => !later).map(([kind, { name }]) => [kind, name]), ['horn', GOODS.horn.name], ['own', 'Δικό σας'], ['decor', 'Στολίδια']]; // the last one only for whoever has any
 
 const tuneOf = (car) => car.tune ?? TUNES.fine; // as in cab/better.js
 const BARS = [['Τράβηγμα', (c) => tuneOf(c).pull], ['Φρένα', (c) => tuneOf(c).brake], ['Κράτημα', (c) => tuneOf(c).grip], ['Οικονομία', (c) => -c.thirst]];
@@ -26,8 +29,8 @@ export function bars(id, mine) {
 
 export class Bench {
   /** garage: game/garage.js. fares: the money. pass(): until when the finer pass runs, or 0. busy(): somebody sits in the back, and then one only looks. note(what): for the log. goods: game/bought.js. sample(id): lets a horn be heard. */
-  constructor({ garage, fares, pass, busy, note = () => {}, goods = bought, sample = () => {} }) {
-    Object.assign(this, { garage, fares, pass, busy, note, goods, sample, tab: TABS[0][0], trial: null });
+  constructor({ garage, fares, pass, busy, note = () => {}, goods = bought, sample = () => {}, own = ours }) {
+    Object.assign(this, { garage, fares, pass, busy, note, goods, sample, own, tab: TABS[0][0], trial: null, says: own.deed?.text ?? '', digits: '', no: '', asks: false }); // says: what stands in the field for the doors. digits: and in the one for the plate. no: why it did not work
     this.shown = this.driven;
   }
   get driven() { return this.garage.now(this.pass()); }
@@ -56,10 +59,12 @@ export class Bench {
   /** What stands on the stage. */
   get look() {
     const look = this.garage.look(this.tab === 'car' ? this.shown : this.theirs);
+    const { deed } = this.own, tries = this.tab === 'own' && { plate: deed && !(deed.pick && figures(this.digits)) ? deed.plate : this.own.plate(this.digits), text: lettering(this.says) || '' }; // what is only typed stands on nobody's cab but the one in here
+    if (tries || deed) look.deed = tries || deed;
     return this.kind && this.trial ? { ...look, on: { ...look.on, [this.kind]: this.trial } } : look;
   }
   get worn() { return this.garage.look(this.theirs).on[this.kind]; }
-  open(tab) { (this.tab = tab), (this.trial = tab === 'horn' ? this.goods.horn : tab === 'panel' ? this.panels[0]?.[0] ?? null : null); }
+  open(tab) { (this.no = ''), (this.tab = tab), (this.trial = tab === 'horn' ? this.goods.horn : tab === 'panel' ? this.panels[0]?.[0] ?? null : null); }
   /** The cars on both sides of the one that is shown. */
   get beside() { return [1, -1].map((by) => SHOWN.at((SHOWN.findIndex((c) => c.id === this.shown) + by) % SHOWN.length).id); }
   /** The next one to the right, or to the left: a car, or a thing of this kind. Returns what there is to say about it. */
@@ -101,6 +106,14 @@ export class Bench {
       if (pass) return { does: 'pass', text: 'Δείτε το πάσο' };
       return sold('buy', price);
     }
+    if (tab === 'own') {
+      const { deed } = this.own, far = this.own.far(this.fares), said = lettering(this.says), wait = this.asks && { does: 'deed', text: 'Το ελέγχουμε…', off: true, why: '' };
+      if (wait) return wait;
+      if (!deed) return far ? { does: 'deed', text: `Αγορά, ${PRICE} €`, price: PRICE, off: true, why: `Σας ${far === 1 ? 'λείπει 1 καλή κούρσα' : `λείπουν ${far} καλές κούρσες`} για τον βαθμό «Ταρίφας».` } : this.sells(sold('deed', PRICE), said);
+      if (deed.pick && this.digits.trim()) return { does: 'plate', text: 'Βάλτε την πινακίδα', off: !!wrong(this.digits), why: wrong(this.digits) || this.no || 'Διαλέγετε μία φορά, δωρεάν. Μετά μένει για πάντα.' };
+      if (said === deed.text) return { why: this.no || (deed.shut ? WHY.shut : 'Αλλάζει όποτε θέλετε, δωρεάν.') };
+      return { does: 'letter', text: said === '' ? 'Σβήστε το' : 'Γράψτε το στην πόρτα', off: said === null || (deed.shut && !!said), why: deed.shut && said ? WHY.shut : said === null ? WHY.signs : this.no || 'Το ελέγχουμε πρώτα. Το βλέπουν όλοι.' };
+    }
     if (tab === 'panel') {
       const [, , , price] = this.panels.find(([id]) => id === trial) || [];
       if (price === undefined) return { why: 'Δεν έχει τίποτα για φτιάξιμο.' };
@@ -127,6 +140,7 @@ export class Bench {
     if (offer.does === 'stow') return this.stows(trial);
     if (offer.short) return 'poor';
     if (offer.does === 'take') return garage.take((this.shown = offer.car), this.pass()), this.note({ take: offer.car }), 'take';
+    if (offer.does === 'deed' || offer.does === 'plate' || offer.does === 'letter') return null; // see `owns`
     const { price } = offer;
     if (offer.does === 'buy') return this.pay(price, carOf(shown).name), garage.buy(shown, this.pass()), this.note({ buy: shown, euros: price }), 'buy';
     if (offer.does === 'mend') {
@@ -141,6 +155,25 @@ export class Bench {
     garage.buyFit(kind, trial), garage.put(this.theirs, kind, trial);
     this.note({ fit: `${kind}:${trial}`, euros: price });
     return trial === 'gold' ? 'gold' : 'fit';
+  }
+  /** A cab of their own is only for sale with figures for the plate and a name for the doors. said: that name, '' or null if it cannot stand there. */
+  sells(offer, said) {
+    if (offer.off) return offer;
+    const why = !this.digits.trim() ? 'Διαλέξτε πρώτα τα τέσσερα ψηφία της πινακίδας.' : wrong(this.digits) || (said === null ? WHY.signs : said === '' ? WHY.name : '');
+    return why ? { ...offer, off: true, why } : { ...offer, ...(this.no && { why: this.no }) };
+  }
+  /** The same button where our server has to be asked: they buy a cab of their own, choose its plate, or have something else written on its doors. Resolves to what Ρένα says. */
+  async owns() {
+    const { offer, says } = this;
+    if (this.busy() && offer?.does === 'deed') return 'busy';
+    if (!offer || offer.off || this.asks) return offer?.short ? 'poor' : null;
+    this.asks = true, this.no = '';
+    const deed = offer.does === 'deed', plate = offer.does === 'plate', digits = figures(this.digits), no = await (deed ? this.own.buy(this.fares, digits, lettering(says)) : plate ? this.own.pick(digits) : this.own.write(says));
+    this.asks = false, this.no = no || '';
+    if (no) return null;
+    if (deed || plate) this.digits = '';
+    this.note(deed ? { deed: true, euros: PRICE } : plate ? { plate: true } : { door: !!this.own.deed.text }); // never what stands there
+    return deed ? 'mine' : plate ? 'plate' : 'door';
   }
   pay(euros, name) { this.fares.spend(euros, `${name}: −${euros} €`); }
 }

@@ -71,6 +71,7 @@ const NAME = 120; // letters of where somebody wants to go
 export const NEARBY = 800; // metres: the cabs that a page hears of ten times a second. It draws them from 650 on (NEAR in src/actors/others.js), and by then has to know where they are going
 const PASSED = 45; // metres from the front of a taxi rank at which one has seen who waits there
 const ONCE = 1 * S, ALSO = 4 * S, LIGHT = 5; // whatever else two cabs do to each other for so long is still the same crash, and for longer what is lighter than so many metres a second: whoever has just been hit still has a foot on the gas
+const THROWN = 2 * S; // for so long a cab still goes where a hard blow has sent it, and not where its driver wants
 const SEEN = 150, OLDEST = 1.5 * S; // milliseconds ago that the other cab was where a page had it, if the page does not say, and at most
 const BESIDE = 9, BUMPS = 300, HARDEST = 30; // one cab hits another: metres between them at most, milliseconds between two blows, metres a second
 
@@ -82,6 +83,7 @@ export type Cab = [licence: number, ...Spot, age: number];
 export type AtStand = [key: string, cabs: number[], folk: [n: number, seed: number, at: number][], given: [licence: number, n: number, seed: number][]];
 /** Whose cab it is, and what it looks like. */
 export type Fit = [licence: number, ...told: number[]];
+export type Owner = [licence: number] | [licence: number, plate: string, text: string];
 /** What crashes have left on a cab, as one number (src/game/dents.js). 0: nothing any more. */
 export type Dent = [licence: number, dents: number];
 /** What one city hands to the next. */
@@ -108,6 +110,7 @@ export type ToPlayer =
   | { t: 'stands'; at: AtStand[] } // the taxi ranks nearby where anybody waits, all of them each time that one has changed, and an empty list where nobody does
   | { t: 'top'; euros: Board; stars: Board } // the leaderboard (top.ts), when something in it has changed
   | { t: 'fits'; of: Fit[]; all?: true; dents?: Dent[] } // what the cabs of others look like, as told() in src/game/cars.js has it: those that have changed, or with `all` every one that is known. Only the number: it is as it always was
+  | { t: 'deeds'; of: Owner[]; all?: true } // whose cab is their own (lib/deeds.ts), with its plate and what stands on its doors, in the same way. Only the number: it is not any more
   | { t: 'mates'; here: [id: string, licence: number, new: 0 | 1, says?: string][]; asks: number; last?: number } // friends who drive here, whether they have only just become friends, and what this player calls them. asks: how many wait for an answer, and last: the taxi of the last of them
   | { t: 'busy'; mum?: number } // somebody else does. mum: not that, but they have held the key again and again with nothing to hear, and may speak in so many seconds. A page from before 27 Dec 2026 says that somebody else speaks
   | { t: 'mine'; ears: number; fine?: true } // to an admin who has asked for it: speak, so many hear you. fine: as above
@@ -150,6 +153,7 @@ type Person = {
   told: string; of: number; ticketAt: number; // of: how long the queue was when we last said so
   stands: boolean; line: string; // whether their page knows of the taxi ranks, and what we last said about those nearby
   garage: boolean; fit: string; shown: string; fitted: number; fits: boolean; dents: boolean; hurt: number; // whether their page draws the cabs of others as they are, what it says its own looks like, or '', what the others have heard of that and since when, and whether it has been told of all the others
+  deeds?: boolean; owners?: boolean; // the same for the cabs that are somebody's own, and whether it has been told of all of them
   mates: boolean; circle: string; // the same for friends (lib/mates.ts)
   top: boolean; board: string; says: Says | null; apart?: string; // the same for the leaderboard, and what their page says of its own stars. apart: through whom they drive, as we last said
 };
@@ -182,7 +186,7 @@ type Io = Partial<Pick<Around, 'there' | 'standing'>> & {
   waited?(place: number, eta: Eta, minutes: number): void; // somebody's turn has come: what they were told, and what it was
 };
 
-type Rules = Omit<Settings, 'open' | 'direct' | 'quick' | 'friends' | 'mates' | 'rewards' | 'tastes' | 'gifts' | 'refundDays' | 'cap' | 'tutorial' | 'tutorialShare' | 'tutorialAnswers' | 'fine' | 'pick' | 'sonnet' | 'story' | 'storyFor' | 'storyShare' | 'storyReadings' | 'breaks' | 'speak' | 'tape' | 'thanks' | 'guard' | 'courting' | 'first' | 'banned' | 'parked' | 'ramming' | 'members' | 'second' | 'third' | 'perAddress'> & Partial<Pick<Settings, 'speak' | 'tape' | 'thanks' | 'banned' | 'parked' | 'ramming' | 'members' | 'second' | 'third' | 'perAddress'>>;
+type Rules = Omit<Settings, 'open' | 'direct' | 'quick' | 'queues' | 'friends' | 'mates' | 'rewards' | 'gifts' | 'refundDays' | 'cap' | 'tutorial' | 'tutorialShare' | 'tutorialAnswers' | 'fine' | 'pick' | 'sonnet' | 'story' | 'storyFor' | 'storyShare' | 'storyReadings' | 'breaks' | 'speak' | 'tape' | 'thanks' | 'guard' | 'courting' | 'first' | 'banned' | 'parked' | 'ramming' | 'members' | 'second' | 'third' | 'perAddress'> & Partial<Pick<Settings, 'speak' | 'tape' | 'thanks' | 'banned' | 'parked' | 'ramming' | 'members' | 'second' | 'third' | 'perAddress'>>;
 /** Somebody who speaks. channel: 0 is all, for an admin. sent: how many tenths of a second have come from them. pieces: their words so far, if they are to be written down, and the same in better sound. */
 type Air = { id: string; licence: Voice; channel: Channel | 0; since: number; last: number; late: number; sent: number; pieces: Uint8Array[] | null; fine: Uint8Array[] };
 
@@ -196,6 +200,7 @@ export class City {
   private pace = new Pace(); // how the queue has moved of late
   private stood: { at: number; since: Map<string, number> } = { at: 0, since: new Map() }; // those without a pass who stood in it when we last looked
   private trails = new WeakMap<Person, Step[]>(); // where everybody was in the last seconds
+  private thrown = new WeakMap<Person, number>(); // when somebody was last run into, hard and not by their own fault
   private faults = new Map<string, { at: number; by: string } & Fault>(); // of the crashes a moment ago, by who has met whom. by: whose share it is
   private rams: Rams;
   private blocks = new Set<string>(); // who keeps a street shut
@@ -226,6 +231,8 @@ export class City {
   private news: News[] = [];
   private hurt = new Map<number, number>(); // the same of what crashes have left on it
   private fits = new Map<number, string>(); // what all of them have been told of each cab
+  private owned = new Map<string, { plate: string; text: string }>(); // whose cab is their own, by player, and what everybody has heard of that, by licence
+  private owners = new Map<number, string>();
   private stands: Stands;
   private concerns: (id: string, n: News) => boolean = () => false; // whether news for one city only are for this one
   private io: Io;
@@ -345,7 +352,7 @@ export class City {
     return until > this.io.now() ? until : 0;
   }
   /** past: they come with an app that is too old. stands: their page knows what to do at a taxi rank. top: and with the leaderboard. first: the web says that they need not queue this once. */
-  join(id: string, ticket?: string, paid: Bought | null = null, stands = false, first = false, top = false, mates = false, garage = false, past = false, dents = false) {
+  join(id: string, ticket?: string, paid: Bought | null = null, stands = false, first = false, top = false, mates = false, garage = false, past = false, dents = false, deeds = false) {
     if (this.barred(id)) return this.out(id, 'admin');
     const here = this.people.get(id);
     if (past && !(here ? here.state === 'drive' : ticket && this.io.open(ticket, id)?.startsWith('drive '))) { // whoever has only lost the line drives their passenger to the end: the page sees to it that nobody gets in after that
@@ -362,10 +369,10 @@ export class City {
     if (old) {
       if (old.state === 'drive' && old.lost && old.lost === this.moved) this.came?.ms.push(now - this.moved);
       this.over(id); // it was another page of theirs that spoke, and this one knows nothing of it
-      Object.assign(old, { apart: undefined, paid, paying: false, busy: 0, lost: 0, again: 0, two: false, three: false, told: '', ears: -1, there: -1, elders: -1, marks: '', ticketAt: 0, stands, top, mates, garage, dents, fits: false, first, line: '', board: '', circle: '' });
+      Object.assign(old, { apart: undefined, paid, paying: false, busy: 0, lost: 0, again: 0, two: false, three: false, told: '', ears: -1, there: -1, elders: -1, marks: '', ticketAt: 0, stands, top, mates, garage, dents, fits: false, deeds, owners: false, first, line: '', board: '', circle: '' });
       if (old.state === 'drive') Object.assign(old, { touched: now, warned: 0 }), this.io.send(id, { t: 'back', licence: old.licence, at: old.at });
     } else {
-      const p = { ...this.person(id), paid, stands, top, mates, garage, dents, first }, missed = this.missed.get(id);
+      const p = { ...this.person(id), paid, stands, top, mates, garage, dents, deeds, first }, missed = this.missed.get(id);
       if (missed && missed.until > now) p.since = missed.since;
       this.missed.delete(id);
       this.restore(p, ticket);
@@ -487,7 +494,10 @@ export class City {
     if (was && (now - was.at <= ONCE || force < LIGHT)) return { share: was.by === p.id ? was.share : 1 - was.share, why: was.why };
     const ours = this.trails.get(p), all = this.trails.get(whom), at = Math.max(now - OLDEST, Math.min(now, seen));
     if (!this.io.blame || !ours || !all) return null;
-    const theirs = all.filter((s) => s.t <= at), { share, why } = this.io.blame(ours, theirs.length ? theirs : all.slice(0, 1));
+    const theirs = all.filter((s) => s.t <= at), said = this.io.blame(ours, theirs.length ? theirs : all.slice(0, 1)), guilty = said.share === 1 ? p : said.share ? null : whom;
+    // whoever was just thrown into somebody by a third one, or back into the one who did it, has not driven there: nobody pays
+    const { share, why } = guilty && now - (this.thrown.get(guilty) ?? -Infinity) < THROWN ? { share: 0.5, why: 'both' } : said;
+    if (force >= LIGHT && guilty && share !== 0.5) this.thrown.set(guilty === p ? whom : p, now);
     this.faults.set(key, { at: now, by: p.id, share, why });
     return { share, why, ...this.judge(p, whom, ours, theirs, { share, why }, Math.min(force, this.closing(p, whom))) };
   }
@@ -662,7 +672,7 @@ export class City {
     this.spread(), this.hold(), took('hold');
     this.look(), took('look');
     this.rams.tidy(), this.part(), took('rams');
-    this.dress(now), took('dress');
+    this.dress(now), this.letter(), took('dress');
     this.settle(true), took('settle');
   }
 
@@ -730,6 +740,20 @@ export class City {
       if (!p.garage || p.lost) continue;
       if (!p.fits) (p.fits = true), this.io.send(p.id, { t: 'fits', of: [...is].map(row), all: true, ...(p.dents && dented.size && { dents: [...dented] }) });
       else if (news.length || (p.dents && marks.length)) this.io.send(p.id, { t: 'fits', of: news, ...(p.dents && marks.length && { dents: marks }) });
+    }
+  }
+  /** Whose cab is their own, say the books: of everybody who is here. */
+  deeds(all: Map<string, { plate: string; text: string }>) { this.owned = all; }
+  /** Once a second as well, and in the same way as `dress`. */
+  private letter() {
+    const was = this.owners, is = new Map<number, string>();
+    for (const p of this.all('drive')) { const own = this.owned.get(p.id); if (own) is.set(p.licence, JSON.stringify([p.licence, own.plate, own.text])); }
+    const news: Owner[] = [...[...is].filter(([n, of]) => was.get(n) !== of).map(([, of]) => JSON.parse(of) as Owner), ...[...was.keys()].filter((n) => !is.has(n)).map((n): Owner => [n])];
+    this.owners = is;
+    for (const p of this.all('drive')) {
+      if (!p.deeds || p.lost) continue;
+      if (!p.owners || news.length) this.io.send(p.id, { t: 'deeds', of: p.owners ? news : [...is.values()].map((of) => JSON.parse(of) as Owner), ...(!p.owners && { all: true as const }) });
+      p.owners = true;
     }
   }
   /** What the books say of friends, requests and blocks among those who are here (lib/mates.ts). */
