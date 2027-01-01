@@ -207,4 +207,5 @@ const more = { openers: [], openersEn: [], talks: [], tourist: [] };
 /** What people on the pavement answer to the open palm, which they take for a wave (src/street/greets.js). */
 const greets = ['Hello!', 'Hiya!', 'All right, mate?', 'Oh, hello there!', 'Lovely to see you!', 'Cheers!', 'Bless you!', 'High five!'];
 
-export default { english, finds, greets, swap, dialect, prompt, people, dealers, openers, openersEn, talks, tourist, more, hers, remarks, ranks, shouts, wares, admired, causes, snack, police, walls, shops, posters, radio, places, sights, towns };
+/** draft: while it stands here the server records nothing of this by itself (lib/prompts.ts). Otherwise the first release with London would spend some 84,000 letters, and slow down the voices of those who drive. Out with it once the English voices are made. */
+export default { draft: true, english, finds, greets, swap, dialect, prompt, people, dealers, openers, openersEn, talks, tourist, more, hers, remarks, ranks, shouts, wares, admired, causes, snack, police, walls, shops, posters, radio, places, sights, towns };
