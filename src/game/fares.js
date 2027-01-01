@@ -28,6 +28,7 @@ import { Pair, SOLEMN } from './pair.js';
 import { Rare } from './rare.js';
 import { Refusal } from './refuse.js';
 import { hot } from './season.js';
+import { BYES, HELLOS, newYear, wish } from './wishes.js';
 import { Talk } from './talk.js';
 import { Tape } from './tape.js';
 import { above } from './haggle.js';
@@ -844,6 +845,11 @@ export class Fares {
     return Math.abs(u) > Math.abs(v) ? (u > 0 ? ['Ευθεία μπροστά σας', 'Straight ahead of you'] : ['Πίσω σας', 'Behind you']) : v > 0 ? ['Στα δεξιά σας', 'To your right'] : ['Στα αριστερά σας', 'To your left'];
   }
 
+  /** In the first days of the year: one of these wishes, or nothing. */
+  wishes(lines) {
+    const R = this.ride;
+    return newYear(this.g.clock?.now) ? wish(lines, (l) => this.g.sound.recorded?.(told(l, R)[R.tourist ? 1 : 0], R.p.voice), R.wished) : null;
+  }
   /** was: the same ride, before the page was closed. */
   board(p, was) {
     const { car, sound, hud, people, weather } = this.g;
@@ -872,9 +878,10 @@ export class Fares {
     this.tell([dest.ask]);
     this.ride.first = !this.done;
     this.host.board(this.ride, was);
-    const { host } = this.ride;
+    const { host } = this.ride, hello = !was && !host && !p.guest && !p.pair && this.wishes(HELLOS);
+    if (hello) this.queue.splice(1, 0, [...hello]), (this.ride.wished = hello[0]);
     const soon = (lines) => this.g.sound.preload(lines.map((l) => l[p.tourist ? 1 : 0]), p.voice), first = plan ? this.ways.now(plan).slice(0, 2) : [];
-    soon([dest.ask, ...first]);
+    soon([dest.ask, ...(hello ? [hello] : []), ...first]);
     this.talk.streets(p.voice).then(() => soon(first)); // the same with the names of the streets
     if (this.ride.first && plan && !was && !host) this.queue.push(Object.assign([], { 3: true, way: () => this.unasked() }));
     hud.job(dest, !was?.arrow && !bought.guided, this.ride.first, was?.extra, helps());
@@ -1369,7 +1376,8 @@ export class Fares {
     this.g.streets?.settle();
     const done = this.workshop.arrive(R);
     const both = !own && R.p.pair && stars >= 3 && liked < 0.8 && this.pair.bye(R);
-    const bye = own ? own.bye : both ? [both[0][1], ''] : R.host ? this.host.bye(R) : done ? done : liked >= 0.8 && R.hurt > 0.6 ? KEPT : liked >= 2 ? pick(PARTING.great) : liked >= 0.8 ? pick(PARTING.good) : stars >= 4.5 ? pick([['Ευχαριστώ πολύ, κρατήστε τα ρέστα!', 'Thank you, keep the change!'], ...(R.arrow || bought.guided ? [] : [['Τέλεια, ούτε GPS δεν χρειαστήκατε!', "Perfect, you didn't even need GPS!"]])]) : stars >= 3 ? [['Ευχαριστώ, καλή συνέχεια.', 'Thanks, have a good one.']][0] : [['Επιτέλους. Αντίο.', 'Finally. Goodbye.']][0], last = this.kept(bye, (to) => (both ? this.pair.now(R, both, to) : this.say(...bye, undefined, undefined, undefined, to)));
+    const merry = !own && !both && !R.host && !done && !R.p.guest && !(liked >= 0.8 && R.hurt > 0.6) && this.wishes(BYES[liked >= 2 ? 'great' : liked >= 0.8 ? 'good' : stars >= 4.5 ? 'fine' : stars >= 3 ? 'plain' : 'poor']);
+    const bye = merry ? merry : own ? own.bye : both ? [both[0][1], ''] : R.host ? this.host.bye(R) : done ? done : liked >= 0.8 && R.hurt > 0.6 ? KEPT : liked >= 2 ? pick(PARTING.great) : liked >= 0.8 ? pick(PARTING.good) : stars >= 4.5 ? pick([['Ευχαριστώ πολύ, κρατήστε τα ρέστα!', 'Thank you, keep the change!'], ...(R.arrow || bought.guided ? [] : [['Τέλεια, ούτε GPS δεν χρειαστήκατε!', "Perfect, you didn't even need GPS!"]])]) : stars >= 3 ? [['Ευχαριστώ, καλή συνέχεια.', 'Thanks, have a good one.']][0] : [['Επιτέλους. Αντίο.', 'Finally. Goodbye.']][0], last = this.kept(bye, (to) => (both ? this.pair.now(R, both, to) : this.say(...bye, undefined, undefined, undefined, to)));
     // what the passenger writes on it when no story was told, and the ride by its name on the server, for whoever wants to send it to a friend
     const line = own ? own.line : remark({ hits: R.hits, tour, late, lost: R.lost, arrow: R.arrow, asks: R.asks, wet: R.wet, tourist: R.tourist, stars, talked: !!R.turns }, this.wrote);
     this.wrote = [...(this.wrote || []), line].slice(-6);

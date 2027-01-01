@@ -146,6 +146,18 @@ test('near the destination they get out and pay, and it costs nothing', async ()
   r.f.answers.give(0, 'button');
   assert.ok((await r.go(5, { until: r.left })) <= 0.5 && paid(r) && r.f.stars[0] > 1);
 });
+test('in the first days of the year they wish the driver a good one as they pay, and after that no more', async () => {
+  const wished = async (date, n = 0) => {
+    for (let i = 0; i < 12; i++) {
+      const r = ride({ x: 10 });
+      (r.f.g.clock.now = Date.parse(date + 'T12:00:00+02:00')), (r.f.g.sound.recorded = () => true);
+      await r.go(8, { until: r.left }), assert.ok(paid(r)), (n += /χρονιά|χρόνια|χρόνου/i.test(r.said.join(' ')));
+    }
+    return n;
+  };
+  assert.ok((await wished('2027-01-02')) > 5);
+  assert.equal(await wished('2027-01-07'), 0);
+});
 test('nobody is asked on the first ride, while the driver can still refuse, or while somebody at the window waits', async () => {
   for (const set of [(f) => (f.ride.first = true), (f) => (f.refusal.step = 'may'), (f) => f.answers.ask({ to: 'seller', says: ['α', 'β'], window: true, give() {} }), (f) => (f.state = 'free')]) {
     const { f } = ride({ x: 700 });
