@@ -16,9 +16,10 @@ import { spent } from '../world/photo.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { Lod, pooled, seen } from '../world/lod.js';
 import { COP } from '../world/grounds.js';
-import { scooterGeometry } from '../world/scooters.js';
+import { LOOK } from '#look';
+import { riderGeometry, scooterGeometry } from '../world/scooters.js';
 import { curve, oval, puff, rbox, skin, sm, soften, sweep } from '../cab/kit.js';
-import { BUS, COACH, LORRY, MOTO, POLICE, REFUSE, TROLLEY, VAN } from '../game/flow.js';
+import { BUS, COACH, LORRY, MOTO, POLICE, REFUSE, TROLLEY, VAN, pedals } from '../game/flow.js';
 import { AMBER, dress, rail } from './coat.js';
 import { CELLS, ROOF_GLSL, written } from './roofsign.js';
 import { shell } from './shell.js';
@@ -174,7 +175,7 @@ const CAB_HERE = CITY.cab.shape ? REALS.findIndex((m) => m.id === CITY.cab.shape
 export const FIRST_CARS = [...REALS, ...(REAL_CARS ? MOTOS : [])].map((m) => file(m.id, PLAIN));
 let loaded = []; // as in REALS, with a gap for each one that did not come
 let bikes = null;
-const FIRST = 16, BIKES = FIRST + REAL.length; // the pools of the real cars come after those of all kinds in flow.js, and then the motorbikes
+const CYCLE = 12, FIRST = 16, BIKES = FIRST + REAL.length; // the pools of the real cars come after those of all kinds in flow.js, and then the motorbikes
 /** Which of them stands parked here. By its id and not by its number, which follows from where exactly it stands: city.js, that draws it as a box from afar, must come to the same colour. */
 const standing = (kind, id) => { const i = realOf(REALS, kind, Math.floor(id / 10)); return loaded[i] ? i : -1; };
 export const parkedPaint = (id) => { const i = standing([0, 0, 0, 0, 0, 0, 1, 1, 1, 2][id % 10], id); return i < 0 ? paintOf(id) : loaded[i].paintOf(id); };
@@ -224,6 +225,7 @@ export class Vehicles {
   }
   /** Where in the pools a car of the traffic is drawn. The police have no real one yet. */
   poolOf(c) {
+    if (LOOK.cycle && pedals(c)) return CYCLE;
     if (c.kind === MOTO) { const i = bikes ? bikes.of(c.plate || 0, c.look % 2) : -1; return i < 0 ? MOTO : BIKES + i; }
     const i = c.kind >= KINDS.length || c.look === POLICE ? -1 : c.taxi && CAB_HERE >= 0 ? CAB_HERE : realOf(REALS, c.kind, c.plate || 0, c);
     return !loaded[i] ? c.kind : FIRST + i;
@@ -587,6 +589,7 @@ ${CITY.police ? CHEQUERED : `              float band = fill(abs(p.y - .66) - .0
       return { mesh, paint: mesh.instanceColor, most: max, send: together(mesh, { instanceMatrix: mesh.instanceMatrix, instanceColor: mesh.instanceColor }, SMALL) };
     };
     pools[MOTO] = { to: [30 * KEEN], list: [moto(scooterGeometry({ rider: true }), CLOSE | MIDDLE), moto(scooterGeometry({ rider: true, lite: true }), MIDDLE)], box: [moto(scooterGeometry({ rider: true, box: true }), CLOSE | MIDDLE), moto(scooterGeometry({ rider: true, box: true, lite: true }), MIDDLE)] };
+    if (LOOK.cycle) pools[CYCLE] = { to: [26 * KEEN], list: [moto(LOOK.cycle(false, riderGeometry), CLOSE | MIDDLE), moto(LOOK.cycle(true, riderGeometry), MIDDLE)] };
     bikes?.all.forEach((m, i) => {
       if (!m) return;
       const list = (LEAN ? [1, 2] : [0, 1, 2]).map((v, n) => make(m.wear(v), this.bikeCoat, n ? MIDDLE : CLOSE | MIDDLE, 40));

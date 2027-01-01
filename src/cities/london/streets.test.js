@@ -99,7 +99,18 @@ test('cars are left in painted bays only: none on the large roads, or in a mews'
       if (all % 90 === 0) tried++, (lined += white(x, z, 3.4) > 1 ? 1 : 0);
     }
   }
-  assert.ok(all > 6000 && all < 12000, `${all} cars`), assert.ok(wrong.length < all * 0.005, `${wrong.length}: ${JSON.stringify(wrong.slice(0, 9))}`), assert.ok(lined > tried * 0.97, `${lined} of ${tried} stand beside a line`);
+  assert.ok(all > 100000 && all < 160000, `${all} cars`), assert.ok(wrong.length < all * 0.005, `${wrong.length}: ${JSON.stringify(wrong.slice(0, 9))}`), assert.ok(lined > tried * 0.97, `${lined} of ${tried} stand beside a line`);
   const bays = standing.filter(([, , , kind]) => kind >= PLATE), of = (k) => bays.filter((b) => b[3] === PLATE + k).length;
   assert.ok(bays.length > 2500, `${bays.length} bays`), assert.ok([1, 2, 3].every((k) => of(k) > 60), 'for the disabled, for loading, for motorcycles');
 });
+
+test('every part of town says what its houses are painted in, and has shops that are its own', async () => {
+  const quarters = (await import('./quarters.js')).default, { LOCAL } = await import('./trades.js'), { paint, quarter } = await import('../../world/quarters.js');
+  for (const [look, ring, own] of quarters) {
+    assert.ok(own.paint?.length, `${look}: without colours the whole piece stays away`), assert.ok(LOCAL[look]?.length > 2, `${look}: shops`);
+    assert.notEqual(paint({ q: look, style: 1, seed: 5, theirs: own }), undefined);
+    const [x, z] = ring.reduce((s, p) => [s[0] + p[0] / ring.length, s[1] + p[1] / ring.length], [0, 0]); if (ring.length === 4) assert.equal(quarter(x, z), look);
+  }
+});
+
+test('the houses far away have as many colours as the map has numbers for them', async () => assert.equal(look.tints.length, (await import('../../../tools/geo.mjs')).TINTS.length));

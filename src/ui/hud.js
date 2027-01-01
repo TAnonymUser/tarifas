@@ -66,7 +66,7 @@ export class Hud {
     this.hint = this.kb.lastChild;
     const help = this.kb.firstChild;
     help.onclick = () => (help.blur(), this.onMenu?.(help));
-    this.credit = el('div', 'credit', 'Χάρτης © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>, Overture Maps, Microsoft, ESA WorldCover');
+    this.credit = el('div', CITY.credits ? 'credit more' : 'credit', 'Χάρτης © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>, Overture Maps, Microsoft, ESA WorldCover' + (CITY.credits || ''));
     this.jb = el('div', 'job'); // the passenger's note: where to, the way out for them, and the button for the lost
     this.ar = el('div', 'arrow', '<canvas aria-hidden="true"></canvas><p><span><b></b><canvas aria-hidden="true"></canvas></span><i></i></p>');
     this.note = el('button', 'note');

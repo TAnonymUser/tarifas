@@ -125,12 +125,12 @@ export const BIKE_PLATE_GLSL = /* glsl */ `
     uint h = uint(int(no + .5) + 1) * 0x9e3779b1u; h = (h ^ (h >> 15u)) * 0x85ebca6bu;
     float w = max(length(dx), length(dy));
     if (max(abs(q.x) - .0965, abs(q.y) - .0765) > 0.) return vec3(.05);
-    if (q.x < -.068) {
+${BRITISH ? '    if (q.x < -.068) return vec3(.72, .5, .03);\n' : `    if (q.x < -.068) {
       float ring = 1. - smoothstep(.0025, .0025 + w, abs(length(q - vec2(-.082, .05)) - .0085));
       const vec2 G = vec2(.026, .026);
       return mix(mix(vec3(.01, .06, .4), vec3(.75, .55, .02), ring), vec3(.8), glyph(map, rows, ${at('GR')}, (q - vec2(-.082, -.05)) / G + .5, dx / G, dy / G));
     }
-    const vec2 S = vec2(.046, .062);
+`}    const vec2 S = vec2(.046, .062);
     bool up = q.y > 0.;
     float x = (q.x - .0145) / S.x + 1.5, ink = 0.;
     if (x >= 0. && x < 3.) {
@@ -138,5 +138,5 @@ export const BIKE_PLATE_GLSL = /* glsl */ `
       int c = up ? (k < 2 ? hereAt(int(h % ${HERE.length}u) * 2 + k) : 10 + int((h >> 5u) % 14u)) : k == 0 ? n / 100 : k == 1 ? n / 10 % 10 : n % 10;
       ink = glyph(map, rows, c, vec2(fract(x), (q.y - (up ? .036 : -.036)) / S.y + .5), dx / S, dy / S);
     }
-    return mix(vec3(.74), vec3(.015), smoothstep(.15, .75, ink));
+    return mix(vec3(${BRITISH ? '.72, .5, .03' : '.74'}), vec3(.015), smoothstep(.15, .75, ink));
   }`;

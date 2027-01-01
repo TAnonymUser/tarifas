@@ -173,6 +173,7 @@ function surfaces(c, ox, oz, road) {
     if (SLABS[l]) turn.fill(NEW ? SLABS[l][1] : 0, v, v + P.length / 2), (li = NEW ? SLABS[l][0] : 1); // without the photographs all pavements are alike
     else if (AIRFIELD[l]) turn.fill(NEW ? AIRFIELD[l][1] : 0, v, v + P.length / 2), (li = NEW ? AIRFIELD[l][0] : l === 'scrub' ? 3 : AIRFIELD[l][0] === YARD ? 0 : AIRFIELD[l][0]); // without the photographs only a lawn is green
     else if (li === SAND) turn.fill(255, v, v + P.length / 2), (li = NEW ? 4 : 8);
+    else if (li === 8 && GROUND.stone?.(ox + CHUNK / 2, oz + CHUNK / 2)) li = 2; // in the middle of some cities whatever is left between the houses is paved
     else if (li === 8 && NEW && yard(ox, oz)) li = YARD; // between the houses round the port nobody has laid slabs
     for (let k = 0; k < P.length; k += 2, v++) {
       const x = P[k] * Q, z = P[k + 1] * Q;
@@ -280,9 +281,9 @@ function markings(c, ox, oz) {
 const eachBuilding = (c) => (c.list ??= [...readBuildings(c)]);
 export function* readBuildings(c) {
   const B = c.s.bld || NONE, shops = c.shops.map(([x, z]) => [x * Q, z * Q]);
-  let p = 0, no = 0, front = 0;
+  let p = 0, no = 0, front = 0, nth = 0;
   while (p < B.length) {
-    const b = { style: B[p], levels: B[p + 1], height: B[p + 2] / 10, seed: B[p + 3], area: B[p + 4], rings: [], shops, told: !!c.sold };
+    const b = { style: B[p], levels: B[p + 1], height: B[p + 2] / 10, seed: B[p + 3], area: B[p + 4], rings: [], shops, told: !!c.sold, known: c.s.told?.[nth++] };
     const nr = B[p + 5];
     p += 6;
     for (let r = 0; r < nr; r++) {
@@ -345,12 +346,12 @@ function layout(b, ox, oz) {
   }
   b.y = sum / b.rings[0].length + KERB; // street level of the ground floor
   b.y0 = lo - 0.4;
-  b.gf = b.portrait ? b.portrait.gf : b.levels > 1 ? (b.folk ? GROUND.folk.LOW : b.style === 7 ? 4.9 : b.low ? 3.4 : 4.1) : b.height;
+  b.gf = b.portrait ? b.portrait.gf : b.levels > 1 ? (b.folk ? b.folk.low ?? GROUND.folk.LOW : b.style === 7 ? 4.9 : b.low ? 3.4 : 4.1) : b.height;
   b.fh = b.levels > 1 ? (b.height - b.gf) / (b.levels - 1) : 0;
   b.top = b.y + b.height;
   b.parapet = b.style === 1 ? 0.25 : b.style === 3 ? 0.4 : b.style === 7 ? 1.15 : b.style === 4 ? 0.25 : 0.95;
   b.tint = b.paint ?? (b.style === 4 ? PARISH[Math.floor(rnd(b.seed, 45) * PARISH.length)] : TINTS[tintIndex(b.seed, b.style)]);
-  if (b.folk) b.parapet = GROUND.folk.PARAPET ?? 0.02;
+  if (b.folk) b.parapet = b.folk.edge ?? GROUND.folk.PARAPET ?? 0.02;
   terraces(b);
 }
 
@@ -603,7 +604,7 @@ function buildings(c, ox, oz) {
         if (len < 0.05) continue;
         const w = wallPlan(b, A[2], len, false, A);
         w.rooms = b.rooms?.[i + ri * 50];
-        if (b.folk) w.door = b.folk.w ? b.folk.w + (b.folk.shops ? 4 : 0) : 4; // which kind of house, for `choose` in its LOOK.folk
+        if (b.folk) w.door = GROUND.folk.ware ? GROUND.folk.ware(b) : b.folk.w ? b.folk.w + (b.folk.shops ? 4 : 0) : 4; // which kind of house, for `choose` in its LOOK.folk
         else if (b.style === 1) w.door = left ? 1 : w.door && b.levels < 2 ? 2 : 0; // an old house has its door in the middle, if it has an upper floor. So this tells the shader to brick up the windows, or that there is a door without one
         if (b.style !== 6) {
           // the ground floor, and the rest up to the edge of the roof in one piece, unless the top floors stand back
@@ -660,7 +661,7 @@ function buildings(c, ox, oz) {
       for (let i = 2; i < at.length; i++) out ? idx.push(k, k + i - 1, k + i) : idx.push(k, k + i, k + i - 1);
     };
     if (b.style === 4 && church(b, above, slope)) floor(b.rings, b.top + 0.02, seed, b.style);
-    else if ((b.style === 1 || (b.style === 4 && b.area < 500)) && convex) {
+    else if (((b.style === 1 && !(b.folk && GROUND.folk.flat)) || (b.style === 4 && b.area < 500)) && convex) {
       const cx = R.reduce((s, q) => s + q[0], 0) / R.length, cz = R.reduce((s, q) => s + q[1], 0) / R.length;
       const rise = Math.min(2.4, Math.sqrt(b.area) * 0.2), y = b.top + b.parapet;
       for (let i = 0; i < R.length; i++) {
@@ -1286,7 +1287,7 @@ function signsMesh(c, ox, oz, P, shops) {
     if (!low) P.box([px, y, pz], [1, 0], [0, 1], 0.035, 0.035, 3.0 + up, L.plain, 0x8b8f92);
     [[a1, n1, e1, 2.62], [a2, n2, e2, 2.2]].forEach(([a, name, en, h]) => {
       const j = want('s' + name, 256, RH, (g) => {
-        if (GROUND.plate) return GROUND.plate(g, 256, RH, name, ox + px);
+        if (GROUND.plate) return GROUND.plate(g, 256, RH, name, ox + px, oz + pz);
         g.fillStyle = '#123f94';
         g.fillRect(0, 0, 256, RH);
         g.strokeStyle = '#fff';

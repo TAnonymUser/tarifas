@@ -17,7 +17,7 @@ import { Dirt } from './dirt.js';
 import { Drops } from './drops.js';
 import { snow } from '../world/snow.js';
 import * as clay from './clay/index.js';
-import { apron, bend, DZ, ends, knob, lids, LOW, pad, printed, rails, rim, scale, sheet, shield, standing, stitch, taximeter, thick, top, tuners } from './front.js';
+import { apron, bend, DZ, ends, knob, lids, LOW, pad, printed, rails, rim, rise, scale, sheet, shield, standing, stitch, taximeter, thick, top, topAt, tuners } from './front.js';
 import { buildHands, clothe, Fingers } from './fingers.js';
 import { FOREARM, WRIST } from './hands.js';
 import { BARE, canvas, compiled, curve, frame, GRAIN, grains, lerp, oval, pane, panel, PARTS, plain, puff, rbox, sheer, skin, sm, sown, stuff, sweep, textured, tube, V } from './kit.js';
@@ -512,6 +512,8 @@ export class Cabin {
 
     S.traverse((m) => (m.material === M.chrome || m.material === M.thread) && (m.castShadow = false)); // too thin for a shadow anyone sees
     yield* packing([S, col, wheel, middle, grip, cup, ...this.hands, ...this.needles, mir, this.charm, ...this.hideRear.filter((o) => o.isGroup && o !== mir && o !== this.charm)], LIGHT);
+    this.flag = LOOK.flag?.({ THREE, canvas, rise, skin, stuff, topAt }); // what only the cab of this city has on its dashboard
+    if (this.flag) S.add(this.flag.all), this.hideRear.push(this.flag.all);
     if (SMALL) joins(S);
     // half of the dashboard's corners were worked out for the mirror, which looks the other way
     const room = new THREE.Box3();
@@ -956,6 +958,7 @@ export class Cabin {
     w.a = THREE.MathUtils.clamp(w.a + w.va * dt, -0.9, 0.9);
     w.b = THREE.MathUtils.clamp(w.b + w.vb * dt, -0.9, 0.9);
     this.charm.rotation.set(w.b, 0, w.a);
+    this.flag?.update(this.pad, w, dt);
     this.nod(dt, s);
 
     // wipers: phase in seconds of a cosine sweep

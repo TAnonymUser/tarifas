@@ -113,28 +113,38 @@ const { buses: BUSES, trolleys: TROLLEYS, coaches: COACHES, boards: BOARDS } = L
 const ROWS = 16;
 const FIRST = [0, BUSES.length, BUSES.length + TROLLEYS.length, BUSES.length + TROLLEYS.length + COACHES.length], LAST = FIRST[3] + BOARDS.length - 1;
 const text = { map: { value: null }, rows: { value: 0 } }; // the picture of all the texts, and how many there are below each other
+// A city with more lines than that has all of them in a picture of its own shape: so many columns, and cells so many pixels wide and high. Only the brightness is kept of it, or it would take too much memory
+const ALL = LINES.length > 2 * ROWS, [COLS, W, H] = !ALL ? [2, 512, 64] : PLATES ? [5, 409, 38] : [5, 204, 24];
 /** Which of the texts one shows. style: 0 bus, 1 trolley, 2 coach, 3 lorry, 4 refuse lorry. */
 export function says(style, look) {
-  if (style < 2 && look >= FROM && text.rows.value > ROWS) return 2 * ROWS + (look - FROM);
+  if (style < 2 && look >= FROM && (ALL || text.rows.value > ROWS)) return (ALL ? LAST + 1 : 2 * ROWS) + (look - FROM);
   return style > 3 ? LAST : FIRST[style] + (look % [BUSES, TROLLEYS, COACHES, BOARDS.slice(1)][style].length);
 }
 /** Paints all the texts, in two columns. south: with the lines of the southern suburbs, which are twice as many. */
 export function letter(south) {
+  if (ALL && text.map.value) return; // it has had all of them from the start
   text.map.value?.dispose();
-  const rows = (text.rows.value = south ? 2 * ROWS : ROWS), all = [...BUSES, ...TROLLEYS, ...COACHES, ...BOARDS];
-  if (south) LINES.forEach((l, i) => (all[2 * ROWS + i] = l.replace('*', '')));
+  const all = [...BUSES, ...TROLLEYS, ...COACHES, ...BOARDS], lines = ALL ? LAST + 1 : 2 * ROWS, rows = (text.rows.value = ALL ? Math.ceil((lines + LINES.length) / COLS) : south ? 2 * ROWS : ROWS);
+  if (south || ALL) LINES.forEach((l, i) => (all[lines + i] = l.replace('*', '')));
 
-  const c = document.createElement('canvas'), x = c.getContext('2d');
-  (c.width = 1024), (c.height = (rows + MORE) * 64);
+  const c = document.createElement('canvas'), x = c.getContext('2d'), k = W / 512;
+  (c.width = ALL ? W * COLS : 1024), (c.height = (rows + MORE) * H);
   x.fillStyle = '#000', x.fillRect(0, 0, c.width, c.height), (x.fillStyle = '#fff'), (x.textBaseline = 'middle');
   all.forEach((t, i) => {
-    const [, no, to] = i < FIRST[2] || i >= 2 * ROWS ? t.match(/^(\S+) (.*)$/) : [0, '', t], X = Math.floor(i / rows) * 512, Y = (i % rows) * 64 + 34;
-    if (no) (x.font = '800 54px "Arial Narrow", Arial'), (x.textAlign = 'left'), x.fillText(no, X + 12, Y, 100);
-    (x.font = `${no ? 700 : 800} 44px "Arial Narrow", Arial`), (x.textAlign = 'center'), x.fillText(to, X + (no ? 312 : 256), Y, no ? 380 : 480);
+    const [, no, to] = i < FIRST[2] || i >= lines ? t.match(/^(\S+) (.*)$/) : [0, '', t], X = Math.floor(i / rows) * W, Y = (i % rows) * H + (34 * H) / 64;
+    if (no) (x.font = `800 ${54 * (H / 64)}px "Arial Narrow", Arial`), (x.textAlign = 'left'), x.fillText(no, X + 12 * k, Y, 100 * k);
+    (x.font = `${no ? 700 : 800} ${44 * (H / 64)}px "Arial Narrow", Arial`), (x.textAlign = 'center'), x.fillText(to, X + (no ? 312 : 256) * k, Y, (no ? 380 : 480) * k);
   });
-  if (MORE) letters(x, rows * 64, 64);
-  text.map.value = spent(new THREE.CanvasTexture(c));
+  if (MORE) letters(x, rows * H, H);
+  text.map.value = ALL ? bright(c, x) : spent(new THREE.CanvasTexture(c));
   text.map.value.anisotropy = 8;
+}
+/** How bright a picture is, one byte for each of its pixels. */
+function bright(c, x) {
+  const { width, height } = c, { data } = x.getImageData(0, 0, width, height), out = new Uint8Array(width * height);
+  for (let y = 0; y < height; y++) for (let i = 0, to = (height - 1 - y) * width; i < width; i++) out[to + i] = data[(y * width + i) * 4];
+  const t = new THREE.DataTexture(out, width, height, THREE.RedFormat);
+  return Object.assign(t, { generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter, unpackAlignment: 1, needsUpdate: true });
 }
 const linear = (hex) => { const c = new THREE.Color(hex); return `vec3(${[c.r, c.g, c.b].map((v) => v.toFixed(4))})`; };
 
@@ -173,7 +183,7 @@ export function heavyMaterial(mats) {
         /** One of the texts. u: from 0 to 1 across its row. */
         float words(float no, vec2 u, vec2 dx, vec2 dy){
           if (u.x < 0. || u.x > 1. || u.y < 0. || u.y > 1.) return 0.;
-          vec2 k = vec2(.5, 1. / (uRows + ${MORE}.));
+          vec2 k = vec2(${ALL ? (1 / COLS).toFixed(4) : '.5'}, 1. / (uRows + ${MORE}.));
           return textureGrad(tText, (vec2(floor(no / uRows), uRows - ${1 - MORE}. - mod(no, uRows)) + u) * k, dx * k, dy * k).r;
         }
         ${MORE ? PLATE_GLSL : ''}`)
@@ -211,7 +221,14 @@ export function heavyMaterial(mats) {
           coat = mix(coat, patch_, trolley);
           float wave = p.y - 1.02 - .22 * sin(p.x * .55 + 1.);
           coat = mix(coat, mix(vPaint, mix(vPaint, vec3(1.), .5) * .6, fill(wave)), coach);
-          coat = mix(coat, ${linear(0xb3101a)}, dd);
+          coat = mix(coat, ${linear(0xb3101a)}, dd);${DOUBLE ? `
+          // a pale roof, a dark skirt, and between the two floors what somebody paid for: a long board on the side of the traffic, a short one by the kerb
+          coat = mix(coat, vec3(.62, .62, .6), dd * fill(4.33 - p.y));
+          coat = mix(coat, vec3(.035, .036, .04), dd * fill(p.y - .44));
+          float ad = fill(rr(vec2(p.x - (p.z > 0. ? -.9 : -.55), p.y - 2.47), vec2(p.z > 0. ? 2.05 : 3.3, .2), .02)) * side * dd * step(.3, fract(vMore.y * .377));
+          vec3 sold = .05 + .6 * pow(.5 + .5 * cos(6.283 * (vMore.y * .618 + vec3(0., .36, .69))), vec3(1.6));
+          float slogan = words(${FIRST[3]}. + mod(vMore.y, ${BOARDS.length}.), vec2((flank.x + (p.z > 0. ? .9 : -.55)) / (p.z > 0. ? 3.9 : 5.6) + .5, (p.y - 2.47) / .36 + .5), vec2(sx.x / (p.z > 0. ? 3.9 : 5.6), sx.y / .36), vec2(sy.x / (p.z > 0. ? 3.9 : 5.6), sy.y / .36));
+          coat = mix(coat, mix(sold, dot(sold, vec3(.33)) > .3 ? vec3(.02) : vec3(.86), slogan), ad);` : ''}
           base = coat;
           base = mix(base, vec3(.17, .15, .125), (1. - uWet * .8) * smoothstep(1.3, .3, p.y) * .35 * dirt);
           // windows all along, black between them, and doors on the right
@@ -241,6 +258,10 @@ export function heavyMaterial(mats) {
           float who = fract(sin(floor((p.x + .3) / .78) * 12.9 + vMore.y * 7.3 + step(0., p.z) * 3.) * 437.5);
           vec2 at = vec2(mod(p.x + .3, .78) - .39 - (who - .75) * .3, Y - lo - .32 - .12 * (who - .5));
           float head = max(fill(length(at) - .095), fill(rr(at + vec2(0., .27), vec2(.18, .16), .1))) * step(.5, who) * side;
+          ${DOUBLE ? `// by day as well one sees who sits there, in their coats, and the yellow rails they hold on to
+          vec3 wool = .03 + .22 * pow(.5 + .5 * cos(6.283 * (who * 7.3 + vec3(0., .2, .45))), vec3(2.)), skin_ = mix(vec3(.09, .05, .03), vec3(.5, .32, .24), fract(who * 31.7));
+          base = mix(base, mix(wool, skin_, fill(length(at) - .095)) * .55, head * glass * dd);
+          base = mix(base, vec3(.5, .33, .02), .75 * ink(mod(p.x + .71, 1.56) - .78, .014) * glass * side * dd);` : ''}
           fE += glass * (1. - shield * .94) * lit * uNight * vec3(1., .93, .78) * mix(.02, .24, smoothstep(lo - .2, hi, Y)) * (1. - .8 * head) * mix(1., .35, coach);
           board = max(board, fill(rr(vec2(face.x - .6, p.y - 2.26), vec2(.26, .13), .03)) * rear * (1. - coach)); // the number at the back has a dark box of its own
           board = max(board, dd * fill(rr(vec2(p.x - 3.1, p.y - 2.3), vec2(.8, .1), .03)) * side * step(0., p.z));

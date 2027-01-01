@@ -29,7 +29,12 @@ export function told(e, nodes) {
     if (A.some((o) => o !== e && o.cls === e.cls && on(o, [u, v]))) { const first = A.filter((o) => o.cls === e.cls).sort((p, q) => q.hw - p.hw || p.i - q.i)[0]; return first === e || on(first, [u, v]) ? 0 : 1; }
     return A.some((o) => A.some((q) => q !== e && o !== e && q !== o && on(q, dir(o, id)))) ? 1 : 0;
   };
-  return { mk: { red: e.tags?.operator === 'Transport for London' && e.cls <= 2 ? 1 : 0, bare: e.tags?.lane_markings === 'no' ? 1 : 0, ga: gives(e.a), gb: gives(e.b), priv: e.priv ? 1 : 0 } };
+  return { mk: { red: e.tags?.operator === 'Transport for London' && e.cls <= 2 ? 1 : 0, bare: e.tags?.lane_markings === 'no' ? 1 : 0, ga: gives(e.a), gb: gives(e.b), priv: e.priv ? 1 : 0, ...cycled(e.tags || {}, e.one) } };
+}
+/** Lanes for bicycles at the kerb. Left and right are those of the real street, so left is the kerb to the right of ours (s = 1 in `marks`). 1: none but bicycles, 2: cars may drive on it too, 3: only bicycles painted on the road. */
+function cycled(t, one) {
+  const at = (side) => { const v = t[`cycleway:${side}`] || t['cycleway:both'] || (!one || side === 'left' ? t.cycleway : ''), how = t[`cycleway:${side}:lane`] || t['cycleway:both:lane'] || t['cycleway:lane']; return v === 'lane' || v === 'track' ? (how === 'advisory' ? 2 : how === 'pictogram' ? 3 : 1) : v === 'shared_lane' ? 3 : 0; }, turned = one && t.oneway === '-1', l = at('left'), r = at('right');
+  return l || r ? { cy: turned ? [r, l] : [l, r] } : null;
 }
 
 /** The point of a street nearest to a place: [how far to the right of its middle, how far along it]. */
@@ -61,8 +66,8 @@ export function marks({ c, streets, line, along, stones, upOn, mine }) {
     });
   };
   /** A bicycle from its side, as tall as wide for whoever comes along: its wheels, its frame, its handlebars and its saddle. */
-  const bicycle = (x, z, [u, v]) => {
-    const R = [v, -u], H = 2.2, at = (a, b) => [x + R[0] * a + u * b * H, z + R[1] * a + v * b * H], bar = (a, b, p, q, w = 0.07) => line(...at(a, b), ...at(p, q), w, 0);
+  const bicycle = (x, z, [u, v], up) => {
+    const R = [v, -u], H = 2.2, at = (a, b) => [x + R[0] * a + u * b * H, z + R[1] * a + v * b * H], bar = (a, b, p, q, w = 0.07) => line(...at(a, b), ...at(p, q), w, 0, up);
     for (const o of [-0.46, 0.46]) for (let k = 0; k < 10; k++) { const p = (q) => [o + cos((q / 10) * 2 * PI) * 0.3, -0.17 + sin((q / 10) * 2 * PI) * 0.2]; bar(...p(k - 0.08), ...p(k + 1.08)); }
     for (const b of [[-0.46, -0.17, -0.2, 0.15], [-0.2, 0.15, 0.3, 0.15], [0.3, 0.15, -0.02, -0.17], [-0.02, -0.17, -0.46, -0.17], [-0.02, -0.17, -0.23, 0.24], [0.46, -0.17, 0.26, 0.3], [0.26, 0.3, 0.44, 0.3], [-0.34, 0.25, -0.12, 0.25]]) bar(...b);
   };
@@ -137,6 +142,13 @@ export function marks({ c, streets, line, along, stones, upOn, mine }) {
         for (let d = from + 12; d < to - 10; d += 70) { const [x, z, u, v] = along(e.pts, d), px = x - v * s * mid, pz = z + u * s * mid, w = e.one ? 1 : s; word('LANE', px + u * w * 2.3, pz + v * w * 2.3, [u * w, v * w], 1.6, 0.42, 0.13, 0, upOn(e)), word('BUS', px, pz, [u * w, v * w], 1.6, 0.42, 0.13, 0, upOn(e)); }
       }
     }
+    // ---- lanes for bicycles: a line that cars stay behind (1049B), or one that they may cross (1004), and bicycles in them (1057)
+    if (m.cy && to - from > 14) for (const [k, s] of [[0, 1], [1, -1]]) {
+      const kind = m.cy[k], w = e.one ? 1 : s, lanes = e.one ? wide - parkR - parkL : e.hw - (s > 0 ? parkR : parkL), fits = kind < 3 && !(e.bus & (s > 0 ? 1 : 2)) && lanes > (e.one ? 4.1 : 3.9), edge = e.hw - (s > 0 ? parkR : parkL), mid = s * (fits ? edge - 0.78 : max(0.6, edge - 1.5));
+      if (!kind || e.bus & (s > 0 ? 1 : 2)) continue;
+      if (fits) paint(s * (edge - 1.5), from, to, kind === 1 ? 6 : 4, kind === 1 ? 0 : 2, 0.12);
+      for (let d = from + 7; d < to - 5; d += fits ? 45 : 60) { const [x, z, u, v] = along(e.pts, d); if (!zigged(e, d) && !keepOff(...place(e, d, mid))) bicycle(x - v * mid, z + u * mid, [u * w, v * w], upOn(e)); }
+    }
     // ---- who gives way: two broken lines (1003), and on some streets the triangle before them (1023)
     for (const [give, node, dir, comes] of [[m.ga, e.ta - 1.15, -1, !e.one], [m.gb, e.len - e.tb + 1.15, 1, true]]) {
       if (!give || e.len < e.ta + e.tb + 2) continue;
@@ -158,6 +170,16 @@ export function marks({ c, streets, line, along, stones, upOn, mine }) {
       for (let k = 0; k < 14; k++) line(...ring(k - 0.06), ...ring(k + 1.06), 0.13, 0, upOn(e));
       word('20', px - u * s * 1, pz - v * s * 1, [u * s, v * s], 2, 0.4, 0.14, 0, upOn(e));
     }
+  }
+
+  // ---- the ways for bicycles alone, a kerb higher than the road: bicycles, and a broken line between those who come and those who go
+  const kerb = () => 0.13;
+  for (const p of c.peds) if (p.kind === 'cycleway' && !p.area) {
+    const cum = [0]; for (let k = 1; k < p.pts.length; k++) cum.push(cum[k - 1] + hypot(p.pts[k][0] - p.pts[k - 1][0], p.pts[k][1] - p.pts[k - 1][1]));
+    const len = cum.at(-1), lone = (x, z) => !streets.some((e) => e.cls < 6 && abs(on(e, x, z)[0]) < e.hw + 0.3);
+    if (len < 12) continue;
+    if (!p.one) for (let d = 2; d < len - 3; d += 6) { const [x, z] = along(p.pts, d), [u, v] = along(p.pts, d + 2); if (lone(x, z) && lone(u, v)) line(x, z, u, v, 0.08, 0, kerb); }
+    for (let d = 8; d < len - 3; d += 55) for (const s of p.one ? [1] : [1, -1]) { const [x, z, u, v] = along(p.pts, d), o = p.one ? 0 : 0.6 * s; if (lone(x - v * o, z + u * o)) bicycle(x - v * o, z + u * o, [u * s, v * s], kerb); }
   }
 
   // ---- yellow boxes with a net of lines, which nobody may stop in (1043): at the larger junctions with lights

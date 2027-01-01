@@ -12,13 +12,15 @@ export default {
   plain: true,
   /** The middle of the world, x = z = 0: Hyde Park Corner end of the park, half way between Moscow Road and Trafalgar Square. */
   lat: 51.51, lon: -0.159,
-  /** From Notting Hill to the Strand, and from Marylebone down to Knightsbridge and St James's: what the first drive needs. */
-  x0: -3000, z0: -1500,
-  centre: { sheet: [0, 0, 24, 12], far: [0, 0, 5] },
+  /** From Greenwich in the east to Willesden and Hammersmith, and from Finsbury Park down to Brixton: 17 by 12 km, one sheet. East is where x is small. */
+  x0: -11250, z0: -6250,
+  centre: { sheet: [0, 0, 68, 48], far: [-2750, -250, 3.8] },
   south: null,
   dytika: null,
   yard: () => false,
   sea: false,
+  /** The Thames, between its walls, and the docks: tools/river.mjs. */
+  river: true,
   land: { half: 30000, net: 512 }, // flat, and nothing drawn on it yet: LOOK.hills
   cab: { shape: 'blackcab', paint: 0x0b0c0f, roof: null, line: [0.02, 0.02, 0.025], bonnet: 0x0b0c0f }, // black, and no line along the doors
   police: 'POLICE', // on white cars with a chequered band of blue and yellow
@@ -26,9 +28,11 @@ export default {
   plates: { british: true, cars: 'LB LD LF LK LR LX', cabs: 'LV' },
   late: false,
   quarters,
-  small: { x: -3000, z: -3000, size: 6000, picture: '/icons/london.svg' },
-  heart: { x: 0, z: 0, round: 1500 },
-  air: { city: 'London', meet: 'στη Moscow Road', names: ['Moscow Road', 'Bayswater', 'Hyde Park', 'Marble Arch', 'Oxford Street', 'Piccadilly', 'Trafalgar Square', 'Mayfair'] },
-  heard: ['Moscow Road', 'Bayswater', 'Queensway', 'Hyde Park', 'Marble Arch', 'Park Lane', 'Oxford Street', 'Mayfair', 'Piccadilly', 'Soho', 'Trafalgar Square', 'Paddington', 'Notting Hill'],
+  small: { x: -11250, z: -8750, size: 17000, picture: '/icons/london.svg' },
+  heart: { x: -1700, z: 200, round: 2600 },
+  air: { city: 'London', meet: 'στη Moscow Road', names: ['Moscow Road', 'Bayswater', 'Hyde Park', 'Marble Arch', 'Oxford Street', 'Piccadilly', 'Trafalgar Square', 'Mayfair', 'Westminster', 'Waterloo', 'King’s Cross', 'Camden', 'the City', 'Tower Bridge', 'Shoreditch', 'Brixton', 'Canary Wharf', 'Greenwich'] },
+  heard: ['Moscow Road', 'Bayswater', 'Queensway', 'Hyde Park', 'Marble Arch', 'Park Lane', 'Oxford Street', 'Mayfair', 'Piccadilly', 'Soho', 'Trafalgar Square', 'Paddington', 'Notting Hill', 'Westminster', 'Victoria', 'Chelsea', 'Kensington', 'Hammersmith', 'Waterloo', 'Elephant and Castle', 'Brixton', 'Camden', 'Islington', 'King’s Cross', 'Euston', 'Covent Garden', 'the City', 'Liverpool Street', 'Shoreditch', 'Tower Bridge', 'Canary Wharf', 'Greenwich', 'Battersea', 'Vauxhall'],
+  /** Whom its map owes what OpenStreetMap does not know: the ages, the heights, the trees, the places to eat and the listed buildings. Shown under the other credits, as their licences ask. */
+  credits: '<br>Colouring London and its contributors (<a href="https://opendatacommons.org/licenses/odbl/" target="_blank" rel="noopener">ODbL</a>), Environment Agency, Greater London Authority, Food Standards Agency (<a href="https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/" target="_blank" rel="noopener">OGL v3</a>)<br>© Historic England 2026. Contains Ordnance Survey data © Crown copyright and database right 2026',
   files: 'london/',
 };

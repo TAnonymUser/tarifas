@@ -40,29 +40,66 @@ const pictures = ({ Painter, glass, PL, N }) => {
       p.dusk(x, y + 6, w, 40, 0.5);
       return p;
     },
+    // flats of the council and houses of the thirties: a wide white casement, its small panes on top open now and then
+    () => {
+      const p = new Painter(PL), x = 84, w = 344, y = 128, h = 232, bar = wood(0.5, '#f1f0ec');
+      p.rect(x - 8, y - 8, w + 16, h + 16, { ...STONE, h: 0.5, color: '#8f8a80' }), p.rect(x, y, w, h, bar);
+      for (const [u, v] of [[0, 100], [112, 120], [244, 100]]) glass(p, x + u + 10, y + 74, v - 20 + 10, h - 84, 0.45, u + 3), glass(p, x + u + 10, y + 10, v - 20 + 10, 52, 0, u + 5);
+      p.rect(x - 14, y + h + 6, w + 28, 11, { ...STONE, h: 0.76, color: '#c9c4b8' }), p.dusk(x, y, w, 40, 0.5), p.dusk(x, y + h + 17, w, 14, 0.3);
+      return p;
+    },
+    // flats of today: two leaves from the floor up in a dark frame, set deep in the brick
+    () => {
+      const p = new Painter(PL), x = 124, w = 264, y = 70, h = 432, bar = wood(0.36, '#2d3033');
+      p.rect(x, y, w, h, bar), glass(p, x + 10, y + 10, 118, h - 20, 0.5, 4), glass(p, x + 138, y + 10, 116, h - 20, 0, 6);
+      for (let u = x + 4; u < x + w; u += 20) p.rect(u, y + h - 150, 4, 146, { color: '#25282b', h: 0.6, rough: 0.4 });
+      p.rect(x, y + h - 154, w, 6, { color: '#25282b', h: 0.64, rough: 0.4 }), p.dusk(x, y, w, 70, 0.75);
+      return p;
+    },
+    // an office: glass from wall to wall, a panel before the edge of the floor
+    () => {
+      const p = new Painter({ color: '#a9adad', h: 0.5, rough: 0.35, plaster: 1 });
+      p.rect(0, 0, N, 84, { color: '#d5d5d0', h: 0.52, plaster: 1, rough: 0.5 });
+      for (let i = 0; i < 2; i++) glass(p, 6 + i * 256, 92, 244, 414, i ? 0 : 0.25, i + 11);
+      p.rect(0, 84, N, 7, { color: '#55595b', h: 0.6, rough: 0.4 }), p.rect(0, 196, N, 5, { color: '#55595b', h: 0.56, rough: 0.4 }), p.dusk(0, 92, N, 60, 0.6);
+      return p;
+    },
+    // the door of a block of flats: wired glass in a painted frame, the bells beside it
+    () => {
+      const p = new Painter(PL), x = 128, w = 230, y = 108, D = { color: 'rgb(200,200,200)', h: 0.44, rough: 0.3 };
+      p.rect(x - 12, y - 12, w + 24, N - y + 12, { ...STONE, h: 0.6, color: '#8f8a80' }), p.rect(x, y, w, N - y, D), glass(p, x + 14, y + 76, 90, 300, 0, 3), glass(p, x + 126, y + 76, 90, 300, 0, 5), glass(p, x + 14, y + 14, w - 28, 46, 0, 7);
+      p.rect(x + w + 30, 250, 34, 92, { color: '#b9bdbd', h: 0.58, plaster: 1, rough: 0.3 });
+      for (let i = 0; i < 5; i++) for (const u of [6, 20]) p.rect(x + w + 30 + u, 260 + i * 15, 8, 7, { color: '#33373a', h: 0.6, plaster: 1, rough: 0.4 });
+      p.dusk(x, y, w, 50, 0.6);
+      return p;
+    },
   ];
 };
 
-/** `first` is the number of the first picture. In vBal.w stands the kind of house (terrace.js), and 4 more where there are shops. */
+/** `first` is the number of the first picture. In vBal.w stands the kind of house (terrace.js), and 4 more where there are shops. Every wall that one can see has its windows one above the other, as builders do it: where a neighbour stood there is none (flag 0). */
 const choose = (first) => `
             if (vBal.w > 3.5) {
-              if (flag != 1) return flag == 2 ? (cell < .5 ? ${first} : 0) : 0;
+              if (flag < 1 || flag > 2 || abs(vBal.w - 20.) < .5) return 0;
+              bool later = vBal.w > 11.5 && vBal.w < 19.5, small = vBal.w > 20.5, grand = abs(vBal.w - 11.) < .5 || abs(vBal.w - 18.) < .5, shops = (vBal.w > 7.5 && vBal.w < 11.5) || (vBal.w > 15.5 && vBal.w < 19.5) || vBal.w > 24.5;
+              int kind = later ? int(mod(vBal.w + .5, 4.)) : -1, pane = kind == 1 ? ${first + 5} : kind == 2 ? ${first + 6} : later ? ${first + 4} : ${first};
+              if (flag == 2) return vBal.z > 2.5 && mod(c.x * 29. + floor(seed + .5) * 17. + .5, 100.) < 24. && kind != 2 ? 0 : pane;
               if (c.y < .5) {
-                bool shops = vBal.w > 7.5;
-                if (c.x < .5 && (!shops || vBal.z > 2.5)) return ${first + 3};
+                if (c.x < .5 && !grand && (!shops || vBal.z > 2.5)) return later && kind != 3 ? ${first + 7} : ${first + 3};
                 if (shops) return mod(c.x * 29. + floor(seed + .5) * 17. + .5, 100.) < 62. ? 15 : 7;
-                return ${first + 2};
+                return later || small ? pane : ${first + 2};
               }
-              return c.y < 1.5 && levels > 2.5 ? ${first + 1} : ${first};
+              return !later && !small && c.y < 1.5 && levels > 2.5 ? ${first + 1} : pane;
             }`;
 /** The front doors: black, dark green, navy, red, and now and then somebody's yellow. The windows stay white. */
 const colour = (first) => `
-            if (layer == ${first + 3} && f.x > .3 && f.x < .7 && f.y < .655) t.rgb = (w < .4 ? vec3(.012) : w < .55 ? vec3(.02, .09, .05) : w < .72 ? vec3(.02, .045, .13) : w < .9 ? vec3(.33, .02, .025) : vec3(.62, .42, .03)) * dot(t.rgb, vec3(.9)) * 1.4;`;
-/** Whose ground floor is white though the house is of brick, and the bands of the red ones. */
+            if ((layer == ${first + 3} || (layer == ${first + 7} && dot(t.rgb, vec3(1.)) > 1.2)) && f.x > .3 && f.x < .7 && f.y < .655) t.rgb = (w < .4 ? vec3(.012) : w < .55 ? vec3(.02, .09, .05) : w < .72 ? vec3(.02, .045, .13) : w < .9 ? vec3(.33, .02, .025) : vec3(.62, .42, .03)) * dot(t.rgb, vec3(.9)) * 1.4;`;
+/** Whose ground floor is white though the house is of brick, the bands of the red ones, and the upper floor of every other house of the thirties, which has render on it. */
 const tint = `
-          float brick = style == 1 && (vBal.w > 4.5 && vBal.w < 6.5 || vBal.w > 8.5 && vBal.w < 10.5) ? 1. : 0.;
-          if (brick > .5 && flag == 1 && vB.y < 1.) { bool red = abs(vBal.w - 6.) < .5 || vBal.w > 9.5; if (!red) { tint = vec3(.86, .83, .75); brick = 0.; } }
-          if (brick > .5 && flag == 1 && vB.y > 1. && (abs(vBal.w - 6.) < .5 || vBal.w > 9.5) && abs(fract(vB.y) - .5) > .455) { tint = vec3(.80, .74, .62); brick = 0.; }`;
+          float house = vBal.w > 20.5 ? 21. : vBal.w > 11.5 && vBal.w < 19.5 ? 12. + mod(vBal.w + .5, 4.) - .5 : vBal.w > 7.5 && vBal.w < 11.5 ? vBal.w - 4. : vBal.w;
+          float brick = style == 1 && ((house > 4.5 && house < 6.5) || (house > 11.5 && house < 13.5) || house > 14.5) ? 1. : 0.;
+          if (brick > .5 && flag == 1 && vB.y < 1. && abs(house - 5.) < .5) { tint = vec3(.86, .83, .75); brick = 0.; }
+          if (brick > .5 && flag == 1 && vB.y > 1. && abs(house - 6.) < .5 && abs(fract(vB.y) - .5) > .455) { tint = vec3(.80, .74, .62); brick = 0.; }
+          if (brick > .5 && vB.y > 1. && abs(house - 15.) < .5 && mod(floor(seed + .5), 2.) > .5) { tint = vec3(.79, .75, .66); brick = 0.; }`;
 /** Courses of bricks, 225 by 75 mm with their joints; from afar only the unevenness of them is left. */
 const lay = `
           if (brick > .5 && plaster > .02) {

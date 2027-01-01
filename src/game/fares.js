@@ -52,6 +52,7 @@ import { right, turn } from '../side.js';
 const door = (p) => (inFront(p) ? 0.15 : -0.75);
 
 const pick = (a) => a[Math.floor(Math.random() * a.length)];
+const waves = (p) => (p?.tourist || TALK.english ? 'Taxi!' : 'Ταξί!'); // where most speak English a Greek calls like everybody: who is at the wheel they see only once they are in
 const cap = (s) => s[0].toUpperCase() + s.slice(1), side = (s) => s[0].toLowerCase() + s.slice(1);
 const plain = (s) => s.toLocaleUpperCase('el').normalize('NFD').replace(/\u0301/g, '').normalize('NFC');
 
@@ -729,7 +730,7 @@ export class Fares {
       if (!this.shout && near && bd < 34) {
         this.shout = near;
         const voice = voiceFor(near, this.fresh);
-        sound.say(near.tourist ? 'Taxi!' : 'Ταξί!', voice, true);
+        sound.say(waves(near), voice, true);
       } else if (this.shout && this.shout !== near) this.shout = null;
     } else if (this.state === 'boarding') {
       const c = Math.cos(car.h), s = Math.sin(car.h);
@@ -759,7 +760,7 @@ export class Fares {
     else if (this.state === 'leaving') {
       this.wait -= dt;
       if (this.wait <= 0) (this.state = 'free'), (this.paper = PAPER), this.strikes();
-      if (this.wait <= 0 && this.second && this.sees) sound.say(this.sees.tourist ? 'Taxi!' : 'Ταξί!', voiceFor(this.sees, this.fresh), 0.5); // from further down the road
+      if (this.wait <= 0 && this.second && this.sees) sound.say(waves(this.sees), voiceFor(this.sees, this.fresh), 0.5); // from further down the road
     }
     if (this.paper > 0 && ((this.paper -= hud.awaits ? 0 : dt) <= 0 || speed > 3 || !this.looks)) (this.paper = 0), (this.slip = null), hud.receipt(null);
 
@@ -870,6 +871,8 @@ export class Fares {
     this.queue.length = 0;
     this.tape.clear();
     this.hush = 0.7;
+    const finds = TALK.finds && !was && !p.tourist && !p.guest && !p.pair && (this.found = pick(TALK.finds.filter((l) => l !== this.found))); // abroad: one of their own at the wheel
+    if (finds) this.tell([[called(...finds) ?? finds[0], '']]);
     this.tell([dest.ask]);
     this.ride.first = !this.done;
     this.host.board(this.ride, was);
@@ -1183,8 +1186,8 @@ export class Fares {
   /** What is written over the road, once the camera has turned. */
   point(camera) {
     const R = this.ride;
-    const greets = this.g.moutza?.greets?.says, waves = this.looks && !this.g.map.open ? this.sees : null;
-    greets && !this.g.map.open ? this.flag(camera, greets.p, greets.says) : this.flag(camera, waves, waves?.tourist ? 'Taxi!' : 'Ταξί!');
+    const greets = this.g.moutza?.greets?.says, who = this.looks && !this.g.map.open ? this.sees : null;
+    greets && !this.g.map.open ? this.flag(camera, greets.p, greets.says) : this.flag(camera, who, waves(who));
     this.g.hud.lead((this.state === 'ride' && R.arrow && !R.quits && this.lead?.sign) || null);
   }
   /** A «Ταξί!» over the head of whoever is waving, at every rank: a raised arm is easy to miss among the people walking by. */

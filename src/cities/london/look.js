@@ -1,17 +1,25 @@
 // How London looks, apart from its map. See ../athens/look.js.
+import { kinds } from './trees.js';
 import life from './life.js';
 import march from './march.js';
 import divide from './partition.js';
+import flag from './flag.js';
+import * as setts from './coats.js';
 import { folk } from './terrace-look.js';
 import worn from './lights.js';
 import { posters } from './posters.js';
 import talk from './talk.js';
+import { cycle } from './cycle.js';
 
 export default {
   lean: [-0.0544, 0.007],
   seen: [],
-  life, march, folk, divide, posters,
-  metro: null,
+  life, march, folk, setts, divide, flag, afloat: () => import('./afloat.js'), posters, cycle,
+  /** The houses far away: brick, smoke, white stucco and Portland stone, as many as TINTS in tools/geo.mjs. */
+  tints: [0x9c7d58, 0x8f7050, 0xa88a63, 0x86694c, 0x937553, 0xd9d3c4, 0x8e4630, 0x9a4f36, 0x97785a, 0x8b6d4e, 0xefe9da, 0x823f2d, 0xf1ece0, 0x8e4630, 0xeae4d6, 0x9a5a44, 0xc9c6bd, 0xf3efe6, 0xdedacd, 0xcfcabd, 0xd6d1c3, 0xb9b6ad, 0x9a8d7c, 0xb7b6b2, 0x8b5a42, 0xa9a59b, 0x8f8e89, 0xa88a63, 0x86503c, 0x93785c],
+  /** What the faded adverts on blank walls say here, by what they say at home (pictures.js). */
+  adverts: { 'ΨΥΓΕΙΑ': 'LARDERS', 'ΠΑΓΟΒΟΥΝΟ': 'POLAR BEAR', '5 έτη εγγύησις': 'guaranteed for 5 winters', 'ΣΑΠΟΥΝΙ': 'SOAP FLAKES', 'Η ΜΠΟΥΓΑΔΑ': 'WASHING DAY', 'αγνό': 'pure', 'από ελαιόλαδον': 'tuppence the box', 'ΦΡΟΝΤΙΣΤΗΡΙΟΝ': 'EVENING CLASSES', 'ΞΕΝΩΝ ΓΛΩΣΣΩΝ': 'FOREIGN TONGUES', 'ΑΓΓΛΙΚΑ · ΓΑΛΛΙΚΑ': 'FRENCH · GERMAN', 'ΓΕΡΜΑΝΙΚΑ · ΙΤΑΛΙΚΑ': 'ITALIAN · GREEK', '2ος όροφος': 'second floor', 'ΜΑΚΑΡΟΝΙΑ': 'PORRIDGE', '«Το Στάχυ»': '“The Sheaf”' },
+  metro: { lines: {}, ring: '#fff', field: '#000', ink: '#fff', M: 'round', sea: [], map: [], ends: [], build: 'iron', iron: 0x17181a, glass: [], stars: [], sign: false }, // its signs: things.js
   heavy: {
     double: true, // red, with an upstairs
     buses: ['3 PICCADILLY - NEVER MIND', '9 HAMMERSMITH', '23 WESTBOURNE PARK', '94 ACTON GREEN', '148 WHITE CITY', '274 LANCASTER GATE', '390 VICTORIA', 'SORRY NOT IN SERVICE'],
@@ -44,6 +52,13 @@ export default {
   /** What is sprayed on walls in the other cities is in Greek, and nobody lets it stand here for long. */
   clean: '            return .03;\n',
   climber: 'vine',
+  trees: kinds,
+  /** The bark of a London plane: plates of olive and grey come off, and cream is under them. Those trees are told by their colour (PLANE in src/world/props.js). */
+  planes: `if (!uOld && vColor.r > .22 && vColor.r < .3) {
+          vec2 pq = vec2(vWP.x + vWP.z * .8, vWP.y * .55); float pn = texture2D(tNoise, pq * .31).g * .6 + texture2D(tNoise, pq * .83).r * .4;
+          diffuseColor.rgb = mix(mix(vec3(.115, .11, .07), vec3(.20, .19, .145), smoothstep(.40, .46, pn)), vec3(.44, .42, .31), smoothstep(.54, .58, pn));
+        }
+        `,
   numbers: ['#ece9df', '#15171a', '#ece9df', '700 21px "Times New Roman", Georgia, serif'], // black figures, as if painted on a white house
   /** How thick the air is, a day for each of these. */
   airs: [1.6, 1.2, 2.4, 1.4, 3.4],
@@ -58,6 +73,6 @@ export default {
   town: 'CITY OF WESTMINSTER',
   hills: null,
   slogans: talk.walls,
-  /** St James's, St George's, St Martin's, Saint Sophia. */
-  bells: [[-1550, 160], [-1080, -260], [-2230, 130], [2175, -205]],
+  /** St James's, St George's, St Martin's, Saint Sophia, Westminster, St Paul's, Southwark, Christ Church in Spitalfields, Greenwich. */
+  bells: [[-1550, 160], [-1080, -260], [-2230, 130], [2175, -205], [-2390, 1020], [-4210, -390], [-4790, 425], [-5900, -1060], [-10360, 3260]],
 };

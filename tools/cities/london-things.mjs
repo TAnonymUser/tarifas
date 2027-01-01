@@ -3,7 +3,7 @@
 // The signs stand by the real entrances (OpenStreetMap, data/raw/london/rail.json). So do the boxes (data/raw/london/street.json, by london-street.mjs).
 import { readFileSync, writeFileSync } from 'node:fs';
 import { Nav } from '../../src/game/nav.js';
-import { CHUNK, toX, toZ, X0, Z0 } from '../geo.mjs';
+import { CENTRE, CHUNK, toX, toZ, X0, Z0 } from '../geo.mjs';
 import { Town } from '../halfup.mjs';
 import { inCity, whole } from '../whole.mjs';
 
@@ -30,7 +30,7 @@ function kerb(x, z, far, kind) {
   }
   return best;
 }
-const inMap = (x, z) => x > -2950 && x < 2950 && z > -1450 && z < 1450, apart = (kind, p) => out.every((o) => o.kind !== kind || Math.hypot(o.x - p.x, o.z - p.z) > APART[kind]);
+const inMap = (x, z) => x > X0 + 60 && x < X0 + CENTRE.ni * CHUNK - 60 && z > Z0 + 60 && z < Z0 + CENTRE.nj * CHUNK - 60, apart = (kind, p) => out.every((o) => o.kind !== kind || Math.hypot(o.x - p.x, o.z - p.z) > APART[kind]);
 
 const rail = JSON.parse(readFileSync('data/raw/london/rail.json', 'utf8')).elements.filter((e) => e.lat && e.tags).map((e) => ({ ...e.tags, x: toX(e.lon), z: toZ(e.lat) }));
 const halts = rail.filter((r) => r.railway === 'station' && r.station === 'subway');

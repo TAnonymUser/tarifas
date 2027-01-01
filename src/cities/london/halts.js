@@ -14,16 +14,16 @@ export const stop = {
     P.box(at(0, 0.02, 1.15), r, f, 0.03, 0.17, 0.52, plain, 0x2a2d30), P.box(at(0.031, 0.02, 1.19), r, f, 0.003, 0.14, 0.44, plain, 0xe9e8e2), P.box(at(-0.031, 0.02, 1.19), r, f, 0.003, 0.14, 0.44, plain, 0xe9e8e2);
   },
   plate(g, u, v, name, lines) {
-    (g.fillStyle = PAPER), g.fillRect(u, v, W, H), (g.fillStyle = RED), g.fillRect(u, v, W, 138), (g.textAlign = 'center'), (g.textBaseline = 'middle');
-    // the front of a bus with two decks
-    (g.fillStyle = PAPER), g.beginPath(), g.roundRect(u + 90, v + 14, 74, 84, 8), g.fill(), (g.fillStyle = RED), g.fillRect(u + 97, v + 22, 60, 19), g.fillRect(u + 97, v + 50, 60, 23);
-    for (const x of [99, 145]) g.fillRect(u + x, v + 81, 10, 8);
-    (g.fillStyle = PAPER), g.fillRect(u + 96, v + 98, 13, 8), g.fillRect(u + 145, v + 98, 13, 8);
-    (g.font = `700 24px ${SANS}`), g.fillText('BUS STOP', u + W / 2, v + 123, W - 30);
-    (g.fillStyle = BLUE), (g.font = `700 23px ${SANS}`), g.fillText(name || 'Bus Stop', u + W / 2, v + 158, W - 16);
+    (g.fillStyle = PAPER), g.fillRect(u, v, W, H), (g.textAlign = 'center'), (g.textBaseline = 'middle');
+    // the same mouth of a tunnel as at the Underground, in blue, and the front of a bus with two decks in it
+    (g.strokeStyle = '#1d5fa8'), (g.lineWidth = 17), g.beginPath(), g.moveTo(u + 72, v + 134), g.lineTo(u + 72, v + 68), g.arc(u + W / 2, v + 68, 55, Math.PI, 0), g.lineTo(u + 182, v + 134), g.stroke();
+    (g.fillStyle = BLUE), g.beginPath(), g.roundRect(u + 96, v + 34, 62, 82, 8), g.fill(), (g.fillStyle = PAPER), g.fillRect(u + 103, v + 43, 48, 17), g.fillRect(u + 103, v + 69, 48, 18);
+    for (const x of [103, 143]) g.fillRect(u + x, v + 97, 8, 8);
+    (g.fillStyle = BLUE), g.fillRect(u + 101, v + 116, 12, 8), g.fillRect(u + 141, v + 116, 12, 8), g.fillRect(u, v + 132, W, 48), (g.fillStyle = PAPER);
+    (g.font = `700 26px ${SANS}`), g.fillText(name || 'Bus Stop', u + W / 2, v + 157, W - 16);
     const some = lines.slice(0, 9), cols = Math.min(3, Math.max(1, some.length)), w = (W - 16) / cols;
     some.forEach((l, k) => {
-      const x = u + 8 + (k % 3) * w, y = v + 178 + Math.floor(k / 3) * 48;
+      const x = u + 8 + (k % 3) * w, y = v + 184 + Math.floor(k / 3) * 48;
       (g.fillStyle = /^N/.test(l) ? BLUE : RED), g.fillRect(x + 2, y, w - 4, 43), (g.fillStyle = PAPER), (g.font = `700 32px ${SANS}`), g.fillText(l.replace('*', ''), x + w / 2, y + 23, w - 12);
     });
   },

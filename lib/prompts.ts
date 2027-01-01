@@ -86,6 +86,8 @@ export function own(id: Id): Line[] {
     ...talks(talk.talks).map(({ line: [el], old }) => ({ ...greek(el, el in hers ? HIS : undefined), old })), ...talks(talk.tourist).map(({ line: [, en] }) => english(en)), ...Object.values(hers).map((el) => greek(el, HER)),
     ...smells(talk.snack.remarks).map(smell), ...said(talk.snack.say).map((el) => greek(el, ['stavros'])),
     ...('admired' in talk ? (said(talk.admired) as { el: string; en: string; old?: boolean }[]) : []).flatMap((l) => [{ ...greek(l.el), old: !!l.old }, english(l.en)]),
+    ...('finds' in talk ? (talk.finds as unknown as string[][]) : []).flatMap(([el, her]) => (her ? [greek(el), greek(her)] : [greek(el)])), // to a driver who is one of their own, abroad
+    ...('english' in talk ? [greek('Taxi!')] : []), // there a Greek calls like everybody
     ...('wares' in talk ? said(talk.wares) : []).map((el) => greek(el, SELLERS)), ...('police' in talk ? said(talk.police) : []).map((el) => greek(el, VOICES)),
     ...other.map(([, now]) => (/[α-ω]/i.test(now) ? greek(now) : english(now))),
   ];

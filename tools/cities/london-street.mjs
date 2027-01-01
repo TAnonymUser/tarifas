@@ -15,11 +15,13 @@ const KIND = (t) => (t.emergency === 'fire_hydrant' ? HYDRANT : t.barrier === 'b
   : t.amenity === 'waste_basket' ? BIN : t.man_made === 'surveillance' && !/indoor/.test(t.surveillance || '') ? CAMERA : t['crossing:island'] === 'yes' ? ISLE : t.amenity === 'post_box' || t.amenity === 'telephone' || t.man_made === 'telephone_box' ? 99 : 0);
 
 /** All of them for the whole map: { list: [{ x, z, kind, n }], isles: [{ x, z, a, i: street, s: metres from its start, dir: which way from the crossing the island lies }] }. nav: with its lanes, for no island may stand in one. */
+/** Where a lane of ours leans out over what stands at the kerb. */
+const LEANS = [[-4201, -1008], [-2339, -5328]];
 export function things({ elements, nav, nodes, P, log }) {
   const list = [], isles = [], had = new Set();
   for (const el of elements) {
     const t = el.tags, kind = KIND(t), [x, z] = P(el);
-    if (!kind || kind === 99) continue;
+    if (!kind || kind === 99 || LEANS.some(([a, b]) => Math.hypot(x - a, z - b) < 2.5)) continue;
     if (kind !== ISLE) { list.push({ x, z, kind, n: parseInt(t.capacity) || 0 }); continue; }
     const hit = nav.nearest(x, z, 7, (e) => e.cls < 5 && !e.one && !e.up && e.main);
     if (!hit) continue;
@@ -63,7 +65,7 @@ export function furnish({ c, streets, along, stones, roadDist, inB, mine, put })
     if (s < 1.5 || s > e.len - 1.5) continue;
     if (q.kind === STAND) {
       const n = min(8, max(2, Math.round((q.n || 6) / 2))), cross = e.walk > 3.2, apart = cross ? 1 : 1.95, o = cross ? 1.15 : 0.5;
-      for (let k = 0; k < n; k++) { const [x, z, a] = from(o, (k - (n - 1) / 2) * apart); if (put(x, z, cross ? 0.45 : 0.3, 0.2)) own.push([x, z, a + (cross ? Math.PI / 2 : 0) + turn, G.rnd(Math.round(x * 9), Math.round(z * 9), 420) < 0.55 ? LOCKED : STAND]); }
+      for (let k = 0; k < n; k++) { const [x, z, a] = from(o, (k - (n - 1) / 2) * apart); if (roadDist(x, z) > 0.1 && put(x, z, cross ? 0.45 : 0.3, 0.2)) own.push([x, z, a + (cross ? Math.PI / 2 : 0) + turn, G.rnd(Math.round(x * 9), Math.round(z * 9), 420) < 0.55 ? LOCKED : STAND]); }
     } else if (q.kind === DOCK) {
       if (e.walk < 3) continue;
       const n = min(16, q.n || 14);
@@ -71,7 +73,7 @@ export function furnish({ c, streets, along, stones, roadDist, inB, mine, put })
     } else if (q.kind === HYDRANT) hydrant(e, s, side);
     else {
       const r = q.kind === BIN ? 0.3 : 0.14, [x, z, a] = from(q.kind === BOLLARD ? min(out, 0.5) : min(out, max(0.45, e.walk - 0.4)));
-      if (put(x, z, r, r)) own.push([x, z, a + turn, q.kind]);
+      if (roadDist(x, z) > 0.1 && !LEANS.some(([a, b]) => hypot(x - a, z - b) < 1.5) && put(x, z, r, r)) own.push([x, z, a + turn, q.kind]);
     }
   }
   /** A yellow plate on a small post at the back of the pavement, and somewhere before it the lid, near the kerb. Both are one thing: see posts.js. */

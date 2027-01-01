@@ -1,6 +1,7 @@
 // The street network: lookups, lane positions and routes.
 import { ROADS } from '#here';
 import { Hash, rnd } from '../../tools/grid.mjs';
+import { bridgeLight, claim } from './bascule.js';
 import { amend } from './doors.js';
 import { atOnce } from '../breathe.js';
 import { Checks } from './check.js';
@@ -80,6 +81,11 @@ export class Nav {
     }
     return this;
   }
+  /** buses.json, already read, of a city that knows its bus routes: which lines run along each street and way, by their places in `lines` of its roads.js. */
+  ride(list) {
+    this.lined = new Map(list?.at.map(([i, back, ...lines]) => [back ? -1 - i : i, lines]));
+    return this;
+  }
   /** graph.json and places.json, already read: tools/robots.mts has no page to fetch them from. */
   read(g, p) {
     return atOnce(this.reading(g, p));
@@ -88,6 +94,7 @@ export class Nav {
     this.names = g.names;
     this.churches = p?.churches || []; // [x, z, how far the walls reach, name]
     this.nodes = g.nodes.map(([x, z, cl, axis]) => ({ x: x / 10, z: z / 10, cl: DARK.has(cl) ? 0 : cl || 0, axis: DARK.has(cl) ? 0 : axis || 0, out: [], hw: 0 }));
+    for (const n of this.nodes) claim(n.x, n.z, n.cl);
     this.hash = new Hash(40, OF), (this.decks = new Decks(this));
     this.edges = [];
     this.real = g.edges.length >= ROADS.streets; // or it is a town made up for a test
@@ -508,6 +515,8 @@ export class Nav {
 
 /** 0 green, 1 amber, 2 red */
 export function lightState(cluster, phase, t) {
+  const bridge = bridgeLight(cluster, t);
+  if (bridge !== null) return bridge;
   const tram = closed(cluster, t);
   if (tram === 2 || alone(cluster)) return tram;
   if (phase >= LIT) {

@@ -59,6 +59,21 @@ export function iron({ c, roadDist, inB, mine, width, segDist, bush }) {
     }
     end();
   }
+  // shrubberies here and there beside the paths: laurel and holly, which keep a park green all winter
+  const lawns = c.parks.filter((p) => p.kind < 3 && Math.abs(G.ringArea(p.ring)) > 2500);
+  if (lawns.length) for (const f of c.peds) if (!f.area && /^(footway|path|pedestrian|cycleway)$/.test(f.kind)) for (let k = 1, run = 0; k < f.pts.length; k++) {
+    const [ax, az] = f.pts[k - 1], dx = f.pts[k][0] - ax, dz = f.pts[k][1] - az, l = hypot(dx, dz) || 1e-6;
+    for (; run < l; run += 17) {
+      const x = ax + (dx * run) / l, z = az + (dz * run) / l, r = G.rnd(round(x), round(z), 430);
+      if (r > 0.34 || !c.near(x, z) || !lawns.some((p) => G.pointInRing(x, z, p.ring))) continue;
+      const s = r < 0.17 ? 1 : -1, n = 3 + Math.floor(r * 14);
+      for (let q = 0; q < n; q++) {
+        const u = (q - n / 2) * 1.9, o = s * (3.6 + 1.8 * G.rnd(round(x), q, 431)), at = [x + (dx * u - dz * o) / l, z + (dz * u + dx * o) / l];
+        if (roadDist(...at) > 1.5 && !inB(...at) && !onWay(...at, 1.5) && lawns.some((p) => G.pointInRing(...at, p.ring))) bush(...at, BUSH, 0.38 + 0.4 * G.rnd(round(z), q, 432));
+      }
+    }
+    run -= l;
+  }
   // a post and a rail on either side of a ride
   for (const f of c.peds) if (f.kind === 'bridleway' && !f.area) for (const s of [1, -1]) {
     let run = [];

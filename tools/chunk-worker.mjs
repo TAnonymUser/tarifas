@@ -8,6 +8,7 @@ import { strolled } from './strolled.mjs';
 import * as G from './geo.mjs';
 import { CLOSED, ctDifference, ctIntersection, ctUnion, offset, op, OPEN, orient, ribbons, SC, slice, toC, tree, triangles } from './clip.mjs';
 import { decksOf, onGround } from './decks.mjs';
+import { onSpan } from '../src/game/bascule.js';
 import { BUSES, MULBERRY, OLEANDER, ORANGE, PALM, PLANE, PRIVET } from './streets.mjs';
 import { posts } from './posts.mjs';
 import { graves } from './cemetery.mjs';
@@ -132,7 +133,7 @@ function medians(c, lines, not, ox, oz) {
   }
   return out;
 }
-const H = G.makeHeight(workerData.heights, workerData.sheet);
+const H = G.makeHeight(workerData.heights, workerData.sheet), BED = workerData.bed && G.makeHeight(workerData.bed, workerData.sheet); // BED: with the river in it
 
 function build(c) {
   const ox = G.X0 + c.i * G.CHUNK, oz = G.Z0 + c.j * G.CHUNK;
@@ -142,7 +143,7 @@ function build(c) {
   const q3 = (a) => Math.round(Math.atan2(Math.sin(a), Math.cos(a)) * 1000);
   const square = [[{ X: 0, Y: 0 }, { X: S * SC, Y: 0 }, { X: S * SC, Y: S * SC }, { X: 0, Y: S * SC }]];
   // the stairs of the metro go down through the ground, and so do roads that pass under others. Ramps stand on it
-  const decks = decksOf(c, ox, oz, H), holes = c.holes.map((r) => orient(toC(r, ox, oz))).concat(decks?.holes || []), rect = holes.length ? op(ctDifference, square, holes) : square;
+  const decks = decksOf(PLACE.river?.railed === undefined ? c : { ...c, railed: PLACE.river.railed }, ox, oz, H, BED), holes = c.holes.map((r) => orient(toC(r, ox, oz))).concat(decks?.holes || []), rect = holes.length ? op(ctDifference, square, holes) : square;
   const streets = decks ? onGround(c.edges) : c.edges, ground = streets.filter((e) => !e.high);
   if (decks) c.clear.push(...decks.clear);
   const raised = c.lights.filter((l) => l.up); // these are out of the way of whatever stands on the ground
@@ -163,22 +164,26 @@ function build(c) {
   };
 
   // ---- surfaces: an exact partition of the chunk, so nothing overlaps or flickers
-  const { lines, asphalt, islands, roadDist, more } = paved(ground, ox, oz);
+  const { lines, asphalt: driven, islands, roadDist, more } = paved(ground, ox, oz), closed = PLACE.rides ? c.peds.filter((p) => p.was).map((p) => toC(p.pts, ox, oz)) : []; // streets that were closed to cars lately: the road and its kerbs are still there
+  const asphalt = closed.length ? op(ctUnion, driven, ribbons(closed.map((p) => [p, 5.1]))) : driven;
   let walks = ribbons(lines.map(([p, e]) => [p, e.hw + e.walk]));
+  if (closed.length) walks = op(ctUnion, walks, ribbons(closed.map((p) => [p, 11])));
   if (more.length) walks = op(ctUnion, walks, offset(more, RIM, CLOSED));
   if (islands.length) walks = op(ctUnion, walks.concat(islands));
   const pedW = { pedestrian: 3.6, footway: 1.1, path: 0.8, steps: 1.3, cycleway: 1.2, track: 1.4, bridleway: 2.7 };
+  const gravel = (PLACE.gravel || []).filter((r) => r.some(([x, z]) => x > ox - 200 && x < ox + S + 200 && z > oz - 200 && z < oz + S + 200)).map((r) => orient(toC(r, ox, oz))); // wide grounds of sand and gravel, which no map has
   const ped = ribbons(c.peds.filter((p) => !p.area).map((p) => [toC(p.pts, ox, oz), pedW[p.kind]]))
-    .concat(c.peds.filter((p) => p.area).map((p) => orient(toC(p.pts, ox, oz))));
+    .concat(c.peds.filter((p) => p.area).map((p) => orient(toC(p.pts, ox, oz)))).concat(gravel);
   // in a park the paths are of asphalt, and those for horses of sand
   const lawns = PLACE.rides ? c.parks.filter((p) => p.kind < 3) : [], ways = (is) => c.peds.filter((p) => !p.area && is(p, p.pts[p.pts.length >> 1])).map((p) => [toC(p.pts, ox, oz), pedW[p.kind]]);
-  const rides = lawns.length ? ribbons(ways((p) => p.kind === 'bridleway')) : [], black = lawns.length ? ribbons(ways((p, [x, z]) => !p.slabs && p.kind !== 'bridleway' && p.kind !== 'steps' && lawns.some((q) => G.pointInRing(x, z, q.ring)))) : [];
+  const rides = (lawns.length ? ribbons(ways((p) => p.kind === 'bridleway')) : []).concat(gravel), black = PLACE.rides ? ribbons(ways((p, [x, z]) => !p.slabs && p.kind !== 'bridleway' && p.kind !== 'steps' && (p.kind === 'cycleway' || lawns.some((q) => G.pointInRing(x, z, q.ring))))) : [];
   const road = op(ctUnion, asphalt, walks);
   const layers = {};
   let used = op(ctUnion, road, ped);
   // big islands are planted, and so are the strips between the two directions of an avenue; a kerb's width around them is paved
+  const green = (rs) => (PLACE.slabs ? op(ctIntersection, rs, op(ctUnion, c.parks.filter((p) => p.kind < 3).map((p) => orient(toC(p.ring, ox, oz))))) : rs); // where islands are paved, only what the map has as a garden is planted
   const beds = islands.filter((r) => Math.abs(ClipperLib.Clipper.Area(r)) > 70 * SC * SC), strips = medians(c, lines, asphalt.concat(ped), ox, oz);
-  const median = beds.length || strips.length ? op(ctUnion, beds.length ? op(ctDifference, offset(beds, -0.45, CLOSED), asphalt) : [], strips) : [];
+  const median = beds.length || strips.length ? op(ctUnion, beds.length ? op(ctDifference, green(offset(beds, -0.45, CLOSED)), asphalt) : [], strips) : [];
   if (median.length) used = op(ctUnion, used, median);
   // the sea is no surface of the chunk: nothing is laid there, and one sheet of water shows from below. Piers count as places to walk
   const sea = c.water?.length ? op(ctDifference, c.water.map((r) => toC(r, ox, oz)), used) : [];
@@ -300,6 +305,7 @@ function build(c) {
   };
   /** up: how high the road is there, if it is not on the ground. */
   const line = (x0, z0, x1, z1, w, type, up) => {
+    if (onSpan((x0 + x1) / 2, (z0 + z1) / 2, 7)) return; // the half of a bridge that goes up has its own
     if (!mine((x0 + x1) / 2, (z0 + z1) / 2)) return;
     (up ? markHigh : mark).push(rel(x0, ox), rel(z0, oz), rel(x1, ox), rel(z1, oz), Math.round(w * 100), type);
     if (up) markHigh.push(Math.round(up(x0, z0) * 100), Math.round(up(x1, z1) * 100));
@@ -344,6 +350,7 @@ function build(c) {
     const v = [x + (u - x) * 0.45, z + (w - z) * 0.45, u, w];
     views.insert(Math.min(v[0], u) - 1.5, Math.min(v[1], w) - 1.5, Math.max(v[0], u) + 1.5, Math.max(v[1], w) + 1.5, v);
   }
+  const counted = c.trees.filter((t) => t[4]).length > 5; // somebody has counted the trees here
   const plant = (x, z, gap, head = 1.4) => {
     for (const v of views.query(x - 1.5, z - 1.5, x + 1.5, z + 1.5)) if (segDist(x, z, [v[0], v[1]], [v[2], v[3]]) < head) return false;
     if (lampNear(x, z, 1.2) || postNear(x, z, 1.1)) return false;
@@ -474,7 +481,7 @@ function build(c) {
       }
     }
     // street trees: some streets are leafy, some bare
-    if ((PLACE.trees?.mapped ? e.leafy : e.walk >= 1.4 || e.leafy) && e.cls <= 4 && e.tree !== null) {
+    if (!counted && (PLACE.trees?.mapped ? e.leafy : e.walk >= 1.4 || e.leafy) && e.cls <= 4 && e.tree !== null) {
       const leafy = e.leafy ? 0.96 : G.rnd(e.die, 11) * 0.6 + (e.cls <= 3 ? 0.35 : 0.12);
       for (const s of e.treeless ? [1] : [-1, 1])
         for (let d = Math.max(e.ta, 2) + 3, k = 0; d < e.len - Math.max(e.tb, 2) - 3; d += e.tree === ORANGE ? 7.5 : e.tree === PLANE ? 9.5 : e.tree === PRIVET ? 6.8 : 8.5, k++) {
@@ -512,12 +519,21 @@ function build(c) {
     for (let l = -hw + 0.5; l <= hw - 0.4; l += 1) line(x - dz * l - dx * 1.5, z + dx * l - dz * 1.5, x - dz * l + dx * 1.5, z + dx * l + dz * 1.5, 0.5, 0);
   if (!PLACE.marks) for (const l of c.stopLines) line(...l, 0.4, 0, decks?.across(l));
   const tall = (x, z, kind) => (PLACE.trees?.big && kind === PLANE ? PLACE.trees.big[c.parks.some((p) => p.kind < 3 && G.pointInRing(x, z, p.ring)) ? 1 : 0] : 1);
-  const open = c.parks.filter((p) => p.kind === 3 || p.kind === 4), bare = (x, z) => open.some((p) => G.pointInRing(x, z, p.ring)); // water, playing fields
-  for (const [x, z, kind, apart = 2.2] of c.trees)
+  const open = c.parks.filter((p) => p.kind === 3 || p.kind === 4), lakes = c.parks.filter((p) => p.kind === 4), wet = (x, z) => lakes.some((p) => G.pointInRing(x, z, p.ring)), bare = (x, z) => open.some((p) => G.pointInRing(x, z, p.ring)); // water, playing fields
+  // the trees that a city has counted, where they stand and as high as they are. Its streets are not quite as wide as ours: one that would stand in the road or in a house moves up to three metres
+  for (const [x0, z0, kind, , size] of c.trees) {
+    if (!size) continue;
+    const stem = Math.min(0.9, size / 280), free = (x, z) => !inB(x, z) && roadDist(x, z) > 0.35 + stem / 2 && !(kind === 7 && roadDist(x, z) < 1.4);
+    let spot = free(x0, z0) ? [x0, z0] : null;
+    for (let d = 0.6; d < 3.1 && !spot; d += 0.6) for (let a = 0; a < 8 && !spot; a++) { const x = x0 + Math.cos(a * 0.785) * d, z = z0 + Math.sin(a * 0.785) * d; if (free(x, z)) spot = [x, z]; }
+    if (spot && mine(...spot) && !wet(...spot) && plant(...spot, 1.6, 0.9)) trees.push(rel(spot[0], ox), rel(spot[1], oz), 20 + kind, size);
+  }
+  for (const [x, z, kind, apart = 2.2, size] of c.trees)
+    if (!size)
     if (mine(x, z) && !inB(x, z) && roadDist(x, z) > 0.3 && !bare(x, z) && plant(x, z, apart)) trees.push(rel(x, ox), rel(z, oz), kind, Math.round((80 + 50 * G.rnd(Math.round(x), Math.round(z), 5)) * tall(x, z, kind)));
   // oleanders on the medians
   const plain = c.edges.filter((e) => e.treeless), lean = (x, z) => plain.some((e) => onStreet({ pts: e.pts, cum: e.cum || e.pts.map(() => 0) }, x, z)[0] < e.hw + 8); // small ones, and none at all for half of the way: `treeless` in tools/cities
-  if (median.length) {
+  if (median.length && PLACE.trees?.medians !== false) {
     const low = ClipperLib.Clipper.CleanPolygons(median, 5).filter((r) => r.length > 2).map((r) => r.map((p) => [p.X / SC + ox, p.Y / SC + oz]));
     for (const ring of low) {
       if (Math.abs(G.ringArea(ring)) > 2500) continue;
@@ -538,7 +554,7 @@ function build(c) {
     for (let gx = Math.floor(ox / step); gx * step < ox + S; gx++) for (let gz = Math.floor(oz / step); gz * step < oz + S; gz++) {
       const x = (gx + 0.2 + 0.6 * G.rnd(gx, gz, 41)) * step, z = (gz + 0.2 + 0.6 * G.rnd(gx, gz, 42)) * step;
       if (!mine(x, z) || G.rnd(Math.floor(gx / 5), Math.floor(gz / 5), 43) > 0.4 || G.rnd(gx, gz, 44) > 0.6 || roadDist(x, z) < 2.4 || green.reduce((n, r) => n + G.pointInRing(x, z, r), 0) % 2 === 0 || inB(x, z)) continue;
-      if (plant(x, z, 1.4, 0.5)) trees.push(rel(x, ox), rel(z, oz), OLEANDER, Math.round((0.6 + 0.4 * G.rnd(gx, gz, 45)) * 100));
+      if (plant(x, z, 1.4, 0.5)) trees.push(rel(x, ox), rel(z, oz), OLEANDER, Math.round((0.6 + 0.4 * G.rnd(gx, gz, 45)) * (PLACE.trees?.medians === false ? 42 : 100)));
     }
   }
   // cemeteries: x, z, direction, kind and size (see cemetery.mjs) of every tomb, and the walls round them
@@ -549,9 +565,9 @@ function build(c) {
     tomb: (x, z, a, kind, size) => mine(x, z) && tombs.push(rel(x, ox), rel(z, oz), q3(a), kind * 1000 + Math.round(size * 100)),
   });
   for (const [ax, az, bx, bz, h, gate] of c.fences) if (mine((ax + bx) / 2, (az + bz) / 2)) fences.push(rel(ax, ox), rel(az, oz), rel(bx, ox), rel(bz, oz), Math.round(h * 10), gate);
-  // park and hillside trees on a jittered lattice
+  // park and hillside trees on a jittered lattice, where nobody has counted them
   const step = 7;
-  const parks = c.parks.filter((p) => p.kind === 1 || p.kind === 2).map((p) => ({ ...p, area: Math.abs(G.ringArea(p.ring)) }));
+  const parks = counted ? [] : c.parks.filter((p) => p.kind === 1 || p.kind === 2).map((p) => ({ ...p, area: Math.abs(G.ringArea(p.ring)) }));
   if (parks.length)
     for (let gx = Math.floor(ox / step); gx * step < ox + S; gx++)
       for (let gz = Math.floor(oz / step); gz * step < oz + S; gz++) {
@@ -611,7 +627,7 @@ function build(c) {
   // ---- buildings owned by this chunk
   const shut = inB;
   inB = houses(c.buildings);
-  const bld = [];
+  const bld = [], told = []; // told: what else is known of them (`known` in tools/cities)
   let nb = 0;
   const walls = [];
   for (const b of c.buildings) {
@@ -667,6 +683,7 @@ function build(c) {
     }
     if (!own) continue;
     nb++;
+    if (b.known !== undefined) told.push(b.known);
     bld.push(b.style, b.levels, Math.round(b.height * 10), b.seed, Math.min(Math.round(b.area), 32000), b.rings.length, ...recs);
   }
 
@@ -846,12 +863,13 @@ function build(c) {
   const onRoad = (x, z) => decks?.filled.reduce((n, r) => n + G.pointInRing((x - ox) * SC, (z - oz) * SC, r.map((p) => [p.X, p.Y])), 0) % 2 === 1; // where a road is wider than its lanes
   for (const [x, z, a, up] of c.high) if (mine(x, z) && !onRoad(x, z)) lamps.push(rel(x, ox), rel(z, oz), q3(a), 10 + Math.round(up * Q));
   sections.cars = Int16Array.from(cars);
-  if (PLACE.trees?.swap) for (let k = 2; k < trees.length; k += 4) trees[k] = PLACE.trees.swap[trees[k]] ?? trees[k]; // what does not grow in this climate
+  if (PLACE.trees?.swap) for (let k = 2; k < trees.length; k += 4) trees[k] = trees[k] >= 20 ? trees[k] - 20 : PLACE.trees.swap[trees[k]] ?? trees[k]; // what does not grow in this climate
   sections.trees = Int16Array.from(trees);
   sections.lamps = Int16Array.from(lamps);
   sections.signals = Int16Array.from(signals);
   if (signalUp.length) sections.signalUp = Int16Array.from(signalUp); // of the last ones, in cm
   sections.bld = Int16Array.from(bld);
+  if (told.length) sections.told = Int16Array.from(told);
 
   // ---- write
   const head = { s: {}, nb, signs, shops, kiosks, traffic: traffic.map((p) => [rel(p.x, ox), rel(p.z, oz), q3(Math.atan2(p.v, p.u)), p.s]) };

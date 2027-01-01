@@ -79,7 +79,7 @@ export class City {
     this.moment = moment; // the time of the year is that of this moment, for as long as the page is open
     this.chunks = new Map();
     this.ready = [];
-    this.trees = treeKinds(!this.q.close, bare(moment), LOOK.privet); // four times the triangles for round fruit
+    this.trees = treeKinds(!this.q.close, bare(moment), LOOK.privet, !!LOOK.planes, LOOK.trees); // four times the triangles for round fruit
     this.lamp = lampGeometry(LOOK.bent);
     this.bracket = bracketGeometry();
     this.signal = signalGeometry(LOOK.bent, LOOK.shell);
@@ -431,10 +431,10 @@ export class City {
     const box = new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0);
     const mat = this.m.lit('skyline', new THREE.MeshStandardMaterial({ roughness: 0.85 }), (s) => {
       s.uniforms.tMask = { value: this.maskTex };
-      s.uniforms.uTints = { value: TINTS.map((t) => new THREE.Color(t)) };
+      s.uniforms.uTints = { value: (LOOK.tints || TINTS).map((t) => new THREE.Color(t)) };
       s.vertexShader = s.vertexShader
         .replace('#include <common>', `#include <common>
-          attribute vec4 iA; attribute vec4 iB; uniform sampler2D tMask; uniform vec3 uTints[${TINTS.length}];
+          attribute vec4 iA; attribute vec4 iB; uniform sampler2D tMask; uniform vec3 uTints[${(LOOK.tints || TINTS).length}];
           varying vec3 vC; varying vec3 vL; varying vec3 vNo; varying float vS;`)
         .replace('#include <beginnormal_vertex>', `
           float ca = cos(iB.x * .001), sa = sin(iB.x * .001);

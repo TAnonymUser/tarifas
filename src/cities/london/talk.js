@@ -25,9 +25,9 @@ const dialect = {};
 /** For those who write what passengers say while they talk (lib/talk). */
 const prompt = {
   name: 'London', a: 'a London',
-  speech: `If you are Greek, you live in London or are visiting, and speak ordinary Greek with an English word now and then where Greeks here use one. If you are English, you speak plain modern British English: dry, polite, given to understatement. No stage cockney, no rhyming slang, no "guv'nor", and nobody's accent is remarked on.`,
+  speech: `If you are Greek, you found out only on getting in that the driver is Greek too, and are glad of it. You live in London or are visiting, and speak ordinary Greek with an English word now and then where Greeks here use one. If you are English, you speak plain modern British English: dry, polite, given to understatement. No stage cockney, no rhyming slang, no "guv'nor", and nobody's accent is remarked on.`,
   away: 'You are only visiting, and know the museums and the way to where you are going.',
-  known: `The driver is a Greek cabbie in a black cab hung with Greek things: an evil eye, worry beads, an icon. Passengers sit in the back facing forward, with folding seats opposite, and find the decorations delightful or puzzling. Traffic keeps to the left. Moscow Road in Bayswater has the Greek cathedral of Saint Sophia and Greek shops. Drivers learn "the Knowledge": some 25,000 streets within six miles of Charing Cross, by heart, over three or four years. People queue, apologise, talk of the weather and drink tea. The open palm that the driver gives to other cars is an insult in Greece; people here take it for a friendly wave, and wave back.`,
+  known: `The driver is a Greek cabbie in a black cab hung with Greek things: an evil eye, worry beads, an icon, a Greek flag on the dashboard. Passengers sit in the back facing forward, with folding seats opposite, and find the decorations delightful or puzzling. Traffic keeps to the left. Moscow Road in Bayswater has the Greek cathedral of Saint Sophia and Greek shops. Drivers learn "the Knowledge": some 25,000 streets within six miles of Charing Cross, by heart, over three or four years. People queue, apologise, talk of the weather and drink tea. The open palm that the driver gives to other cars is an insult in Greece; people here take it for a friendly wave, and wave back.`,
   beliefs: `What a Greek cabbie here holds: that nobody can make coffee, that the sun is a rumour, that a queue is a kind of religion, and that the lions in Trafalgar Square get down at night. Somebody knows who feeds them, where all the lost umbrellas go, and what the swans in Hyde Park have on the Crown.`,
   grief: 'Grenfell, terror attacks, knife crime, the bombs of the war, deaths in the royal family, people who sleep in the street, and where anybody or their parents come from. No politicians and no living royals.',
 };
@@ -70,6 +70,20 @@ const dealers = [
     facts: ['says that a machine should tick, and forgives this one', 'has forty clocks and is late', 'winds things that need no winding', 'calls Greenwich «το μαγαζί απέναντι»', 'wraps everything in a page of the crossword'] },
   { is: 'chrysa', name: 'κυρία Τούλα', about: 'sells what her grandson leaves in her flat in Bayswater, polite, impossible to refuse',
     facts: ['has wrapped the GPS in greaseproof paper', 'gives a koulouraki with every purchase', 'thinks the lady in the GPS should eat something', 'does not know what it does, only that it is very good', 'has known the parish of Saint Sophia for fifty years and all its cars'] },
+];
+
+/** What a Greek says on getting in, who waved for a black cab like anybody and finds one of their own at the wheel: [to him, to her] where Greek has two words for it. Then they say where to, in Greek (fares.js). */
+const finds = [
+  ['Α, Έλληνας είστε;', 'Α, Ελληνίδα είστε;'],
+  ['Hello, could you please… Α, σημαία! Ελληνικά μιλάμε;'],
+  ['Μισό λεπτό, ελληνική σημαία είναι αυτή; Από Ελλάδα είστε;'],
+  ['Κομπολόι, ματάκι, εικονίτσα… Μη μου πείτε. Από Ελλάδα!'],
+  ['Και πρόβαρα τη διεύθυνση στα αγγλικά τόση ώρα! Από Ελλάδα είστε;'],
+  ['Δεν το πιστεύω, πατρίδα! Τόσα ταξί στο Λονδίνο, και σταμάτησε το δικό μας.'],
+  ['Έλληνας ταξιτζής στο Λονδίνο! Η μάνα μου δεν θα το πιστέψει.', 'Ελληνίδα ταξιτζού στο Λονδίνο! Η μάνα μου δεν θα το πιστέψει.'],
+  ['Μαύρο ταξί με γαλάζιο ματάκι; Τώρα ένιωσα σπίτι μου.'],
+  ['Σας πρόδωσε η σημαία. Κι εγώ από Ελλάδα!'],
+  ['Επιτέλους, θα πω έναν δρόμο χωρίς να τον πω τρεις φορές! Από Ελλάδα κι εσείς;'],
 ];
 
 /** Questions that open a conversation, from Greeks. */
@@ -167,14 +181,8 @@ const posters = [
   { id: 'lo-swan', big: 'DO NOT CALL IT A DUCK', text: 'It can hear you', small: 'The Society of Friends of the Swan' },
 ];
 
-/** The car radio: what a Greek in London has on. Only stations that the game already plays (STATE in src/game/audio.js). */
-const radio = [
-  { name: 'ΔΕΥΤΕΡΟ', by: 'ert.gr', url: 'https://radiostreaming.ert.gr/ert-deftero' },
-  { name: 'KOSMOS', by: 'ert.gr', url: 'https://radiostreaming.ert.gr/ert-kosmos' },
-  { name: 'ΤΡΙΤΟ', by: 'ert.gr', url: 'https://radiostreaming.ert.gr/ert-trito' },
-  { name: 'ZEPPELIN', by: 'ert.gr', url: 'https://radiostreaming.ert.gr/ert-zeppelin' },
-  'ME GUSTA', 'LAKKA SOULI', 'MUST X', 'ΚΑΣΕΤΑ',
-];
+/** The car radio: London Greek Radio and nothing else, as Christos asked on 1 Jan 2027. The address is the one that its own page plays, https://www.lgr.co.uk/listen-live/ */
+const radio = [{ name: 'LGR', fm: '103.3', url: 'https://live3.istoikona.net:9203/stream' }];
 
 /** Where passengers want to go, as in the map (`famous` in tools/cities/london.mjs): [as they say it, in English, the street where a cab stops]. */
 const places = [
@@ -199,4 +207,4 @@ const more = { openers: [], openersEn: [], talks: [], tourist: [] };
 /** What people on the pavement answer to the open palm, which they take for a wave (src/street/greets.js). */
 const greets = ['Hello!', 'Hiya!', 'All right, mate?', 'Oh, hello there!', 'Lovely to see you!', 'Cheers!', 'Bless you!', 'High five!'];
 
-export default { english, greets, swap, dialect, prompt, people, dealers, openers, openersEn, talks, tourist, more, hers, remarks, ranks, shouts, wares, admired, causes, snack, police, walls, shops, posters, radio, places, sights, towns };
+export default { english, finds, greets, swap, dialect, prompt, people, dealers, openers, openersEn, talks, tourist, more, hers, remarks, ranks, shouts, wares, admired, causes, snack, police, walls, shops, posters, radio, places, sights, towns };
