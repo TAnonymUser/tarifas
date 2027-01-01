@@ -1,5 +1,5 @@
 {
-  "id": "906a91e8-6282-4515-be9e-d89da0483367",
+  "id": "874cc05e-c67f-4163-a03b-fff9975a50b3",
   "prevId": "63db4170-7484-4a1e-8e26-de0569802e97",
   "version": "7",
   "dialect": "postgresql",
@@ -5306,17 +5306,11 @@
           "primaryKey": false,
           "notNull": true
         },
-        "held": {
-          "name": "held",
+        "refused": {
+          "name": "refused",
           "type": "integer",
           "primaryKey": false,
-          "notNull": false
-        },
-        "most": {
-          "name": "most",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": false
+          "notNull": true
         }
       },
       "indexes": {},

@@ -89,3 +89,15 @@ test('how each one went is told once: the wait after the last word, and whether 
   await left.write('Ναι'), await left.end(), left.close();
   assert.deepEqual(all.map((t) => [t.wait! < 200, t.broke, t.open]), [[true, false, 1], [true, true, 1]]);
 });
+test('a line that the service does not take is told as refused, and one with nothing to say is not', async () => {
+  const s = service(), all: Told[] = [], begin = () => patient(s.open, s.count, { told: (t) => all.push(t) });
+  const no = begin();
+  await no.write('Ναι');
+  s.made[0].v.error = 'too_many_concurrent_requests', s.made[0].finish();
+  await no.over, await no.end(), no.close();
+  const mute = begin();
+  mute.need(), await mute.end(), s.made[1].finish();
+  await mute.over, mute.close();
+  assert.deepEqual(all, [{ wait: null, broke: false, open: 1, refused: true }]);
+  assert.deepEqual(s.counts, { 'lines:0': 2, 'lines:refused': 1, 'lines:0:silent': 1 });
+});

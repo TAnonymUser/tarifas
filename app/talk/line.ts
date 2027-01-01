@@ -13,7 +13,7 @@ let busy = 0; // lines to the voice service that are open now, in this copy of t
  *  When the sound comes more slowly than it is spoken the page plays each piece as it comes, in shreds. So once it has run dry some of it is gathered first: one pause in place of many. A voice that keeps up is not held back at all.
  *  count: how many were open when one began, in fives, and how many of those were slow. told: how each one went, for the panel (lib/late.ts). */
 export function patient(open: () => Voice, count: (what: string, n: number) => void, { ms = PATIENCE, told = () => {} }: { ms?: number; told?: (t: Told) => void } = {}): Voice & { need: () => void } {
-  let line: Voice | undefined, shut = false, error: string | undefined, hear: Voice['onaudio'] = null, ended = 0, heard = false, known = false, until = 0, stored = 0, store: string[] | null = null, hold: NodeJS.Timeout | undefined, broke = false, many = 0, wait = 0, group = '', free = () => {}, done = () => {};
+  let line: Voice | undefined, shut = false, error: string | undefined, hear: Voice['onaudio'] = null, ended = 0, heard = false, known = false, until = 0, stored = 0, store: string[] | null = null, hold: NodeJS.Timeout | undefined, broke = false, dead = false, said = false, many = 0, wait = 0, group = '', free = () => {}, done = () => {};
   const over = new Promise<void>((ok) => (done = ok));
   /** What was gathered goes to the page, which plays it from now on. */
   const pour = () => {
@@ -26,11 +26,12 @@ export function patient(open: () => Voice, count: (what: string, n: number) => v
   };
   /** How it went, once. What nobody waited for, because the driver spoke over it, says nothing. */
   const tell = () => {
-    if (known || !ended || !(heard || performance.now() - ended > SLOW)) return;
+    if (known || !(dead || (ended && (heard || performance.now() - ended > SLOW)))) return;
     known = true;
+    if (dead) count('lines:refused', 1), console.warn('[voices] refused:', line?.error ?? 'no reason');
     if (!heard) count(group + ':silent', 1);
     else if (wait > SLOW) count(group + ':slow', 1);
-    told({ wait: heard ? wait : null, broke, open: many });
+    told({ wait: heard ? wait : null, broke, open: many, refused: dead });
   };
   const need = () => {
     clearTimeout(timer);
@@ -49,7 +50,7 @@ export function patient(open: () => Voice, count: (what: string, n: number) => v
       store.push(a);
       if ((stored += long) >= STORE) pour();
     };
-    void one.over.then(() => (shut || (pour(), tell()), free(), done()));
+    void one.over.then(() => (shut || ((dead = !heard && (said || !ended)), pour(), tell()), free(), done()));
   };
   const timer = setTimeout(need, ms);
   timer.unref();
@@ -61,7 +62,7 @@ export function patient(open: () => Voice, count: (what: string, n: number) => v
     get error() { return line?.error ?? error; },
     set error(e) { error = e; },
     get whole() { return !!line?.whole; },
-    write: async (text) => void (await begun()?.write(text)),
+    write: async (text) => { const one = begun(); said ||= !!text; await one?.write(text); },
     now: async () => void (await begun()?.now()),
     end: async () => { const one = begun(); ended = performance.now(); await one?.end(); },
     close: () => {

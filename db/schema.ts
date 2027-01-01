@@ -408,8 +408,7 @@ export const voices = pgTable('voices', {
   broke: integer().notNull(), // or stopped in the middle for a moment
   ms: integer().notNull(), // that all which were heard kept waiting, together
   open: integer().notNull(), // the most that one copy of the web had open at once
-  held: integer(), // the most that the whole account had at work at ElevenLabs when asked, and how many it may have. null: not asked, or no answer
-  most: integer(),
+  refused: integer().notNull(), // of those that never came: ElevenLabs had no session left for them, or the line to it broke
 });
 
 /** Every five minutes, each copy of the web about itself: see lib/webs.ts, which keeps two weeks of it. */

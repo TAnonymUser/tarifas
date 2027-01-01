@@ -6,6 +6,5 @@ CREATE TABLE "voices" (
 	"broke" integer NOT NULL,
 	"ms" integer NOT NULL,
 	"open" integer NOT NULL,
-	"held" integer,
-	"most" integer
+	"refused" integer NOT NULL
 );
