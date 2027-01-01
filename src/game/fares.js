@@ -239,7 +239,7 @@ export class Fares {
       this.stars = this.stars.slice(-30).map((n) => Math.round(Math.max(Math.min(n, STAR), n - more) * 1000) / 1000);
       this.save(), hud.stats(this);
       if (this.ride) this.fault = { own: force, force, kind: 'car', fault: true, of: this.ride };
-      if (!again) this.g.street?.police?.caught(); // a patrol car may have been near
+      if (!again) this.g.street?.police?.caught(null, force); // a patrol car may have been near
     }
     const lost = before - this.rating;
     record.note('blame', { share, why, force, ...(lost > 0 && { lost: +lost.toFixed(3) }), ...(last && { last }), ...(apart && { apart }) });

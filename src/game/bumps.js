@@ -3,6 +3,7 @@
 
 export const SLOW = 1.6; // m/s: less than that is only leaning on something
 const EACH = 0.03, STEP = 0.05, MOST = 0.4; // of the tip: for every m/s, in what steps, and for one crash
+const KEEPS = 0.75; // how much of that the passenger really keeps: a quarter less since 1 Jan 2027 (Christos: crashes a bit cheaper). Only the money: their anger, and the stars for a crash with a colleague, go by the whole of it
 const BIG = 0.2; // from here on it is no longer a scratch: some 22 km/h
 const JUDGE = 0.4; // seconds: a scrape and the wall behind it are one crash, by the harder of the two
 export const SAME = 4; // and what follows so soon is still part of it
@@ -48,7 +49,7 @@ export const ENOUGH = [
 /** A good story, and hardly anything left of the tip. */
 export const KEPT = ['Για την ιστορία θα σας έδινα κάτι. Το κρατάω για τον ορθοπεδικό.', "I'd have given you something for the story. I'm keeping it for the orthopaedist."];
 
-/** What part of the tip a crash at so many m/s costs. */
+/** How bad a crash at so many m/s is, in tips. It costs KEEPS of that. */
 export const cost = (v) => Math.min(MOST, Math.max(1, Math.round((v * EACH) / STEP)) * STEP);
 
 /** One moment of a ride R. hits: what the cab has just run into, see drive.js. stays: they do not get out for it, on the very first ride or this close to the destination.
@@ -67,11 +68,11 @@ export function feel(R, hits, dt, stays) {
   if (more < STEP / 2) return null;
   if (!was) R.hits++, (R.ouch = R.t + SAME);
   R.dent = all;
-  R.hurt = (R.hurt || 0) + more;
+  R.hurt = (R.hurt || 0) + more * KEEPS;
   R.anger += more;
   let says = all < BIG ? 'light' : 'heavy';
   if (was && was < BIG === all < BIG) says = null;
   if (!stays && R.notice && R.anger >= ENDS) says = 'enough';
   else if (!stays && !R.notice && R.anger >= WARNS) (says = 'last'), (R.notice = true), (R.anger = WARNED);
-  return { cost: more, v, ago: R.t - at, says, ...(kind === 'car' && { car: true }) };
+  return { cost: more * KEEPS, v, ago: R.t - at, says, ...(kind === 'car' && { car: true }) };
 }
