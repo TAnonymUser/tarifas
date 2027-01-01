@@ -324,6 +324,17 @@ button.chrome { width: 100%; border: 0; text-align: left; cursor: pointer; } /* 
 @media (max-width: 720px) { .keyset { grid-template-columns: 1fr; } }
 @media (hover: hover) { .keyset button:not([aria-pressed=true]):hover { background: rgba(243,238,224,.14); } }
 
+/* the gears alone (gearPage in wheel.js): their keys, and the buttons of a controller */
+.shifts .keyset { margin-top: 12px; grid-template-columns: 1fr; }
+.shifts .page > h3 { margin-top: 20px; }
+.shifts section { margin-top: 30px; }
+.shifts .says { margin-top: 8px; }
+.shifts .switch .is { margin-left: auto; }
+.shifts .keyset button { min-height: 50px; font-size: 18px; font-weight: 800; padding-inline: 0; border-bottom-width: 2px; }
+.shifts .keyset [aria-pressed=true] { padding-inline: 10px; color: var(--ink); }
+.shifts .is kbd { display: inline-block; margin: 0; font-size: 0; white-space: nowrap; }
+.shifts .is kbd::after { content: var(--cap); font-size: 13px; }
+
 /* the menu (options.js): in the street, and with less in it behind «Ρυθμίσεις» on the first page */
 @media (min-width: 721px) and (min-height: 521px) { .sheet.options { --edge: max(var(--left) + var(--title) * 3.75 + 26px, min(690px, 66vw)); } } /* on a low screen too, all that there is to choose stands in one row */
 .options .page > :is(.graphics, .switch, .loudness, .who) { border-top: 2px solid rgba(243,238,224,.3); }

@@ -55,7 +55,8 @@ export function choose(is, e) {
   if (usual(e) !== is) own[is] = same(e.code);
   save();
 }
-export const reset = () => ((own = {}), save());
+/** only: some of them, and not all. */
+export const reset = (only) => (only ? only.forEach((is) => choose(is, { code: is })) : (own = {}), save());
 /** Whether the arrows still drive, all of them. */
 export const arrows = () => !Object.values(own).some((code) => code.startsWith('Arrow'));
 

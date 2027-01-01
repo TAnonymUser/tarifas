@@ -80,6 +80,14 @@ test('each thing has one key and each key one thing, whatever they choose', () =
     assert.ok(!now.includes('–'));
   }
 });
+test('only some of them can go back to the usual ones, and nothing is left without a key', () => {
+  fresh();
+  choose('Period', press('KeyE')), choose('Comma', press('KeyQ')), choose('KeyH', press('KeyI'));
+  assert.deepEqual([', .', 'Q E', 'H'].map(keyFor), ['Q E', ', .', 'I']);
+  reset(['Period', 'Comma']);
+  assert.deepEqual([', .', 'Q E', 'H'].map(keyFor), [', .', 'Q E', 'I']);
+  fresh();
+});
 test('the arrows drive as well, until they get something else to do', () => {
   fresh();
   const { down } = street();

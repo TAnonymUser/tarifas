@@ -763,7 +763,7 @@ pad.map = map;
 // the one for talking opens the page about the pass when that is what stands there, as with thumbs: nobody brakes with it
 pad.now = (id) => (id === 'lb' && hud.shop ? 'Enter' : id === 'b' && !map.open ? (fares.answers.now ? 'Digit2' : hud.tuner ? 'Digit0' : null) : null);
 // while somebody changes gears, the two buttons that answer do other things too, but not then
-pad.asked = (id) => !!fares.answers.now || (id === 'b' && (map.open || !!hud.tuner));
+pad.asked = (id, geared) => !!fares.answers.now || (id === 'b' && (map.open || (!geared && !!hud.tuner))); // the radio's own button goes away by itself, and a gear does not wait for it
 /** Whether the driver changes gears by hand: what the menu says. The automatic one has two more. */
 let withClutch = false; // and with the pedal for it, if there is one
 const byHand = (on = gears.hand.on) => {

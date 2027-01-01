@@ -15,7 +15,7 @@ import { knob } from './knob.js';
 import { other } from './other.js';
 import { plainOne, ticket } from './pay.js';
 import { DOES, TOUCH } from './touch.js';
-import { CLUTCH, how as shifting, wheel } from './wheel.js';
+import { CLUTCH, gearPage, how as shifting, wheel } from './wheel.js';
 import { CAN, turn, whole } from './whole.js';
 
 const BEAT = 500; // milliseconds between two looks at what may have changed: the pictures a second, or a switch that has a key as well
@@ -71,19 +71,20 @@ function steers() {
   return e;
 }
 
-/** Whether they change gears by hand (cab/gears.js), with a line that says how, as soon as it is on. */
-function gears(hud, tell) {
+/** Whether they change gears by hand (cab/gears.js), with a line that says how, as soon as it is on, and one that leads to where they choose other buttons for it: open(from). */
+function gears(hud, tell, open) {
   const e = el('div', 'gears-part'), b = toggle({ name: 'Χειροκίνητες ταχύτητες', now: () => hand.on, turn: () => hud.onGears?.((hand.on = !hand.on)) }, tell), how = el('div', '', shifting()), was = b.tell;
-  const c = toggle({ name: 'Με συμπλέκτη', now: () => hand.clutch, turn: () => ((hand.clutch = !hand.clutch), hud.onGears?.(hand.on)) }, tell), says = el('p', 'gearing'), { pad } = hud, tells = c.tell;
+  const c = toggle({ name: 'Με συμπλέκτη', now: () => hand.clutch, turn: () => ((hand.clutch = !hand.clutch), hud.onGears?.(hand.on)) }, tell), says = el('p', 'gearing'), { pad } = hud, tells = c.tell, other = leads('Αλλάξτε τα κουμπιά για τις ταχύτητες', open);
   b.tell = () => {
     was(), tells();
     how.hidden = !hand.on;
+    other.hidden = !hand.on || (TOUCH && !pad?.any);
     c.hidden = !hand.on || !(pad?.helm || pad?.knows('clutch')); // for steering wheels, or whoever has shown us a pedal for it
     says.hidden = c.hidden || !hand.clutch;
     const text = says.hidden ? '' : CLUTCH(pad.knows('clutch'));
     if (says.textContent !== text) says.textContent = text;
   };
-  e.append(b, how, c, says);
+  e.append(b, how, other, c, says);
   return [e, b];
 }
 
@@ -108,9 +109,9 @@ export class Options {
         return [e, ...made([full], tell)];
       } },
       cab: { name: 'Ταξί και οδηγός', says: 'Τιμόνι, ταχύτητες, τσιγάρο, ποιος οδηγεί', parts: (tell) => {
-        const [shift, by] = gears(hud, tell), { pad } = hud;
+        const [shift, by] = gears(hud, tell, (b) => this.shift(sheets, b, street)), { pad } = hud;
         shift.tell = () => by.tell();
-        return [who(hud), steers(), shift, ...made([smoking], tell), ...(pad?.any ? [leads('Κουμπιά και πεντάλ της τιμονιέρας', (b) => this.wheel(sheets, b, pad, street))] : []), ...(street || TOUCH ? [] : [leads('Πλήκτρα', (b) => keySheet(sheets, b, () => pad?.turned()))])];
+        return [who(hud), steers(), shift, ...made([smoking], tell), ...(pad?.any ? [leads(pad.helm ? 'Κουμπιά και πεντάλ της τιμονιέρας' : 'Κουμπιά του χειριστηρίου', (b) => this.wheel(sheets, b, pad, street))] : []), ...(street || TOUCH ? [] : [leads('Πλήκτρα', (b) => keySheet(sheets, b, () => pad?.turned()))])];
       } },
       keys: !TOUCH && { name: 'Πλήκτρα', says: 'Διαλέξτε ποιο κάνει τι', parts: () => keyPage(sheets, () => hud.pad?.turned()) },
     };
@@ -153,7 +154,14 @@ export class Options {
   }
   /** Which pedal and which button is which, for whoever has a steering wheel, or wants something else on a controller. */
   wheel(sheets, from, pad, street) {
-    const e = wheel(sheets, from, pad, (is) => this.hud.onWheel?.(is));
+    this.opened(wheel(sheets, from, pad, (is) => this.hud.onWheel?.(is)), street);
+  }
+  /** The same for the gears alone, with their keys. */
+  shift(sheets, from, street) {
+    const { hud } = this;
+    this.opened(gearPage(sheets, from, hud.pad, (is) => hud.onWheel?.(is), !TOUCH, () => hud.pad?.turned()), street);
+  }
+  opened(e, street) {
     if (street) e.querySelector('.back').lastChild.textContent = 'Πίσω στο ταξί';
     e.tabIndex = -1, (e.style.outline = 'none'), e.focus({ preventScroll: true }); // as in game/shop.js: the space bar is not for «Πίσω»
   }

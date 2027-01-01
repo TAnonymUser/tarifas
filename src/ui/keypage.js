@@ -5,8 +5,8 @@ import { CAN } from './whole.js';
 
 const NO = { fixed: 'Αυτό το πλήκτρο μένει όπως είναι. Πατήστε άλλο.', system: 'Αυτό το χρειάζεται ο browser ή ο υπολογιστής. Πατήστε άλλο.' };
 
-/** What stands on it. sheets: where it is open (sheet.js). changed(): they have other keys now. */
-export function keyPage(sheets, changed) {
+/** What stands on it. sheets: where it is open (sheet.js). changed(): they have other keys now. only: the lines for these, and no others. */
+export function keyPage(sheets, changed, only) {
   const rows = el('div', 'keyset'), says = el('div', 'asks', '<p role="status"></p>'), all = {};
   let asks = null, up;
   const say = (text, ...buttons) => ((says.firstChild.textContent = text), says.replaceChildren(says.firstChild, ...buttons));
@@ -46,14 +46,15 @@ export function keyPage(sheets, changed) {
     say(`Πατήστε το πλήκτρο για «${ACTIONS.get(is)}». Με το Esc μένει όπως είναι.`);
     wait(got, () => rows.isConnected && !rows.closest('[inert]'));
   };
-  for (const [is, does] of ACTIONS) {
+  for (const is of only || ACTIONS.keys()) {
+    const does = ACTIONS.get(is);
     if (is === 'KeyU' && !CAN) continue;
     const b = (all[is] = button('', `<span>${does}</span>${kbd(nameOf(is))}`, () => ask(is)));
     b.setAttribute('aria-pressed', false);
     rows.append(b);
   }
-  const anew = button('home', 'Όλα όπως ήταν', () => (asks && end(), reset(), changed(), say('Όλα είναι όπως στην αρχή.')));
-  return [el('p', '', 'Πατήστε μια γραμμή και μετά το πλήκτρο που θέλετε. Τα βελάκια οδηγούν κι αυτά, αν δεν τους δώσετε άλλη δουλειά. Το Esc, το Enter, το 1 και το 2 δεν αλλάζουν.'), rows, anew, says];
+  const anew = button('home', 'Όλα όπως ήταν', () => (asks && end(), reset(only), changed(), say('Όλα είναι όπως στην αρχή.')));
+  return [el('p', '', only ? 'Πατήστε μια γραμμή και μετά το πλήκτρο που θέλετε. Τα υπόλοιπα αλλάζουν από τα «Πλήκτρα», στο μενού.' : 'Πατήστε μια γραμμή και μετά το πλήκτρο που θέλετε. Τα βελάκια οδηγούν κι αυτά, αν δεν τους δώσετε άλλη δουλειά. Το Esc, το Enter, το 1 και το 2 δεν αλλάζουν.'), rows, anew, says];
 }
 /** The same as a page of its own, out of the button `from`. */
 export function keySheet(sheets, from, changed) {
