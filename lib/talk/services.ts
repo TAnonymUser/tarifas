@@ -11,6 +11,7 @@ import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { MAYBE } from '../../src/game/out.js';
 import { PACK } from '../shield';
+import { LETTERING, type Lettering, lettering, painted } from './lettering';
 import { LOST, MARKS, OWN, WHICH, WHITHER, court, judge, noAsk, outAsk, passenger, quickAsk, scene, takeAsk, type Local, type Person, type Question, type Said } from './ask';
 import { GANGS, type Gangs, SORTED, type Sorted, aimed, ganging, gangs, sorts, suspect } from './first';
 import { naturally } from './natural';
@@ -210,6 +211,11 @@ export function services(key: (name: string) => string, spent: (what: string, n:
     async doubt(said: string, cabbies = false): Promise<{ doubt: Record<keyof typeof DOUBTS, number>; role: number | null; tells: number | null }> {
       const a = await jev({ said }, { ...DOUBTS, ...(cabbies && { role: ROLE, tells: TELLS, game: game(there()) }) }, 3000);
       return { doubt: { attack: a.attack.noul, hate: a.hate.noul, filth: a.filth.noul, contact: a.contact.noul }, role: a.role && a.game ? (a.role.noul + 1 - a.game.noul) / 2 : null, tells: a.tells?.noul ?? null };
+    },
+    /** Whether a text may stand on the doors of a cab (lettering.ts): the small one, and what that one refuses the large one reads anew. If the large one does not answer it stays refused. */
+    async lettering(text: string): Promise<Lettering['verdict']> {
+      const f = { rules: lettering, content: painted(text), schema: LETTERING, what: 'door' }, { verdict } = await small<Lettering>(f);
+      return verdict === 'none' ? verdict : large<Lettering>(f).then((r) => r.verdict, () => verdict);
     },
     /** Whether it could be a strike. before: what was said just before it. youth: somebody else there may be under 18 (lib/shield.ts). */
     referee: (said: Heard, before: Heard[], youth = false) => (youth && spent('guard-youth', 1), small<Ruling>({ rules: sieve(there()), content: asked(said, before, undefined, false, youth), schema: RULING, what: 'ruling' })),

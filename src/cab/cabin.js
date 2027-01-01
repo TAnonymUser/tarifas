@@ -1,5 +1,7 @@
 // The taxi seen from the driver's seat. Car space: x forward, y up, z right; origin on the road under the car.
 import * as THREE from 'three';
+import { CITY } from '#here';
+import { cabPaint } from '../actors/cab-paint.js';
 import { LOOK } from '#look';
 import { LIGHT, SMALL } from '../level.js';
 import { coins } from '../world/letters.js';
@@ -690,6 +692,11 @@ export class Cabin {
     badge(g, make, 64, 64, 54);
     return spent(t);
   }
+  /** Which car it is, as in makes.js: where cabs are not all alike, the bonnet has the colour that the others see. */
+  wears(car = this.car) {
+    this.car = car;
+    if (CITY.cab.dark) this.mat.paint.color.copy(cabPaint(car, this.licence));
+  }
   /** Who made this car: a place in MAKES. */
   make(make) {
     const { material: m } = this.badge, old = m.map;
@@ -700,6 +707,7 @@ export class Cabin {
   carry(licence) {
     if (!this.card || licence === this.licence) return;
     this.licence = licence;
+    this.wears();
     const { c, g, t } = this.card;
     (c.width = 512), (c.height = 330); // it was let go of when the graphics card had it
     this.paintCard(g, licence), (spent(t).needsUpdate = true);
