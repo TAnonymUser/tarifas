@@ -17,10 +17,12 @@ export class Places {
     (this.i = more(Int32Array, this.i)), (this.j = more(Int32Array, this.j)), (this.next = more(Int32Array, this.next)), (this.x = more(Float64Array, this.x)), (this.z = more(Float64Array, this.z));
   }
   clear() {
+    this.who.fill(null, 0, this.n); // or whoever is gone stays in memory for as long as nobody takes their place, and so does every street on their way
     this.head.fill(-1), (this.n = 0), (this.few = null), this.forget();
   }
   /** What was gathered no longer holds. */
   forget() {
+    for (let k = 0; k < this.made; k++) this.lists[k].length = 0;
     this.time++, (this.made = 0);
   }
   put(o) {
@@ -47,7 +49,7 @@ export class Places {
     let q = (hash(i, j) >>> 7) & mask, known = this.made < mask >> 1;
     for (; known && when[q] === time; q = (q + 1) & mask) if (atI[q] === i && atJ[q] === j) return lists[this.list[q]];
     let l = NOBODY;
-    if (known) (when[q] = time), (atI[q] = i), (atJ[q] = j), (this.list[q] = this.made), (l = lists[this.made++] ??= []), (l.length = 0);
+    if (known) (when[q] = time), (atI[q] = i), (atJ[q] = j), (this.list[q] = this.made), (l = lists[this.made++] ??= []);
     else l = []; // more squares than anybody has reckoned with: it takes longer, and is as right
     sorted ? this.inOrder(i, j, l) : this.bySquare(i, j, l);
     return l;
