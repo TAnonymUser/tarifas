@@ -70,6 +70,8 @@ import { Flash } from './game/flash.js';
 import { BOTH } from './game/flow.js';
 import { Follow, lull } from './game/follow.js';
 import { Last, recall, revive } from './game/last.js';
+import { Livelier } from './game/livelier.js';
+import { here } from './game/room.js';
 import { Tips } from './game/tips.js';
 import { Newer, quiet } from './game/newer.js';
 import { Updates, brought, gifts } from './game/updates.js';
@@ -694,6 +696,8 @@ function browse(from) {
   void shop.open(from);
 }
 hud.onShop = browse;
+/** To the other server of this city, with the shift, the money and the stars. */
+const crossing = (id) => (last.keep(), licence.cross(id));
 /** The menu, over the street, and away again with what has opened it. from: the button for it. */
 function menu(from) {
   if (hud.card) return void (shop.sheets.kind === 'options' && hud.card.close());
@@ -701,7 +705,7 @@ function menu(from) {
   map.toggle(false);
   if (gaze.free) setLook(false); // the mouse is needed here
   record.use('menu');
-  shop.menu(from, { can: fares.talk.price && fares.talk.can, home: () => (last.keep(), leaving(), location.reload()), over: (id) => (last.keep(), licence.cross(id)), secs: () => last.before + record.driven });
+  shop.menu(from, { can: fares.talk.price && fares.talk.can, home: () => (last.keep(), leaving(), location.reload()), over: crossing, secs: () => last.before + record.driven });
 }
 hud.onMenu = menu;
 /** Into the garage before which they stand. */
@@ -928,12 +932,17 @@ const licence = (game.licence = new Licence(game, door, {
   off: () => ((playing = false), last.keep(), map.toggle(false), sound.horn(false), flash.set(0), fares.talk.release()),
 }));
 onWay = () => (hud.mn ? hud.mn.going : licence.state !== 'out');
+/** What the driver is doing, for a card that should disturb nobody. */
+const moment = () => (hud.mn ? (hud.mn.going || hud.mn.sheets.e ? null : { at: 'menu' }) : { at: 'street', still: Math.abs(car.v) < 0.5, calm: playing && !door.open && lull(game), quiet: quiet(game), free: fares.state === 'free' && !(fares.paper > 0) && !hud.card, done: fares.done });
 const newer = (game.newer = new Newer({
   show: (what) => hud.newer(what),
-  where: () => (hud.mn ? (hud.mn.going || hud.mn.sheets.e ? null : { at: 'menu' }) : { at: 'street', still: Math.abs(car.v) < 0.5, calm: playing && !door.open && lull(game), quiet: quiet(game), free: fares.state === 'free' && !(fares.paper > 0) && !hud.card, done: fares.done }),
+  where: moment,
 }));
 hud.onNewer = (what) => newer[what]();
 newer.start();
+const livelier = (game.livelier = new Livelier({ where: moment, here: () => (licence.state === 'drive' && !window.trying ? here() : null), show: (to) => hud.livelier(to), go: crossing, note: (what) => record.note('other city', { from: here(), livelier: true, ...what }) }));
+hud.onLivelier = (what) => livelier[what]();
+livelier.start();
 function enter(again) {
   remember(CITY.id); // the page of the game opens here the next time
   sound.start();

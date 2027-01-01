@@ -5,6 +5,7 @@ import { arrow, far } from './turn.js';
 import { Graphics } from './graphics.js';
 import { LOUD, knob } from './knob.js';
 import { Menu } from './menu.js';
+import { livelier } from './livelier.js';
 import { newer } from './newer.js';
 import { Options } from './options.js';
 import { TOUCH, hold } from './touch.js';
@@ -327,6 +328,11 @@ export class Hud {
   newer(what) {
     this.nw?.shut();
     this.nw = what && newer(this, what, { open: () => this.onNewer?.('open'), later: () => this.onNewer?.('later') });
+  }
+  /** Many more drive on the other server of this city (game/livelier.js). Null: it goes. */
+  livelier(to) {
+    this.lv?.shut();
+    this.lv = to && livelier(this, to, { yes: () => this.onLivelier?.('yes'), no: () => this.onLivelier?.('no') });
   }
   /** How much room these lines take: on a phone a message stands below them (style.css). */
   lines() {
