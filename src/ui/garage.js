@@ -324,8 +324,8 @@ export class GaragePage {
   owned() {
     const { bench } = this, { deed } = bench.own, box = make('div', 'own'), field = make('input', '', '', { id: 'garage-door', maxlength: LONG, autocomplete: 'off', spellcheck: 'false', enterkeyhint: 'done' }), label = make('label', '', deed ? 'Τι θα γράφει η πόρτα' : 'Όνομα ή παρατσούκλι', { for: 'garage-door' });
     box.append(make('h3', '', deed ? 'Το ταξί σας' : 'Το δικό σας ταξί'));
-    if (deed) { const p = make('p', 'number'); p.append(make('b', '', deed.plate)), box.append(p, this.lists(deed.pick ? 'Διαλέγετε τα ψηφία της μία φορά. Ό,τι βάλετε μπαίνει και στις ' : 'Δική σας για πάντα, σε κάθε πόλη. Ό,τι γράφει η πόρτα μπαίνει και στις ')); }
-    else { const i = make('i', 'saved', '', { 'aria-hidden': 'true' }); box.append(this.lists('Με πινακίδα για πάντα δική σας, και το όνομα ή το παρατσούκλι σας στην πόρτα. Μπαίνουν και στις '), i), i.style.setProperty('--share', Math.min(1, bench.fares.money / PRICE).toFixed(3)); }
+    if (deed) { const p = make('p', 'number'); p.append(make('b', '', deed.plate)), box.append(p, this.lists(deed.pick ? 'Διαλέγετε τα ψηφία της μία φορά. Ό,τι βάλετε μπαίνει, μαζί με κούρσες, χιλιόμετρα και άλλα από το παιχνίδι σας, και στις ' : 'Δική σας για πάντα, σε κάθε πόλη. Ό,τι γράφει η πόρτα μπαίνει, μαζί με κούρσες, χιλιόμετρα και άλλα από το παιχνίδι σας, και στις ')); }
+    else { const i = make('i', 'saved', '', { 'aria-hidden': 'true' }); box.append(this.lists('Με πινακίδα για πάντα δική σας, και το όνομα ή το παρατσούκλι σας στην πόρτα. Μπαίνουν, μαζί με κούρσες, χιλιόμετρα και άλλα από το παιχνίδι σας, και στις '), i), i.style.setProperty('--share', Math.min(1, bench.fares.money / PRICE).toFixed(3)); }
     const types = (field, what, does) => {
       field.value = bench[what];
       field.oninput = () => ((bench[what] = field.value), (bench.no = ''), this.tell(), this.shows());
