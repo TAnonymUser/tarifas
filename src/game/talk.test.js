@@ -108,7 +108,7 @@ test('a driver who only nods along is not talked to: a word if they were asked s
   const { t, notes } = set({ think: true }), said = [], sounds = [], R = { ...rider('anna'), t: 100, openAt: 90, turns: 2, run: 2, questioned: true, used: new Set(), talk: [] };
   Object.assign(t.f, { ride: R, tape: { heard() {}, done() {} }, refusal: {}, answers: { hears: () => false }, say: (...l) => { said.push(l[0]); R.talk.push({ who: 'p', text: l[0] }); } });
   t.g.sound.say = (text) => sounds.push(text);
-  t.answer = async (R, rhythm) => said.push(rhythm);
+  t.answer = async (R, rhythm, log) => (said.push(rhythm), (log.sound = [2000, 2300, 1, 300]));
   const of = async (before, text, more) => (Object.assign(R, { waiting: null }, more), R.talk.push({ who: 'p', text: before }), await t.turn(text));
   for (let i = 0; i < 5; i++) await of('Έχετε χωριό;', 'Ναι.');
   assert.ok(said.length === 5 && said.every((l) => HEARD.some(([el]) => el === l)) && new Set(said.slice(0, 3)).size === 3);
@@ -117,6 +117,7 @@ test('a driver who only nods along is not talked to: a word if they were asked s
   assert.deepEqual([said.length, sounds.length], [5, 1]);
   await of('Λέτε να κάνει σεισμό;', 'Ναι.', { waiting: { id: 'quake' } }), await of('Έχετε χωριό;', 'Ναι, στην Εύβοια.'), await of('Εγώ έχω χωριό.', 'Αλήθεια;');
   assert.equal(said.length, 8, 'what they brought up themselves, an answer with something in it, and a question get a proper one');
+  assert.deepEqual(notes.findLast(([what]) => what === 'answer')[1].sound, [2000, 2300, 1, 300], 'how the voice came is noted');
   assert.ok(R.openAt >= 155 && R.openAt <= 180);
 });
 test('one thing at a time: a word at once comes before the answer only to a wild story, and whoever is asked again where to says it as part of the talk', async () => {
