@@ -392,6 +392,13 @@ test('the city', async () => {
   assert.equal((await good('change_settings', { city: 'patra', own_door: true })).now.own_door, true);
   assert.deepEqual([(await settled()).direct, (await good('get_city')).settings.own_door, (await good('get_city', { city: 'patra' })).settings.own_door], [['patra'], undefined, true]);
   assert.equal((await good('change_settings', { city: 'patra', own_door: false })).now.own_door, undefined);
+  // and the way there through Cloudflare, for one that has a door
+  await bad('change_settings', { city: 'patra', through_cloudflare: true }, /μέσω του κεντρικού/);
+  await good('change_settings', { city: 'patra', own_door: true });
+  assert.equal((await good('change_settings', { city: 'patra', through_cloudflare: true })).now.through_cloudflare, true);
+  assert.deepEqual([(await settled()).behind, (await good('get_city', { city: 'patra' })).settings.through_cloudflare, (await good('get_city')).settings.through_cloudflare], [['patra'], true, undefined]);
+  assert.equal((await good('change_settings', { city: 'patra', through_cloudflare: false })).now.through_cloudflare, undefined);
+  await good('change_settings', { city: 'patra', own_door: false });
   // the newer code of the traffic, for one city
   assert.equal((await good('change_settings', { city: 'larissa', quick_traffic: true })).now.quick_traffic, true);
   assert.deepEqual([(await settled()).quick, (await good('get_city')).settings.quick_traffic, (await good('get_city', { city: 'larissa' })).settings.quick_traffic], [['larissa'], undefined, true]);
