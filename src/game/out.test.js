@@ -288,6 +288,16 @@ test('a ride on the road brings a quarter of the fare more, whatever they have r
   assert.deepEqual(papers.map((p) => p.proper / (Math.round(p.fare * 2.5) / 10)), [1, 1, 0]);
   assert.ok(papers[1].bumps >= papers[1].tip * 0.99);
 });
+test('the sign with the next turn costs half of the fare on every ride but the first, and nobody ends up with less than before', async () => {
+  for (const [first, hurt] of [[false, 0], [false, 1], [true, 0]]) {
+    const r = ride({ x: 700 }), papers = [];
+    r.f.lead = { update() {} };
+    Object.assign(r.f.ride, { first, hurt, moan: 1e3, km: 0, most: 0, arrow: true }), (r.f.g.hud.receipt = (p) => p && papers.push(p));
+    (r.car.x = 10), await r.go(5, { until: r.left });
+    const [p] = papers;
+    assert.ok(Math.abs(p.half - (first ? 0 : p.fare / 2)) < 0.051 && r.f.money > 10, `${p.half} of ${p.fare}, ${r.f.money} in the purse`);
+  }
+});
 test('the luck of a vasilopita lasts for so many paid rides and changes nothing of what they bring', async () => {
   const real = Math.random, papers = [];
   try {
