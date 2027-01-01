@@ -6,6 +6,7 @@ import { PEEL } from '../world/grain.js';
 import { U } from '../world/materials.js';
 import { AMBER } from './coat.js';
 import { KIND, MAKES_GLSL, PLAIN, SHIFT, file, painter } from './makes.js';
+import { NOTICE_GLSL, ON } from './notice.js';
 import { ABOVE, LAMPS, PLATE_GLSL, UNMOUNT } from './plates.js';
 import { ROOF_GLSL } from './roofsign.js';
 import { share } from './share.js';
@@ -282,7 +283,7 @@ export function coat(mats, sign, SIGNS, more) {
         ${WHEEL_GLSL}
         ${SEATS_GLSL}
         ${PLATE_GLSL}
-        ${ROOF_GLSL} ${MAKES_GLSL(SIGNS.rows, SIGNS.width)}`)
+        ${ROOF_GLSL} ${MAKES_GLSL(SIGNS.rows, SIGNS.width)} ${ON ? NOTICE_GLSL(SIGNS.width, SIGNS.rows * 72) : ''}`)
       .replace('#include <color_fragment>', `
         vec3 p = vLoc, n = normalize(vNor);
         float says = floor(vState.w + .5), licence = floor(says / 32.);
@@ -298,6 +299,7 @@ export function coat(mats, sign, SIGNS, more) {
           base = vec3(.008);
           if (vLin.z > -1.5) base = seats(p, -vPaint, length(fwidth(normalize(vPaint))), vLin.x, vLin.y, -vColor.r, vLin.z, false) * (1. - .7 * uNight); // the lamps shine on the glass, and not on what is behind it
           fR = .04; fCoat = .15; fMetal = 0.;
+          ${ON ? `if (mod(says, 2.) > .5 && licence < ${ABOVE}) noticeOn(tSign, p, n, vLin.y, base, fR, fCoat);` : ''}
         } else if (kind >= ${KIND.tail} && kind <= ${KIND.bowl}) {
           fCoat = 1.;
           if (kind == ${KIND.tail}) fE = vec3(1., .025, .012) * (vState.x * .5 + vState.y * 2.8);
@@ -340,7 +342,7 @@ export function coat(mats, sign, SIGNS, more) {
         diffuseColor.rgb = base; fLampK = 1. - .6 * fMetal;`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = fR;')
       .replace('#include <metalnessmap_fragment>', 'float metalnessFactor = fMetal;')
-      .replace('#include <lights_physical_fragment>', `#include <lights_physical_fragment>\nmaterial.clearcoat *= fCoat; if (vSurf.z > ${KIND.glass - 0.5} && vSurf.z < ${KIND.glass + 0.5}) material.clearcoatRoughness = .05, material.specularColor *= .6, material.specularColorBlended *= .6, material.specularF90 = .7; /* a pane mirrors less of the street than it would, or that hides who sits behind it */ ${RUBBER}`)
+      .replace('#include <lights_physical_fragment>', `#include <lights_physical_fragment>\nmaterial.clearcoat *= fCoat; if (vSurf.z > ${KIND.glass - 0.5} && vSurf.z < ${KIND.glass + 0.5}) material.clearcoatRoughness = .05, material.specularColor *= .6, material.specularColorBlended *= .6${ON ? ' * min(1., fCoat / .15)' : ''}, material.specularF90 = .7; /* a pane mirrors less of the street than it would, or that hides who sits behind it */ ${RUBBER}`)
       .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance += fE;');
     s.grainLess = `abs(vSurf.z - ${KIND.glass}.) < .5 ? 0. : 1. - .9 * vSurf.x`; // a pane is flat: bumps in it hid whoever sits behind
     more?.(s);
