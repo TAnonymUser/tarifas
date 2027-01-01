@@ -151,9 +151,15 @@ test('whose fault a crash with another player was stays to be read next to the f
   assert.deepEqual(s.toasts, ['Φταίτε εσείς. Πρόστιμο, τρακάρατε μπροστά σε περιπολικό: −10 €']);
 });
 test('no fine where nobody saw it, or where it was nobody’s fault, or not ours', () => {
-  for (const [why, more] of [['too far', { away: 60 }], ['no police', { look: 5 }], ['a touch', { hit: { own: 1 } }], ['they ran into us', { hit: { own: -4 } }], ['a wall', { hit: { kind: 'wall' } }], ['a player: the city decides', { hit: { by: {} } }]]) {
+  for (const [why, more] of [['too far', { away: 60 }], ['no police', { look: 5 }], ['a touch', { hit: { own: 1 } }], ['they ran into us', { hit: { own: -4 } }], ['they drove into us while we rolled', { hit: { own: 2, way: [0, 1], them: { v: 7, h: -Math.PI / 2 } } }], ['a wall', { hit: { kind: 'wall' } }], ['a player: the city decides', { hit: { by: {} } }]]) {
     const s = crash(more);
     s.saw(), s.wait(3), assert.deepEqual([s.g.fares.money, s.notes], [50, []], why);
+  }
+});
+test('whoever runs into a car that comes towards them more slowly, or drives away, pays', () => {
+  for (const them of [{ v: 3, h: Math.PI }, { v: 5, h: 0 }, { v: -3, h: 0 }]) {
+    const s = crash({ hit: { way: [1, 0], them } });
+    s.saw(), s.wait(3), assert.equal(s.g.fares.money, 40);
   }
 });
 test('whoever another player throws into a car pays nothing for it, unless the city blames them', () => {

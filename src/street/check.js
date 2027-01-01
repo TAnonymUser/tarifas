@@ -79,11 +79,12 @@ export class Police {
     const { car, traffic } = this.g, far = (c) => Math.hypot(c.x - car.x, c.z - car.z);
     return [...traffic.cars, ...(traffic.posts ?? [])].filter((c) => c.look === POLICE && far(c) < EYES).sort((a, b) => far(a) - far(b))[0];
   }
-  /** Our cab has run into another car. hits: see drive.js. Whoever was run into pays nothing, and between two players the city says who that is: then `blamed` in fares.js calls `caught`. Whoever another player has just thrown into that car pays nothing either. */
+  /** Our cab has run into another car. hits: see drive.js. Whoever was run into pays nothing, nor whoever only rolled while the other one came at them faster, and between two players the city says who that is: then `blamed` in fares.js calls `caught`. Whoever another player has just thrown into that car pays nothing either. */
   witness(hits) {
     if (hits.some((h) => h.shoved)) this.shoved = 0;
     if (this.shoved < SHOVED) return;
-    const h = hits.find((h) => !h.by && h.own > HARD && (h.kind === 'car' || this.solid.includes(h.them)));
+    const came = ({ them, way }) => (way && them?.v ? -them.v * (Math.cos(them.h) * way[0] + Math.sin(them.h) * way[1]) : 0); // m/s at which the other one drove towards us
+    const h = hits.find((h) => !h.by && h.own > HARD && h.own >= came(h) && (h.kind === 'car' || this.solid.includes(h.them)));
     if (h) this.caught(h.them);
   }
   /** The crash was our fault. them: the other car, if it is one of the city's. */
