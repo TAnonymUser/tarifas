@@ -7,6 +7,7 @@ import { worth } from '../src/game/tales.js';
 import { forget as forgetAddresses } from './bans';
 import { forget as forgetFriends } from './friends';
 import { forget as forgetRammings } from './rams';
+import { forget as forgetRides } from './riders';
 import { EDGE, cityOf } from './city';
 import { db } from './db';
 import { alone } from './hours';
@@ -144,6 +145,7 @@ async function drop(player: string) {
   await d.transaction(async (t) => (await turns(t, player), await t.delete(players).where(eq(players.id, player)))); // not while somebody asks them to be friends
   await forgetAddresses(player);
   await forgetRammings(player);
+  await forgetRides(player);
   await d.delete(trials).where(eq(trials.playerId, player));
   await d.delete(moves).where(eq(moves.to, player));
   await d.update(moves).set({ from: randomUUID() }).where(eq(moves.from, player)); // whoever has it now has still got it from somewhere
