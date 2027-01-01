@@ -273,6 +273,7 @@ export function services(key: (name: string) => string, spent: (what: string, n:
         ws.addEventListener('error', () => ok());
       });
       const say = (text: string) => void (text && (spent('voice-letters', text.length), spent('letters:' + what, text.length), send({ inputs: [{ text, voice_id: id }] }))), greek = english ? null : naturally(CAREFUL.has(who));
+      let ending = false;
       const v = {
         onaudio: null as ((base64: string) => void) | null,
         error: undefined as string | undefined,
@@ -282,14 +283,17 @@ export function services(key: (name: string) => string, spent: (what: string, n:
             const m = JSON.parse(e.data);
             if (m.audio) v.onaudio?.(m.audio);
             if (m.error) v.error = m.error;
-            if (m.is_final) v.whole = !m.error;
-            if (m.error || m.is_final) ok();
+            const last = m.is_final && ending; // the docs promise it only for the end, and not after what `now` asks for
+            if (last) v.whole = !m.error;
+            if (m.error || last) ok();
           };
           ws.onerror = () => ok();
           ws.onclose = (e) => ((v.error ??= e.reason || undefined), ok());
         }),
         write: async (text: string) => (await open, say(greek ? greek.more(text) : text)),
-        end: async () => (await open, say(greek?.end() ?? ''), send({ flush: true }), send({ close_socket: true })),
+        /** What has been written is to be said already: the service waits for 40 letters and 8 words, or for the end. */
+        now: async () => (await open, send({ flush: true })),
+        end: async () => (await open, (ending = true), say(greek?.end() ?? ''), send({ flush: true }), send({ close_socket: true })),
         close: () => ws.close(),
       };
       return v;
