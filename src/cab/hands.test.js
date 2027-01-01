@@ -5,7 +5,7 @@ import * as THREE from 'three';
 
 const nothing = () => null;
 Object.assign(globalThis, { matchMedia: () => ({ matches: false, addEventListener() {} }), localStorage: { getItem: nothing, setItem() {} }, location: { search: '' }, document: { createElement: () => ({ getContext: () => null }) } });
-const { dress, FINGERS, mirrored, rings, shape, nail, plate } = await import('./hands.js'), { buildHands, Fingers, held, PIVOT, POSES } = await import('./fingers.js'), { rounder, skinned, unpack } = await import('./flesh.js'), { V } = await import('./kit.js');
+const { dress, FINGERS, mirrored, rings, shape, nail, plate } = await import('./hands.js'), { buildHands, Fingers, held, PIVOT, POSES } = await import('./fingers.js'), { rounder, skinned, unpack } = await import('./flesh.js'), { V } = await import('./kit.js'), { pack } = await import('./pack.js');
 
 const file = readFileSync(new URL('./hand/shape.bin', import.meta.url)), plain = unpack(file.buffer.slice(file.byteOffset, file.byteOffset + file.length)), round = rounder(plain);
 const model = () => ({ ...plain, flesh: skinned(round), plain: skinned(plain) });
@@ -116,12 +116,21 @@ test('the hand with bones takes the place of the one on the wheel, and gives it 
   assert.ok(seen(left) && f.free.every((m) => !m.visible));
 });
 
+test('hands that the cab has packed can still be a man\'s', () => {
+  const hands = both();
+  pack(hands);
+  for (const h of hands) assert.doesNotThrow(() => dress(h, false));
+  assert.ok(hands.every((h) => h.children.some((m) => m.geometry.userData.thin && m.geometry.userData.full)));
+});
+
 test('both hands on the wheel get slimmer, and full again', () => {
-  const hands = both(), flesh = hands.map((h) => h.children[0].geometry.attributes.position), was = flesh.map((p) => p.array.slice());
-  for (const h of hands) dress(h, true);
-  flesh.forEach((p, k) => assert.notDeepEqual(p.array, was[k], k ? 'right' : 'left'));
+  const hands = both(), flesh = hands.map((h) => h.children[0].geometry.attributes.position);
   for (const h of hands) dress(h, false);
-  flesh.forEach((p, k) => assert.deepEqual(p.array, was[k]));
+  const was = flesh.map((p) => p.array.slice()), same = (p, k) => p.array.every((v, i) => v === was[k][i]);
+  for (const h of hands) dress(h, true);
+  flesh.forEach((p, k) => assert.ok(!same(p, k), k ? 'right' : 'left'));
+  for (const h of hands) dress(h, false);
+  flesh.forEach((p, k) => assert.ok(same(p, k)));
 });
 
 test('a hand becomes a woman\'s and a man\'s again, and never lets go of the rim', () => {
@@ -136,5 +145,24 @@ test('a hand becomes a woman\'s and a man\'s again, and never lets go of the rim
   }
   assert.ok(most > 0.0009 && most < FINGERS[3][4] / 2);
   shape(g, false);
-  assert.deepEqual(p.array, was);
+  const man = p.array.slice();
+  shape(g, true), shape(g, false);
+  assert.ok(p.array.every((v, i) => v === man[i]));
+});
+
+test('a man\'s fingers are as thick as a man\'s, his knuckles wider than what is between them, and his palm stays as it came', () => {
+  const g = model().flesh, { position: p, skinIndex: I, skinWeight: W } = g.attributes, was = p.array.slice(), thin = g.userData.thin;
+  shape(g, false);
+  for (let i = 0; i < p.count; i++) {
+    const of = (k) => [0, 1, 2, 3].reduce((s, q) => s + (I.getComponent(i, q) === k ? W.getComponent(i, q) : 0), 0), moved = Math.hypot(p.getX(i) - was[i * 3], p.getY(i) - was[i * 3 + 1], p.getZ(i) - was[i * 3 + 2]);
+    assert.ok(Math.abs(moved - thin[i]) < 1e-6 && thin[i] > -1e-9 && thin[i] < 0.0016);
+    if (of(0) + of(1) > 0.999) assert.equal(moved, 0);
+    if (of(3) > 0.999) assert.ok(thin[i] > 0.0014);
+    if (Math.abs(of(2) - 0.5) < 0.03 && Math.abs(of(3) - 0.5) < 0.03) assert.ok(thin[i] < 0.0009, 'a knuckle');
+  }
+  // across the first finger, where a ring would go: thinner than its knuckle, which is some 22 mm on a man
+  const { at, along, up } = plain.rings[0], y = V(...along), z = V(...up), x = V().crossVectors(y, z), o = V(...at), across = [];
+  for (let i = 0; i < p.count; i++) { const v = V().fromBufferAttribute(p, i).sub(o); if (Math.abs(v.dot(y)) < 0.003 && I.getX(i) === 2 && W.getX(i) > 0.5) across.push(v.dot(x)); }
+  const wide = Math.max(...across) - Math.min(...across);
+  assert.ok(wide > 0.0185 && wide < 0.022, `${wide}`);
 });

@@ -86,9 +86,9 @@ const fix = (g, bone) => {
 };
 /** How a painted nail lies on its finger: over(x, y) is the height of it there, and grip(y) the bones that the skin under it follows. Both are read off the flesh, so that no skin comes through the lacquer. */
 function bed({ flesh }, { at, along, up, w, l }, woman) {
-  const { position: p, normal: n, skinIndex: I, skinWeight: W } = flesh.attributes, full = flesh.userData.full ?? p.array, y = V(...along), z = V(...up), x = V().crossVectors(y, z), o = V(...at), slim = woman ? SLIM : 0, v = V();
+  const { position: p, normal: n, skinIndex: I, skinWeight: W } = flesh.attributes, full = flesh.userData.full ?? p.array, y = V(...along), z = V(...up), x = V().crossVectors(y, z), o = V(...at), v = V();
   const near = new Map(), own = (i) => { // in the nail's own directions, or nothing for what is elsewhere
-    if (!near.has(i)) v.fromArray(full, i * 3).addScaledVector(V().fromBufferAttribute(n, i), -slim).sub(o), near.set(i, v.length() < 0.022 ? [v.dot(x), v.dot(y), v.dot(z), i] : null);
+    if (!near.has(i)) v.fromArray(full, i * 3).addScaledVector(V().fromBufferAttribute(n, i), woman ? -SLIM : -flesh.userData.thin[i]).sub(o), near.set(i, v.length() < 0.022 ? [v.dot(x), v.dot(y), v.dot(z), i] : null);
     return near.get(i);
   }, faces = [];
   for (let f = 0; f < flesh.index.count; f += 3) { const t = [0, 1, 2].map((k) => own(flesh.index.getX(f + k))); if (t.every(Boolean)) faces.push(t); }
@@ -168,6 +168,7 @@ export function held(model, g, flat, as = 'grip') {
     out.setAttribute(k, a);
   }
   if (g.attributes.uv) out.setAttribute('uv', g.attributes.uv);
+  if (g.userData.thin) out.userData.thin = g.userData.thin;
   return out.setIndex(g.index.clone());
 }
 /** Both hands on the wheel, the left one first. model: from flesh.js. */
