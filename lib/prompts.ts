@@ -26,7 +26,7 @@ import { SAY as SOLD, VOICES as SELLERS } from '../src/game/seller.js';
 import { LINES as SMELLS, SAY as GRILLED, lines as smells } from '../src/game/souvlaki.js';
 import { SAY as WASHED, VOICES as WASHERS } from '../src/game/washer.js';
 import { LINES as REPAIRS } from '../src/game/workshop.js';
-import { ABROAD, REACT } from '../src/game/tales.js';
+import { ABROAD, ASK, CHEERS, HMM, NODS, REACT, WELL } from '../src/game/tales.js';
 import { REMARKS } from '../src/game/remarks.js';
 import { PIECES } from '../src/game/way.js';
 import { SHOUTS } from '../src/street/lines.js';
@@ -35,7 +35,7 @@ import { type Id, maps } from './city';
 import { db } from './db';
 import { key } from './keys';
 import { latest, refresh, wanted } from './news';
-import { type Line, record, recordings } from './spoken';
+import { type Line, came, record, recordings } from './spoken';
 import { STREETS } from './streets';
 
 type Saying = [el: string, en: string, her?: string];
@@ -49,11 +49,13 @@ const talks = (list: Talk[]) => list.flatMap((t) => [...t.say, ...(t.ask || []).
 const chat = (of: { talks: unknown; tourist: unknown }): Line[] => [
   ...talks(of.talks as Talk[]).map(({ line: [el], old }) => ({ ...greek(el), old, ...(el.includes('’95') && { aloud: el.replace('’95', 'ενενήντα πέντε') }) })), ...talks(of.tourist as Talk[]).map(({ line: [, en] }) => english(en)),
 ];
+/** The quick reactions, questions, small sounds and words about the way that came after the recordings of the game, each once. */
+const QUICK = [...new Map([REACT, ASK, CHEERS, { NODS, HMM, WELL }].flatMap((o) => Object.values(o).flat()).map((l) => [l[0], l])).values()].filter(([el]) => !came(el));
 /** What passengers say in the game itself, in every city, that came after its recordings were made: what they say when they are put out, the pieces that directions are made of,
     what they say to a crash and when they have had enough of them, what they think of the driver's cigarette or cigar, the sign of the cross and a queue for an alcohol test, what they say to a driver who refuses, and the newer of the quick reactions. Those without a pass hear nothing else: a live voice would cost money. */
 export const LATER: Line[] = [
   ...ABROAD.map(([, en]) => english(en)),
-  ...([...PUTOUT, HALT, ...LIGHT, ...HEAVY, ...UNSEEN, ...LAST, STOP, ...ENOUGH, KEPT, ...PIECES, ...QUEUE, ...REACT.plain, ...REACT.laugh.slice(1), REACT.shame[2], ...[...SMOKE_LINES, ...CIGAR_LINES, ...CROSS_LINES].map((l) => [l.el, l.en, 'her' in l ? l.her : undefined])] as Saying[])
+  ...([...PUTOUT, HALT, ...LIGHT, ...HEAVY, ...UNSEEN, ...LAST, STOP, ...ENOUGH, KEPT, ...PIECES, ...QUEUE, ...QUICK, ...[...SMOKE_LINES, ...CIGAR_LINES, ...CROSS_LINES].map((l) => [l.el, l.en, 'her' in l ? l.her : undefined])] as Saying[])
     .flatMap(([el, en, her]) => [...(her ? [greek(el, HIS), greek(her, HER)] : [greek(el)]), english(en)]),
   ...Object.values(SAY).flat().map((el) => ({ ...greek(el, VOICES), ...(el.includes('TAXISnet') && { aloud: el.replace('TAXISnet', 'Τάξισνετ') }) })), // the police, at an alcohol test
   ...LINES.flatMap(([el, en]) => [greek(el), english(en)]), // to a driver who will not go there

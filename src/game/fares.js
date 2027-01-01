@@ -31,7 +31,7 @@ import { hot } from './season.js';
 import { Talk } from './talk.js';
 import { Tape } from './tape.js';
 import { above } from './haggle.js';
-import { PARTING, PAYING, TOP, worth } from './tales.js';
+import { CHEERS, PARTING, PAYING, TOP, worth } from './tales.js';
 import { raised } from './decks.js';
 import { half as drawn } from '../level.js';
 import { edge as border, outward as away } from './south.js';
@@ -1189,7 +1189,7 @@ export class Fares {
     this.flag(camera, this.looks && !this.g.map.open ? this.sees : null);
     this.g.hud.lead((this.state === 'ride' && R.arrow && !R.quits && this.lead?.sign) || null);
   }
-  /** A «Ταξί!» over the head of whoever is waving, at every rank: a raised arm is easy to miss among the people walking by. */
+  /** A «Ταξί!» over the head of whoever is waving, at every rank: a raised arm is easy to miss among the people walking by. Not through a house: whether one is in between we ask ten times a second, and not for every picture. */
   flag(camera, p) {
     const { hud, city } = this.g;
     if (!p) return hud.flag(null);
@@ -1197,6 +1197,8 @@ export class Fares {
     const x = p.x - camera.position.x, y = city.H(p.x, p.z) + 2.35 - camera.position.y, z = p.z - camera.position.z;
     const ahead = -(x * m[8] + y * m[9] + z * m[10]);
     if (ahead < 1) return hud.flag(null);
+    if (p !== this.flagged || !(this.t < this.peeks)) (this.flagged = p), (this.peeks = this.t + 0.1), (this.hidden = city.hides(camera.position.x, camera.position.y, camera.position.z, p.x, y + camera.position.y, p.z));
+    if (this.hidden) return hud.flag(null);
     hud.flag(((x * m[0] + y * m[1] + z * m[2]) / ahead) * lens[0], ((x * m[4] + y * m[5] + z * m[6]) / ahead) * lens[5]);
   }
   /** A question about the way. kind: place, turn, right (am I going right?) or far. */
@@ -1277,6 +1279,12 @@ export class Fares {
     if (t) this.g.sound.preload([this.ways.remind(w), ...w.turns.slice(1, 2).map((u) => this.ways.act(u))].map((l) => l[R.tourist ? 1 : 0]), R.p.voice);
     else R.lead = 0;
   }
+  /** One of CHEERS that can be heard, and not the one of the last ride. */
+  cheer(k, R) {
+    const all = CHEERS[k], can = all.filter((l) => l !== this.cheered?.[k] && this.g.sound?.recorded?.(told(l, R)[R.tourist ? 1 : 0], R.p.voice)), l = pick(can.length ? can : all.slice(0, 1));
+    (this.cheered ??= {})[k] = l;
+    return l;
+  }
   guide(R, d, speed) {
     const { car } = this.g, w = this.way(R);
     if (!w) return;
@@ -1285,9 +1293,9 @@ export class Fares {
     if (d < R.dest.radius + (R.dest.more || 0)) return;
     if (this.rank < 2 && R.t > 8 && !R.p.guest && !R.host && !w.back) {
       // a beginner hears it when things go well
-      const once = (k, el, en) => !R.said.has(k) && !this.queue.length && (R.said.add(k), this.tell([[el, en]]));
-      if (w.dist < 420 && w.dist < R.dist * 0.6) once('near', 'Πλησιάζουμε. Λίγο ακόμα.', "We're getting close. Just a bit more.");
-      else if (w.dist < R.dist * 0.45 && w.dist < R.best + 30) once('half', 'Ωραία, καλά πάμε.', 'Good, we are on the right track.');
+      const once = (k) => !R.said.has(k) && !this.queue.length && (R.said.add(k), this.tell([this.cheer(k, R)]));
+      if (w.dist < 420 && w.dist < R.dist * 0.6) once('near');
+      else if (w.dist < R.dist * 0.45 && w.dist < R.best + 30) once('half');
     }
     if (!R.lead || !R.next || this.queue.some((q) => q[3])) return;
     const t = w.turns[0], N = R.next, other = !t || t.exit[0] !== N.exit[0];
