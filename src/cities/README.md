@@ -29,6 +29,9 @@ Every key is explained where Athens has it. Those that are easily forgotten for 
 - `LOOK.climber` and `LOOK.degrees`: what grows up old houses, and the temperature on the dashboard by month.
 - `LOOK.windows`: true where a landmark has the wall kind SHOP, a shop window that one looks into.
 - `LOOK.airs`: how thick the haze is on the days of the city, one factor per day in turn (Olympus is there on some days only). Without it every day is alike.
+- `LOOK.clouds`: the share of the clear sky that is clouded over all the same, 0 to 1. Only to be seen: when it rains is the same in all cities. Without it none.
+- `LOOK.film`: a line of GLSL at the end of the grade (`GRADED` in `src/view.js`), with the colour `c` and its brightness `m`. Without it the picture is that of Athens.
+- `LOOK.grain`: how many times as much film grain as in the other cities. Only on the levels of graphics that have any (`fine`).
 - `LOOK.bent` and `LOOK.metal`: lamps and traffic lights on bent pipes, and the colour of their metal (Thessaloniki: bare zinc). `LOOK.privet`: the ninth kind of tree is a privet.
 - `GROUND.trees`: how many of the map's mulberries are bitter oranges, and how many privets. Left out: two of three are bitter oranges, as in Athens.
 - `GROUND.quarters` and `GROUND.says`: adverts that name a part of Athens, and the second lines on shop signs.

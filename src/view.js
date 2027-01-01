@@ -8,6 +8,7 @@ import { chosen, higher, holds, LEVEL, LEVELS, LIGHT, lower, meant, PLATES, SCAL
 import { Pace } from './picture/pace.js';
 import { Timer } from './picture/timer.js';
 import { ALONE, APART, layerOf, sendings, single, sort } from './picture/costs.js';
+import { LOOK } from '#look';
 import { NEW } from './look.js';
 import { ambient } from './world/ambient.js';
 import { roads } from './world/roads.js';
@@ -432,6 +433,7 @@ const GRADED = /* glsl */ `
     // shade leans blue, light leans gold
     float m = dot(c, vec3(.2126, .7152, .0722));
     c *= mix(vec3(.985, 1., 1.02), vec3(1.03, 1.003, .95), smoothstep(.12, .75, m));
+    ${LOOK.film ?? ''}
     vec2 d = u - .5;
     c *= 1. - dot(d, d) * .3;
     return vec4(c + (fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453) - .5) / 255., 1.);
@@ -495,7 +497,7 @@ export class View {
         }`,
     }));
     this.enlarge = new Quad(new THREE.ShaderMaterial({ uniforms: { t: { value: null } }, depthTest: false, depthWrite: false, vertexShader: FS, fragmentShader: ENLARGE }));
-    this.sharpen = new Quad(new THREE.ShaderMaterial({ uniforms: { t: { value: null }, k: { value: 0.8 }, lift: { value: 0 }, film: { value: new THREE.Vector2(q.fine ? 0.03 : 0, 0) } }, depthTest: false, depthWrite: false, vertexShader: FS, fragmentShader: SHARPEN }), true);
+    this.sharpen = new Quad(new THREE.ShaderMaterial({ uniforms: { t: { value: null }, k: { value: 0.8 }, lift: { value: 0 }, film: { value: new THREE.Vector2(q.fine ? 0.03 * (LOOK.grain ?? 1) : 0, 0) } }, depthTest: false, depthWrite: false, vertexShader: FS, fragmentShader: SHARPEN }), true);
     this.both = LIGHT && new Quad(new THREE.ShaderMaterial({ uniforms: this.sharpen.material.uniforms, depthTest: false, depthWrite: false, vertexShader: FS, fragmentShader: BOTH }), true);
     this.frame = 0;
     // The commands go to the graphics card in pieces, as soon as each part of the picture is described. Firefox shows a picture
