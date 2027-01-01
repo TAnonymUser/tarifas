@@ -53,3 +53,23 @@ test('those that are open are counted in fives, and each only until it is closed
   next.need(), next.close();
   assert.deepEqual(s.counts, { 'lines:0': 6, 'lines:5': 2 });
 });
+test('sound that has run dry is gathered before it goes on, and what keeps up is passed on at once', async () => {
+  const s = service(), v = patient(s.open, s.count), heard: string[] = [], piece = (ms: number, c: number) => Buffer.alloc(ms * 48, c).toString('base64'), [a, b, c, d, e, f] = [[50, 1], [50, 2], [300, 3], [300, 4], [200, 5], [100, 6]].map(([ms, k]) => piece(ms, k));
+  v.onaudio = (x) => heard.push(x);
+  v.need();
+  const comes = s.made[0].v.onaudio!;
+  comes(a), comes(b);
+  assert.deepEqual(heard, [a, b]);
+  await wait(300);
+  comes(c), comes(d);
+  assert.equal(heard.length, 2, 'not enough yet');
+  comes(e);
+  assert.deepEqual(heard, [a, b, c, d, e], 'in their order');
+  await wait(900);
+  comes(f);
+  assert.equal(heard.length, 5);
+  s.made[0].finish();
+  await v.over;
+  assert.equal(heard.at(-1), f, 'the end is never lost');
+  v.close();
+});
