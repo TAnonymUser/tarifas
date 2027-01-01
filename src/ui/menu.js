@@ -34,7 +34,7 @@ const TOW = `${TOUCH ? '<span' : `<a href="${PAGE}" target="_blank" rel="me noop
 const BLANK = '<button class="tick"><span><b>&nbsp;</b><i>&nbsp;<br>&nbsp;</i></span><em></em></button>'; // keeps the room until the server has said what there is
 const HOW = `<div class="page"><h2>Πώς παίζεται</h2><ol>
   <li>Κάποιος σηκώνει το χέρι στο πεζοδρόμιο; Σταματήστε κοντά του και θα μπει.</li>
-  <li class="with-talk"><span class="for-keys">Κρατήστε το <kbd>Space</kbd></span><span class="for-pad">Κρατήστε το ${cap('lb')}</span><span class="for-touch">Πατήστε «Μιλήστε»</span> και πείτε του μια ιστορία. Όσο πιο τρελή, τόσο μεγαλύτερο το τιπ.</li>
+  <li class="with-talk"><span class="for-keys">Κρατήστε το <kbd>Space</kbd></span><span class="for-pad">Κρατήστε το ${cap('lb')}</span><span class="for-touch">Πατήστε «Μιλήστε»</span> και πιάστε του κουβέντα. Όσο πιο καλή η παρέα ή πιο τρελή η ιστορία, τόσο μεγαλύτερο το τιπ.</li>
   <li class="no-talk">Με πάσο του μιλάτε στο μικρόφωνο και σας απαντάει. Ο ασύρματος είναι για τους άλλους ταρίφες, δωρεάν.</li>
   <li>Τον πάτε εκεί που λέει, από τις ταμπέλες και από μνήμης. GPS δεν έχει.</li>
   <li>Χαθήκατε; <span class="with-talk">Ρωτήστε τον, ή πατήστε</span><span class="no-talk">Πατήστε</span> <span class="for-keys"><kbd>T</kbd></span><span class="for-pad">${cap('up')}</span><span class="for-touch">«Πού στρίβω;»</span>, με μισή κούρσα, ως πέντε φορές συνολικά. Από εκεί και πέρα βλέπετε κάθε στροφή. Στην πρώτη είναι δωρεάν.</li></ol>

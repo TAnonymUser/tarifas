@@ -537,3 +537,16 @@ test('a story grows with what is new in it: the same word again and again brings
   assert.ok(more > first);
   assert.equal(say('Φάντασμα', { ...good, mean: true }), 0); // what is hateful still costs everything
 });
+test('good company counts as well, line by line, and who is good at it is not told to talk of agents', () => {
+  const { t } = set({ think: true }), R = { turns: 0, worth: 0, talk: [] }, told = [], plain = { absurd: 0.5, real: 4, taxi: 1 };
+  Object.assign(t, { tales: [] });
+  Object.assign(t.f, { ride: R, tape: { mark() {} }, shown: (w) => w });
+  t.g = { hud: { thirst() {}, advice: (x) => told.push(x) } };
+  const say = (text, company) => (R.turns++, R.talk.push({ who: 'd', text }), t.mark({ ...plain, company }), R.worth);
+  const got = ['Μάγειρας; Δύσκολη δουλειά.', 'Η μάνα μου ήθελε να γίνω γιατρός.', 'Το γιουβέτσι το βάζετε με κανέλα;', 'Αυτό αξίζει περισσότερο από σύνταξη.', 'Εμένα με έμαθε να τηγανίζω ο παππούς μου.', 'Προσοχή στα σκαλιά, έχει πάγο.', 'Να φέρω και τη γυναίκα μου Κυριακή;'].map((x) => say(x, 8));
+  assert.ok(got.every((w, i) => !i || w >= got[i - 1]) && got[0] < 0.5, got.join());
+  assert.deepEqual([got.at(-1), told.length], [1.5, 0]);
+  assert.equal(say('Προσοχή στα σκαλιά, έχει πάγο.', 8), 1.5);
+  say('Ναι.', 1);
+  assert.deepEqual([R.worth, told.length], [1.5, 1]);
+});

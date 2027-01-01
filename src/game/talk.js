@@ -21,7 +21,7 @@ import { Ears } from '../ui/ears.js';
 import { euros, fetchPass, till, used } from '../ui/pay.js';
 import { keeps } from './updates.js';
 import { APP, DEAF, SAFARI, elsewhere, friend, refused, said, tuck } from '../ui/where.js';
-import { ABROAD, ADVICE, ASK, HEARD, HEAVY, HMM, LOUD, NODS, OPENERS, OPENERS_EN, PARDON, REACT, WELL, isGreek, nodding, twice, worth } from './tales.js';
+import { ABROAD, ADVICE, ASK, HEARD, HEAVY, HMM, LOUD, NODS, OPENERS, OPENERS_EN, PARDON, REACT, WELL, earns, isGreek, nodding, sofar, twice, worth } from './tales.js';
 import { PAIRS, voiceOf } from './pairs.js';
 import { OWNERS, deal } from './workshop.js';
 
@@ -1103,14 +1103,16 @@ export class Talk {
   }
 
   // ---- what it is worth
-  mark(m) {
+  /** all: these are marks for the whole conversation, and not for the last line. */
+  mark(m, all) {
     const R = this.f.ride, w = worth(m), { hud } = this.g;
     this.f.tape.mark(w, m.mean);
     const mine = R.talk.filter((l) => l.who === 'd').map((l) => l.text), again = !m.mean && mine.length > 1 && twice(mine.at(-1), mine.slice(0, -1));
     if (again) return; // until 1 January 2027 every «φάντασμα» after the first brought another 0.2
-    R.worth = m.mean ? 0 : Math.min(3, Math.max(R.worth, w) + (R.turns > 1 && w > 1 ? 0.2 : 0));
+    R.marked = m.mean ? [] : [...(R.marked || []), m];
+    R.worth = all ? earns(m) : sofar(R.marked);
     hud.thirst(this.f.shown(R.worth));
-    if (w > 1.3 || R.advised || this.tales.length > 5) return;
+    if (w > 1.3 || m.company >= 6 || R.advised || this.tales.length > 5) return; // nobody who is good company is told to talk of agents
     R.advised = true; // one word of advice on a ride is plenty
     hud.advice(pick(ADVICE[['absurd', 'real', 'taxi'].sort((a, b) => m[a] - m[b])[0]]));
   }
@@ -1121,7 +1123,7 @@ export class Talk {
     if (R.weighed === R.turns) return R.verdict;
     R.weighed = R.turns;
     const talk = R.talk.slice(-40);
-    return (R.verdict = json('judge', { city: CITY.id, ride: R.key, talk, person: R.person }).then((v) => (this.f.ride === R && !this.can.quick && this.mark(v), v)).catch((e) => (e.who !== 'off' && this.g.record.fault('talk judge', e), null)));
+    return (R.verdict = json('judge', { city: CITY.id, ride: R.key, talk, person: R.person }).then((v) => (this.f.ride === R && !this.can.quick && this.mark(v, true), v)).catch((e) => (e.who !== 'off' && this.g.record.fault('talk judge', e), null)));
   }
   /** Remembers a good one: word gets around. */
   keep(v, w) {
