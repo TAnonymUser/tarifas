@@ -19,7 +19,7 @@ import { Ears } from '../ui/ears.js';
 import { euros, fetchPass, till, used } from '../ui/pay.js';
 import { keeps } from './updates.js';
 import { APP, DEAF, SAFARI, elsewhere, friend, refused, said, tuck } from '../ui/where.js';
-import { ABROAD, ADVICE, ASK, HEARD, HEAVY, LOUD, NODS, OPENERS, OPENERS_EN, PARDON, REACT, isGreek, nodding, worth } from './tales.js';
+import { ABROAD, ADVICE, ASK, HEARD, HEAVY, HMM, LOUD, NODS, OPENERS, OPENERS_EN, PARDON, REACT, WELL, isGreek, nodding, worth } from './tales.js';
 import { PAIRS, voiceOf } from './pairs.js';
 import { OWNERS, deal } from './workshop.js';
 
@@ -206,7 +206,7 @@ const patience = (secs) => Math.round(2000 + 50 * secs); // milliseconds for the
 export class Ear {
   constructor(pass, { english, onText }) {
     Object.assign(this, { pass, english, queue: [], all: [], sure: '', part: '' });
-    this.live = new Promise((ok) => (this.finish = ok));
+    this.live = new Promise((ok) => (this.finish = () => ((this.at ??= performance.now()), ok())));
     if ((this.round = round)) return void this.finish(); // there it would only be in the way of the whole story, at the end
     pass.then(({ token }) => {
       const u = new URL('wss://api.elevenlabs.io/v1/speech-to-text/realtime');
@@ -612,7 +612,7 @@ export class Talk {
     if (!was && known.length && Math.random() < 0.3) R.rumour = pick(known).title;
     this.mic.open(this.on);
     // what may be needed later, once the address has had the connection to itself
-    if (this.on) setTimeout(() => this.f.ride === R && this.g.sound.preload([...all(REACT), ...all(ASK), ...NODS, ...(R.tourist ? ABROAD : [])].map((l) => told(l, R)[R.tourist ? 1 : 0]), R.p.voice), 4000);
+    if (this.on) setTimeout(() => this.f.ride === R && this.g.sound.preload([...all(REACT), ...all(ASK), ...NODS, ...HMM, ...WELL, ...(R.tourist ? ABROAD : [])].map((l) => told(l, R)[R.tourist ? 1 : 0]), R.p.voice), 4000);
   }
   /** A new game: nobody has heard any stories yet. */
   forget() {
@@ -786,7 +786,7 @@ export class Talk {
     if (tap && !this.latched && this.t < 0.45) return void (this.latched = true);
     const { ear } = this, R = this.f.ride, held = this.t;
     this.letGo = true;
-    await wait(180); // the last syllable often comes after the finger
+    if (!this.latched || this.quietFor < 1) await wait(180); // the last syllable often comes after the finger. Whoever has been silent for long has said it
     this.letGo = false;
     if (this.ear !== ear) return;
     const t0 = performance.now();
@@ -798,11 +798,12 @@ export class Talk {
     this.state = 'thinking';
     const dead = this.most < NOTHING, text = held < 0.35 || dead ? '' : await ear.words(); // a dead microphone: there is nothing to wait for
     if (this.ear !== ear || R !== this.f.ride) return;
+    const bare = (s) => s.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim(), spare = ear.done && { spare: Math.round(ear.at - t0), same: bare(ear.text) === bare(text) }; // whether an answer could begin with what was written down while they spoke, and how much sooner
     ear.close();
     this.ear = null;
     this.pass();
     const heard = Math.round(performance.now() - t0);
-    this.g.record.note('said', { held: +held.toFixed(1), letters: text.length, heard, by: this.finger ? 'finger' : 'key', loudest: +this.peak.toFixed(3), ...(this.most < 0.02 && { most: +this.most.toFixed(4) }), ...(ear.round && { round: true }), ...(ear.round === 'slow' && { slow: true }) });
+    this.g.record.note('said', { held: +held.toFixed(1), letters: text.length, heard, by: this.finger ? 'finger' : 'key', loudest: +this.peak.toFixed(3), ...(this.most < 0.02 && { most: +this.most.toFixed(4) }), ...(ear.round && { round: true }), ...(ear.round === 'slow' && { slow: true }), ...spare });
     if (ear.error) this.g.record.fault('talk ear', ear.error);
     if (text.length < 2) {
       this.state = 'idle';
@@ -825,6 +826,12 @@ export class Talk {
     const R = this.f.ride, here = set.map((l) => told(l, R)), fresh = (of) => of.filter((l) => !R.used.has(l[0]) && this.g.sound.recorded(l[R.tourist ? 1 : 0], R.p.voice)), l = pick([fresh(here), fresh(REACT.plain), here].find((a) => a.length));
     R.used.add(l[0]);
     return l;
+  }
+  /** A small sound, in passing. Not the same twice in a row, and only one that can be heard: new ones are recorded within minutes of an update. */
+  small(set) {
+    const R = this.f.ride, { sound } = this.g, i = R.tourist ? 1 : 0, can = set.filter((l) => sound.recorded(l[i], R.p.voice)), other = can.filter((l) => l[0] !== R.small), l = pick([other, can, [NODS[1]]].find((a) => a.length));
+    R.small = l[0];
+    sound.say(l[i], R.p.voice, 'soft');
   }
   /** What suits the passenger now, see RHYTHM in lib/talk/ask.ts: ask, tell something, ask... and after a few rounds let the subject go.
       Once in a ride they bring back what the driver said, near the end, and once they say something odd to one who gives sensible answers.
@@ -878,7 +885,7 @@ export class Talk {
       const l = HEARD.find((l) => !R.used.has(l[0])) || pick(HEARD);
       R.used.add(l[0]);
       f.say(...l);
-    } else sound.say(pick(NODS)[R.tourist ? 1 : 0], R.p.voice, 'soft');
+    } else this.small(NODS);
     R.questioned = false;
     R.shy = 0;
     R.openAt = Math.max(R.openAt, R.t + 30);
@@ -974,7 +981,7 @@ export class Talk {
           if (rhythm === 'alone') continue;
           if (m.marks) (R.sane = m.marks.absurd < 2 && m.mood !== 'cold' && m.mood !== 'shame' ? (R.sane || 0) + 1 : 0), this.mark(m.marks);
           else this.weigh();
-          if (R.host) { sound.say(pick(NODS)[0], R.p.voice, 'soft'); continue; } // a question about the game wants an answer, and no «σοβαρά;»
+          if (R.host) { this.small(log.asks ? WELL : HMM); continue; } // a question about the game wants an answer, and no «σοβαρά;»
           if (R.p.guest) continue; // they have a word of their own for everything, and it is on its way
           // a recorded word at once, but only one that fits. When in doubt a small «μμμ», and the answer itself does the rest.
           const fits = m.firm || !HEAVY.includes(m.mood) ? REACT[m.mood] : REACT.plain;
@@ -982,7 +989,7 @@ export class Talk {
           if (!m.reply) (log.short = true), astray ? react(ABROAD) : rhythm === 'ask' ? react(ASK[m.follow], true) : react(fits);
           else if (spent) continue;
           else if (m.firm && LOUD.includes(m.mood) && m.marks?.absurd > 3.5 && !astray && !log.asks) react(fits); // it is worth two. Anything else gets the answer alone
-          else sound.say(pick(NODS)[R.tourist ? 1 : 0], R.p.voice, 'soft');
+          else this.small(log.asks ? WELL : HMM);
         } else if (m.t === 'pays') deals(this.f, m.sum);
         else if (pair && m.t === 'say') {
           (turns[m.n] ??= { who: m.who, text: '', sound: [] }).text += m.text;
