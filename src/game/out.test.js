@@ -271,6 +271,24 @@ test('the best story pays twice the fare, and they still thank for it and rememb
   assert.ok(PARTING.great.some(([el]) => r.said.includes(el)), r.said.join());
   assert.deepEqual([0, 1.5, 3].map((w) => r.f.shown(w)), [0, 1.2, 2], 'a newcomer');
 });
+test('the receipt never pays less than the screen has said, and says why if it was hateful', async () => {
+  const marks = (n, more) => ({ absurd: n, real: n, taxi: n, funny: n, company: 0, mean: false, title: 'x', remark: 'y', ...more }), got = [];
+  for (const [worth, v] of [[3, marks(3)], [1, marks(10)], [0, marks(1, { company: 8 })], [0, marks(1, { company: 3 })], [2, null], [2, marks(9, { mean: true })]]) {
+    const r = ride({ x: 10, turns: 3, verdict: Promise.resolve(v) }), kept = [];
+    let p;
+    Object.assign(r.f.ride, { first: true, moan: 1e3, worth });
+    r.f.talk.keep = (_, w) => kept.push(w);
+    r.f.g.hud.receipt = (x) => x && (p = x);
+    const seen = r.f.shown(worth);
+    await r.go(20, { until: r.left });
+    assert.equal(p.story.sum, Math.round(p.fare * p.story.times * 10) / 10);
+    got.push([p.story.times >= seen, p.story.times, !!p.story.mean, kept[0] > 0]);
+  }
+  assert.deepEqual(got.map((g) => g[0]), [true, true, true, true, true, false]);
+  assert.deepEqual([got[0][1], got[1][1], got[3][1], got[5][1]], [2, 2, 0, 0]);
+  assert.ok(got[2][1] >= 1.5 && got[2][1] < 1.8, 'the best company, for a newcomer, who is easily pleased: ' + got[2][1]);
+  assert.deepEqual([got.map((g) => g[2]).indexOf(true), got[2][3]], [5, false], 'and no story goes round after good company');
+});
 test('a ride on the road brings a quarter of the fare more, whatever they have run into, and one over the pavements brings nothing', async () => {
   const papers = [];
   for (const [over, crashes] of [[0.04, []], [0.04, [14, 14, 14]], [0.06, []]]) {

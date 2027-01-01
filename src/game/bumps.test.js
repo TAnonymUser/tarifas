@@ -32,7 +32,7 @@ test('a scrape and the wall behind it are one crash, by the harder of the two', 
 });
 test('they know whether it was a car, by the harder of two blows that come together', () => {
   const car = (own) => ({ own, force: own, kind: 'car' }), one = (...hits) => { const R = { t: 0, hits: 0 }; feel(R, hits, 0.05); R.t = 1; return feel(R, [], 0.05); };
-  assert.deepEqual([one(car(14)), one(wall(14)), one(car(14), wall(3)), one(car(3), wall(14))].map((b) => [b.says, !!b.car]), [['heavy', true], ['heavy', false], ['heavy', true], ['heavy', false]]);
+  assert.deepEqual([one(car(14)), one(wall(14)), one(car(14), wall(3)), one(car(3), wall(14))].map((b) => [b.says, b.kind]), [['heavy', 'car'], ['heavy', 'wall'], ['heavy', 'car'], ['heavy', 'wall']]);
 });
 test('with another player it costs nothing, nor does what follows from it, until the city says that it was our fault', () => {
   const met = { own: 14, force: 14, kind: 'car', by: {} }, ours = { own: 14, force: 14, kind: 'car', fault: true };
