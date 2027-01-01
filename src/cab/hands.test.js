@@ -5,7 +5,7 @@ import * as THREE from 'three';
 
 const nothing = () => null;
 Object.assign(globalThis, { matchMedia: () => ({ matches: false, addEventListener() {} }), localStorage: { getItem: nothing, setItem() {} }, location: { search: '' }, document: { createElement: () => ({ getContext: () => null }) } });
-const { dress, FINGERS, mirrored, rings, shape, talon } = await import('./hands.js'), { buildHands, Fingers, held, PIVOT, POSES } = await import('./fingers.js'), { rounder, skinned, unpack } = await import('./flesh.js'), { V } = await import('./kit.js');
+const { dress, FINGERS, mirrored, rings, shape, nail, plate } = await import('./hands.js'), { buildHands, Fingers, held, PIVOT, POSES } = await import('./fingers.js'), { rounder, skinned, unpack } = await import('./flesh.js'), { V } = await import('./kit.js');
 
 const file = readFileSync(new URL('./hand/shape.bin', import.meta.url)), plain = unpack(file.buffer.slice(file.byteOffset, file.byteOffset + file.length)), round = rounder(plain);
 const model = () => ({ ...plain, flesh: skinned(round), plain: skinned(plain) });
@@ -24,11 +24,18 @@ const volume = (g) => {
   return sum;
 };
 
-test('a painted nail is long, closed, and looks outwards', () => {
-  const g = talon(0.0054, 0.0073), box = new THREE.Box3().setFromBufferAttribute(g.attributes.position);
-  assert.ok(wellMade(g));
-  assert.ok(box.max.y > 0.0073 + 0.008, 'it grows past the finger');
-  assert.ok(volume(g) > 0);
+test('a painted nail has the outline of the one that grows there, is closed, and looks outwards', () => {
+  for (const woman of [true, false]) for (let i = 0; i < 5; i++) {
+    const g = nail(woman, i, false, (x) => -x * x * 40), box = new THREE.Box3().setFromBufferAttribute(g.attributes.position), { w, l, top, line } = plate(woman, i);
+    assert.ok(wellMade(g));
+    assert.ok(Math.abs(box.max.x - w) < 1e-6 && Math.abs(box.min.y + l) < 1e-6 && Math.abs(box.max.y - top) < 1e-6);
+    assert.ok(woman ? top > l + 0.007 : top === l, 'only hers grow past the finger');
+    assert.ok(volume(g) > 0);
+    for (let k = 0; k < line.length - 1; k++) { // round the edge there is no dent that a file would have left
+      const [p, q, r] = [line[(k + line.length - 2) % (line.length - 1)], line[k], line[k + 1]], turn = Math.atan2((q[0] - p[0]) * (r[1] - q[1]) - (q[1] - p[1]) * (r[0] - q[0]), (q[0] - p[0]) * (r[0] - q[0]) + (q[1] - p[1]) * (r[1] - q[1]));
+      assert.ok(turn < 0.12 && turn > -1, `${woman ? 'hers' : 'his'}, finger ${i}: ${turn} at ${k}`);
+    }
+  }
 });
 
 test('no skin comes through a painted nail, and it is not in the air either', async () => {
@@ -40,7 +47,7 @@ test('no skin comes through a painted nail, and it is not in the air either', as
     m.nails.forEach(({ at, along, up, w, l }, i) => {
       const o = V(...at), y = V(...along), z = V(...up), v = V();
       for (let k = 0; k < each; k++) {
-        if (k % 23 > 10) continue; // what lies underneath
+        if (k >= each * 0.6) continue; // what lies underneath
         v.fromBufferAttribute(p, i * each + k);
         const b = v.clone().sub(o).dot(y);
         if (b > l * 0.7 || Math.abs(v.clone().sub(o).dot(V().crossVectors(y, z))) > w * 0.75) continue; // at its edges the finger falls away

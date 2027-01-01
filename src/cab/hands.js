@@ -31,6 +31,7 @@ export const jewels = () => of(true, stuff({ map: TINTS, metalness: 0.9, roughne
 /** Whether a part of a hand belongs to this driver. Flesh is on both. By material, because pack.js makes new meshes. */
 export const wears = (m, woman) => !m.material.userData.none && (m.material.userData.woman ?? woman) === woman;
 
+const ROUND = 44; // places round the edge of a nail
 export const SLIM = 0.0015; // metres off every side of a finger
 /** Makes the flesh a woman's or a man's, as often as one likes. */
 export function shape(g, woman) {
@@ -45,24 +46,45 @@ export function shape(g, woman) {
   }
   p.needsUpdate = true;
 }
-/** A long almond nail in the place of a short one: x across, y towards the tip, z off the finger. w, l: half of what grows on the finger. over(x, y): how high it lies there, where a finger is known (fingers.js). */
-export function talon(w, l, free = 0.0105, over = null) {
-  const R = w * 1.35, from = l * (over ? 0.75 : 0.3), ends = l + free;
-  return skin(Array.from({ length: 25 }, (_, i) => {
-    const y = lerp(-l, ends, 0.5 - 0.5 * Math.cos((Math.PI * i) / 24)), root = Math.min(1, (y + l) / (w * (over ? 0.75 : 0.9))), q = Math.max(0, (y - from) / (ends - from)), sunk = over ? 1 - sm(l * 0.4, l * 1.1, y) : 0;
-    const half = Math.max(w * Math.sqrt(1 - (1 - root) ** 2) * (over ? Math.sqrt(1 - q ** 2.4) : (1 - q ** 2.3) ** 0.75), 1e-5);
-    const at = (x, z) => over ? [x, y, over(x, y) + z * (1 + sunk) + 0.00022 * (1 - (x / half) ** 4) * root] : [x, y, Math.sqrt(R * R - x * x) - R + 0.0012 - q * q * 0.0013 + z];
-    const top = Array.from({ length: 11 }, (_, k) => half * (k / 5 - 1)); // from left to right, and back underneath
-    return [...top.map((x) => at(x, 0)), ...top.toReversed().map((x) => at(x, -0.0007)), at(-half, 0)];
-  }));
-}
-const NAIL = [0.005, 0.0059], FREE = [0.0085, 0.0012]; // the usual one, half as wide and long, and how far a long and a short one come over the finger
-/** How high a picture for one is, if it is as wide as 1 (nails.js). */
-export const [LONG_NAIL, SHORT_NAIL] = FREE.map((f) => (NAIL[1] * 2 + f) / (NAIL[0] * 2));
-/** One with its place in the picture of all five: the i-th from the left. flip: for the other hand, where everything is the other way round. */
-export function nail(w, l, woman, i, flip, over) {
-  const free = FREE[woman ? 0 : 1], g = talon(w, l, free, over), { position: p, uv } = g.attributes;
-  for (let k = 0; k < p.count; k++) { const x = Math.min(0.985, Math.max(0.015, (p.getX(k) / w + 1) / 2)); uv.setXY(k, (i + (flip ? 1 - x : x)) / 5, (p.getY(k) + l) / (2 * l + free)); }
+// The outlines of the nails, as they were traced off the pictures of the skin, hers and his apart, for no two nails are alike: millimetres to the right and towards the tip from the place that the model names (fingers.js), from the left side round the root to the right. First finger to little finger, then the thumb. ends: how far the finger goes, where hers grow on into an almond.
+const PLATES = [
+  [
+    { ends: 6.1, edge: [[-4.9, 4], [-5.1, 0.5], [-5.3, -2.8], [-4.9, -5.6], [-3.1, -7.8], [-0.2, -8.7], [2.5, -8], [4.2, -6], [4.8, -3], [4.8, 0.5], [4.8, 4], [4.6, 7], [4.2, 9.1], [3.3, 11.1], [2.1, 12.7], [-0.1, 13.9], [-2.2, 12.7], [-3.4, 11.1], [-4.3, 9.1], [-4.7, 7]] },
+    { ends: 6.3, edge: [[-5.1, 4], [-5.2, 0], [-5.2, -3], [-4.6, -5.2], [-2.7, -6.5], [0, -6.9], [2.7, -6.5], [4.6, -5.2], [5.3, -3], [5.3, 0], [5.2, 4], [5, 7], [4.5, 9.2], [3.6, 11.2], [2.4, 12.8], [0.1, 14], [-2.3, 12.8], [-3.5, 11.2], [-4.4, 9.2], [-4.9, 7]] },
+    { ends: 5.5, edge: [[-5.1, 3.5], [-5.3, 0], [-5.3, -2], [-4.6, -4.5], [-2.7, -6], [-0.3, -6.4], [2.2, -6], [4.1, -4.5], [4.8, -2], [4.8, 0], [4.6, 3.5], [4.4, 6.5], [4, 8.6], [3.1, 10.6], [1.9, 12.2], [-0.2, 13.4], [-2.4, 12.2], [-3.6, 10.6], [-4.5, 8.6], [-4.9, 6.5]] },
+    { ends: 3.8, edge: [[-3.6, 2], [-3.7, -1], [-3.6, -3], [-3, -5.2], [-1.8, -6.6], [-0.1, -7.1], [1.6, -6.6], [2.8, -5.2], [3.5, -3], [3.6, -1], [3.5, 2], [3.4, 4.8], [3, 6.8], [2.4, 8.7], [1.5, 10.2], [-0.1, 11.3], [-1.6, 10.2], [-2.5, 8.7], [-3.1, 6.8], [-3.5, 4.8]] },
+    { ends: 5.2, edge: [[-7.1, 2.4], [-7.4, -0.4], [-7, -3], [-5.2, -4.9], [-2, -5.6], [1.7, -4.9], [4.4, -3.1], [5.8, -0.6], [6.1, 2.4], [5.9, 5.6], [5.2, 8], [4.1, 10.2], [2.5, 11.9], [-0.5, 13.2], [-3.5, 11.9], [-5.1, 10.2], [-6.2, 8], [-6.9, 5.6]] },
+  ],
+  [
+    { edge: [[-5.5, 3], [-5.7, 0], [-5.8, -3.4], [-5.1, -6.2], [-2.9, -8], [-0.2, -8.5], [2.6, -7.9], [4.6, -6.2], [5.3, -3.4], [5.4, 0], [5.3, 3], [4.4, 5.4], [2.3, 6.8], [-0.2, 7.1], [-2.7, 6.7], [-4.7, 5.3]] },
+    { edge: [[-5.7, 3], [-5.9, 0], [-5.9, -3.4], [-5.1, -5.8], [-2.9, -7], [0, -7.4], [2.9, -7], [5.1, -5.8], [6, -3.4], [6.1, 0], [6, 3], [5, 5.2], [2.7, 6.7], [0, 7.1], [-2.7, 6.6], [-4.8, 5.2]] },
+    { edge: [[-5.1, 3], [-5.3, 0], [-5.2, -2.8], [-4.3, -5], [-2.2, -6.1], [0.2, -6.4], [2.7, -6.1], [4.8, -5], [5.7, -2.8], [5.8, 0], [5.6, 3], [4.4, 5], [2.3, 6.2], [0, 6.5], [-2.3, 6.1], [-4.2, 4.9]] },
+    { edge: [[-3.8, 2], [-4, -0.4], [-3.8, -2.8], [-2.9, -4.7], [-1.3, -5.6], [0.3, -5.8], [1.9, -5.5], [3.4, -4.5], [4.2, -2.6], [4.4, -0.3], [4.3, 1.9], [3.4, 3.6], [1.8, 4.6], [0.2, 4.8], [-1.5, 4.5], [-3, 3.6]] },
+    { edge: [[-9, 0.9], [-8.9, -1.3], [-8.2, -3.6], [-6.6, -5.3], [-3.8, -6.1], [0, -5.9], [3.3, -5], [5.8, -3.3], [7.1, -0.5], [7.4, 2.7], [6.5, 4.9], [4.4, 5.8], [1.4, 6], [-1.8, 5.2], [-5.2, 3.9], [-7.9, 2.6]] },
+  ],
+];
+export const LEANS = -20; // degrees that the nail of the thumb looks more to the left than the model says: all of it was traced from there
+/** What grows on finger i: its outline, closed and smooth, round its middle; at: where that middle is, w, l: half as wide and as long as what lies on the finger, and high: how long all of it is for its width. */
+export const plate = (() => {
+  const made = new Map();
+  return (woman, i) => {
+    const key = i + (woman ? 0 : 5);
+    if (!made.has(key)) {
+      const { edge, ends } = PLATES[woman ? 0 : 1][i], line = new THREE.CatmullRomCurve3(edge.map(([x, y]) => V(x / 1000, y / 1000, 0)), true).getSpacedPoints(ROUND), [xs, ys] = ['x', 'y'].map((k) => line.map((p) => p[k]));
+      const [left, right, root, top] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)], end = ends / 1000 || top, at = [(left + right) / 2, (root + end) / 2];
+      made.set(key, { at, w: (right - left) / 2, l: (end - root) / 2, top: top - at[1], high: (top - root) / (right - left), line: line.map((p) => [p.x - at[0], p.y - at[1]]).reverse() });
+    }
+    return made.get(key);
+  };
+})();
+const RINGS_UP = [0.001, 0.3, 0.55, 0.75, 0.88, 0.96, 1]; // from the middle of a nail to its edge
+/** One painted nail, closed: x across, y towards the tip, z off the finger. over(x, y): how high it lies there. flip: for the other hand, where everything is the other way round. Its place in the picture of all five is the i-th from the left. */
+export function nail(woman, i, flip, over) {
+  const { line, w, l, top } = plate(woman, i), thick = woman ? 0.0007 : 0.0004, mid = [0, (top - l) / 2];
+  const ring = (s, z) => line.map(([x, y]) => { const a = x * s, b = mid[1] + (y - mid[1]) * s; return [a, b, over(a, b) + z]; });
+  const g = skin([...RINGS_UP.map((s) => ring(s, 0.00036 * (1 - s ** 6) - 0.0001)), ring(0.985, -thick), ring(0.5, -thick), ring(0.001, -thick)]), { position: p, uv, normal } = g.attributes, each = ROUND + 1, edge = RINGS_UP.length - 1;
+  for (let r = edge; r < edge + 2; r++) for (let k = 0; k < each; k++) { const from = (edge - 1) * each + k; normal.setXYZ(r * each + k, normal.getX(from), normal.getY(from), normal.getZ(from)); } // its edge shines like the rest of it: as a side of its own it was a black hair around every nail
+  for (let k = 0; k < p.count; k++) { const x = Math.min(0.985, Math.max(0.015, (p.getX(k) / w + 1) / 2)); uv.setXY(k, (i + (flip ? 1 - x : x)) / 5, (p.getY(k) + l) / (top + l)); }
   return g;
 }
 /** Which finger, metal, thickness and stone; for the left hand and the right. On the wheel one sees those of the first finger and of the thumb, 4; the others when a hand lets go. */
