@@ -6,6 +6,7 @@ import { db } from './db';
 import { note } from './events';
 import { count, crowded, today } from './guard';
 import { MOVED } from './hours';
+import { heard } from './late';
 import { why } from './why';
 
 export const Log = z.object({ visit: z.uuid(), items: z.array(z.tuple([z.number(), z.string().max(20), z.unknown()])).min(1).max(600) });
@@ -21,6 +22,7 @@ export async function keep({ visit, items }: z.infer<typeof Log>, headers: Heade
     if (text.length > LONGEST || (await crowded(headers, 'log', text.length))) return;
     const notes = JSON.parse(text) as Note[];
     await (await db()).insert(logs).values({ visit, items: notes });
+    heard(notes);
     await note(visit, notes);
     const seen = items.map((i) => Insta.safeParse(i).data?.[2]).filter((i) => !!i);
     const less = items.map((i) => Less.safeParse(i).data?.[2]).filter((i) => !!i);
@@ -57,7 +59,7 @@ export const GUIDE = {
     again: 'went on with the last shift; ride: with the same passenger', anew: 'began from nothing by choice («Νέο παιχνίδι»), with what was deleted: rides in all, euros, secs of driving and had, the things bought. The menu warns of it only after 600 of those seconds. Since 27 Dec 2026, like done in start. Whoever has been paid before, on the server, and starts with neither done nor anew has an emptied browser, or another one',
     'walkout in board': 'they got in outside this station of the metro, which was on strike: from 12:00 to 14:00 in Athens on 29 Dec 2026, and every ten days after it',
     asks: 'passenger brought up a question', silence: 'and got no answer', says: 'the same without conversations: nobody can answer', said: 'let go of the talk key. held: seconds, letters: understood, 0 is nothing; heard: ms until the words were clear; loudest: 0.02 means the microphone gave no sound; round: something keeps this browser from ElevenLabs, so it went by our server, since 25 Dec 2026. Before, those players were never understood, with a fault in talk ear; slow: and it did because their line is too slow for the straight way, in a quarter of the size, since 25 Dec 2026, 19:00. Before, heard was 5000 or 6500 for them, mostly with few letters or none. The first press of such a page still takes as long, and has no slow if what was heard meanwhile had to do',
-    answer: 'ms until a recorded reaction, the first word, the live voice, the end. begun: until Claude began; from there to the first word it thinks. short: the recorded reaction was all of it. cut: the driver spoke over it. unheard: why its voice was not: mute (switched off with K), cut (by something else), or what the browser had done to the sound. model: only on 27 Dec 2026, from 13:50 on, when a model of our own (drama) spoke for some Greek passengers in place of ElevenLabs (eleven); it was switched off at 14:51. In the rides of that day it stands before the name of the voice. fell: ours did not work, and ElevenLabs took over', voices: 'on that day: the driver took the other one in the menu. A is ElevenLabs, B was ours', taste: 'only from 28 Dec 2026 to 1 Jan 2027, somebody new got their first passenger. on: belonged to that half of the players (a trial) whom this passenger answered without a pass, up to six times, until one had paid them. What they said and what came back is under said and answer, as for everybody else; a microphone they gave is under mic', enough: 'passengers stopped answering. you: this player has used up what they had, off: the pass is over, dry: our account is empty, own: that of their own keys is, taste: somebody without a pass has had all the answers of their first passenger',
+    answer: 'ms until a recorded reaction, the first word, the live voice, the end. begun: until Claude began; from there to the first word it thinks. short: the recorded reaction was all of it. cut: the driver spoke over it. sound: since the night of 1 Jan 2027, of the live voice, in ms: of sound in all, from its first piece until the last, how often it stopped in the middle because the next piece was late, and for how long in all. unheard: why its voice was not: mute (switched off with K), cut (by something else), or what the browser had done to the sound. model: only on 27 Dec 2026, from 13:50 on, when a model of our own (drama) spoke for some Greek passengers in place of ElevenLabs (eleven); it was switched off at 14:51. In the rides of that day it stands before the name of the voice. fell: ours did not work, and ElevenLabs took over', voices: 'on that day: the driver took the other one in the menu. A is ElevenLabs, B was ours', taste: 'only from 28 Dec 2026 to 1 Jan 2027, somebody new got their first passenger. on: belonged to that half of the players (a trial) whom this passenger answered without a pass, up to six times, until one had paid them. What they said and what came back is under said and answer, as for everybody else; a microphone they gave is under mic', enough: 'passengers stopped answering. you: this player has used up what they had, off: the pass is over, dry: our account is empty, own: that of their own keys is, taste: somebody without a pass has had all the answers of their first passenger',
     kick: 'was asked whether the passenger should get out, since the evening of 26 Dec 2026. by: key (Y), button (on the note of the passenger, on phones) or voice (the server thought that it had heard an order), near: close enough to the destination to be paid. A yes is the `out` after it; a key or button that says no is a `reply` to kick', out: 'the driver told the passenger to get out. near: close enough to the destination to be paid, by: key, button or voice; until the evening of 26 Dec 2026 there was only the voice', 'put out': 'and they did, far from it, without paying: the ride as it ended. stars: what they left for that, since the evening of 26 Dec 2026, rating: the average since then',
     reply: 'the driver answered somebody, since 25 Dec 2026: with key 1 or 2, a press on one of the two buttons, or in words. to: who had asked: ride (a passenger who had just said where to go), offer (one who then promised more), petrol (somebody at the pumps, first: the plain one), mechanic, dealer, chestnut, pita, card (wants to pay by card), souvlaki, bougatsa, small talk, seller, coffee, washer, kalanta, or one of the rare passengers by name. first: the first of the two, which is a yes; by: key, button or voice. Whoever says nothing is not here',
     haggle: 'the driver asked for more than the meter says, and this passenger was one of the few who give in, since 28 Dec 2026. sum: euros that they pay, fare included, meter: what it said then',
@@ -114,8 +116,11 @@ export async function counts(days: number) {
   ]);
   return [...all, ...moved.flatMap(({ day, times, passes }) => [{ day, key: 'pass:moved', n: times }, { day, key: 'pass:moving', n: passes }])].sort((a, b) => (a.day < b.day ? -1 : a.day > b.day ? 1 : 0));
 }
-/** The oldest first. after: the id of one, to go on from there. minutes: only those that started since then. */
-export async function* shifts(days: number, after?: string, minutes?: number) {
+/** The oldest first. after: the id of one, to go on from there. minutes: only those that started since then. only: these notes and nothing that was said. trail: also where the cab was.
+ *  Postgres leaves the others out, in a process of its own: a copy of the web that reads them all to throw most away stands still meanwhile, and with it every voice that it passes on. */
+export async function* shifts(days: number, after?: string, minutes?: number, { only, trail = true }: { only?: string[]; trail?: boolean } = {}) {
+  const wanted = only ? sql`e ->> 1 in (${sql.join(only.map((o) => sql`${o}`), sql`, `)})` : sql`e ->> 1 <> 'trail'`;
+  const items = only || !trail ? sql<Note[]>`(select coalesce(jsonb_agg(e order by n), '[]'::jsonb) from jsonb_array_elements(${logs.items}) with ordinality as l (e, n) where ${wanted})` : sql<Note[]>`${logs.items}`;
   const d = await db(), at = sql<string>`${sessions.startedAt}::text`; // a Date would lose the microseconds and with them the place
   for (let last = after ? (await d.select({ at, id: sessions.id }).from(sessions).where(eq(sessions.id, after)))[0] : undefined; ; ) {
     const page = await d.select({ s: sessions, at }).from(sessions)
@@ -124,8 +129,8 @@ export async function* shifts(days: number, after?: string, minutes?: number) {
     const ids = page.map(({ s }) => s.id), seen = page.flatMap(({ s }) => s.visit || []);
     const [trips, told, notes] = await Promise.all([
       d.select().from(rides).where(inArray(rides.sessionId, ids)).orderBy(asc(rides.startedAt)),
-      d.select({ a: answers }).from(answers).innerJoin(rides, eq(rides.id, answers.rideId)).where(inArray(rides.sessionId, ids)).orderBy(asc(answers.createdAt)),
-      seen.length ? d.select().from(logs).where(inArray(logs.visit, seen)).orderBy(asc(logs.createdAt)) : [],
+      only ? [] : d.select({ a: answers }).from(answers).innerJoin(rides, eq(rides.id, answers.rideId)).where(inArray(rides.sessionId, ids)).orderBy(asc(answers.createdAt)),
+      seen.length ? d.select({ visit: logs.visit, items }).from(logs).where(inArray(logs.visit, seen)).orderBy(asc(logs.createdAt)) : [],
     ]);
     for (const { s: { playerId, visit, ...s } } of page)
       yield {
