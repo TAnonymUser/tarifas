@@ -47,6 +47,12 @@ export default {
   numbers: ['#ece9df', '#15171a', '#ece9df', '700 21px "Times New Roman", Georgia, serif'], // black figures, as if painted on a white house
   /** How thick the air is, a day for each of these. */
   airs: [1.6, 1.2, 2.4, 1.4, 3.4],
+  /** Hardly ever a blue sky: this share of what would be clear is clouds as well. */
+  clouds: 0.97,
+  /** The last step of the picture (GRADED in src/view.js), which elsewhere leans gold as under a Greek sun: here half the colour, flatter, darker and a little colder. */
+  film: 'c = mix(vec3(.28), mix(vec3(m), c, .52), .88) * vec3(.78, .815, .835);',
+  /** How many times as much film grain as elsewhere. */
+  grain: 3.5,
   degrees: [5.5, 6, 8, 10.5, 14, 17, 19.5, 19, 16, 12.5, 8.5, 6],
   says: {},
   town: 'CITY OF WESTMINSTER',
