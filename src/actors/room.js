@@ -8,6 +8,8 @@ export const EYE_GLSL = (p, n) => /* glsl */ `
   vec3 ax = dFdx(vViewPosition), ay = dFdy(vViewPosition), an = cross(ax, ay), bx = dFdx(${p}), by = dFdy(${p}), bn = cross(bx, by);
   vec3 eye = (-dot(vViewPosition, cross(ay, an)) * bx - dot(vViewPosition, cross(an, ax)) * by + dot(vViewPosition, an) * bn * sign(dot(an, vNormal) * dot(bn, ${n}))) / max(dot(an, an), 1e-20);
   float wide = length(fwidth(normalize(vViewPosition)));`;
+/** In place of where the driver sits: there is none, and everybody is seated. */
+export const SEATED = '200.';
 /** A colour without its light. p: a place on the glass, to: from the eye to there, wide: how much its direction changes from pixel to pixel. ends: how far the room reaches forward and back. size: half its width, its floor, its ceiling.
     panes: from where to where the windows reach up. high: the head of somebody who sits. seed: another whole number for each of them, so that other people are in it. wheel: where the driver sits, more than ends.x: there is none. */
 export const ROOM_GLSL = /* glsl */ `
@@ -43,7 +45,7 @@ export const ROOM_GLSL = /* glsl */ `
         board = clamp((min(min(hi.x, hi.z), hi.y) - from) / fuzz * .3, 0., 1.) * step(0., from); cover *= from == lo.y ? 1.5 : from == lo.z ? .7 : 1.;
       }
       if (d.x > 0.) seen += left * board * cover, left *= 1. - board, board = 0.; // from behind one sees it before whoever sits there
-      if (who > (stands ? .74 : .45)) {
+      if (who > (stands ? wheel < 150. ? .74 : 1. : .45)) {
       // somebody: a head and shoulders
       vec3 cloth = mix(vec3(.3), .5 + .5 * cos(6.283 * (one + vec3(0., .33, .67))), .4) * mix(.05, .3, two * two), skin = mix(vec3(.27, .165, .11), vec3(.17, .098, .062), one * one), hair = two > .8 ? vec3(.2, .195, .19) : mix(vec3(.018, .014, .012), vec3(.07, .04, .022), two);
       const vec3 HEAD = vec3(.098, .125, .083); const vec3 BODY = vec3(.125, .16, .21);
