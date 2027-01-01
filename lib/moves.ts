@@ -93,7 +93,7 @@ export async function look(text: string, player: string): Promise<Seen> {
 }
 
 /** What stands under the number of a player, and goes to the new one with them. */
-const THEIRS = ['sessions', 'rides', 'answers', 'talks', 'likes', 'hearings', 'openings', 'meetings', 'invites', 'invited', 'trials', 'stories'];
+const THEIRS = ['sessions', 'rides', 'answers', 'talks', 'likes', 'hearings', 'openings', 'meetings', 'invites', 'invited', 'trials', 'stories', 'deeds'];
 export type Taken = No | { is: 'ok'; to: string; v: string; take: Record<string, string> };
 /** It goes to this player's browser, all in one step. Two who type it in at the same moment come one after the other, and the second is too late. Whoever did not hear the answer asks again and gets the same. */
 export async function take(text: string, player: string): Promise<Taken> {
@@ -142,6 +142,7 @@ export async function follows(t: Tx, from: string, to: string, { banned, parked,
   for (const [list, on] of [['banned', banned], ['parked', parked], ['quiet', quiet]] as const) if (on[from] > Date.now()) await hold(list, to, Math.max(on[from], on[to] || 0), t);
   await rows(sql`update talks set player_id = ${to} where player_id = ${from} and strike is not null`, t);
   await rows(sql`update rammings set player_id = ${to} where player_id = ${from}`, t);
+  await rows(sql`update deeds set player_id = ${to} where player_id = ${from} and not exists (select 1 from deeds where player_id = ${to})`, t);
   await t.update(moves).set({ to }).where(eq(moves.to, from));
   await carry(t, [from], to);
 }
