@@ -5,7 +5,7 @@ import * as G from '../geo.mjs';
 
 const { abs, atan2, cos, hypot, max, min, sin } = Math;
 /** What posts.js draws, by number. 0 is the beacon of a zebra (london-marks.mjs). */
-export const HYDRANT = 1, BOLLARD = 2, STAND = 3, DOCK = 4, BIN = 6, CAMERA = 8, ISLE = 13, RED_SLABS = 14, BUFF_SLABS = 15, LOCKED = 16, NARROW = 17;
+export const HYDRANT = 1, BOLLARD = 2, STAND = 3, DOCK = 4, BIN = 6, CAMERA = 8, ISLE = 13, RED_SLABS = 14, BUFF_SLABS = 15, LOCKED = 16, NARROW = 17, PLATE = 18; // PLATE: and the three after it, by the kind of bay (london-bays.mjs)
 /** An island: half its width, and where the lanes leave no room for that; half its length, and how far its near end is from the middle of the crossing. */
 export const ISLAND = { wide: 0.72, narrow: 0.5, long: 1.5, off: 1.75 };
 const GUARD = 5; // the kind of fence, beside those of london-park.mjs

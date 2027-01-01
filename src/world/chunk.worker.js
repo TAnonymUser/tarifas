@@ -423,7 +423,7 @@ function wallPlan(b, w, len, up = false, A = null) {
       else if (n <= 4) r < 0.62 ? (b1 = n) : r < 0.9 ? (r2 < 0.5 ? ((b0 = 1), (b1 = n)) : (b1 = n - 1)) : 0;
       else (b0 = r2 < 0.5 ? 1 : 0), (b1 = n - (r2 < 0.75 ? 1 : 0));
     } else if (r2 < 0.5) (b0 = n > 2 ? 1 : 0), (b1 = Math.min(n, b0 + 2));
-  } else if (b.style === 2 && flag === 1 && r < 0.35 && n > 1) b1 = n;
+  } else if (b.style === 2 && flag === 1 && r < 0.35 && n > 1 && !GROUND.abroad) b1 = n;
   else if (b.style === 1 && flag === 1 && n >= 3 && b.levels > 1) (b0 = n >> 1), (b1 = b0 + 1);
   // the bay with the front door, counted from one
   const door = !NEW || flag !== 1 ? 0 : b.style === 0 && (b.levels > 1 || b.low) && !b.quiet ? 1 + Math.floor(rnd(b.seed, 52) * n) : b.style === 1 && b.low ? 1 + (n >> 1) : 0;
@@ -979,7 +979,7 @@ function facadeProps(P, b, ox, oz, c) {
         }
       }
       // air conditioners
-      if (b.style === 0 || b.style === 2)
+      if ((b.style === 0 || b.style === 2) && !GROUND.abroad)
         for (let f = 1; f < b.floors; f++)
           for (let k = 0; k < w.n; k++) {
             if (rnd(b.seed + k * 13, i, f + 40) > 0.13) continue;
@@ -1474,7 +1474,10 @@ function doorway(P, b, w, i, len, at, axes, ox, oz) {
   const ground = (u, o) => { const q = at(u, o, 0); return H(ox + q[0], oz + q[2]) + KERB; };
   const box = (u, o, y, hu, ho, h, col, layer = L.plain, front, fc) => P.box(at(u, o, y), R, F, hu, ho, h, layer, col, front, fc, false), R3 = [rx, 0, rz];
   const top = b.y + b.gf;
-  if (b.style === 0 || b.style === 2 || b.style === 5) {
+  if (GROUND.abroad) {
+    // a black pipe of iron where two houses of brick meet
+    if (b.folk?.w > 4 && b.folk.w < 7 && r(1) < 0.55) { const g = ground(0.14, 0.1); P.thin(at(0.14, 0.08, g), at(0.14, 0.08, b.eave - 0.3), 0.05, N3, R3, 0x17181a); if (FINE) for (let y = g + 1.5; y < b.eave - 0.4; y += 1.8) box(0.14, 0.08, y, 0.075, 0.06, 0.07, 0x17181a); }
+  } else if (b.style === 0 || b.style === 2 || b.style === 5) {
     // rainwater pipe from the roof to the pavement
     if (r(1) < 0.72) {
       const u = r(2) < 0.5 ? 0.13 : len - 0.13, g = ground(u, 0.1), col = [0xc9c5ba, 0x8f8a80, 0x6e4c36, 0x9aa09c][Math.floor(r(3) * 4)];
@@ -1497,7 +1500,7 @@ function doorway(P, b, w, i, len, at, axes, ox, oz) {
     if (rise > 0.03) box(u, 0.17, g, 0.78, 0.2, Math.min(rise, 0.6), 0xd6d1c6);
     if (rise > 0.24) box(u, 0.5, g, 0.78, 0.16, rise / 2, 0xd6d1c6);
     // most have a thin slab over the door against the rain, and a lamp under it
-    if (r(28) < 0.6 && !(w.b1 > w.b0 && w.b0 < w.door && w.b1 >= w.door && b.gf < 3.6)) {
+    if (r(28) < 0.6 && !GROUND.abroad && !(w.b1 > w.b0 && w.b0 < w.door && w.b1 >= w.door && b.gf < 3.6)) {
       const y = b.y + 3.12, D = 0.8 + 0.5 * r(29), a = Math.max(0.05, u - 1.15), z = Math.min(len - 0.05, u + 1.15);
       P.quad(at(a, 0, y), at(z, 0, y), at(z, D, y), at(a, D, y), [0, -1, 0], L.plain, 0xcfcac0), P.quad(at(a, D, y + 0.13), at(z, D, y + 0.13), at(z, 0, y + 0.13), at(a, 0, y + 0.13), [0, 1, 0], L.plain, 0xb7b1a4);
       P.quad(at(a, D, y), at(z, D, y), at(z, D, y + 0.13), at(a, D, y + 0.13), N3, L.plain, 0xe2ddd2);
@@ -1506,7 +1509,7 @@ function doorway(P, b, w, i, len, at, axes, ox, oz) {
     }
     for (const side of [-1, 1]) {
       if (r(20 + side) > 0.27) continue;
-      const v = u + side * 1.0, o = 0.24, y = ground(v, o), c = at(v, o, y), s = 0.34 + 0.16 * r(23 + side), clay = r(26) < 0.6 ? 0x94705a : 0xb9b3a6;
+      const v = u + side * 1.0, o = 0.24, y = ground(v, o), c = at(v, o, y), s = 0.34 + 0.16 * r(23 + side), clay = GROUND.abroad ? 0x2a2c2f : r(26) < 0.6 ? 0x94705a : 0xb9b3a6;
       if (v < 0.2 || v > len - 0.2) continue;
       box(v, o, y, 0.17, 0.16, 0.34, clay);
       for (let k = 0; k < 3; k++) {
@@ -1645,7 +1648,7 @@ function furniture(P, type, x, y, z, a, q, ox, oz, sides) {
       P.quad([cx - d[0] * w, y + 0.44, cz - d[1] * w], [cx + d[0] * w, y + 0.44, cz + d[1] * w], [cx + d[0] * w - d[1] * tip, y + 0.44 + hh, cz + d[1] * w + d[0] * tip], [cx - d[0] * w - d[1] * tip, y + 0.44 + hh, cz - d[1] * w + d[0] * tip], [-d[1] * 0.4, 0.8, d[0] * 0.4], L.plant, k % 2 ? 0xe4ecd8 : 0xb9c6a8);
     }
   } else if (type === 3) {
-    box(0, 0, 0, 0.62, 0.2, 0.12, L.plain, 0x8d8a82), box(0, 0, 0.12, 0.6, 0.18, 1.12, L.cabinet, 0xe8e8e0), box(0, 0, 1.24, 0.63, 0.21, 0.05, L.plain, 0xb4b5ae);
+    box(0, 0, 0, 0.62, 0.2, 0.12, L.plain, 0x8d8a82), box(0, 0, 0.12, 0.6, 0.18, 1.12, GROUND.abroad ? L.plain : L.cabinet, GROUND.abroad ? 0x1f3a2c : 0xe8e8e0), box(0, 0, 1.24, 0.63, 0.21, 0.05, L.plain, GROUND.abroad ? 0x1a3226 : 0xb4b5ae);
   } else if (type === 5) {
     box(0, 0, 0.4, 0.85, 0.22, 0.05, L.slats, 0xffffff);
     P.quad(at(-0.85, 0.24, 0.5), at(0.85, 0.24, 0.5), at(0.85, 0.34, 0.92), at(-0.85, 0.34, 0.92), [-n[0], 0.2, -n[1]], L.slats, 0xffffff);

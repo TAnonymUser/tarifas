@@ -301,7 +301,7 @@ export async function makeMaterials(csm) {
           }
           /** How much of it there is in a part of town, thickest round Exarchia. */
           float sprayed(int part) {
-            return part == 1 ? 2.3 : part == 2 ? .04 : part == 3 ? .16 : part == 4 ? .62 : part == 9 ? .05 : part == 10 ? .34 : part > 4 ? .15 : mix(.28, 1., smoothstep(1300., 350., length(vWP.xz - vec2(250., -950.))));
+${LOOK.clean || ''}            return part == 1 ? 2.3 : part == 2 ? .04 : part == 3 ? .16 : part == 4 ? .62 : part == 9 ? .05 : part == 10 ? .34 : part > 4 ? .15 : mix(.28, 1., smoothstep(1300., 350., length(vWP.xz - vec2(250., -950.))));
           }
           /** One of the five things a bay of wall may carry, if it does: a piece, two tags, two posters. at: metres from the middle of the bay, h: its own number. */
           vec4 spray(int i, vec2 at, float wide, float hood, float h, bool narrow, vec2 gx, vec2 gy) {

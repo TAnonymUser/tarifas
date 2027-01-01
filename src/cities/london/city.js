@@ -21,6 +21,7 @@ export default {
   sea: false,
   land: { half: 30000, net: 512 }, // flat, and nothing drawn on it yet: LOOK.hills
   cab: { shape: 'blackcab', paint: 0x0b0c0f, roof: null, line: [0.02, 0.02, 0.025], bonnet: 0x0b0c0f }, // black, and no line along the doors
+  police: 'POLICE', // on white cars with a chequered band of blue and yellow
   poster: { cab: '#1b1d22', ink: '#f6f1e4', red: '#a3162a', warm: '#ffcf4a' },
   plates: { british: true, cars: 'LB LD LF LK LR LX', cabs: 'LV' },
   late: false,

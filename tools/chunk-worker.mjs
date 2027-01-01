@@ -401,6 +401,7 @@ function build(c) {
     let parkR = 0, parkL = 0;
     if (e.cls === 4) (parkR = wide >= 6.2 ? 1 : 0), (parkL = wide >= 8.2 ? 1 : 0);
     else if (e.cls === 3 && !e.lanes) (parkR = wide >= 7.6 ? 1 : 0), (parkL = 0);
+    if (PLACE.bays) parkR = parkL = 0;
     const walked = !e.high && e.len > ZEBRA, zebraA = e.sa && walked, zebraB = e.sb && walked; // nobody is on foot on a bridge
     const from = e.ta + (zebraA ? 4.6 : 0), to = e.len - e.tb - (zebraB ? 4.6 : 0);
     if (!PLACE.marks && e.cls <= 3 && to - from > 6) {
@@ -454,7 +455,15 @@ function build(c) {
         cars.push(rel(px, ox), rel(pz, oz), q3(Math.atan2(dz, dx) + back + (r - 0.3) * 0.06), Math.floor(G.rnd(e.i, k, s + 90) * 1000));
       }
     }
-    if (e.park) {
+    if (PLACE.bays) {
+      // only in the bays that are painted for them
+      const spot = (d, s, o) => { const [x, z, dx, dz] = along(e.pts, d); return [x - dz * s * (e.hw - o), z + dx * s * (e.hw - o), Math.atan2(dz, dx)]; };
+      e.bays = PLACE.bays(e, (d, s) => [-2.4, 0, 2.4].every((v) => { const [x, z] = spot(d + v, s, 1); return kerbDist(x, z, e) > 2.2 && !inB(x, z) && !onZebra(x, z, 4.3) && !c.crossings.some((q) => !q.lit && Math.hypot(q.x - x, q.z - z) < 19) && !c.halts.some((h) => Math.hypot(h.x - x, h.z - z) < 13); }));
+      for (const b of e.bays) for (const d of b.cars) {
+        const [x, z, a] = spot(d, b.s, 1.02 + G.rnd(e.i, Math.round(d * 3), 451) * 0.14), r = G.rnd(e.i, Math.round(d * 3), 452);
+        if (mine(x, z)) cars.push(rel(x, ox), rel(z, oz), q3(a + (b.s < 0 && !e.one || r < 0.12 ? Math.PI : 0) + (r - 0.5) * 0.04), Math.floor(G.rnd(e.i, Math.round(d * 3), 453) * 1000));
+      }
+    } else if (e.park) {
       // cars left along the right-hand kerb of narrow one-way streets, or along the left-hand one
       const side = e.park >= 100 ? -1 : 1;
       for (let d = Math.max(from, 1) + 3.4, k = 0; d < to - 4.4; k++) {
@@ -494,11 +503,10 @@ function build(c) {
   // a city may have lines of its own kind
   let kerbs = [];
   if (PLACE.marks) {
-    const K = sections.kerb, own = [], stones = [];
+    const K = sections.kerb, stones = [];
     for (let k = 0; k < K.length; k += 4) { const [ax, bx] = [K[k], K[k + 2]].map((v) => ox + v / Q), [az, bz] = [K[k + 1], K[k + 3]].map((v) => oz + v / Q), l = Math.hypot(bx - ax, bz - az); if (l > 0.02) stones.push({ ax, az, bx, bz, nx: -(bz - az) / l, nz: (bx - ax) / l }); }
-    for (let k = 0; k < cars.length; k += 4) own.push([ox + cars[k] / Q, oz + cars[k + 1] / Q]);
     kerbs = stones;
-    const posts = PLACE.marks({ c: { ...c, zebra: ZEBRA }, streets, line, along, stones, cars: own, upOn, mine });
+    const posts = PLACE.marks({ c: { ...c, zebra: ZEBRA }, streets, line, along, stones, upOn, mine });
     sections.own = Int16Array.from(posts.filter(([x, z]) => roadDist(x, z) > 0.1).flatMap(([x, z, a, kind]) => [rel(x, ox), rel(z, oz), q3(a), kind]));
   } else for (const { x, z, dx, dz, hw } of c.crossings)
     for (let l = -hw + 0.5; l <= hw - 0.4; l += 1) line(x - dz * l - dx * 1.5, z + dx * l - dz * 1.5, x - dz * l + dx * 1.5, z + dx * l + dz * 1.5, 0.5, 0);
@@ -743,6 +751,11 @@ function build(c) {
     spot(x, z, r);
     return true;
   };
+  // motorcycles have bays of their own on the road, and stand in them side by side
+  if (PLACE.bays) for (const e of streets) for (const b of e.bays || []) if (b.kind === 3) for (let d = b.a + 0.55, k = 0; d < b.b - 0.4; d += 0.86, k++) {
+    const [x, z, dx, dz] = along(e.pts, d), o = b.s * (e.hw - 1.05), px = x - dz * o, pz = z + dx * o;
+    if (mine(px, pz) && G.rnd(e.i, k, Math.round(b.a)) < 0.72) stuff.push(rel(px, ox), rel(pz, oz), q3(Math.atan2(dz, dx) + b.s * (Math.PI / 2 - 0.12) + (G.rnd(e.i, k, 455) - 0.5) * 0.12), 0);
+  }
   if (PLACE.furnish) {
     const list = (name, rows) => { sections[name] = Int16Array.from([...(sections[name] || []), ...rows]); };
     const room = (x, z, r, far) => { if (!mine(x, z) || inB(x, z) || roadDist(x, z) < far || atStop(x, z, r + 0.3)) return false; for (const t of taken.query(x - r, z - r, x + r, z + r)) if (Math.hypot(t[0] - x, t[1] - z) < t[2] + r) return false; spot(x, z, r); return true; };

@@ -52,6 +52,8 @@ Every key is explained where Athens has it. Those that are easily forgotten for 
 - `GROUND.abroad`: not in Greece. No pergolas, bitter oranges or yellow guiding strips, and none of the shops and words that all Greek cities share. `GROUND.plate`: draws the name of a street at its corner.
 - `GROUND.folk` may also say how high its parapet is (`PARAPET`) and what its ground floors sell (`bay`), and `PLACE.storeys` in `terrace.js` how many floors a row has.
 - `LOOK.heavy.double`: red buses with a second floor.
+- `PLACE.park`, `PLACE.bays` (`tools/cities/london-bays.mjs`): cars stand only in painted bays, on the sides that OpenStreetMap says. Without them they line the wide streets, as in Greece.
+- `LOOK.numbers`: what the numbers of the houses look like. `LOOK.clean`: hardly anything sprayed on walls. `CITY.police`: the word on police cars, which then have a chequered band.
 - `TALK.english`: how many of a hundred speak English though they are no visitors, and with which voices. `TALK.greets`: nobody there knows the open palm, so they wave back and say one of these (`src/street/greets.js`).
 
 Made by tools and never by hand: `*-map.js`, `bans.js`, `beyond.*`, `coast.js`, `dividers.js`, `narrow.js`, `hills/`.

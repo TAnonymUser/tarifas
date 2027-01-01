@@ -421,6 +421,7 @@ function fit(e, trees = false) {
   e.park = e.one && !(e.lanes > 1) && !e.priv && e.cls >= 3 && e.cls <= 5 && e.hw >= 2.5 && e.hw < 3.1 && e.len > 18 && G.rnd(dieOf(names[e.name][0], e.name, e.i), 71) < 0.8 ? 1.9 : 0;
   if (e.lined && e.one && e.hw >= 3 && e.len > 18) e.park = 2;
   if (e.one && e.hw >= 4.15 && e.len > 18 && PLACE.left?.test(names[e.name][0])) e.park = 200; // two lanes, and cars along the left-hand kerb: in graph.json those are the hundreds
+  if (PLACE.park) e.park = PLACE.park(e, names[e.name][0]); // a city that says itself where they stand
 }
 for (const e of edges) fit(e);
 

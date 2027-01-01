@@ -1,6 +1,7 @@
 // London, for the tools that make its map: what no map data says, and what this city has that others do not. What each of these is: athens.mjs.
 // Mirrored: x goes WEST here (src/side.js), so Moscow Road has a positive x and Trafalgar Square a negative one.
 import * as G from '../geo.mjs';
+import { bays, park } from './london-bays.mjs';
 import { marks, told } from './london-marks.mjs';
 import { fenced, iron } from './london-park.mjs';
 import { furnish, things } from './london-street.mjs';
@@ -59,7 +60,7 @@ const STOP = 1, YIELD = 2, NO_PARKING = 5, NO_STOPPING = 6, SPEED = 7, CROSSING 
 
 /** Trees of the parks and squares that mappers have drawn stand; between them the streets are bare, but for the planes of the wide ones. */
 export default {
-  marks, told, fenced, iron, rides: true, things, furnish,
+  park, bays, marks, told, fenced, iron, rides: true, things, furnish,
   /** No arms over the road: a post on either side, black, and men in green and red on it. */
   lights: true,
   spelt: {}, latin: (name) => name,
@@ -96,8 +97,8 @@ export default {
   steady: true,
   laned: true,
   metro: { lines: {}, line: [], latin: {}, short: {}, old: new Set(), house: new Set(), posts: [], open: {} },
-  /** What stands on the pavements, by the dice of chunk-worker.mjs: a cabinet, and hardly ever a scooter; the rest is where the map has it (london-street.mjs). */
-  about: (r) => (r < 0.01 ? 0.03 : r < 0.035 ? 0.2 : 1),
+  /** What stands on the pavements, by the dice of chunk-worker.mjs: a cabinet now and then. Motorcycles have bays on the road; the rest is where the map has it (london-street.mjs). */
+  about: (r) => (r < 0.025 ? 0.2 : 1),
   signs: { sift, places: {
     westend: ['West End', 'West End', -0.1320, 51.5105, /^West End/i], marble: ['Marble Arch', 'Marble Arch', -0.1590, 51.5132, /^Marble Arch/i], paddington: ['Paddington', 'Paddington', -0.1755, 51.5160, /^Paddington/i],
     notting: ['Notting Hill', 'Notting Hill', -0.1960, 51.5090, /^Notting Hill/i], victoria: ['Victoria', 'Victoria', -0.1480, 51.4970, /^Victoria/i], knights: ['Knightsbridge', 'Knightsbridge', -0.1620, 51.5015, /^Knightsbridge/i],

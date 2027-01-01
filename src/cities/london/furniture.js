@@ -1,10 +1,10 @@
 // What stands on the pavements of London and in the middle of its roads, drawn piece by piece: see `furnish` in tools/cities/london-street.mjs, which says where. For posts.js.
 // n looks away from the road and r along it; an island and a dock look where they say.
 const Q = 1 / 50, PLAIN = 0, BLACK = 0x121416, STEEL = 0x8b9093, YELLOW = 0xe0b010, WHITE = 0xe4e3dc, KERB = 0.14, SANS = '"Helvetica Neue", Arial, sans-serif';
-export const HYDRANT = 1, BOLLARD = 2, STAND = 3, DOCK = 4, BIN = 6, CAMERA = 8, ISLE = 13, RED_SLABS = 14, BUFF_SLABS = 15, LOCKED = 16, NARROW = 17;
+export const HYDRANT = 1, BOLLARD = 2, STAND = 3, DOCK = 4, BIN = 6, CAMERA = 8, ISLE = 13, RED_SLABS = 14, BUFF_SLABS = 15, LOCKED = 16, NARROW = 17, PLATE = 18;
 const LONG = 1.5, WIDE = { [ISLE]: 0.72, [NARROW]: 0.5 }; // half of an island
 /** How far each reaches to either side along r and n, for who drives into it. What one cannot drive into is not here. */
-const REACH = { [HYDRANT]: [0.1, 0.05], [BOLLARD]: [0.08, 0.08], [STAND]: [0.4, 0.04], [LOCKED]: [0.8, 0.15], [DOCK]: [0.85, 0.15], [BIN]: [0.27, 0.27], [CAMERA]: [0.08, 0.08] };
+const REACH = { [HYDRANT]: [0.1, 0.05], [BOLLARD]: [0.08, 0.08], [STAND]: [0.4, 0.04], [LOCKED]: [0.8, 0.15], [DOCK]: [0.85, 0.15], [BIN]: [0.27, 0.27], [CAMERA]: [0.08, 0.08], ...Object.fromEntries([0, 1, 2, 3].map((k) => [PLATE + k, [0.04, 0.04]])) };
 const PAINTS = [0x1a1c1e, 0x28323c, 0x7d1f1c, 0x24503d, 0x8f9396, 0x1d3a66, 0xb9b7ae];
 const dirs = (a) => { const c = Math.cos(a / 1000), s = Math.sin(a / 1000); return { r: [c, s], n: [-s, c] }; };
 const dice = (x, z) => { const v = Math.sin(x * 127.1 + z * 311.7) * 43758.5; return v - Math.floor(v); };
@@ -63,7 +63,8 @@ export function draw(P, list, h, fine, spots, glows, ox, oz) {
     } else if (kind === DOCK) {
       P.box(at(0.98, 0, -0.05), r, n, 0.13, 0.085, 0.86, PLAIN, 0x3c4144), P.box(at(0.98, 0, 0.81), r, n, 0.14, 0.095, 0.05, PLAIN, 0xa3161b);
       if (lot < 0.72) bicycle(P, ...at(0.1, 0), r, n, 0xa3161b, fine, true);
-    } else if (kind === BIN) turned(P, x, y, z, fine ? 12 : 8, [[-0.05, 0.27, BLACK], [0.06, 0.27, BLACK], [0.08, 0.245, BLACK], [0.68, 0.26, 0xa98a3c], [0.71, 0.26, 0x050606], [0.9, 0.235, BLACK], [0.92, 0.28, BLACK], [0.98, 0.28, BLACK], [1.13, 0.1, BLACK], [1.15, 0.001, BLACK]]);
+    } else if (kind >= PLATE) P.box(at(0, 0, -0.05), r, n, 0.032, 0.032, 2.5, PLAIN, BLACK);
+    else if (kind === BIN) turned(P, x, y, z, fine ? 12 : 8, [[-0.05, 0.27, BLACK], [0.06, 0.27, BLACK], [0.08, 0.245, BLACK], [0.68, 0.26, 0xa98a3c], [0.71, 0.26, 0x050606], [0.9, 0.235, BLACK], [0.92, 0.28, BLACK], [0.98, 0.28, BLACK], [1.13, 0.1, BLACK], [1.15, 0.001, BLACK]]);
     else if (kind === CAMERA) {
       turned(P, x, y, z, 6, [[-0.05, 0.11, BLACK], [1.2, 0.11, BLACK], [1.25, 0.075, BLACK], [6.4, 0.06, BLACK], [6.45, 0.001, BLACK]]);
       P.box(at(0, -0.3, 6.2), r, n, 0.03, 0.32, 0.05, PLAIN, BLACK);
@@ -90,9 +91,17 @@ export function plates(list, h) {
   for (const [x, z, a, kind] of list) {
     const { r, n } = dirs(a), y = h(x, z) + KERB;
     if (kind === HYDRANT) { const v = Math.floor(dice(x, z) * 5); out.push({ x: x - n[0] * 0.048, y: y + 0.52, z: z - n[1] * 0.048, r: [-r[0], -r[1]], hw: 0.085, hh: 0.115, gap: 0, lit: -0.4, key: 'hydrant' + v, w: 68, h: 92, draw: (g) => hydrant(g, [100, 150, 125, 180, 200][v], [1, 2, 1, 3, 2][v]) }); }
+    if (kind >= PLATE) for (const s of [1, -1]) { const v = kind === PLATE && dice(x, z) < 0.45 ? 4 : kind - PLATE; out.push({ x: x + n[0] * 0.036 * s, y: y + 2.2, z: z + n[1] * 0.036 * s, r: [r[0] * s, r[1] * s], hw: 0.15, hh: 0.2, gap: 0, lit: -0.4, key: 'bay' + v, w: 90, h: 120, draw: (g) => rule(g, ...RULES[v]) }); }
     if (WIDE[kind]) for (const e of [-1, 1]) for (const s of [-1, 1]) { const u = e * (LONG - 0.3) + s * 0.088; out.push({ x: x + r[0] * u, y: y + 0.66, z: z + r[1] * u, r: [n[0] * -s, n[1] * -s], hw: 0.155, hh: 0.28, gap: 0, lit: 0.85, key: 'pass', w: 88, h: 160, draw: pass }); }
   }
   return out;
+}
+/** Who may stand in a bay, by its kind, and last those where anybody pays. */
+const RULES = [['P', 'Resident', 'permit', 'holders only'], ['P', 'Disabled', 'badge', 'holders only'], ['', 'Loading only', '8.30 am -', '6.30 pm'], ['P', 'Solo', 'motor cycles', 'only'], ['P', 'Mon - Sat', '8.30 am - 6.30 pm', 'Pay by phone']];
+function rule(g, big, ...lines) {
+  (g.fillStyle = '#16181a'), g.fillRect(0, 0, 90, 120), (g.fillStyle = '#f3f3ee'), g.fillRect(2, 2, 86, 116), (g.textAlign = 'center');
+  if (big) (g.fillStyle = '#1550a3'), g.fillRect(8, 8, 34, 38), (g.fillStyle = '#f3f3ee'), (g.font = `700 34px ${SANS}`), g.fillText(big, 25, 39);
+  (g.fillStyle = '#16181a'), (g.font = `600 15px ${SANS}`), lines.forEach((s, k) => g.fillText(s, 45, (big ? 66 : 42) + k * 20, 80));
 }
 /** Black on yellow: an H, over its bar how wide the main is, under it how far away the hydrant. */
 function hydrant(g, main, far) {

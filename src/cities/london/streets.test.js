@@ -17,6 +17,9 @@ const pieces = readdirSync(MAP).map((f) => {
 /** Metres of line of one colour within so many metres of a place. */
 const painted = (x, z, r, bit) => pieces.reduce((sum, p) => { const m = p.of('mark'), ox = X0 + p.i * CHUNK, oz = Z0 + p.j * CHUNK; for (let k = 0; k < m.length; k += 6) if (m[k + 5] & bit && Math.hypot(ox + m[k] * Q - x, oz + m[k + 1] * Q - z) < r) sum += Math.hypot(m[k + 2] - m[k], m[k + 3] - m[k + 1]) * Q; return sum; }, 0);
 
+/** Metres of white paint round a place. */
+const white = (x, z, r) => pieces.reduce((sum, p) => { const ox = X0 + p.i * CHUNK, oz = Z0 + p.j * CHUNK; if (x < ox - r || x > ox + CHUNK + r || z < oz - r || z > oz + CHUNK + r) return sum; const m = p.of('mark'); for (let k = 0; k < m.length; k += 6) if (!(m[k + 5] & 255) && Math.hypot(ox + ((m[k] + m[k + 2]) / 2) * Q - x, oz + ((m[k + 1] + m[k + 3]) / 2) * Q - z) < r) sum += Math.hypot(m[k + 2] - m[k], m[k + 3] - m[k + 1]) * Q; return sum; }, 0);
+
 test('no red line, partition, slab or colour of London is in the look of another city', async () => {
   const own = ['divide', 'paint', 'tar', 'fresh', 'flags', 'kept', 'shell', 'amber'];
   for (const k of own) assert.ok(look[k], k);
@@ -82,4 +85,21 @@ test('no car on its way goes through an island, a hydrant or a stand for bicycle
   }
   for (const [kind, least] of [[1, 1500], [3, 1500], [4, 400], [ISLE, 60], [NARROW, 60], [14, 800]]) assert.ok(n[kind] > least, `${kind}: ${n[kind]}`);
   assert.deepEqual(hit.slice(0, 10), [], `${hit.length}`);
+});
+
+test('cars are left in painted bays only: none on the large roads, or in a mews', async () => {
+  const { Nav } = await import('../../game/nav.js'), { sheet } = await import('../../../tools/whole.mjs'), { PLATE } = await import('./furniture.js'), { graph, places, stops } = sheet('map'), nav = new Nav().read(graph, places, stops);
+  let all = 0, wrong = [], lined = 0, tried = 0;
+  for (const p of pieces) {
+    const s = p.of('cars'), ox = X0 + p.i * CHUNK, oz = Z0 + p.j * CHUNK;
+    for (let k = 0; k < s.length; k += 4) {
+      const x = ox + s[k] * Q, z = oz + s[k + 1] * Q, hit = nav.nearest(x, z, 9, (e) => e.cls < 6 && (e.kerbside || e.kerbleft));
+      all++;
+      if (!hit || hit.e.cls < 3 || /\b(Mews|Oxford Street|Park Lane|Regent Street|Bayswater Road)\b/.test(nav.names[hit.e.name]?.[0] || '')) wrong.push([Math.round(x), Math.round(z)]);
+      if (all % 90 === 0) tried++, (lined += white(x, z, 3.4) > 1 ? 1 : 0);
+    }
+  }
+  assert.ok(all > 6000 && all < 12000, `${all} cars`), assert.ok(wrong.length < all * 0.005, `${wrong.length}: ${JSON.stringify(wrong.slice(0, 9))}`), assert.ok(lined > tried * 0.97, `${lined} of ${tried} stand beside a line`);
+  const bays = standing.filter(([, , , kind]) => kind >= PLATE), of = (k) => bays.filter((b) => b[3] === PLATE + k).length;
+  assert.ok(bays.length > 2500, `${bays.length} bays`), assert.ok([1, 2, 3].every((k) => of(k) > 60), 'for the disabled, for loading, for motorcycles');
 });

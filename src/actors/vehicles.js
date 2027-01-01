@@ -161,6 +161,8 @@ function body(S, level, still = false) {
 }
 
 const PAINTS = [0xf2f2ef, 0xe9e9e6, 0xdfe0df, 0xb9bcbf, 0x9da2a6, 0x7c8287, 0x55595e, 0x2b2d30, 0x17181a, 0x1c2c4c, 0x27507e, 0x7a1b1e, 0xa92a26, 0x8d8064, 0x37473c, 0xc9c1ae].map((h) => new THREE.Color(h));
+/** Two rows of blue and yellow in turn, along the sides of a police car of this city. */
+const CHEQUERED = `              float band = fill(abs(p.y - .66) - .15) * side; base = mix(base, mod(floor(p.x / .34 + 40.) + step(.66, p.y), 2.) > .5 ? vec3(.01, .06, .36) : vec3(.72, .78, .02), band * step(L1 + .12, p.x) * step(p.x, L0 - .2));`;
 export const TAXI = new THREE.Color(CITY.cab.paint);
 const ROOF = CITY.cab.roof && new THREE.Color(CITY.cab.roof), glsl = (c) => `vec3(${[...c].map((v) => v.toFixed(3))})`;
 const WHITE = new THREE.Color(0xf0f0ec);
@@ -256,7 +258,7 @@ export class Vehicles {
     c.height = SIGNS.rows * 72;
     x.fillStyle = '#fff';
     x.fillRect(0, 0, c.width, c.height);
-    written(x);
+    written(x, CITY.police);
     if (PLATES) {
       x.fillStyle = '#000';
       x.fillRect(0, CELLS * 72, c.width, c.height);
@@ -403,11 +405,11 @@ ${ROOF ? `if (kind == 4 && vLin.x - p.y < .085 && mod(says, 2.) > .5 && licence 
             fE = mix(fE, ${AMBER}, ind * min(amber, 1.)); // large and orange enough to see from down the street that somebody stands there with both of them on
             if (!GOODS && !TALL && licence > ${ABOVE}) {
               // the police: white, a blue band with the word on it
-              float band = fill(abs(p.y - .66) - .085) * side; base = mix(base, vec3(.01, .06, .32), band * step(L1 + .3, p.x) * step(p.x, L0 - .35));
-              vec2 u = vec2(((p.z > 0. ? p.x : -p.x) + (p.z > 0. ? .1 : -.1)) / 1.7 + .5, (p.y - .66) / .3 + .5);
+${CITY.police ? CHEQUERED : `              float band = fill(abs(p.y - .66) - .085) * side; base = mix(base, vec3(.01, .06, .32), band * step(L1 + .3, p.x) * step(p.x, L0 - .35));`}
+              vec2 u = vec2(((p.z > 0. ? p.x : -p.x) + (p.z > 0. ? .1 : -.1)) / 1.7 + .5, (p.y - ${CITY.police ? '.37' : '.66'}) / .3 + .5);
               vec2 dx = dFdx(u), dy = dFdy(u);
               float t = abs(u.x - .5) < .49 && abs(u.y - .5) < .45 ? 1. - textureGrad(tSign, (vec2(10., ${f(SIGNS.rows - CELLS)}) + u) / SIGNS, dx / SIGNS, dy / SIGNS).r : 0.;
-              base = mix(base, vec3(.85), t * side);
+              base = mix(base, ${CITY.police ? 'vec3(.01, .05, .30)' : 'vec3(.85)'}, t * side);
             }
             if (!GOODS && !TALL && ${FINER}) { // the finer cab: a line along its side, on yellow deep blue, because gold cannot be seen there
               float gilt = (ink(p.y - .7, .013) + ink(p.y - .668, .0035)) * side * step(L1 + .3, p.x) * step(p.x, L0 - .35);

@@ -1,14 +1,16 @@
 // What is painted on the streets of London, by the rules for the whole country (TSRGD 2016): the numbers are those of its diagrams. For tools/chunk-worker.mjs, which leaves its own lines out where a city has these.
 // Everything is laid as if one drove on the right; the picture is mirrored later (src/side.js). So the kerb of whoever drives is at the right here, and words run from right to left.
 import * as G from '../geo.mjs';
+import { CYCLES, DEEP, DISABLED, LOADING } from './london-bays.mjs';
+import { PLATE } from './london-street.mjs';
 
 const YELLOW = 1, POINT = 2, RED = 128; // src/world/streets.js, avenues.js; red is what LOOK.paint adds
-const { abs, hypot, max, min, sign, floor, PI, cos, sin } = Math;
+const { abs, atan2, hypot, max, min, sign, floor, PI, cos, sin } = Math;
 
 /** Letters of strokes, on a grid of 4 by 6 from the lower left. A stroke is a row of points; the letters of a road have no curves to speak of. */
 const FONT = {
   A: '00 26 40|12 32', B: '00 06 36 45 44 33 03|33 42 41 30 00', C: '45 36 16 05 01 10 30 41', D: '00 06 26 44 42 20 00', E: '46 06 00 40|03 33', F: '46 06 00|03 33', G: '45 36 16 05 01 10 30 41 43 23', H: '00 06|40 46|03 43', I: '20 26', K: '00 06|46 03 40',
-  L: '06 00 40', N: '00 06 40 46', O: '10 01 05 16 36 45 41 30 10', P: '00 06 36 45 44 33 03', R: '00 06 36 45 44 33 03|23 40', S: '45 36 16 05 04 13 33 42 41 30 10 01', T: '06 46|26 20', U: '06 01 10 30 41 46', W: '06 10 24 30 46', X: '00 46|06 40', Y: '06 23 46|23 20',
+  L: '06 00 40', M: '00 06 23 46 40', '/': '00 46', N: '00 06 40 46', O: '10 01 05 16 36 45 41 30 10', P: '00 06 36 45 44 33 03', R: '00 06 36 45 44 33 03|23 40', S: '45 36 16 05 04 13 33 42 41 30 10 01', T: '06 46|26 20', U: '06 01 10 30 41 46', W: '06 10 24 30 46', X: '00 46|06 40', Y: '06 23 46|23 20',
   0: '10 01 05 16 36 45 41 30 10', 2: '05 16 36 45 44 00 40', 3: '05 16 36 45 44 33 13|33 42 41 30 10 01',
 };
 const STROKES = Object.fromEntries(Object.entries(FONT).map(([k, s]) => [k, s.split('|').flatMap((row) => row.split(' ').map((p) => [p[0] / 4, p[1] / 6]).flatMap((p, i, all) => (i ? [[...all[i - 1], ...p]] : [])))]));
@@ -41,7 +43,7 @@ function on(e, x, z) {
   return [off, at];
 }
 
-export function marks({ c, streets, line, along, stones, cars, upOn, mine }) {
+export function marks({ c, streets, line, along, stones, upOn, mine }) {
   const place = (e, d, o) => { const [x, z, u, v] = along(e.pts, d); return [x - v * o, z + u * o]; };
   const dash = (e, o, d0, d1, w, type, o1 = o) => line(...place(e, d0, o), ...place(e, d1, o1), w, type, upOn(e));
   const run = (e, o, from, to, on, gap, w, type) => { for (let d = from; d < to - 0.3; d += on + gap) dash(e, o, d, min(d + on, to), w, type); };
@@ -104,16 +106,15 @@ export function marks({ c, streets, line, along, stones, cars, upOn, mine }) {
       line(...a(-0.55), ...a(0.35), 0.06, 0, upOn(e)), line(...a(0.3), ...a(0.62), 0.24, POINT, upOn(e));
     }
     const from = e.ta * 0.85 + (atA ? 4.9 : 0), to = e.len - e.tb * 0.85 - (atB ? 4.9 : 0), rows = [];
-    // ---- the bays where cars are left (1028.4): round every row of them
-    if (!e.high) for (const s of [1, -1]) {
-      const row = cars.map(([x, z]) => on(e, x, z)).filter(([o, d]) => o * s > 0 && abs(e.hw - o * s) < 1.45 && d > 0.6 && d < e.len - 0.6).map(([, d]) => d).sort((a, b) => a - b);
-      for (const d of row) { const last = rows.at(-1); if (last && last.s === s && d - last.b < 13) last.b = d + 2.9; else rows.push({ s, a: d - 2.9, b: d + 2.9 }); }
-      for (const r of rows.filter((r) => r.s === s)) {
-        run(e, s * (e.hw - 2.05), r.a, r.b, 1.9, 0.7, 0.08, 0);
-        for (const d of [r.a, r.b]) across(e, d, min(s * (e.hw - 2.05), s * (e.hw - 0.12)), max(s * (e.hw - 2.05), s * (e.hw - 0.12)), 0.08, 0);
-      }
+    // ---- the bays where cars are left (1028.4): a broken line along them and one across each end. Who may stand there is written beside them, for those who look at them from the road
+    if (!e.high) for (const r of e.bays || []) {
+      const { s, a, b, kind } = r, o = s * (e.hw - DEEP), kerb = s * (e.hw - 0.12), says = { [DISABLED]: 'DISABLED', [LOADING]: 'LOADING ONLY', [CYCLES]: 'SOLO M/CYCLES ONLY' }[kind];
+      rows.push(r), run(e, o, a, b, 1.2, 0.6, 0.075, 0);
+      for (const d of [a, b]) across(e, d, min(o, kerb), max(o, kerb), 0.075, 0);
+      if (says) { const [x, z, u, v] = along(e.pts, (a + b) / 2), q = o - s * 0.55, up = [-v * s, u * s], w = says.length > 12 ? 0.2 : 0.27; word(says, x - v * q, z + u * q, up, 0.38, w, 0.055, 0, upOn(e)); }
+      const [x, z, ang] = (([x, z, u, v]) => [x - v * s * (e.hw + 0.42), z + u * s * (e.hw + 0.42), atan2(v, u) + (s > 0 ? 0 : PI)])(along(e.pts, (a + b) / 2 + 0.6));
+      if (mine(x, z)) out.push([x, z, ang, PLATE + kind]);
     }
-    e.bays = rows;
     if (e.high && e.cls > 3) continue;
     const parkR = rows.some((r) => r.s > 0) ? 2.05 : 0, parkL = rows.some((r) => r.s < 0) ? 2.05 : 0;
     const paint = (o, a, b, on, gap, w, type = 0) => { for (let d = a; d < b - 0.4; d += on + gap) if (!zigged(e, d) && !zigged(e, min(b, d + on)) && !keepOff(...place(e, min(b, d + on / 2), o))) dash(e, o, d, min(b, d + on), w, type); };

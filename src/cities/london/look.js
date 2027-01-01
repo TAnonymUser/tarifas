@@ -4,12 +4,13 @@ import march from './march.js';
 import divide from './partition.js';
 import { folk } from './terrace-look.js';
 import worn from './lights.js';
+import { posters } from './posters.js';
 import talk from './talk.js';
 
 export default {
   lean: [-0.0544, 0.007],
   seen: [],
-  life, march, folk, divide,
+  life, march, folk, divide, posters,
   metro: null,
   heavy: {
     double: true, // red, with an upstairs
@@ -40,7 +41,10 @@ export default {
   /** The leases say when a house is painted, and every five years it is: hardly any of them peel. */
   kept: '\n          if (style == 1 && vBal.w > 3.5) age *= .3;',
   marble: false,
+  /** What is sprayed on walls in the other cities is in Greek, and nobody lets it stand here for long. */
+  clean: '            return .03;\n',
   climber: 'vine',
+  numbers: ['#ece9df', '#15171a', '#ece9df', '700 21px "Times New Roman", Georgia, serif'], // black figures, as if painted on a white house
   /** How thick the air is, a day for each of these. */
   airs: [1.6, 1.2, 2.4, 1.4, 3.4],
   degrees: [5.5, 6, 8, 10.5, 14, 17, 19.5, 19, 16, 12.5, 8.5, 6],
