@@ -399,15 +399,7 @@ export class Talk {
   get plain() {
     return !!this.can.plain;
   }
-  /** The first passenger of somebody new answers them without a pass (lib/taste.ts), up to six times: to talk to them is the best of the game, and whoever tried it on their first ride got a price. A trial since 28 Dec 2026, for half of them: ?taste. */
-  taste() {
-    if (!this.plain || !this.can.taste?.left || DEAF || this.f.done || this.f.ride?.p.pair) return;
-    if (this.f.ride?.host) return this.pour(); // another trial, with answers of its own (host.js)
-    const on = !!this.f.pours;
-    if (this.poured !== on) this.g.record.note('taste', { on: (this.poured = on) }); // once
-    if (on) this.pour();
-  }
-  /** What they have of it now. Without a live voice for anything but the answers: directions and remarks stay recorded, as for everybody without a pass. */
+  /** That first passenger answers without a pass, as often as the server says (lib/tutorial.ts). Any other first passenger did so as well, for half of those who were new, from 28 Dec 2026 to 1 Jan 2027: they came back no more often. Without a live voice for anything but the answers: directions and remarks stay recorded, as for everybody without a pass. */
   pour() {
     const { taste } = this.can;
     if (!this.plain || !taste?.left || DEAF) return;
@@ -603,7 +595,7 @@ export class Talk {
     if (next) who = next;
     R.person = { ...who, woman: R.p.woman, facts: [...who.facts].sort(() => Math.random() - 0.5).slice(0, 2) };
     Object.assign(R, { talk: [], asked: [], used: new Set(), worth: 0, turns: 0, openAt: this.tales.length ? 14 + Math.random() * 7 : 11, still: 0, run: 0, shy: 0 });
-    this.taste();
+    if (this.f.ride?.host) this.pour(); // who says how things are done, and is there to be asked (host.js)
     if (this.can.paid?.spent) this.explains(this.can.paid.spent);
     if (this.can.paid?.waits && this.on && !was && !R.p.guest) this.g.hud.toast('Μιλήστε στον πελάτη: με την πρώτη κουβέντα αρχίζουν οι 2 ώρες που σας άφησε ο Χρήστος.', 9);
     if (was) {
