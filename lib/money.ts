@@ -24,7 +24,9 @@ export const RATE = 1.07;
 export const VAT = 0.24, FEE = { each: 0.25, part: 0.05 };
 
 /** What is left of a payment, in euros, after the VAT in it and what Stripe keeps. back: how many of the cents went back. The VAT in those comes back to us, but Stripe keeps all that it took of the payment. */
-export const kept = (cents: number, back = 0) => (cents - back) / 100 / (1 + VAT) - FEE.each - (cents / 100) * FEE.part;
+export const kept = (cents: number, back = 0) => keptOf(1, cents, back);
+/** The same of n payments, with the cents of all of them together. */
+export const keptOf = (n: number, cents: number, back = 0) => (cents - back) / 100 / (1 + VAT) - n * FEE.each - (cents / 100) * FEE.part;
 /** How many cents of a payment in `passes` are still ours. While a pass goes on only the difference to a lower price can have gone back (lib/rebates.ts). */
 export const OURS = sql.raw(`(cents - case when refunded_at is null then coalesce(back, 0) else coalesce(back, cents) end)`);
 /** The same of one that is there. */

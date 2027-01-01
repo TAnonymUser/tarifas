@@ -5,7 +5,7 @@ import { test } from 'node:test';
 globalThis.location = new URL('http://localhost/?q=light');
 globalThis.matchMedia = () => ({ matches: false, addEventListener() {} });
 globalThis.localStorage = { kept: {}, getItem(k) { return this.kept[k] ?? null; }, setItem(k, v) { this.kept[k] = v; } };
-const { Fares } = await import('./fares.js'), { ENOUGH, STOP } = await import('./bumps.js'), { HALT, MAYBE, PUTOUT, doubts, sends } = await import('./out.js'), { PAYING } = await import('./tales.js'), { Tape } = await import('./tape.js'), { Refusal } = await import('./refuse.js'), { Answers } = await import('./answers.js'), { yesNo } = await import('./workshop.js'), { Talk } = await import('./talk.js');
+const { Fares } = await import('./fares.js'), { ENOUGH, STOP } = await import('./bumps.js'), { HALT, MAYBE, PUTOUT, doubts, sends } = await import('./out.js'), { PARTING, PAYING } = await import('./tales.js'), { Tape } = await import('./tape.js'), { Refusal } = await import('./refuse.js'), { Answers } = await import('./answers.js'), { yesNo } = await import('./workshop.js'), { Talk } = await import('./talk.js');
 
 test('a plain order to get out is understood, a story with the same words is not', () => {
   for (const t of ['Κατέβα!', 'Κατέβα κάτω.', 'Κατεβείτε, παρακαλώ.', 'Άντε, κατέβα τώρα.', 'Εδώ κατεβαίνετε.', 'Βγες έξω!', 'Έξω!', 'Έξω από το ταξί μου.', 'Κατέβα σου λέω!', 'Θέλω να κατέβεις.', 'Get out!', 'Please get out of my cab.', 'Out!', 'This is your stop.']) assert.ok(sends(t) && MAYBE.test(t.replace('Out!', 'get out')), t);
@@ -248,6 +248,17 @@ test('crashes come off the tip and the story, as a line of their own', async () 
   const share = papers.map((p) => Math.round((p.bumps / (p.tip + p.story.sum)) * 20) / 20);
   assert.deepEqual(share, [0, 0.05, 0.4, 1]);
 });
+test('the best story pays twice the fare, and they still thank for it and remember it as the best', async () => {
+  const r = ride({ x: 10, turns: 3, verdict: Promise.resolve({ absurd: 10, real: 10, taxi: 10, funny: 10, mean: false, title: 'x', remark: 'y' }) }), kept = [];
+  Object.assign(r.f.ride, { first: true, moan: 1e3 });
+  r.f.talk.keep = (v, w) => kept.push(w);
+  let p;
+  r.f.g.hud.receipt = (x) => x && (p = x);
+  await r.go(20, { until: r.left });
+  assert.deepEqual([p.story.times, p.story.sum, kept], [2, Math.round(p.fare * 20) / 10, [3]]);
+  assert.ok(PARTING.great.some(([el]) => r.said.includes(el)), r.said.join());
+  assert.deepEqual([0, 1.5, 3].map((w) => r.f.shown(w)), [0, 1.2, 2], 'a newcomer');
+});
 test('a ride on the road brings a quarter of the fare more, whatever they have run into, and one over the pavements brings nothing', async () => {
   const papers = [];
   for (const [over, crashes] of [[0.04, []], [0.04, [14, 14, 14]], [0.06, []]]) {
@@ -276,6 +287,24 @@ test('after one crash too many they get out where the cab stands, pay nothing an
   assert.deepEqual([r.ends, r.f.money, r.f.done, r.f.stars, r.notes.at(-1)[0], r.notes.at(-1)[1].stars], [[['left', undefined]], 10, 5, [1], 'had enough', 1]);
   assert.equal(r.toasts.at(-1), 'Μετά από 4 τρακαρίσματα ο πελάτης κατέβηκε χωρίς να πληρώσει και σας έβαλε ένα αστέρι', 'and the driver reads why');
   assert.ok(ENOUGH.some((l) => l[0] === r.said.at(-1)));
+});
+test('who gets into a dented cab leaves less of the tip, and it stands on the receipt, in the purse and on the server alike', async () => {
+  const drives = async (keeps, crashes) => {
+    const r = ride({ x: 160 }), papers = [];
+    Object.assign(r.f.g.hud, { receipt: (p) => p && papers.push(p) }), (r.f.ride.worn = keeps);
+    if (crashes) await crash(r, 14, 10);
+    (r.car.x = 0), await r.go(5, { until: r.left });
+    return { r, p: papers[0], paid: r.notes.find(([what]) => what === 'paid')[1] };
+  };
+  for (const crashes of [false, true]) {
+    const { r, p, paid } = await drives(0.3, crashes);
+    assert.ok(p.tip > 0 && Math.abs(p.worn - p.tip * 0.3) <= 0.051 && paid.dents === p.worn);
+    assert.ok(p.bumps > 0 === crashes && p.bumps <= p.tip - p.worn + 1e-9);
+    assert.ok(Math.abs(r.f.money - 10 - (p.fare + p.tip + p.proper - p.worn - p.bumps)) < 1e-9);
+    assert.ok(Math.abs(r.ends[0][1].cut - p.worn - p.bumps) < 1e-9);
+  }
+  const { p, paid } = await drives(0);
+  assert.ok(p.worn === 0 && !('dents' in paid));
 });
 test('what they promised to a driver who refused is not cut by crashes, but goes with them when they leave', async (t) => {
   const haggle = async (secs) => {

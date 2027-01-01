@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
+import { SIGNS } from '../../src/cities/signs.js';
 import { GOOD, OLD, crowd, pages, plain } from './front';
 
 const ask = (path: string, { query = '', headers = {}, cookies = {}, method = 'GET' }: { query?: string; headers?: Record<string, string>; cookies?: Record<string, string>; method?: string } = {}) =>
@@ -44,4 +46,8 @@ test('one address gets so many and no more, and the others notice nothing', () =
   assert.deepEqual(['2a02:587:1:2:3::1', '2a02:587:1:2::9', '2a02:587:1:2:5:6:7:8', '2a02:587:1:2::1'].map(many), [false, false, false, true]);
   at = 1000;
   assert.equal(many('1.2.3.4'), false);
+});
+test('the start page of every city goes past proxy.ts, the newest one too', () => {
+  const past = readFileSync(new URL('../../proxy.ts', import.meta.url), 'utf8').match(/matcher: \[(.*)\]/)![1]; // Next wants them written out there
+  for (const { path } of Object.values(SIGNS)) assert.ok(past.includes(`'${path}'`), path);
 });

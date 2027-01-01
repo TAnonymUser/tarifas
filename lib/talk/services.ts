@@ -174,7 +174,7 @@ export function services(key: (name: string) => string, spent: (what: string, n:
               notes = notes.slice(0, at);
             }
             // below its line the small one sometimes writes what it thinks of it. Only a tourist's line has a second part
-            const line = model === SMALL && !q.english && /^\s*\S.*(?=\n)/.exec(said + bit)?.[0];
+            const line = model === SMALL && !q.english && !q.pair && /^\s*\S.*(?=\n)/.exec(said + bit)?.[0];
             if (line) {
               yield line.slice(said.length);
               return;
@@ -213,10 +213,10 @@ export function services(key: (name: string) => string, spent: (what: string, n:
     },
     /** Whether it could be a strike. before: what was said just before it. youth: somebody else there may be under 18 (lib/shield.ts). */
     referee: (said: Heard, before: Heard[], youth = false) => (youth && spent('guard-youth', 1), small<Ruling>({ rules: sieve(there()), content: asked(said, before, undefined, false, youth), schema: RULING, what: 'ruling' })),
-    /** Whether it is one: the large one has the last word, and says whether it is one of the worst. again: the same recording, written down once more. If the large one does not answer the small one has to do, which is not sure enough for a day. */
+    /** Whether it is one: the large one has the last word, and says whether it is one of the worst. again: the same recording, written down once more. If the large one does not answer the small one has to do, which is not sure enough for more than the usual time. */
     appeal(said: Heard, again: string, before: Heard[], hunted = false, youth = false) {
       const f = { rules: appeal(there()), content: asked(said, before, again, hunted, youth), schema: JUDGED, what: 'appeal' };
-      return large<Judged>(f).catch(async (): Promise<Judged> => ({ ...(await small<Judged>(f)), worst: false }));
+      return large<Judged>(f).catch(async (): Promise<Judged> => ({ ...(await small<Judged>(f)), worst: false, grave: false }));
     },
     /** For the counts: the large one has let pass what looked bad. Would it have been a strike if the second writing had said the same as the first? missed: it would, so it passed because of what the second one heard. Nobody gets a strike for it and no words are kept. */
     async doubted(said: Heard, before: Heard[], hunted = false, youth = false) {

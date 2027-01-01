@@ -6,7 +6,7 @@ import { Fragment, type ReactNode, useCallback, useEffect, useRef, useState } fr
 import { KINDS, SPANS } from '@/lib/kinds';
 import type { Pass, Player } from '@/lib/player';
 import { FIRST, SIGNS } from '@/src/cities/signs.js';
-import { EVER, EXTREME, MINOR, TERMS, type Term, shelter, sheltered, until } from '@/lib/terms';
+import { EVER, EXTREME, MINOR, TERMS, type Term, brief, shelter, sheltered, until } from '@/lib/terms';
 import { NAME } from '@/src/game/fine.js';
 import { GIVES, called } from '@/src/game/bought.js';
 import { ban, bringBack, expel, givePass, giveThings, silence } from '../actions';
@@ -44,7 +44,7 @@ export function Find({ city }: { city?: string }) {
     <form className="find" role="search" onSubmit={(e) => {
       e.preventDefault();
       const box = e.currentTarget.elements.namedItem('who') as HTMLInputElement, said = box.value.trim().toLowerCase();
-      if (said) dispatchEvent(new CustomEvent(OPEN, { detail: { ...(/^\d{1,3}$/.test(said) ? { licence: +said, city } : { id: said }), sought: true, from: box } }));
+      if (said) dispatchEvent(new CustomEvent(OPEN, { detail: { ...(/^\d{1,4}$/.test(said) ? { licence: +said, city } : { id: said }), sought: true, from: box } }));
     }}>
       <input name="who" placeholder="Βρείτε παίκτη: αριθμός ταξί ή κωδικός" aria-label="Βρείτε παίκτη με τον αριθμό του ταξί ή τον κωδικό του" autoComplete="off" enterKeyHint="search" />
     </form>
@@ -91,7 +91,7 @@ function Buttons({ id, licence, cab, pass, only, done, ...said }: Done) {
         <fieldset className="act">
           <legend>{ASK[asks]}</legend>
           {asks === 'out' ? <button type="button" className="plain danger" onClick={() => act('out', null)}>Πάρτε την άδεια</button>
-            : (Object.keys(TERMS) as Term[]).map((t, i) => <button key={t} type="button" className="plain danger" autoFocus={!i} onClick={() => act(asks, t)}>{TERMS[t]}</button>)}
+            : (Object.keys(TERMS) as Term[]).filter((t) => asks === 'quiet' || !brief(t)).map((t, i) => <button key={t} type="button" className="plain danger" autoFocus={!i} onClick={() => act(asks, t)}>{TERMS[t]}</button>)}
           {asks === 'quiet' && <label title="Διαβάζει ότι δεν είναι τιμωρία. Δεν μετράει για προειδοποίηση, και το πάσο μένει"><input type="checkbox" checked={kid} onChange={(e) => guard(e.target.checked)} /> Για προστασία, ίσως είναι παιδί</label>}
           <button type="button" className="plain" autoFocus={asks === 'out'} onClick={() => ask(null)}>Άκυρο</button>
         </fieldset>
