@@ -259,6 +259,7 @@ webpost() {
   # Never built here: it would get keys that the front's copies do not have (`seed`), and whoever came from a page of theirs would not be understood
   fetch "$web" || { say "no image of $web from GitHub: the web here stays as it is"; return 1; }
   new=blue; [ "$old" != blue ] || new=green
+  # shellcheck disable=SC2016 # the $0 is for the shell in there
   if ! TAG=$web ww run --rm --no-deps -T "web-$new" sh -c '[ ! -f tools/settled.mjs ] || exec node tools/settled.mjs "$0"' "${SETTLE:-1200}"; then
     say "the front has not changed the database for $web yet: the web here stays as it is, and tries again"
     rm -f "$SRV/tried"
