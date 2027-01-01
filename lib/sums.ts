@@ -112,7 +112,7 @@ export type Mode = (typeof GUARDS)[number];
 /** What the switch says. It stands with the other settings (lib/settings.ts). */
 export async function mode(): Promise<Mode> {
   const [r] = await rows<{ value: Mode }>(sql`select value from settings where key = 'sums'`);
-  return GUARDS.includes(r?.value) ? r.value : 'watch';
+  return GUARDS.includes(r?.value) ? r.value : 'off';
 }
 export type State = { from: number; to: number; full: boolean; looked: number; compared: number | null; agreed: number | null; differs: Differs[] | null; marks: number };
 export type Differs = { what: string; old: number; now: number };
