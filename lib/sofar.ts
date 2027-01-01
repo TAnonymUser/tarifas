@@ -60,7 +60,7 @@ export async function sofar(): Promise<Today> {
   return { at, now, then, minute: was, came: [by(true), by(false)] };
 }
 
-export const QUEUE = 10; // waiting: from here on a queue is news
+export const QUEUE = 10; // waiting: from here on a queue is news. It is never a warning: a long one only means that many want to play
 /** A payment (played: seconds that they had driven before it, null if nobody knows who it was), a strike on the wireless, a story with full marks, a queue that grew past QUEUE, a new version of a city server, or news of ours that went out. */
 export type Item = { at: number } & (
   | { what: 'buy'; cents: number; hours: number; fine: boolean; sort: Kind | null; player: string | null; played: number | null }
@@ -86,18 +86,16 @@ export async function latest(run: { city: string; now: { handover?: Handover | n
   return [...buys, ...strikes, ...tales, ...news, ...queues.flat(), ...versions].sort((a, b) => b.at - a.at);
 }
 
-/** What somebody should look at now: an account for the AI that is empty, the voices running out, a machine short of something (where: the front, or a city, whose server counts too), a city server that does not answer though players may drive there, a queue over QUEUE and since when (null: for longer than a day), a quarrel on the wireless in the last hour, payments that are closed, and streets in which the same cars have stood still for five minutes or more, or very many stand. */
-export type Heed = { what: 'voice'; credits: Left } | ({ what: 'machine'; where: 'front' | Id } & Ail) | { what: 'city'; city: Id } | { what: 'queue'; city: Id; waiting: number; licences: number; since: number | null } | { what: 'quarrel'; strikes: number; drivers: number; from: number; to: number } | { what: 'payments' } | { what: 'jam'; city: Id; jams: Jam[] } | ({ what: 'spent' } & Spent);
+/** What somebody should look at now: an account for the AI that is empty, the voices running out, a machine short of something (where: the front, or a city, whose server counts too), a city server that does not answer though players may drive there, a quarrel on the wireless in the last hour, payments that are closed, and streets in which the same cars have stood still for five minutes or more, or very many stand. */
+export type Heed = { what: 'voice'; credits: Left } | ({ what: 'machine'; where: 'front' | Id } & Ail) | { what: 'city'; city: Id } | { what: 'quarrel'; strikes: number; drivers: number; from: number; to: number } | { what: 'payments' } | { what: 'jam'; city: Id; jams: Jam[] } | ({ what: 'spent' } & Spent);
 export async function heed({ list }: Pick<Towns, 'list'>): Promise<Heed[]> {
-  const [both, credits, row, empty] = await Promise.all([machines(), left(), quarrel(1), spent()]), wrong = Object.entries(ails(both)) as ['front' | Id, Ail][], long = list.filter((t) => t.now && t.now.waiting > QUEUE);
-  const since = await Promise.all(long.map(async (t) => (await rows<{ at: number | null }>(sql`select (extract(epoch from max(at)) * 1000 + 60000)::float8 as at from ${about('crowd', t.id)} where at > now() - interval '1 day' and waiting <= ${QUEUE}`))[0]?.at ?? null));
+  const [both, credits, row, empty] = await Promise.all([machines(), left(), quarrel(1), spent()]), wrong = Object.entries(ails(both)) as ['front' | Id, Ail][];
   return [
     ...empty.map((e) => ({ what: 'spent' as const, ...e })),
     ...(short(credits).length ? [{ what: 'voice' as const, credits }] : []),
     ...(sells() ? [] : [{ what: 'payments' as const }]),
     ...list.filter((t) => !t.now && t.doors !== 'off').map((t) => ({ what: 'city' as const, city: t.id })),
     ...wrong.map(([where, a]) => ({ what: 'machine' as const, where, ...a })),
-    ...long.map((t, i) => ({ what: 'queue' as const, city: t.id, waiting: t.now!.waiting, licences: t.now!.licences, since: since[i] })),
     ...list.flatMap((t) => (t.now?.jams?.length ? [{ what: 'jam' as const, city: t.id, jams: t.now.jams }] : [])),
     ...(row ? [{ what: 'quarrel' as const, ...row }] : []),
   ];
