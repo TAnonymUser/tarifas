@@ -13,6 +13,7 @@ import { gift, told as heard, untold } from '@/lib/gift';
 import { PLAYER, cookie, count, crowded, dry, heard as answered, limited, ours, sweep, seal, signed } from '@/lib/guard';
 import { key, secret } from '@/lib/keys';
 import { Log, keep } from '@/lib/log';
+import { buy, deed, write } from '@/lib/deeds';
 import { drop, own } from '@/lib/own';
 import { openedTheirs, sponsors } from '@/lib/packs';
 import { held } from '@/lib/hours';
@@ -33,7 +34,8 @@ import { why } from '@/lib/why';
 
 /** cab: the number of a taxi in `city`, heard or seen so many milliseconds ago. */
 const Asks = z.object({ cab: z.number().int().min(1).max(9999).optional(), city: z.string().optional().transform(cityOf), ago: z.number().min(0).max(864e5).default(0), id: z.uuid().optional(), does: z.enum(DOES).optional(), says: z.string().max(200).optional(), shy: z.boolean().optional() });
-/** Only for the storyteller. */
+const Deed = z.object({ buy: z.literal(true).optional(), text: z.string().max(200).optional(), city: z.string().optional().transform(cityOf) });
+/** For the storyteller, and for what somebody wants on their doors. */
 const HOUSE = services(key, (what, n) => void count({ ['used:' + what]: n }).catch(() => {}), undefined, undefined, credit);
 const ok = (v: object = {}) => Response.json(v, { headers: { 'cache-control': 'no-store' } });
 
@@ -114,6 +116,12 @@ export async function POST(req: Request, { params }: RouteContext<'/play/[what]'
     if (!player) return Response.json({ error: 'who?' }, { status: 403 });
     if (what === 'copy') return (await crowded(req.headers, 'copy')) ? Response.json({ error: 'enough' }, { status: 429 }) : ok(await copy(player));
     if (what === 'career') return (await crowded(req.headers, 'career')) ? Response.json({ error: 'enough' }, { status: 429 }) : ok(await career(player, Career.parse(q))); // «Η καριέρα σας» in the menu, src/ui/career.js
+    if (what === 'deed') { // a cab of their own, src/game/own.js. With `buy` they want one, with `text` another text on its doors, and with neither they look
+      const { buy: wants, text, city } = Deed.parse(q);
+      if (text !== undefined && text.trim() && (await crowded(req.headers, 'door'))) return Response.json({ error: 'enough' }, { status: 429 });
+      const is = text !== undefined ? await write(player, text, HOUSE.lettering) : wants ? await buy(player, city) : { deed: await deed(player) };
+      return ok(is);
+    }
     if (what === 'mates') { // «Φίλοι» in the menu, src/ui/mates.js. With `cab` they ask another driver, with `id` they answer, let go of or name one, and with neither they look
       if ((await settled()).mates === 'off') return ok({ off: true });
       const { cab, city, ago, id, does, says, shy } = Asks.parse(q);

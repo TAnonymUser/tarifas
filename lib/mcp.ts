@@ -67,6 +67,7 @@ import { LAST24 } from './period';
 import { BACK } from './kept';
 import { bringOut, now as releasedNow, said } from './releases';
 import { APPS, NEWS } from '../src/apps.js';
+import { wipe } from './deeds';
 import { UNGIVEN, give, restore } from './saves';
 import { GIVES, called } from '../src/game/bought.js';
 import { DAYS, ORDERS, barred, droveIn, named, player, top as ranked } from './player';
@@ -522,6 +523,7 @@ database: what it is at this very moment: connections, questions at work, those 
         ...(p.moves.length && { moved: { means: 'Everything they have went to another device by a code from the menu, and there they got a new short name (lib/moves.ts)', times: p.moves.map((m) => ({ at: when(m.at), ...brief({ came_from: m.from?.slice(0, 8), went_to: m.gone ? undefined : m.to?.slice(0, 8), wiped_for: m.gone ? m.to?.slice(0, 8) : undefined }) })) } }),
         ...(p.before && { before_a_new_game: { euros: n1(p.before.money, 2), rides: p.before.done, until: when(p.before.at) } }),
         ...(p.cab && { in_the_cab: p.cab }),
+        ...(p.deed && { own_taxi: { plate: p.deed.plate, ...brief({ from_player_on_the_doors: p.deed.text, may_not_write_there: p.deed.shut }) } }),
         strikes: p.strikes, said_in_48_hours: p.lines, from_players: p.said.map((t) => ({ at: when(t.at, 19), ...brief({ said: t.text, trouble: t.trouble, strike: t.strike }) })),
       };
     },
@@ -1071,6 +1073,15 @@ And how many credits of the plan are left at ElevenLabs (the voices go on from t
       return { ok: `${is.map(called).join(', ')}: μπαίνουν στο ταξί σε δύο λεπτά το πολύ, ή μόλις ανοίξει ξανά η σελίδα.` };
     },
   }),
+  wipe_door: tool({
+    title: 'Take the text off somebody\'s own taxi', does: ['shutDoor'], ends: true,
+    about: 'A driver of the last rank can buy a taxi of their own and write a few words on its doors, which all others see. An AI checks them first. This takes the words off for everybody within a minute, and the driver can write nothing more there; the taxi and its plate stay theirs. With allow they may write again, and what stood there does not come back. own_taxi in get_player says what stands there.',
+    takes: z.strictObject({ driver: Driver.describe('The short name from get_city, get_player or read_wireless'), allow: z.boolean().default(false).describe('Lets them write there again') }),
+    async run({ driver: name, allow }) {
+      if (!(await wipe(await anybody(name), !allow))) throw new Refused('Δεν έχει δικό του ταξί.');
+      return { ok: allow ? 'Μπορεί να ξαναγράψει στην πόρτα.' : 'Σβήστηκε, και δεν γράφει άλλο στην πόρτα.' };
+    },
+  }),
   read_wireless: tool({
     title: 'What drivers said on the radio', reads: true,
     about: `What drivers said to each other in the last ${KEEP} hours, and what an admin said to them from the panel (speaker: admin), word for word as speech recognition wrote it, the latest first and 100 at a time (search_wireless finds something in it); the strikes that AI gave in the last ${KNOWN} days, with the reason, also by driver, and how many got another one after their first; who may not speak now; who was thanked for talking like a real cabbie; and how much is said, in each city and by the quarter of an hour. in_role: how much a line sounds like one, from 0 to 1. thanks: what came of it from ${ENOUGH} on: sent, soon (thanked less than ${APART} minutes before), most (${DAILY} times today already), bare (nothing particular in it, such as only «ελάτε στην πιάτσα») or told (a star instead, for being the first to tell of a check, a closed street, a jam or passengers at a taxi rank). channel: a number from ${ROOM} on for what was said on one that a few friends have for themselves, with the same checks and strikes as everywhere, 2 for what was said on the second one, for chat, which there is only while the first, for work, is full, and 3 for the one of the experienced drivers; whoever is on one does not hear the others, and an admin is heard on the one that they chose, or on all at once (channel: all). recorded: an admin can hear that line in the panel. link: opens it there, between what was said before and after it on that channel, for an admin who is signed in; give it to the owner with every line that you tell them of. Something is written down only while change_settings has wireless_moderation on, and after ${KEEP} hours the words are deleted: do not keep them elsewhere.`,
@@ -1097,7 +1108,7 @@ And how many credits of the plan are left at ElevenLabs (the voices go on from t
     about: `Looks for something in what drivers said to each other in the last ${KEEP} hours, and an admin to them (speaker: admin): by words, driver or time, or all that was said around a strike. With around or at the lines come in the order in which they were said, 40 before that moment and 40 after it, those of all channels together unless one is asked for (channel: 2 for the second, 3 for that of the experienced drivers, friends for those that a few friends have for themselves). Otherwise the latest first, 100 at a time. same_address_as: they said it within ${HOT} minutes after this other player, who came from an address of theirs, was taken off the radio, and who still is. It may be the same person in a browser that they had before, but also somebody else in the house: nothing happens to them by itself, and it is no proof. link: opens that line in the panel, where an admin hears it, with what was said before and after it; give it to the owner with every line that you tell them of. After ${KEEP} hours the words are deleted: do not keep them elsewhere.`,
     takes: z.strictObject({
       text: z.string().max(80).optional().describe('Every one of these words, whatever their accents and capitals'), driver: Driver.optional().describe('Only this one, by the short name'), city: In, channel: On,
-      only: z.enum(ONLY).optional().describe('guarded: who said that they are a child, who spoke for Golden Dawn, Kasidiaris or the Nazis, who went for one driver together with others, who did not let go of somebody they courted, and, while wireless_guard or wireless_courting only watches, who would have been taken off for one of these. unchecked: what could not be written down or checked, the likeliest attacks first and not the latest: looks_like_an_attack is what Jev alone made of it, from 0 to 1, and it is often wrong, so read the line. in_role: talk of a real cabbie, thanked or not'),
+      only: z.enum(ONLY).optional().describe('guarded: who said that they are a child, who spoke for Golden Dawn, Kasidiaris or the Nazis, who went for one driver together with others, who did not let go of somebody they courted, and, while wireless_guard or wireless_courting only watches, who would have been taken off for one of these. cries: long lines with several cries in them, such as «Αχ! Αχ! Αχ!», which may be somebody moaning on the radio: look here first on every round. It may as well be a song, a joke or a scare, the words do not tell, and nobody is taken off for it by itself: give the owner the link, a person has to listen. Moans of which no word was written down are not among them. unchecked: what could not be written down or checked, the likeliest attacks first and not the latest: looks_like_an_attack is what Jev alone made of it, from 0 to 1, and it is often wrong, so read the line. in_role: talk of a real cabbie, thanked or not'),
       at: z.string().max(19).optional().describe('What was said around this time of Athens, as 2026-12-25 01:20'), around: z.uuid().optional().describe('What was said around this strike, by its id from read_wireless'),
       minutes: z.number().int().min(1).max(KEEP * 60).optional().describe('Only what was said in the last so many minutes, for whoever looks again and again'), page: Page,
     }),

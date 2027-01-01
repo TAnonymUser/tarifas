@@ -564,6 +564,11 @@ test('what drivers said on the radio, and what came of it', async () => {
   assert.match((await good('give_things', { driver: '11111111', things: ['patatoulis'] })).ok, /^Αυτοκόλλητο Πατατούλης:/), assert.ok((await good('get_player', { driver: '11111111' })).in_the_cab.includes('patatoulis'));
   await d.delete(s.saves).where(whose);
   await bad('give_things', { driver: '11111111', things: ['gps'] }, /Δεν έχουμε ακόμα/);
+  await bad('wipe_door', { driver: '11111111' }, /Δεν έχει δικό του/);
+  await d.insert(s.deeds).values({ playerId: YOU, plate: 'TAE-1358', city: 'athens', text: 'Μαρία' });
+  assert.deepEqual((await good('get_player', { driver: '11111111' })).own_taxi, { plate: 'TAE-1358', from_player_on_the_doors: 'Μαρία' });
+  await good('wipe_door', { driver: '11111111' }), assert.deepEqual((await good('get_player', { driver: '11111111' })).own_taxi, { plate: 'TAE-1358', may_not_write_there: true });
+  await good('wipe_door', { driver: '11111111', allow: true }), await d.delete(s.deeds).where(eq(s.deeds.playerId, YOU));
   assert.deepEqual((await settled()).quiet, {});
   const { tried } = await good('try_moderation', { lines: ['ένα', 'δύο'], before: ['κάτι'] });
   assert.deepEqual([tried.length, tried[0].line, tried[0].doubt.attack, tried[0].claude.verdict, tried[0].last_word.verdict, tried[0].reaches_last_word], [2, 'ένα', 0.8, 'attack', 'attack', true]);
