@@ -35,7 +35,9 @@ import { Nav } from './game/nav.js';
 import { Pieces } from './game/pieces.js';
 import { PRICES, bought, called } from './game/bought.js';
 import { garage } from './game/garage.js';
+import { TALK } from '#talk';
 import { Fares } from './game/fares.js';
+import { Shouts } from './game/shouts.js';
 import { status } from './game/talk.js';
 import { able } from './clip/able.js';
 import { FREE, LOUDEST, Sound, USUAL_VOLUME, castFor } from './game/audio.js';
@@ -527,7 +529,11 @@ hud.onAnswer = (i) => fares.answers.give(i, 'button');
 others.onPalm = (c) => street.palms.show(c);
 const away = (c) => Math.hypot(c.x - car.x, c.z - car.z);
 (traffic.onHonk = (c) => sound.toot(away(c))), (others.onHorn = (c) => sound.honks(c, away(c)));
-people.onScare = (p) => sound.say('Έι! Πρόσεχε!', castFor(p), true);
+const shouts = new Shouts(TALK.english);
+people.onScare = (p) => {
+  const voice = castFor(p), said = shouts.next({ voice, old: p.old, mode: p.mode }, performance.now() / 1000, (text, who) => sound.recorded(text, who));
+  if (said) sound.say(...said, true);
+};
 
 function onRoad({ e, s }) {
   if (car.land(nav, { e, s })) return;
