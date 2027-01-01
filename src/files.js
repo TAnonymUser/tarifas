@@ -6,7 +6,7 @@ import { group } from './version.js';
 const versions = JSON.parse(process.env.FILE_VERSIONS || '{}'), OWN = ['map', 'levels', 'south', 'dytika', 'pieces']; // folders that each city has for itself
 export const file = (path) => {
   if (path instanceof URL) return path.href; // it lies beside the code that wants it, and has its version already
-  const folder = path.split('/')[0], city = OWN.includes(folder) ? CITY.files : '', v = versions[city + group(path)];
+  const folder = path.split('/')[0], city = OWN.includes(folder) ? CITY.files : '', v = versions[city + group(path, city)];
   return `${process.env.NEXT_PUBLIC_FILES || ''}/${city}${path}${v ? '?v=' + v : ''}`;
 };
 
