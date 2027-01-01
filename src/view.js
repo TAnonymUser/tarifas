@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { angle } from './angle.js';
 import { U } from './world/materials.js';
-import { chosen, higher, holds, LEVEL, LEVELS, LIGHT, lower, meant, PLATES, SCALE, settle, SIXTY, SMALL, TRIAL } from './level.js';
+import { chosen, EDGES, edges, higher, holds, LEVEL, LEVELS, LIGHT, lower, meant, PLATES, SCALE, settle, SIXTY, SMALL, TRIAL } from './level.js';
 import { battery } from './picture/battery.js';
 import { Pace } from './picture/pace.js';
 import { Timer } from './picture/timer.js';
@@ -576,7 +576,7 @@ export class View {
     this.tried();
     this.pair = [0, 1].map(() => target(true, w2, h2, this.rebuild ? 0 : this.q.msaa));
     this.current = this.pair[0];
-    this.cab = target(false, W, H, samples);
+    this.cab = target(false, W, H, samples || (EDGES ? edges(W * H) : 0));
     U.tall.value = h2;
     this.air.setSize(w2, h2);
     this.motion?.setSize(w2, h2);
