@@ -21,6 +21,7 @@ const OUT = {
   refund: ['Τα χρήματά σας επιστράφηκαν.', 'Το πάσο σας σταμάτησε. Μπορείτε να ξαναμπείτε από την ουρά.'],
   code: ['Ο κωδικός σας δεν ισχύει πια.', 'Τον πήρε πίσω όποιος σας τον έδωσε. Μπορείτε να ξαναμπείτε από την ουρά.'],
   banned: ['Σας έχουμε αποκλείσει από την πόλη.', 'Αν πιστεύετε ότι έγινε λάθος, γράψτε μας στο <a href="mailto:hello@tarifas.cab">hello@tarifas.cab</a>.'],
+  extreme: ['Σας αποκλείσαμε για εξτρεμισμό.', 'Υποστηρίξατε στον ασύρματο τους ναζί ή τη Χρυσή Αυγή. Αυτό εδώ δεν χωράει, και δεν μπορείτε να ξαναμπείτε.'],
   rammed: ['Σας πήραν τις πινακίδες.', 'Πέσατε ξανά και ξανά πάνω σε άλλα ταξί, και σας σταμάτησε η Τροχαία.'],
   near: ['Δεν μπαίνουν καινούργιοι παίκτες από το δίκτυό σας.', 'Ισχύει για όλους όσοι παίζουν πρώτη φορά από εκεί, και δεν έχει να κάνει με εσάς. Δοκιμάστε ξανά αργότερα.'], // the one person whom it is about reads this as well, and we cannot let in only one of them
   old: ['Θέλει νέα έκδοση.', 'Η έκδοση που έχετε δεν παίζει πια. Κατεβάστε τη νέα από το tarifas.cab/app.'],
@@ -195,11 +196,11 @@ export class Door {
     const e = this.text.querySelector('.hurry') || this.text.appendChild(Object.assign(document.createElement('p'), { className: 'hurry' }));
     e.textContent = secs === null ? '' : `Περιμένει κόσμος. Η άδεια μένει δική σας για ${secs}″ ακόμη.`;
   }
-  /** until: an admin does not let them in before that. A time that is years away is for good. near: it is not them that we keep out, and we do not say until when. kept: for so many seconds they get the place in the queue back that they had. next: see parked(). */
-  out(why, until, kept, next) {
+  /** until: an admin does not let them in before that. A time that is years away is for good. near: it is not them that we keep out, and we do not say until when. kept: for so many seconds they get the place in the queue back that they had. next: see parked(). who: their short name for us, if it is for extremism. */
+  out(why, until, kept, next, who) {
     if (why === 'rammed' && until) return this.parked(until, next);
-    const near = why === 'near', [head, says] = OUT[until && !near ? 'banned' : why], ends = until && !near && until - Date.now() < 366 * 86400e3 && `Μπορείτε να ξαναμπείτε ${till(until)}.`;
-    this.show('out', { head, says: [ends, says, kept && `<b>Σας κρατάμε τη θέση στην ουρά ως ${till(Date.now() + kept * 1000)}.</b> Πατήστε το κουμπί μόλις γυρίσετε.`], go: until || why === 'old' ? '' : kept ? 'Γύρισα' : why === 'elsewhere' ? 'Να συνεχίσω εδώ' : 'Ξανά στην πόλη', back: 'Αρχική σελίδα' });
+    const near = why === 'near', [head, says] = OUT[until && !near && why !== 'extreme' ? 'banned' : why], ends = until && !near && until - Date.now() < 366 * 86400e3 && `Μπορείτε να ξαναμπείτε ${till(until)}.`;
+    this.show('out', { head, says: [ends, says, who && `Αν έγινε λάθος, γράψτε μας στο <a href="mailto:hello@tarifas.cab">hello@tarifas.cab</a> με τον κωδικό ${esc(who)}.`, kept && `<b>Σας κρατάμε τη θέση στην ουρά ως ${till(Date.now() + kept * 1000)}.</b> Πατήστε το κουμπί μόλις γυρίσετε.`], go: until || why === 'old' ? '' : kept ? 'Γύρισα' : why === 'elsewhere' ? 'Να συνεχίσω εδώ' : 'Ξανά στην πόλη', back: 'Αρχική σελίδα' });
   }
   /** They went on driving into others, and have no cab for a while (server/rams.ts). The button comes when that is over. next: for how many seconds it would be the next time. */
   parked(until, next) {
