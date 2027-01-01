@@ -48,7 +48,7 @@ import { stay } from './ui/stay.js';
 import { leaving } from './going.js';
 import { Hud, PaperMap } from './ui/hud.js';
 import { Door } from './ui/door.js';
-import { APPLE, BELOW, choose, chosen, earn, FEW, FILMS, found, goesOn, half, HANDS, holds, LEAN, LEVEL, LEVELS, LIGHT, lower, meant, noFilm, PROVED, REAL_CARS, restart, restarted, shed, SIXTY, SMALL, spent, TRIAL, without, yields } from './level.js';
+import { APPLE, BELOW, choose, chosen, CONSOLE, earn, FEW, FILMS, found, goesOn, half, HANDS, holds, LEAN, LEVEL, LEVELS, LIGHT, lower, meant, noFilm, PROVED, REAL_CARS, restart, restarted, shed, SIXTY, SMALL, spent, TRIAL, WHY, without, yields } from './level.js';
 import { joined } from './cab/joined.js';
 import { lighter } from './world/lean.js';
 import { TOUCH, Touch, hold } from './ui/touch.js';
@@ -237,6 +237,8 @@ let card;
   record.note('picture', { level: LEVEL, ...(TRIAL && { trial: true }), ...(chosen && { chosen: true }), ...(few && { few: true }), ...(without.length && { without: without.join() }), card });
   // Windows draws in place of the card, at less than two pictures a second: better to say what to switch on than to let them load all of it for that
   if (/Basic Render/.test(card)) await stuck('flat', 'picture', new Error('drawn without a graphics card'));
+  // The browser of an Xbox says that it is Edge on Windows, and only the card gives it away. It closes a page that takes more memory than it allows, a few seconds after the start, each time again and with the fewest things as well (1 Jan 2027). Whoever asks for a level by name may still try
+  if (CONSOLE.test(card) && WHY !== 'asked') await stuck('console', 'picture', new Error('a console gives a page too little memory'));
   // Firefox can hide what the card can do, against sites that recognise people by it, and then lets no shader have more than 8 of these: ours take up to 13, and the cars, the people and the walls were all missing. No real card has fewer than 15
   if (gl.getParameter(gl.MAX_VARYING_VECTORS) < 15) await stuck('shy', 'picture', new Error('the browser hides the graphics card'));
 }
