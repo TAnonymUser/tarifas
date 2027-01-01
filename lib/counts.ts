@@ -9,7 +9,9 @@ import { economy } from './economy';
 import { met, talk } from './events';
 import { firsts } from './firsttime';
 import { money } from './money';
+import * as quick from './quick';
 import { sofar } from './sofar';
+import { mode } from './sums';
 import { answered, byCity, stats, wheel } from './stats';
 import { why } from './why';
 
@@ -84,9 +86,28 @@ export function stored<A extends Arg[], T extends object>(name: string, ask: (..
   };
 }
 
+/** What has been added up (lib/quick.ts), where the switch says so and it is there and right. Otherwise, and if anything goes wrong, null. */
+async function instead<T>(ask: () => Promise<T | null>): Promise<T | null> {
+  if (straight()) return null;
+  try { return await direct(async () => ((await mode()) === 'on' ? await ask() : null)); } catch (e) { console.warn('[sums]', why(e)); return null; }
+}
+const either = <A extends Arg[], T extends object>(now: (...of: A) => Promise<T | null>, old: (...of: A) => Promise<T>) => async (...of: A): Promise<T> => (await instead(() => now(...of))) || old(...of);
+/** The same where only some of it adds up: the page goes on saying from when the rest is. */
+const within = <A extends Arg[], T extends object, N>(now: (...of: A) => Promise<N | null>, old: (...of: A) => Promise<T>, put: (old: T, now: N) => T) => async (...of: A): Promise<T> => {
+  const [is, has] = await Promise.all([old(...of), instead(() => now(...of))]);
+  return has ? dated(put(is, has), asOf(is)) : is;
+};
+
 /** Never what an admin can change and wants to see changed. */
-export const today = stored('sofar', sofar, 1, true), cash = stored('money', money, 5), talks = stored('answered', answered, 5, true), numbers = stored('stats', stats), wireless = stored('talk', talk), road = stored('met', met), inEach = stored('byCity', byCity), atWheel = stored('wheel', wheel);
-export const crowds = stored('came', came), returned = stored('cohorts', cohorts), hours = stored('week', week), reached = stored('reach', reach), purses = stored('economy', economy), newcomers = stored('firsts', firsts);
+export const talks = stored('answered', answered, 5, true), wireless = stored('talk', talk), road = stored('met', met), atWheel = stored('wheel', wheel);
+export const crowds = stored('came', came), returned = stored('cohorts', cohorts), hours = stored('week', week), reached = stored('reach', reach), newcomers = stored('firsts', firsts);
+export const cash = either(quick.money, stored('money', (days: number) => money(days), 5)), inEach = either(quick.byCity, stored('byCity', byCity));
+export const today = within(quick.today, stored('sofar', sofar, 1, true), (old, { now, then }) => ({ ...old, now: { ...old.now, ...now }, then: { ...old.then, ...then } }));
+export const numbers = within(quick.numbers, stored('stats', stats), (old, { now, before, daily }) => ({ ...old, now: { ...old.now, ...now }, before: { ...old.before, ...before }, daily: daily || old.daily }));
+export const purses = within(quick.purse, stored('economy', economy), (old, { now, before, days }) => ({
+  ...old, now: { ...old.now, ...now }, before: { ...old.before, ...before }, days: old.days.map((d) => ({ ...d, ...days.find((x) => x.day === d.day) })),
+  losses: old.losses.map((l) => ({ ...l, euros: old.now.lost ? (l.euros / old.now.lost) * now.lost : l.euros })), // together they are as much as `lost`
+}));
 /** What the pages, and get_stats, show when somebody opens them without choosing anything. */
 const FIRST: [string, ...Arg[]][] = [['sofar'], ['answered'], ['cohorts', 7], ...['money', 'came', 'week', 'wheel', 'byCity', 'firsts', 'stats', 'reach', 'talk', 'met', 'economy'].map((name): [string, number] => [name, 14]), ...['stats', 'money', 'came', 'week', 'reach', 'wheel', 'talk', 'met', 'byCity'].map((name): [string, number] => [name, 30])];
 
