@@ -244,7 +244,7 @@ export class Traffic extends Flow {
         continue;
       }
       if (PLATES) mount(p.paint.array, i * 3, c.plate || 0);
-      if (c.fit && !LIGHT) this.vehicles.fit(full, p, i, c); // a phone that has lost its graphics before is not asked for one more shader
+      if ((c.fit || c.dents) && !LIGHT) this.vehicles.fit(full, p, i, c); // a phone that has lost its graphics before is not asked for one more shader
       p.mesh.setMatrixAt(i, _m);
       p.mesh.before(i, c);
       if (on && c.blink === BOTH) this.hazards.add(c, _m);

@@ -25,6 +25,7 @@ import * as flesh from './cab/flesh.js';
 import { driver } from './game/driver.js';
 import { Car } from './cab/drive.js';
 import { Aid, RIDES } from './cab/aid.js';
+import { Dents } from './game/dents.js';
 import { Turning } from './cab/turning.js';
 import { CELL, CENTRE, DYTIKA, SOUTH } from '../tools/geo.mjs';
 import { Dytika, heads, South } from './south.js';
@@ -439,7 +440,9 @@ const dial = (cabin.tuning = new Dial(game, cross.fingers)); // the hand on the 
 const moutza = (game.moutza = new Moutza(game, smoke.fingers, cross.fingers)); // the open palm, on 5
 const better = new Better(game, view); // the finer cab, for those with the pass
 const boards = new Inside(game, view, better), seated = boards.first(); // and the dashboard of the car they are in
-game.looks = () => garage.looks(better.id || garage.now(better.due));
+const drives = () => better.id || garage.now(better.due);
+game.looks = () => garage.looks(drives());
+const dents = (game.dents = new Dents(game, drives, garage)); // what crashes leave on it
 const own = Object.assign(new Own(game, view), { better }); // and what the driver has bought for it
 new Atlas(root, map, { // the map with every shop: for those who have bought it, and for as long as the finer pass runs
   price: PRICES.atlas,
@@ -1210,7 +1213,7 @@ function tick(dt, now, real = dt) {
   const movers = [...traffic.cars, ...others.solid, ...trams.solid, ...street.closed.solid, ...street.police.solid, ...street.onward.solid], does = aid && playing && fares.done < RIDES ? aid.drives(dt, input, weather.wet, movers) : input;
   car.update(dt, does, weather.wet, movers);
   if (playing) for (const h of car.hits) sound.crash(h.force), pad.shake(h.force / 9), record.hit(h, car, does), h.by && licence.ran(h);
-  if (playing) street.police.witness(car.hits);
+  if (playing) street.police.witness(car.hits), dents.update(dt, car.hits, others.solid);
   if (car.pulse) playing && (sound.abs(), pad.shake(0.12, 50)), (car.pulse = false);
   if (car.told) {
     if (playing) sound.stall(car.told === 'died'), car.told === 'died' && (pad.shake(0.4, 160), hud.toast('Έσβησε. Πατήστε τον συμπλέκτη και ξαναπαίρνει', 4));

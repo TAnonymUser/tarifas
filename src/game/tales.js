@@ -102,7 +102,9 @@ export const ADVICE = {
   more: [['Διψάει ακόμα. Τι έγινε μετά;', 'Still thirsty. What happened next?'], ['Ωραία πάει. Τώρα πείτε ποιος είναι από πίσω.', 'Going well. Now say who is behind it.']],
 };
 
-/** How many times the fare a story is worth, 0 to 3. Marks are out of ten. */
+/** How many times the fare the best story pays. It was 3 until 1 January 2027. */
+export const TOP = 2;
+/** How good a story is, 0 to 3. Marks are out of ten. What it pays follows from it: `shown` in fares.js. */
 export function worth({ absurd = 0, real = 0, taxi = 0, funny = (absurd + taxi) / 2, mean = false }) {
   if (mean) return 0;
   const q = (absurd * 0.3 + real * 0.2 + taxi * 0.25 + funny * 0.25) / 10;

@@ -407,7 +407,8 @@ export class Licence {
   look(now) {
     this.looked = now;
     const looks = this.g.looks?.() ?? 'null';
-    if (looks !== this.looks) (this.looks = looks), this.line.say({ t: 'fit', fit: JSON.parse(looks) });
+    const dents = this.g.dents?.told || 0;
+    if (looks !== this.looks || dents !== this.dents) (this.looks = looks), (this.dents = dents), this.line.say({ t: 'fit', fit: JSON.parse(looks), ...(dents && { dents }) });
   }
   get away() {
     const { clock, record } = this.g;
