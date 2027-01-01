@@ -310,7 +310,7 @@ export class Record {
     quiet(send('board', { session: this.session, ride: R.key, passenger: R.person?.name || '', voice: R.p.voice || '', tourist: !!R.tourist, destination: R.dest.el, city: CITY.id, ...(R.p.sponsor?.pack && { sponsor: R.p.sponsor.pack }) }).then((is) => void (this.next = is?.next && is.next !== R.person?.name ? is.next : null)));
   }
   /** They have opened the link of the advertiser whose passenger this is. */
-  visit(R) {
+  opened(R) {
     if (this.session && R.key) this.pass('visit', { ride: R.key });
   }
   /** then: what to do with the answer, as in pass. */
