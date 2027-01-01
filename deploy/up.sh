@@ -209,6 +209,8 @@ USER node" || return 1
 # A new version goes online here only after the front has it online (/online/web at its door): until then, and if it never does, the one before stays.
 ww() { docker compose -p "${PROJECT:-tarifas}" --env-file "$SRV/env" -f deploy/web.yaml "$@"; }
 wbox() { docker inspect -f "{{.$2}}" "${PROJECT:-tarifas}-web-$1-1" 2> /dev/null || true; }
+# When none of its copies can be reached the hall says 521, a number that the web itself never answers: so the front knows that it is this machine, and gives the visitor to its own copy
+# (`away` in its Caddyfile). What a copy answers, a 502 of its own too, is passed on as it is.
 hall() { # <colour> <version>
   mkdir -p "$SRV/hall"
   cat > "$SRV/hall/Caddyfile.new" << HALL
@@ -221,6 +223,9 @@ hall() { # <colour> <version>
 http://:5180 {
 	handle /hall {
 		respond "$2"
+	}
+	handle_errors 502 503 504 {
+		respond 521
 	}
 	handle {
 		reverse_proxy {
