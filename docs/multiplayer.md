@@ -424,23 +424,19 @@ The wireless has a page of its own (`page` in `src/game/wireless.js`), since 26 
 >
 > **Ο ασύρματος είναι μόνο για ενήλικες.**
 >
-> Όσο οδηγείτε και κρατάτε το C, **σας ακούνε ζωντανά αληθινοί άνθρωποι**: οι άλλοι οδηγοί, όσοι περιμένουν στην ουρά και όποιος τον ανοίξει από την αρχική σελίδα.
+> Μιλάτε ζωντανά με αληθινούς ανθρώπους, σαν ταρίφες στη βάρδια: πλάκα και πειράγματα χωράνε, επιθέσεις όχι.
 >
-> Παρακαλούμε να μιλάτε όπως ένας πραγματικός ταρίφας στη βάρδια του.
+> Ένα AI ελέγχει αυτόματα όσα λέτε, και για επίθεση σε παίκτη, ρατσισμό, σεξισμό, ομοφοβία, ακραίες χυδαιότητες ή στοιχεία επικοινωνίας **σας κόβει τον ασύρματο σε δευτερόλεπτα**, από 1 ώρα ως 1 εβδομάδα. Για υποστήριξη σε εξτρεμιστές **αποκλείεστε από το παιχνίδι για πάντα**.
 >
-> 1. Μην απειλείτε, μη βρίζετε και μην ενοχλείτε τους άλλους παίκτες.
-> 2. Μη λέτε ρατσιστικά, σεξιστικά, ομοφοβικά ή ακραία χυδαία σχόλια.
-> 3. Μη δίνετε και μη ζητάτε τηλέφωνα, διευθύνσεις ή Instagram.
+> Όσο κρατάτε το C, σας ακούνε οδηγοί, όσοι περιμένουν στην ουρά και όποιος τον ανοίξει στο μενού.
 >
-> Αλλιώς δεν μιλάτε, από 1 ώρα ως και για πάντα. **Υπέρ ναζί, Χρυσής Αυγής ή Κασιδιάρη: για πάντα.**
+> **Ο ασύρματος ηχογραφείται για λόγους ασφαλείας.** Ο ήχος σβήνεται σε 48 ώρες, εκτός αν χρειαστεί να τον κρατήσουμε. **Όσα λέτε γράφονται σε κείμενο και τα διαβάζει AI,** για έλεγχο και βελτιώσεις. Απόρρητο
 >
-> **Όσα λέτε γράφονται σε κείμενο και τα διαβάζει AI,** για έλεγχο και βελτιώσεις. Απόρρητο
->
-> ☐ Είμαι τουλάχιστον 18 ετών και δέχομαι τους κανόνες
+> ☐ Είμαι 18+, δέχομαι τους κανόνες και την ηχογράφηση
 >
 > [ Με ασύρματο ]  [ Χωρίς ασύρματο ]
 
-The first button works once the mark is there. The answer is kept in the browser until the radio is switched on anew, or until `RULES` in `src/game/wireless.js` gets another number: do that when a rule is added. The rules are those that a strike is for. Whoever has refused and presses the button in the game again, or C or L, first reads one line («Ο ασύρματος ανοίγει αφού δεχτείτε τους κανόνες. Πατήστε ξανά για να τους δείτε.»), and gets the page with a second press within five seconds: in the first hour and a half nine phones got it three to six times, and those who refused again mostly did so within two seconds, probably because the button is close to where a thumb steers. Such a thumb often comes twice in a row, so a second no at the wheel hides the button on phones for that shift. If somebody's turn comes while they read it in the queue, that goes before it. In the notes `used`: `air rules` for each time it was shown, `air agreed` for each yes, `air refused` for each time that line was shown. The note `rules` says the same with the time: once as it comes up and once as they choose, with `yes` and the seconds.
+The first button works once the mark is there. The answer is kept in the browser until the radio is switched on anew, or until `RULES` in `src/game/wire.js` gets another number: do that when a rule is added. The text above is from 1 January 2027, and only whoever opens the wireless for the first time reads it: the owner did not want the others asked again. The rules are those that a strike is for. Whoever has refused and presses the button in the game again, or C or L, first reads one line («Ο ασύρματος ανοίγει αφού δεχτείτε τους κανόνες. Πατήστε ξανά για να τους δείτε.»), and gets the page with a second press within five seconds: in the first hour and a half nine phones got it three to six times, and those who refused again mostly did so within two seconds, probably because the button is close to where a thumb steers. Such a thumb often comes twice in a row, so a second no at the wheel hides the button on phones for that shift. If somebody's turn comes while they read it in the queue, that goes before it. In the notes `used`: `air rules` for each time it was shown, `air agreed` for each yes, `air refused` for each time that line was shown. The note `rules` says the same with the time: once as it comes up and once as they choose, with `yes` and the seconds.
 
 The waiting room is the same screen with the place, the ETA and a live map of the cabs. The radio can be listened to there, off until pressed. The 3D picture is not drawn behind it, to spare batteries, but it finishes loading.
 
