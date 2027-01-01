@@ -330,6 +330,9 @@ outpost() { # <city>
   if [ -s "$SRV/door" ]; then
     export DOOR_HOST DOOR_PATH=/city
     DOOR_HOST=$(cat "$SRV/door"); [ "$id" = athens ] || DOOR_PATH=/city/$id
+    # And a second name, which leads here through Cloudflare, where $SRV/behind has it. In a file, so that the door still knows it after the machine has started anew
+    mkdir -p deploy/door/more
+    if [ -s "$SRV/behind" ]; then printf '%s {\n\timport city\n}\n' "$(cat "$SRV/behind")" > deploy/door/more/behind; else rm -f deploy/door/more/behind; fi
     if [ "$(docker inspect -f '{{.State.Running}}' "${PROJECT:-tarifas}-door-1" 2> /dev/null)" != true ]; then
       systemctl disable --now hello 2> /dev/null || true # the page of the first hour has port 80
       oc --profile door up -d --no-deps door > /dev/null && say "the door of $id is open at $DOOR_HOST"

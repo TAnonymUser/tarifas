@@ -154,8 +154,8 @@ async function join(req: Request, jar: Awaited<ReturnType<typeof cookies>>) {
   const early = !paid && (await (friend ? bind(id, friend, 'link', req.headers) : Promise.resolve()).then(() => first(id, req.headers)).catch((e) => void console.warn('[talk] friend:', why(e))));
   const room = typeof says?.at === 'string' && isCity(says.at) ? await roomFor(id, { at: says.at as Id, was: String(says.room || ''), paid: !!paid, friend }).catch((e) => void console.warn('[talk] room:', why(e))) : undefined; // a page from before there was a second Athens does not say where it is, and could not go there
   // the cities with these streets that have a door of their own, and what to show there (lib/straight.ts). A page from before knows nothing of it and calls by the front
-  const own = typeof says?.at === 'string' && isCity(says.at) ? await current().then(({ direct }) => twins(says.at).filter((c) => direct.includes(c)), () => []) : [];
-  return json({ ...(paid && { paid: seat(id, paid) }), ...(early && { first: place(id) }), ...(room && { room }), ...(own.length && { doors: Object.fromEntries(own.map((c) => [c, hostOf(c, SITE)])), me: pass(id) }) });
+  const own = typeof says?.at === 'string' && isCity(says.at) ? await current().then(({ direct, behind }) => twins(says.at).filter((c) => direct.includes(c)).map((c) => [c, hostOf(c, SITE, behind.includes(c))]), () => []) : [];
+  return json({ ...(paid && { paid: seat(id, paid) }), ...(early && { first: place(id) }), ...(room && { room }), ...(own.length && { doors: Object.fromEntries(own), me: pass(id) }) });
 }
 const LONGEST = 2e6; // bytes, which is a minute. The page stops after 45 seconds
 /** What was said, from a browser that something keeps from ElevenLabs, or whose line is too slow for the size in which they take it: then it comes in a quarter of that (`fine`). It brings the one-time pass that it was given for this story (`ear`), so it has been counted, and we only pass it on. Nothing of it is kept. */
