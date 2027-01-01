@@ -156,14 +156,16 @@ export function postOf(index, places, glass, y) {
 /** What is behind the windows: seats, whoever sits there, the dashboard with its wheel, and through the windows on the other side the street. A colour without its light. None of it is there as a shape: the line of sight is followed
     from the glass to the first thing it meets, so whatever is in front hides what is behind it, and nothing is drawn for a car that shows no glass. All of it is made of rods with round ends, flattened or widened across the car.
     p: a place on the glass, to: from the eye to there, wide: how much its direction changes from pixel to pixel. top, low: the edges of its windows. post: where the one between the doors stands, which the seats go by (postOf).
-    who: from 0 to 1, another number for each car, and less than 0 where nobody is in it. taken: a passenger sits in the back of a cab; less than 0: there is no back, but a wall behind the seats, as in a van. */
+    who: from 0 to 1, another number for each car, and less than 0 where nobody is in it. van: there is no back, but a wall behind the seats. */
 export const SEATS_GLSL = /* glsl */ `
   vec3 inC, inN; float inT, inA; // what one sees so far, which way its surface looks, how far behind the glass it is, and how wide a pixel is there
   float meets(vec3 p, vec3 d, vec3 a, vec3 b, float r, float w){ // how much of a pixel is this rod, as far as nothing is in front of it. r: its radius, w: so many times as wide across the car
     vec3 k = vec3(1., 1., 1. / w), o = (p - a) * k, e = d * k, l = (b - a) * k;
     float ee = dot(e, e), el = dot(e, l), ll = dot(l, l), oe = dot(o, e), u = clamp((dot(o, l) * ee - oe * el) / max(ll * ee - el * el, 1e-6), 0., 1.), t = (u * el - oe) / ee;
-    vec3 q = o + e * t - l * u; float m = dot(q, q), h = sqrt(max(r * r - m, 0.) / ee), s = max(t - h, 0.);
-    if (t < 0. || s > inT) return 0.;
+    vec3 q = o + e * t - l * u; float m = dot(q, q), fuzz = r + inA * sqrt(ee);
+    if (t < 0. || m > fuzz * fuzz) return 0.; // most of them one looks past
+    float h = sqrt(max(r * r - m, 0.) / ee), s = max(t - h, 0.);
+    if (s > inT) return 0.;
     inN = (q - e * h) / r;
     float much = clamp((r - sqrt(m)) / (inA * sqrt(ee)) + .5, 0., 1.);
     if (much > .5) inT = s;
@@ -171,14 +173,14 @@ export const SEATS_GLSL = /* glsl */ `
   }
   void rod(vec3 p, vec3 d, vec3 a, vec3 b, float r, float w, vec3 c){
     float much = meets(p, d, a, b, r, w);
-    inC = mix(inC, c * (.66 + .34 * inN.y + .12 * abs(inN.z)), much);
+    if (much > 0.) inC = mix(inC, c * (.66 + .34 * inN.y + .12 * abs(inN.z)), much);
   }
-  vec3 seats(vec3 p, vec3 to, float wide, float top, float low, float post, float who, float taken){
+  vec3 seats(vec3 p, vec3 to, float wide, float top, float low, float post, float who, bool van){
     float far = length(to); vec3 d = to / far;
     inA = max(wide * .7 * (far + .6), 1e-4);
     d += vec3(equal(d, vec3(0.))) * 1e-4;
     // the room: roof, doors, floor, and the windows in it
-    vec3 end = (mix(vec3(post - (taken < 0. ? .3 : 1.4), low - .62, -.68), vec3(post + 1.14, top + .03, .68), step(0., d)) - p) / d;
+    vec3 end = (mix(vec3(post - (van ? .3 : 1.4), low - .62, -.68), vec3(post + 1.14, top + .03, .68), step(0., d)) - p) / d;
     inT = max(min(end.x, min(end.y, end.z)), 0.); vec3 q = p + d * inT;
     float soft = max(inA, .012), glass = smoothstep(low - soft, low + soft, q.y) * (1. - smoothstep(top - .04 - soft, top - .04 + soft, q.y));
     if (end.z < end.x) glass *= smoothstep(.045, .045 + 2. * soft, abs(q.x - post)) * smoothstep(post - 1.02, post - 1. + soft, q.x) * (1. - smoothstep(post + .76, post + .78 + soft, q.x));
@@ -186,18 +188,16 @@ export const SEATS_GLSL = /* glsl */ `
     inC = mix(lining, mix(vec3(.1, .1, .1), vec3(.27, .3, .33), smoothstep(-.06, .12, d.y)), glass);
     float s = (low - .05 - p.y) / d.y; // the top of the dashboard, and the shelf at the back
     if (s > 0. && s < inT) { float x = p.x + d.x * s - post; if (x > .78 || x < -1.16) inC = vec3(.022), inT = s; }
-    rod(p, d, vec3(post + .8, low - .13, -.6), vec3(post + .8, low - .13, .6), .085, 1., vec3(.022));
+    bool near = far < ${LEAN ? '8.' : '14.'};
     vec3 cover = mix(vec3(.05, .052, .057), vec3(.12, .105, .088), step(.72, fract(who * 5.1)));
-    if (taken > -.5) rod(p, d, vec3(post - 1.13, top - .5, 0.), vec3(post - .98, low - .5, 0.), .07, 9., cover);
-    for (int k = 0; k < 2; k++) {
-      float z = k == 0 ? -.36 : .36;
+    if (!van) rod(p, d, vec3(post - 1.13, top - .5, 0.), vec3(post - .98, low - .5, 0.), .07, 9., cover);
+    { // both front seats at once: each is left or right of the middle, by where one looks through them
+      float x = (post + .03 - p.x) / d.x, z = p.z + d.z * clamp(x, 0., inT) < 0. ? -.36 : .36;
       rod(p, d, vec3(post - .02, top - .47, z), vec3(post + .12, low - .5, z), .058, 4., cover);
       rod(p, d, vec3(post - .025, top - .23, z), vec3(post - .015, top - .285, z), .04, 3., cover);
-      ${LEAN ? '' : `if (far < 16. && taken > -.5) rod(p, d, vec3(post - 1.15, top - .3, z), vec3(post - 1.14, top - .36, z), .04, 3., cover);`}
     }
-    if (who < 0.) return inC;
+    if (who < 0. || far > ${LEAN ? '40.' : '80.'}) return inC;
     float steer = max(low - .1, top - .66); // how high the middle of the wheel is
-    bool near = far < ${LEAN ? '9.' : '22.'};
     if (near) { // the wheel: a ring that leans towards its driver
       const vec3 N = vec3(-.9, .436, 0.); vec3 c = vec3(post + .57, steer, -.36);
       float t = dot(c - p, N) / dot(d, N);
@@ -206,21 +206,19 @@ export const SEATS_GLSL = /* glsl */ `
         inC = mix(inC, vec3(.014), on); if (on > .5) inT = t;
       }
     }
-    for (int k = 0; k < 3; k++) {
-      // the driver, now and then somebody next to them, and a passenger
-      if (k == 1 && who < .7 || k == 2 && taken < .5) continue;
-      vec3 at = vec3(post + (k == 2 ? -.9 : .15), top - .215, k == 0 ? -.36 : .36), mid = at - vec3(0., .25, 0.) - p;
-      if (dot(mid, mid) - pow(dot(mid, d), 2.) > .36) continue; // nowhere near them
+    for (int k = 0; k < 2; k++) {
+      // the driver, and now and then somebody next to them
+      if (k == 1 && who < .7) continue;
+      vec3 at = vec3(post + .15, top - .215, k == 0 ? -.36 : .36), mid = at - vec3(0., .25, 0.) - p;
+      if (dot(mid, mid) - pow(dot(mid, d), 2.) > .3) continue; // nowhere near them
       float one = fract(who * 7.3 + float(k) * .37), two = fract(who * 23.7 + float(k) * .61);
       vec3 cloth = mix(vec3(.3), .5 + .5 * cos(6.283 * (one + vec3(0., .33, .67))), .45) * mix(.07, .32, two * two), skin = mix(vec3(.27, .165, .11), vec3(.17, .098, .062), one * one), hair = two > .8 ? vec3(.2, .195, .19) : mix(vec3(.018, .014, .012), vec3(.07, .04, .022), two);
       rod(p, d, at + vec3(-.03, -.34, 0.), at + vec3(-.01, -.62, 0.), .115, 1.55, cloth);
       rod(p, d, at + vec3(-.02, -.25, -.125), at + vec3(-.02, -.25, .125), .068, 1., cloth);
       rod(p, d, at + vec3(0., -.08, 0.), at + vec3(-.015, -.2, 0.), .047, 1., skin * .8);
-      if (near) for (int h = 0; h < 2; h++) { // the driver's hands are on the wheel, those of the others in their lap
-        float z = h == 0 ? -1. : 1.; vec3 elbow = at + vec3(.13, -.5, z * .235), hand = at + (k == 0 ? vec3(.4, steer - at.y + .03, z * .165) : vec3(.3, -.62, z * .07));
-        rod(p, d, at + vec3(-.01, -.28, z * .185), elbow, .046, 1., cloth);
-        rod(p, d, elbow, hand, .036, 1., one > .5 ? cloth : skin);
-        ${LEAN ? '' : 'rod(p, d, hand, hand + vec3(.02, .035, 0.), .036, 1., skin);'}
+      if (near && k == 0) for (int h = 0; h < 2; h++) { // the hands are on the wheel
+        float z = h == 0 ? -1. : 1.;
+        rod(p, d, at + vec3(.02, -.32, z * .2), at + vec3(.41, steer - at.y + .045, z * .165), .042, 1., cloth);
       }
       // the head: hair behind and on top, more or less of it, and a face in front
       float much = meets(p, d, at + vec3(.004, -.035, 0.), at + vec3(-.006, .03, 0.), .088, .86);
@@ -236,7 +234,6 @@ export const SEATS_GLSL = /* glsl */ `
         inC = mix(inC, c * (.72 + .28 * n.y), much);
       }
       if (two < .35) rod(p, d, at + vec3(-.045, .01, 0.), at + vec3(-.06, -.17, 0.), .066, 1.25, hair); // worn long
-      if (far < 12.) rod(p, d, at + vec3(-.006, -.004, sign(-p.z) * -.077), at + vec3(-.01, -.024, sign(-p.z) * -.075), .017, .6, skin * .9); // the ear on this side
       if (far < 12.) rod(p, d, at + vec3(.088, .004, 0.), at + vec3(.1, -.022, 0.), .013, 1., skin);
     }
     return inC;
@@ -264,8 +261,8 @@ export function coat(mats, sign, SIGNS, more) {
         ${TURNS.body}
         vSurf = surf; vState = ${TURNS.state}; ${UNMOUNT} vLoc = position; vNor = normal; vLin = vec3(lines, plateNo);
         ${TURNS.told}
-        // glass has no paint and no number: it gets where the eye is, as seen from here, and which car it is
-        if (abs(surf.z - ${KIND.glass}.) < .5) { mat4 car = modelMatrix * instanceMatrix; vPaint = (cameraPosition - car[3].xyz) * mat3(car) - position; vLin.z = iState.z > 0. ? fract(plateNo * .618 + .1) : -1.; }`)
+        // glass has no paint and no number: it gets where the eye is, as seen from here, and which car it is: -1 is an empty one, and -2 a taxi, into which one does not see
+        if (abs(surf.z - ${KIND.glass}.) < .5) { mat4 car = modelMatrix * instanceMatrix; vPaint = (cameraPosition - car[3].xyz) * mat3(car) - position; vLin.z = mod(iState.w, 2.) > .5 && iState.w < ${LAMPS} ? -2. : iState.z > 0. ? fract(plateNo * .618 + .1) : -1.; }`)
       // the gaps between doors and lids, see across(): at least a good pixel wide, as much fainter, and a little nearer than they are, because in places they lie under the body
       .replace('#include <project_vertex>', `#include <project_vertex>
         if (!rolls && dot(hub, hub) > .01) {
@@ -287,7 +284,7 @@ export function coat(mats, sign, SIGNS, more) {
         ${PLATE_GLSL}
         ${ROOF_GLSL} ${MAKES_GLSL(SIGNS.rows, SIGNS.width)}`)
       .replace('#include <color_fragment>', `
-        vec3 p = vLoc, n = normalize(vNor); float wide = length(fwidth(normalize(vPaint)));
+        vec3 p = vLoc, n = normalize(vNor);
         float says = floor(vState.w + .5), licence = floor(says / 32.);
         if (mod(floor(says / 8.), 2.) > .5 && mod(floor(gl_FragCoord.x) + floor(gl_FragCoord.y), 2.) > .5) discard; // a cab one can drive through is half there
         int kind = int(vSurf.z + .5);
@@ -298,7 +295,8 @@ export function coat(mats, sign, SIGNS, more) {
         fMetal = vSurf.x * .5 * smoothstep(.2, .04, max(vPaint.r, max(vPaint.g, vPaint.b)) - min(vPaint.r, min(vPaint.g, vPaint.b))) * smoothstep(.015, .07, vPaint.g) * smoothstep(.72, .5, vPaint.g);
         if (kind == ${WHEEL}) wheelOf(vLin.xy, vPaint.xy, vPaint.z, abs(n.z) > .9, texture2D(tNoise, vLin.xy * .9 + vState.w * .37).g, base, fR, fMetal);
         else if (kind == ${KIND.glass}) {
-          base = seats(p, -vPaint, wide, vLin.x, vLin.y, -vColor.r, vLin.z, mod(floor(says / 16.), 2.)) * (1. - .7 * uNight); // the lamps shine on the glass, and not on what is behind it
+          base = vec3(.008);
+          if (vLin.z > -1.5) base = seats(p, -vPaint, length(fwidth(normalize(vPaint))), vLin.x, vLin.y, -vColor.r, vLin.z, false) * (1. - .7 * uNight); // the lamps shine on the glass, and not on what is behind it
           fR = .04; fCoat = .15; fMetal = 0.;
         } else if (kind >= ${KIND.tail} && kind <= ${KIND.bowl}) {
           fCoat = 1.;

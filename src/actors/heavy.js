@@ -9,6 +9,7 @@ import { spent } from '../world/photo.js';
 import { curve, puff, rbox, skin, sm, soften } from '../cab/kit.js';
 import { AMBER, dress, rail } from './coat.js';
 import { PLATE_GLSL, UNMOUNT, letters } from './plates.js';
+import { EYE_GLSL, ROOM_GLSL } from './room.js';
 import { BLURRED, TURNS } from './sway.js';
 import { PLATES } from '../level.js';
 
@@ -173,9 +174,9 @@ export function heavyMaterial(mats) {
           vec2 k = vec2(.5, 1. / (uRows + ${MORE}.));
           return textureGrad(tText, (vec2(floor(no / uRows), uRows - ${1 - MORE}. - mod(no, uRows)) + u) * k, dx * k, dy * k).r;
         }
-        ${MORE ? PLATE_GLSL : ''}`)
+        ${MORE ? PLATE_GLSL : ''} ${ROOM_GLSL}`)
       .replace('#include <color_fragment>', `
-        vec3 p = vLoc, n = normalize(vNor); float az = abs(p.z);
+        vec3 p = vLoc, n = normalize(vNor); float az = abs(p.z), pane = 0.; ${EYE_GLSL('vLoc', 'vNor')}
         fR = vSurf.y; fCoat = vSurf.x; fE = vec3(0.);
         vec3 base = mix(vColor.rgb, vPaint, vSurf.x);
         int kind = int(vSurf.z + .5); float style = floor(vMore.x + .5), says = floor(vState.w + .5);
@@ -213,8 +214,8 @@ export function heavyMaterial(mats) {
           // windows all along, black between them, and doors on the right
           float lo = mix(1.22, 1.12, coach), hi = 2.44, belt = p.y - (lo + hi) * .5, high = (hi - lo) * .5;
           float band = fill(rr(vec2(p.x + .02, belt), vec2(5.62, high), .12)) * side;
-          float pane = abs(mod(p.x + .1, 1.42) - .71) - .68, open = ink(p.y - 2.08, .012) * (1. - coach);
-          float bar = max(1. - fill(pane), open);
+          float gap = abs(mod(p.x + .1, 1.42) - .71) - .68, open = ink(p.y - 2.08, .012) * (1. - coach);
+          float bar = max(1. - fill(gap), open);
           float door = 1e3;
           if (p.z > 0.) door = min(rr(vec2(p.x - 4.78, p.y - 1.42), vec2(.56, 1.02), .06), coach > .5 ? rr(vec2(p.x + .3, p.y - 1.42), vec2(.45, 1.02), .06) : min(rr(vec2(p.x - .62, p.y - 1.42), vec2(.64, 1.02), .06), rr(vec2(p.x + 4.05, p.y - 1.42), vec2(.64, 1.02), .06)));
           float inDoor = fill(door) * side, leaf = p.x > 3. ? p.x - 4.78 : coach > .5 ? 1. : p.x > -2. ? p.x - .62 : p.x + 4.05;
@@ -229,15 +230,13 @@ export function heavyMaterial(mats) {
           // at the back a smaller pane, with the number in it
           float back = fill(rr(vec2(p.z, p.y - 2.02), vec2(1.0, .36), .1)) * rear;
           glass = max(glass * (1. - rear), back); black = max(black, back);
-          vec3 inside = mix(vec3(.014, .015, .016), vec3(.045, .05, .053), smoothstep(lo, hi, p.y));
-          inside *= 1. - .55 * fill(rr(vec2(mod(p.x + .3, .78) - .39, p.y - lo - .12), vec2(.17, .22), .07)); // seat backs
+          vec3 inside = vec3(0.);
+          if (glass > .01) inside = room(p, -eye, wide, vec2(5.9, -5.7), vec3(1.2, .62, 2.72), vec2(lo, hi), lo + .5, vMore.y, 5.07);
           base = mix(base, vec3(.007), black); base = mix(base, inside, glass);
           fR = mix(fR, .3, black); fR = mix(fR, .05, glass); fCoat = mix(fCoat, .6, black);
-          // lit inside when it is dark, more towards the ceiling, with people in front of it
-          float who = fract(sin(floor((p.x + .3) / .78) * 12.9 + vMore.y * 7.3 + step(0., p.z) * 3.) * 437.5);
-          vec2 at = vec2(mod(p.x + .3, .78) - .39 - (who - .75) * .3, p.y - lo - .32 - .12 * (who - .5));
-          float head = max(fill(length(at) - .095), fill(rr(at + vec2(0., .27), vec2(.18, .16), .1))) * step(.5, who) * side;
-          fE += glass * (1. - shield * .94) * lit * uNight * vec3(1., .93, .78) * mix(.02, .24, smoothstep(lo - .2, hi, p.y)) * (1. - .8 * head) * mix(1., .35, coach);
+          // lit inside when it is dark, more towards the ceiling. The driver sits in the dark
+          fE += glass * (1. - shield * .9) * lit * uNight * inside * vec3(1., .93, .78) * mix(.7, 1.5, smoothstep(lo - .2, hi, p.y)) * mix(1., .35, coach);
+          pane = glass;
           board = max(board, fill(rr(vec2(face.x - .6, p.y - 2.26), vec2(.26, .13), .03)) * rear * (1. - coach)); // the number at the back has a dark box of its own
           fE *= 1. - board;
           base = mix(base, vec3(.004), board); fR = mix(fR, .2, board);
@@ -322,8 +321,8 @@ export function heavyMaterial(mats) {
         fCoat = mix(fCoat, .6, glass);
         diffuseColor.rgb = base;`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = fR;')
-      .replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\nmaterial.clearcoat *= fCoat;')
+      .replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\nmaterial.clearcoat *= fCoat * (1. - .7 * pane); material.specularColor *= 1. - .4 * pane; material.specularColorBlended *= 1. - .4 * pane; material.specularF90 *= 1. - .3 * pane;')
       .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance += fE;');
-    s.grainLess = '1. - .9 * vSurf.x';
+    s.grainLess = '(1. - .9 * vSurf.x) * step(pane, .5)';
   }, { relief: [PEEL, 0.3, 0.05, 0.25], moves: true });
 }

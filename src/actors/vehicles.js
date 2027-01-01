@@ -25,6 +25,7 @@ import { AMBER, dress, rail } from './coat.js';
 import { CELLS, ROOF_GLSL, written } from './roofsign.js';
 import { shell } from './shell.js';
 import { heavyMaterial, SHAPES as HEAVY } from './heavy.js';
+import { EYE_GLSL } from './room.js';
 import { FINER, RUBBER, TURNS, WHEEL, WHEEL_GLSL } from './sway.js';
 import { together } from './together.js';
 
@@ -322,10 +323,7 @@ export class Vehicles {
           ${PLATES ? PLATE_GLSL + MAKE_OF + MAKES_GLSL(SIGNS.rows, SIGNS.width) : ''}`)
         .replace('#include <color_fragment>', `
           vec3 p = vLoc, n = normalize(vNor); float az = abs(p.z);
-          ${SMALL ? '' : `// where the eye is, as seen from the car: how both change from pixel to pixel tells how it is turned (vViewPosition runs the other way). It saves one more varying, see grain.js. The normals tell whether the picture is a mirror's
-          vec3 ax = dFdx(vViewPosition), ay = dFdy(vViewPosition), an = cross(ax, ay), bx = dFdx(p), by = dFdy(p), bn = cross(bx, by);
-          vec3 eye = (-dot(vViewPosition, cross(ay, an)) * bx - dot(vViewPosition, cross(an, ax)) * by + dot(vViewPosition, an) * bn * sign(dot(an, vNormal) * dot(bn, vNor))) / max(dot(an, an), 1e-20);
-          float wide = length(fwidth(normalize(vViewPosition)));`}
+          ${SMALL ? '' : EYE_GLSL('p', 'vNor')}
           float says = floor(vState.w + .5), licence = floor(says / 32.);
           if (mod(floor(says / 8.), 2.) > .5 && mod(floor(gl_FragCoord.x) + floor(gl_FragCoord.y), 2.) > .5) discard; // a cab one can drive through is half there
           fR = vSurf.y; fCoat = vSurf.x; fMetal = 0.; fE = vec3(0.);
@@ -457,9 +455,9 @@ ${ROOF ? `if (kind == 4 && vLin.x - p.y < .085 && mod(says, 2.) > .5 && licence 
           // glass: dark cabin with the seats just visible, sky mirrored on top
           vec3 inside = mix(vec3(.018, .019, .02), vec3(.05, .055, .058), smoothstep(.0, .35, p.y - vLin.y));
           inside *= 1. - .6 * fill(rr(vec2(mod(p.x + .55, .92) - .46, p.y - vLin.y - .1), vec2(.09, .17), .06));
-          ${SMALL ? '' : `if (glass > .01 && dot(eye, eye) < ${LEAN ? '150.' : '900.'}) { // near by one sees who drives. Not on a phone: this shader is made at every start there, and the real cars have it in theirs
+          ${SMALL ? '' : `if (glass > .01 && (mod(says, 2.) < .5 || licence > ${ABOVE}) && dot(eye, eye) < ${LEAN ? '150.' : '900.'}) { // near by one sees who drives. Not on a phone: this shader is made at every start there, and the real cars have it in theirs
             float top = BELT + ${own('.84', '.7', '.44')};
-            inside = seats(p, -eye, wide, top, BELT + .05, GOODS ? .84 : MID, fract(${PLATES ? 'vLin.z' : 'vPaint.r * 91.'} * .618 + .1) * step(4.1, vSurf.z) - step(vSurf.z, 4.1), GOODS ? -1. : 0.) * (1. - .7 * uNight);
+            inside = seats(p, -eye, wide, top, BELT + .05, GOODS ? .84 : MID, fract(${PLATES ? 'vLin.z' : 'vPaint.r * 91.'} * .618 + .1) * step(4.1, vSurf.z) - step(vSurf.z, 4.1), GOODS) * (1. - .7 * uNight);
             fPane = glass;
           }`}
           base = mix(base, inside, glass); base = mix(base, vec3(.008), trim);
