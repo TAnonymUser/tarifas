@@ -191,7 +191,7 @@ export async function POST(req: Request, { params }: RouteContext<'/talk/[what]'
     const parsed = ASK[what as keyof typeof ASK].safeParse(q);
     if (!parsed.success) return json({ error: 'not understood', at: parsed.error.issues[0].path.join('.') }, 400);
     const paid = mine || only ? null : await held(player), some = only ? { most: TRIES, as: 'trying' as const } : mine || answered(paid) ? null : await free(player);
-    const tired = !mine && dry() && what !== 'judge' ? 'dry' : await limited(what as keyof typeof ASK, player, req.headers, mine ? { own: true } : { paid, taste: some?.most, as: some?.as });
+    const tired = !mine && dry() && what !== 'judge' ? 'dry' : await limited(what as keyof typeof ASK, player, req.headers, mine ? { own: true } : { paid, free: some?.most, as: some?.as });
     if (tired) return json({ error: 'enough', who: tired }, 429);
     if (paid?.waits && what === 'turn' && speaks(parsed.data as Turn)) await begin(player).catch((e) => console.warn('[talk] begin:', why(e))); // then it begins with the next one
     /** Whose account is empty, if that is what went wrong. */
