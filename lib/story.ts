@@ -16,7 +16,6 @@ export const FIRST = 2, EVERY = 5; // rides with a talk, before the first readin
 export const WORTH = 2; // answers from which on a ride counts as one with a talk
 export const EACH = 6; // readings in a day for one player at the most
 const STALE = 6; // rides after which something that nobody has brought up is dropped
-const CHANCES = 2; // answers in which they may tell it: the first lull, and one more in case the driver was rude or upset. Whether they did only they know
 const WAY = 2; // how the storyteller works. What it left when it worked in another way nobody tells any more: until 31 Dec 2026 it hinted at things that only it understood
 const BUSY = 2; // minutes: a reading that has not come back by then never will
 
@@ -91,7 +90,7 @@ export async function carries(player: string, ride: string, who: string, city: s
   const is = await row(player);
   if (!is) return null;
   const had = is.beats.find((b) => b.ride === ride);
-  if (had) return { what: had.what, now: (had.tries ?? 1) < CHANCES };
+  if (had) return { what: had.what, now: false }; // one answer and no second: nearly all of them had told it in the first, and Claude thought for seconds about whether it had (31 Dec 2026)
   const b = due(is.beats, is.rides, city);
   return b?.who === who && (await has(player, s, true)) ? { what: b.what, now: true } : null;
 }

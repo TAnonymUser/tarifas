@@ -372,7 +372,7 @@ test('whoever tries one from the panel meets them at once, and nobody else does'
 test('for all of that ride the screen says that it is an advert and whose, also when the page was opened anew, and a little longer', (t) => {
   t.mock.timers.enable({ apis: ['setTimeout'] });
   const s = lent(t), r = cab(), shown = [], visits = [];
-  Object.assign(r.f.g.hud, { sponsor: (what, then) => (shown.push(what), then && (r.open = then)) }), (r.f.g.record.sponsors = [s]), (r.f.g.record.visit = (R) => visits.push(R));
+  Object.assign(r.f.g.hud, { sponsor: (what, then) => (shown.push(what), then && (r.open = then)) }), (r.f.g.record.sponsors = [s]), (r.f.g.record.opened = (R) => visits.push(R));
   r.f.g.record.sponsors = []; // over since they waved
   r.with('lent', { sponsor: s });
   const { ride } = r.f, ad = { name: s.name, link: s.link, small: s.small };

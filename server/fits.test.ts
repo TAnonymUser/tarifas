@@ -15,6 +15,8 @@ function open() {
     /** Everything they were told of others since the last time we asked. */
     told(id: string) { const all = (got[id] || []).filter((m) => m.t === 'fits'); got[id] = []; return all as Extract<ToPlayer, { t: 'fits' }>[]; },
     join: (id: string, garage = true, fine = 0) => c.now.join(id, undefined, fine ? { until: t + 9e6, which: id, fine: t + fine, at: t } : null, true, false, true, false, garage),
+    /** One whose page also knows of dents. */
+    dented(id: string) { c.now.join(id, undefined, null, true, false, true, false, true, false, true), c.now.take(id); return c.now.people.get(id)!.licence; },
     drive(id: string, garage = true, fine = 0) { c.join(id, garage, fine), c.now.take(id); return c.now.people.get(id)!.licence; },
     move() { const was = json(c.now.save()); (c.now = make()), c.now.load(was), (got = {}); },
   };
@@ -95,4 +97,21 @@ test('the page puts it on the cabs that are there and on those that come later',
   assert.deepEqual(seen(), [heard(GOLD), heard(PRIUS), undefined]);
   o.dress({ of: [[1]], all: undefined }), assert.deepEqual(seen(), [undefined, heard(PRIUS), undefined]);
   o.dress({ of: [], all: true }), assert.deepEqual(seen(), [undefined, undefined, undefined]);
+});
+test('what crashes leave on a cab is told to pages that can draw it, also on one that nobody has chosen, and until it is gone', () => {
+  const c = open(), a = c.drive('a'), marks = (id: string) => c.told(id).map((m) => m.dents);
+  c.dented('b'), c.drive('old'), c.wait(1), assert.deepEqual([marks('b'), marks('old')], [[undefined], [undefined]]);
+  c.now.fit('a', null, 7), c.wait(5);
+  assert.deepEqual([c.told('b'), c.told('old')], [[{ t: 'fits', of: [], dents: [[a, 7]] }], []]);
+  c.dented('late'), c.wait(1), assert.deepEqual(marks('late'), [[[a, 7]]]);
+  c.now.fit('a', PRIUS, 8), c.wait(T.fits / 1000 + 1);
+  assert.deepEqual([marks('b').filter(Boolean), of(c.told('old'))], [[[[a, 8]]], [[a, ...PRIUS]]]);
+  for (const bad of [81, -1, 1.5, '7', {}]) c.now.fit('a', PRIUS, bad), c.wait(1), assert.equal(c.now.people.get('a')!.hurt, 0);
+  assert.deepEqual(marks('b'), [[[a, 0]]]);
+});
+test('the page draws them, and takes them off again', () => {
+  const o = new Others({ frame: 0, now: 0 }, {}), seen = () => [...o.all.values()].map((x: any) => [!!x.fit, x.dents]);
+  o.dress({ of: [], all: true, dents: [[1, 7], [2, 99]] } as any), o.hear({ now: 0, cabs: [1, 2].map((l) => [l, 0, 0, 0, 0, 0, 0]), near: true });
+  assert.deepEqual(seen(), [[false, 7], [false, undefined]]);
+  o.dress({ of: [], dents: [[1, 0]] } as any), assert.deepEqual(seen(), [[false, undefined], [false, undefined]]);
 });

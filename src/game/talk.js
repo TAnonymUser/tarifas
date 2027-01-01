@@ -100,10 +100,14 @@ const HAS_MIC = 'Τώρα έχετε μικρόφωνο. Μιλήστε.';
 const SLOW = 1500, STUCK = 4000; // milliseconds until we say what the microphone is waiting for, and until another press asks for it anew
 const WAITS = { permission: 'Ο browser περιμένει την άδειά σας για το μικρόφωνο.', module: 'Το μικρόφωνο αργεί να ανοίξει. Πατήστε ξανά σε λίγο.' };
 
+const CHOSEN = 'tarifas-mic-is';
+/** The one the driver has chosen. Until 31 Dec 2026 it was asked for as a wish, and Chrome and its relatives opened the usual one all the same. What was kept there until then says nothing: it was never tried. */
+const chosen = () => localStorage.getItem(CHOSEN) ?? ((!/Chrome\//.test(navigator.userAgent) && localStorage.getItem('tarifas-mic')) || '');
+
 /** The microphone, as 16 kHz pieces of a tenth of a second. It is open while there is somebody to talk to, but only what is said with the key down goes anywhere. */
 export class Mic {
   wide() {} // fills the screen again, see main.js
-  id = localStorage.getItem('tarifas-mic') || ''; // the one the driver has chosen
+  id = chosen();
   just = []; // the last moment before the key: people start talking as they press it
   /** However often it is asked for, only one is opened. But one question that gets no answer must not swallow every press after it: a later one asks anew, and the first answer counts. */
   allow(ctx) {
@@ -122,7 +126,8 @@ export class Mic {
     // Safari asks behind a page that fills the screen, where nobody sees it, and waits (bugs.webkit.org/show_bug.cgi?id=274820)
     if (full) await document.exitFullscreen().catch(() => {});
     // As it comes. With the browser's own clean-up switched on, Firefox takes the voice for noise and hands over silence.
-    const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false, channelCount: 1, ...(id && { deviceId: id }) } }).finally(() => full && this.wide());
+    const get = (exact) => navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false, channelCount: 1, ...(exact && { deviceId: { exact } }) } });
+    const stream = await get(id).catch((e) => (id && e.name !== 'NotAllowedError' && id === this.id ? get('') : Promise.reject(e))).finally(() => full && this.wide()); // unplugged since, or another program holds it: then the usual one
     const late = () => (this.node || id !== this.id) && (stream.getTracks().forEach((t) => t.stop()), true); // another press has opened one meanwhile, or they have chosen another one
     if (late()) return;
     this.waits = 'module';
@@ -157,7 +162,7 @@ export class Mic {
   /** Another one of those that are plugged in. */
   change(ctx, id) {
     this.id = id;
-    localStorage.setItem('tarifas-mic', id);
+    localStorage.setItem(CHOSEN, id);
     this.shut(); // and not drop(): an iPhone would go over to playing only, and back again before the next one has opened
     this.asked = null;
     return this.allow(ctx);
@@ -521,9 +526,9 @@ export class Talk {
   async change(id) {
     this.stop();
     const why = await this.mic.change(this.g.sound.ctx, id).then(() => '', (e) => NO_MIC[e.name] || refused());
-    this.g.record.note('mic', why ? 'other: no' : 'other');
+    this.g.record.note('mic', why || (id && this.device && this.device !== id) ? 'other: no' : 'other');
     this.mic.open(this.on && this.near);
-    return why;
+    return why || (id && this.device && this.device !== id ? 'Αυτό το μικρόφωνο δεν ανοίγει. Μείναμε στο συνηθισμένο.' : '');
   }
   /** On 25 Dec 2026 two drivers on iPhones paid, and their microphone was open and gave nothing. One of them chose another one from the list, and was heard at once. The other one never was: so we do it for them.
       Not on computers, where whoever has switched the microphone off did mean this one. */
@@ -796,7 +801,7 @@ export class Talk {
     this.ear = null;
     this.pass();
     const heard = Math.round(performance.now() - t0);
-    this.g.record.note('said', { held: +held.toFixed(1), letters: text.length, heard, by: this.finger ? 'finger' : 'key', loudest: +this.peak.toFixed(3), ...(ear.round && { round: true }), ...(ear.round === 'slow' && { slow: true }) });
+    this.g.record.note('said', { held: +held.toFixed(1), letters: text.length, heard, by: this.finger ? 'finger' : 'key', loudest: +this.peak.toFixed(3), ...(this.most < 0.02 && { most: +this.most.toFixed(4) }), ...(ear.round && { round: true }), ...(ear.round === 'slow' && { slow: true }) });
     if (ear.error) this.g.record.fault('talk ear', ear.error);
     if (text.length < 2) {
       this.state = 'idle';

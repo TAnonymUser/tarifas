@@ -30,9 +30,9 @@ const WRONG = { attack: 'προσβολή ή επίθεση σε άλλον πα
 const OTHERS = { attack: 'βρισιές ή απειλές', hate: 'μίσος', filth: 'χυδαιότητες', contact: 'προσωπικά στοιχεία', press: 'επίμονο φλερτ' }; // the same, for those who hear that somebody was cut
 const LOST = 9, SEEN = 5000; // seconds for which the others read that somebody was cut, and milliseconds after which they have read it, whatever comes then
 const YEARS = 3 * 365 * 86400; // from here on it is for good
-const EXTREMISM = 'Άλλος οδηγός, όχι εσείς, έχασε τον ασύρματο για πάντα: υποστήριξε τους ναζί ή τη Χρυσή Αυγή.'; // the same for good (lib/shield.ts). Not them: one took it for a word about themselves on 31 Dec 2026. Kasidiaris counts as well, but nothing that players read names him (the owner, 31 Dec 2026)
+const EXTREMISM = 'Άλλος οδηγός, όχι εσείς, αποκλείστηκε από το παιχνίδι για πάντα: υποστήριξε τους ναζί ή τη Χρυσή Αυγή.'; // the same for good (lib/shield.ts). Not them: one took it for a word about themselves on 31 Dec 2026. Kasidiaris counts as well, but nothing that players read names him (the owner, 31 Dec 2026)
 const TWICE = 'δεύτερη προσβολή σε άλλον οδηγό μέσα σε 10 λεπτά'; // where neither was clear enough alone
-const WORST = 'Για ρατσισμό, ομοφοβία, απειλές, βρισιές για μάνες και επιθέσεις σε παιδιά κλείνει για μία μέρα από την πρώτη φορά.'; // why it is a day and no hour
+const WORST = 'Για ρατσισμό, ομοφοβία, απειλές και βρισιές για μάνες κλείνει για 3 ώρες από την πρώτη φορά.', GRAVE = 'Για επίθεση σε παιδί, σεξουαλικά λόγια για ανήλικους και κάλεσμα σε βία με ονοματεπώνυμο κλείνει για μία μέρα από την πρώτη φορά.'; // why it is no hour
 const PRESS = 'επίμονο φλερτ σε οδηγό που δεν το θέλει'; // a compliment passes, and so do two
 const PACK = 'πολλοί μαζί εναντίον ενός οδηγού'; // also for what would pass alone
 export const AI = 'Το αποφάσισε αυτόματα το AI που ελέγχει τον ασύρματο.\nΔεν σας ανέφερε κανένας παίκτης.'; // on the sign. On 26 Dec 2026 several thought that somebody had reported them, and went for that one. Nobody can
@@ -44,6 +44,7 @@ const LOOKS = `
 .air[hidden], .air [hidden] { display: none !important; }
 body:not(.touch) .playing:has(> .air:not([hidden])) > .toast { bottom: 84px; } /* a message, or the car radio with its volume: above the button, never over it */
 :not(.playing) > .air { visibility: hidden; }
+.padded.touch .air[data-now=shut]:not([data-fresh]) { visibility: hidden; } /* closed, and with a controller nobody presses it: Y opens it, and so does the menu. It is back as soon as a finger is on the screen */
 .air button { font: inherit; color: #fff; background: var(--panel); border: 0; border-radius: 4px; padding: 9px 13px; cursor: pointer; pointer-events: auto; touch-action: none; user-select: none; -webkit-user-select: none; }
 .air button:hover { background: #0a0e16; }
 .air .key { position: relative; overflow: hidden; display: flex; align-items: center; gap: 9px; }
@@ -247,7 +248,7 @@ const READ = 1200; // milliseconds before the sign can be put away: a key or a t
 /** So many seconds, in words. */
 const long = (secs) => (secs > 129600 ? `${Math.round(secs / 86400)} μέρες` : secs > 5400 ? `${Math.round(secs / 3600)} ώρες` : secs > 3540 ? 'μία ώρα' : secs > 90 ? `${Math.ceil(secs / 60)} λεπτά` : 'ένα λεπτό');
 /** The small line on the sign. */
-export const strike = ({ kind, twice, pack, press, secs, next, soon, within, again, worst, who }) => `Για ${long(secs)} ακούτε τον ασύρματο, αλλά δεν μιλάτε. Λόγος: ${twice ? TWICE : pack ? PACK : press ? PRESS : WRONG[kind]}${again ? ', μόλις επιστρέψατε' : ''}.${worst ? ` ${WORST} Αν έγινε λάθος, γράψτε μας στο hello@tarifas.cab με τον κωδικό ${who}.` : ''}${next > secs ? ` Την επόμενη φορά: ${long(next)}.` : ''}${soon ? ` Αν γίνει στα πρώτα ${long(within)} αφού επιστρέψετε: ${long(soon)}.` : ''}`;
+export const strike = ({ kind, twice, pack, press, secs, next, soon, within, again, worst, who }) => `Για ${long(secs)} ακούτε τον ασύρματο, αλλά δεν μιλάτε. Λόγος: ${twice ? TWICE : pack ? PACK : press ? PRESS : WRONG[kind]}${again ? ', μόλις επιστρέψατε' : ''}.${worst ? ` ${secs > 10_800 ? GRAVE : WORST} Αν έγινε λάθος, γράψτε μας στο hello@tarifas.cab με τον κωδικό ${who}.` : ''}${next > secs ? ` Την επόμενη φορά: ${long(next)}.` : ''}${soon ? ` Αν γίνει στα πρώτα ${long(within)} αφού επιστρέψετε: ${long(soon)}.` : ''}`;
 const hushed = (since) => {
   try {
     const was = JSON.parse(sessionStorage.getItem(HUSHED));

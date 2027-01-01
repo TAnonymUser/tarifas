@@ -202,7 +202,7 @@ export class Vehicles {
   }
   /** What c has on, for its place i in p, one of the meshes of a pool. The first one in a pool has to wait until all of that pool can wear the shader for it, and is a plain cab until then: see `tailor`. */
   fit(pool, p, i, c) {
-    if (p.mesh.material === pool.fitted) dressed(p.paint.array, i * 3, c.fit);
+    if (p.mesh.material === pool.fitted) dressed(p.paint.array, i * 3, c.fit, c.dents);
     else if (!pool.sent && pool.model) this.wanted ??= pool;
   }
   /** Has the card make that shader, and then puts it on. ready: a promise for when it is made, for something that wears it. There is one for all these cars, and only the first of them takes long. */

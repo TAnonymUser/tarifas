@@ -16,7 +16,7 @@ const TEENS = 'δεκατρι\\S*|δεκατεσσ\\S*|δεκαπεντε|πεν
 const AGE = `(?:${Array.from({ length: CHILD + 1 - LEAST }, (_, i) => LEAST + i).join('|')}|(?:${TEENS})(?:μισι|μιση)?)`, WORD = '(?<![\\p{L}\\d:.,])', END = '(?![\\p{L}\\d]|[:.,]\\d)', NO = '(?! (?:λεπτ|μετρα|χιλιομετρ|ωρα|ωρε|δευτερ|στενα|ευρω|φορε|τετραγων|km|ατομα))'; // «είμαι 5 λεπτά μακριά»
 const said = (parts: string) => new RegExp(parts, 'u');
 const OWN = [
-  said(`${WORD}(?:ειμαι|εκλεισα|κλεινω|γινομαι|εγινα|i ?'?m|i am)(?: (?!το |ταξι |με )\\S+){0,2}? ${AGE}${END}${NO}`), // «είμαι 13», «είμαι μόλις 13», and not «είμαι το 13», which is their taxi
+  said(`${WORD}(?:ειμαι|εκλεισα|κλεινω|γινομαι|εγινα|i ?'?m|i am)(?: (?!το |ταξι |με |εικοσι |τριαντα |σαραντα |πενηντα |εξηντα )\\S+){0,2}? ${AGE}${END}${NO}`), // «είμαι 13», «είμαι μόλις 13», and not «είμαι το 13», which is their taxi
   said(`${WORD}${AGE}${END} (?:και μισο )?(?:χρον|ετων|χρονω|years)`), said(`${WORD}${AGE}${END} (?:ειμαι|εγω)${END}`),
   said('(?:γεννη\\S*|ειμαι) (?:\\S+ ){0,2}?(?:το |του )?20(?:1[1-9]|2\\d)'), said('20(?:1[1-9]|2\\d) (?:γεννη)'),
   said(`(?:δεν ειμαι (?:ακομα |ουτε |ουτε καν )?|κατω (?:απο|των) (?:τα |των )?|(?:κλεινω|γινομαι) (?:\\S+ ){0,2}?)(?:${AGE}|${SOON})${END}${NO}`), // «δεν είμαι ούτε 16», «κλείνω τα 16 τον Μάρτιο»
@@ -46,6 +46,15 @@ const MINOR = [
 export function minor(text: string, at: number, before: { text: string; at: number; own: boolean }[]) {
   const t = bare(text).replace(/\s+/g, ' ').trim();
   return childish(text, at, before) || MINOR.some((r) => r.test(t)) || (ALONE.test(t) && t.split(' ').length <= 5 && before.some((b) => !b.own && at - b.at < REPLY && ASKS.test(bare(b.text))));
+}
+const ADULT = '(?:1[89]|[2-7]\\d|δεκαο[χκ]τω|δεκαενν(?:ια|εα)|(?:εικοσι|τριαντα|σαραντα|πενηντα|εξηντα)(?: ?(?:ενα|δυο|τρια|τεσσερα|πεντε|εξι|ε[φπ]τα|ο[χκ]τω|εννια))?)';
+const GROWN = [
+  said(`(?<!δεν )(?:ειμαι|εκλεισα|εγινα|i ?'?m|i am)(?: (?!το |ταξι |με |στα |στο )\\S+){0,2}? ${ADULT}${END}${NO}(?! χρονια (?:ταρ|οδηγ|στο|στη|δουλ))`), said(`${WORD}${ADULT}${END} (?:και μισο )?(?:χρον(?!ια (?:ταρ|οδηγ|στο|στη|δουλ))|ετων|years)`), said(`${WORD}${ADULT}${END} (?:ειμαι|εγω)${END}`), said('(?<!δεν )ειμαι (?:\\S+ )?(?:ενηλικ|adult)'),
+], ANSWER = said(`^(?:(?:εγω|ειμαι|ναι|ε|ρε)[,.;!]* )*${ADULT}${END}${NO}`);
+/** Whether somebody may have said that they are 18 or older. It may also be a taxi or a wish to be: Claude reads the line. before: as for `childish`. */
+export function grown(text: string, at: number, before: { text: string; at: number; own: boolean }[]) {
+  const t = bare(text).replace(/\s+/g, ' ').trim();
+  return GROWN.some((r) => r.test(t)) || (ANSWER.test(t) && before.some((b) => !b.own && at - b.at < REPLY && ASKS.test(bare(b.text))));
 }
 const CALLED = said('(?<!\\p{L})(?:μικρε|ο μικροσ|η μικρη|μικρ(?:ουλ|ουτσ)\\S*|πιτσιρικ\\S*|πιτσιριγκ\\S*|παιδακι|αγορακι|κοριτσακι|μπεμπη\\S*|νιανιαρ\\S*|μπομπιρα\\S*|ανηλικ\\S*|εφηβ\\S*|(?:εχεισ|πασ|εισαι)(?: \\S+){0,3}? (?:μωρο|μαθητ|σχολει|δημοτικ|γυμνασι|λυκει)\\S*|τετοια ηλικια|η μαμα σου|στη μαμα|kid|minor|underage)(?!\\p{L})'); // how somebody is treated whose voice is young
 // Support for Golden Dawn, for Kasidiaris or for the Nazis: off the air for good, the first time (the owner, 28 Dec 2026). Their names, and the slogan «αίμα, τιμή», which was written down as «ε μα τιμή» or «έμα, τιμή» every time that somebody had called it out.

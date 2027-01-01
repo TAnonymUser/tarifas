@@ -8,7 +8,7 @@ import { spent } from '../world/photo.js';
 import { thrifty } from '../world/rings.js';
 import { U } from '../world/materials.js';
 import { buildBack } from './back.js';
-import { buildBody } from './body.js';
+import { buckle, buildBody } from './body.js';
 import { WIPE } from './glass.js';
 import { driver } from '../game/driver.js';
 import { BOTH } from '../game/flow.js';
@@ -524,6 +524,12 @@ export class Cabin {
     this.tmp = { v: V(), q: new THREE.Quaternion(), c: new THREE.Color() };
   }
 
+  /** The front has run into something, or has been put right: what one sees of that from the seat. Worked out once, on what is there anyway, so it costs nothing afterwards. */
+  crumple(on) {
+    if (on === !!this.crumpled) return;
+    this.crumpled = on;
+    this.scene.traverse((m) => m.isMesh && m.material === this.mat.paint && buckle(m.geometry, on));
+  }
   /** Whose hands are on the wheel. */
   dress(woman) {
     void this.hold.clothe(this.hands, woman);
