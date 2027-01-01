@@ -410,6 +410,11 @@ export class Hud {
   slow(on) {
     this.mn?.slow(on);
   }
+  /** The way to another browser of this phone (where.js), with all that they have here if there is a code for it, and not only with their pass: whoever went there began from nothing. */
+  takes(out) {
+    const move = this.moves?.code;
+    return move ? out.all(move) : out;
+  }
   /** The microphone gives no sound: a card with room for the bar that shows it. Null when it is over. shut: they close it themselves. out: the way to another browser that may have it, and whether their pass goes along. no: why this one gives none at all. */
   deaf(shut, out, no) {
     this.df?.remove();
@@ -419,7 +424,11 @@ export class Hud {
     const says = this.df.lastChild;
     says.textContent = no || (document.body.classList.contains('touch') ? 'Αν έχετε ακουστικά ή αυτοκίνητο στο Bluetooth, αποσυνδέστε τα.' : 'Δείτε αν είναι κλειστό, στο ίδιο, στο πληκτρολόγιο ή στις ρυθμίσεις ήχου.');
     if (out && !no) says.append(` Αλλιώς ανοίξτε το παιχνίδι ${out.name}${out.code ? ', το πάσο σας έρχεται μαζί' : ''}.`);
-    if (out) (this.df.appendChild(el('button', 'chrome', `Άνοιγμα ${out.name}${no ? ', με το πάσο σας' : ''}`)).onclick = () => (this.onUse?.('to browser'), leave(out, (how) => (says.textContent = how))));
+    if (out) {
+      const name = `Άνοιγμα ${out.name}`, b = this.df.appendChild(el('button', 'chrome', name + (no ? ', με το πάσο σας' : '')));
+      b.onclick = () => (this.onUse?.('to browser'), leave(this.takes(out), (how) => (says.textContent = how)));
+      void this.moves?.early((all) => (b.textContent = name + (all ? ', με ό,τι έχετε' : no ? ', με το πάσο σας' : '')));
+    }
     this.df.firstChild.onclick = () => (shut(), this.deaf(null));
     document.pointerLockElement && document.exitPointerLock(); // the mouse is needed here
     this.root.append(this.df);
