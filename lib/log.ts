@@ -109,7 +109,7 @@ export async function* everything(days: number): AsyncGenerator<string> {
 export async function counts(days: number) {
   const d = await db(), since = days ? sql`${usage.day} > ${today} - ${days}::int` : undefined, went = sql`starts_with(${usage.key}, ${MOVED})`;
   const [all, moved] = await Promise.all([
-    d.select().from(usage).where(and(sql`${usage.key} !~ '^(player|ip|login|paid|refund|hour|moved):'`, since)).orderBy(asc(usage.day)),
+    d.select().from(usage).where(and(sql`${usage.key} !~ '^(player|ip|login|paid|refund|hour|moved|sorry):'`, since)).orderBy(asc(usage.day)),
     d.select({ day: usage.day, times: sql<number>`sum(${usage.n})::int`, passes: sql<number>`count(*)::int` }).from(usage).where(and(went, since)).groupBy(usage.day), // the names of these open the pass, so only how many there are
   ]);
   return [...all, ...moved.flatMap(({ day, times, passes }) => [{ day, key: 'pass:moved', n: times }, { day, key: 'pass:moving', n: passes }])].sort((a, b) => (a.day < b.day ? -1 : a.day > b.day ? 1 : 0));

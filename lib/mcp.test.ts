@@ -104,7 +104,7 @@ test('whatever the panel does a tool does as well, and nobody can add to one wit
   assert.deepEqual(tools.map((t) => t.name).sort(), Object.keys(TOOLS).sort());
   for (const t of tools) {
     const { does, reads } = TOOLS[t.name];
-    if (t.name !== 'answer_instagram_message') // changes nothing in the game, so the panel has no button for it
+    if (!['answer_instagram_message', 'extend_passes'].includes(t.name)) // the first changes nothing in the game, and the second is for a bad evening: the panel has no button for them
       assert.deepEqual([!!does, t.annotations!.readOnlyHint, t.annotations!.title], [!reads, !!reads, t.title], t.name); // what changes nothing says so, and what stands for an action changes something
     assert.ok(t.name.length <= 64 && t.description!.length > 60 && t.inputSchema.additionalProperties === false, t.name);
   }
@@ -576,6 +576,9 @@ test('what drivers said on the radio, and what came of it', async () => {
   const { passes: [given], pass: now, paid_euros } = await good('get_player', { driver: '11111111' });
   assert.deepEqual([given.kind, given.hours, given.not_told_yet, now.kind, paid_euros, (await d.select().from(s.passes)).length - before], ['gift', 168, true, 'gift', 0, 1]);
   await d.delete(s.passes).where(eq(s.passes.playerId, YOU));
+  const fault = { name: 'a-fault', from: '2026-01-01 10:00', to: '2026-01-01 11:00', hours: 3 };
+  assert.deepEqual(await good('extend_passes', fault), { changed: false, players: 0, of_them_with_a_pass_that_had_ended: 0, had_it_before: 0, letters: { waiting: 0, on_the_way: 0, sent: 0, failed: 0, left_out: 0 } });
+  await bad('extend_passes', { ...fault, to: '2026-01-01 09:00' }, /μετά την αρχή/), await bad('extend_passes', { ...fault, subject: 'Συγγνώμη' }, /και κείμενο/), await bad('extend_passes', { ...fault, from: 'χθες' }, /Η ώρα/);
   assert.match((await good('give_things', { driver: '11111111', things: ['gps'] })).ok, /^GPS:/), assert.match((await good('give_things', { driver: '11111111', things: ['gps', 'brakes'] })).ok, /^Φρένα:/), await bad('give_things', { driver: '11111111', things: ['gps', 'brakes'] }, /Τα έχει ήδη/);
   assert.deepEqual([(await good('get_player', { driver: '11111111' })).in_the_cab, JSON.parse((await d.select().from(s.saves).where(whose))[0].items.tarifas).money], [['brakes', 'gps'], 87.4]);
   assert.match((await good('give_things', { driver: '11111111', things: ['patatoulis'] })).ok, /^Αυτοκόλλητο Πατατούλης:/), assert.ok((await good('get_player', { driver: '11111111' })).in_the_cab.includes('patatoulis'));
