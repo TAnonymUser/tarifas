@@ -69,7 +69,7 @@ export class Hud {
     this.jb = el('div', 'job'); // the passenger's note: where to, the way out for them, and the button for the lost
     this.ar = el('div', 'arrow', '<canvas aria-hidden="true"></canvas><p><span><b></b><canvas aria-hidden="true"></canvas></span><i></i></p>');
     this.note = el('button', 'note');
-    this.new = el('button', 'new', `${cap('up', 'T')}<svg viewBox="0 0 100 100" aria-hidden="true"><path d="${ARROW}"/></svg><span><b>Πού στρίβω;</b><i>μισή κούρσα</i><i></i></span>`);
+    this.new = el('button', 'new', `${cap('up', 'T')}<svg viewBox="0 0 100 100" aria-hidden="true"><path d="${ARROW}"/></svg><span><b>Πού στρίβω;</b><i>μισή κούρσα</i></span>`);
     this.ch = el('div', 'choices');
     this.plate = el('div', 'plate');
     this.fl = el('div', 'flag', '<i>Ταξί!</i>');
@@ -152,16 +152,13 @@ export class Hud {
     this.mn?.talks(can);
   }
   /** Where the passenger wants to go, on a sticky note, with the button for the lost. */
-  job(dest, lost, free, extra, left = Infinity) {
+  job(dest, lost, free, extra) {
     this.jb.classList.toggle('on', !!dest);
     if (!dest) return;
     this.note.innerHTML = `<b>${esc(bare(dest.el))}</b>`;
     if (extra) this.promise(extra);
     this.new.hidden = !lost;
-    const [costs, more] = this.new.querySelectorAll('i'), none = !free && !left;
-    this.new.classList.toggle('none', none);
-    costs.textContent = free ? 'δωρεάν στην πρώτη' : none ? 'μόνο με GPS' : 'μισή κούρσα';
-    more.textContent = free || none || left === Infinity ? '' : left > 1 ? `μένουν ${left}` : 'μένει 1';
+    this.new.querySelector('i').textContent = free ? 'δωρεάν στην πρώτη' : 'μισή κούρσα';
   }
   /** What the passenger pays on top of everything, on their note. */
   promise(extra) {

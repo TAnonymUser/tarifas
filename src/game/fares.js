@@ -6,7 +6,6 @@ import { Answers } from './answers.js';
 import { bought, RIGGED } from './bought.js';
 import { garage } from './garage.js';
 import { Lead } from './gps.js';
-import { MOST as HELPS, help, helps } from './helps.js';
 import { deeds } from './deeds.js';
 import { called } from './driver.js';
 import { walk } from '../actors/gait.js';
@@ -885,7 +884,7 @@ export class Fares {
     soon([dest.ask, ...(hello ? [hello] : []), ...first]);
     this.talk.streets(p.voice).then(() => soon(first)); // the same with the names of the streets
     if (this.ride.first && plan && !was && !host) this.queue.push(Object.assign([], { 3: true, way: () => this.unasked() }));
-    hud.job(dest, !was?.arrow && !bought.guided, this.ride.first, was?.extra, helps());
+    hud.job(dest, !was?.arrow && !bought.guided, this.ride.first, was?.extra);
     if (host && !was) this.arrow(true); // from the first metre on, and nobody has to listen for the turns
     hud.prompt('');
     const from = (this.ride.start = was?.start || { x: car.x, z: car.z });
@@ -1149,11 +1148,10 @@ export class Fares {
   price(R) {
     return R.lead || R.asks < this.level.free ? 0 : Math.max(0, Math.min(this.level.cost, MOST - R.help));
   }
-  /** The button for the lost: a sign over the road with the next turn, until the cab gets there, for half the fare. On the first ride it is free, and comes by itself after a wrong turn. given: it did. After that so many times in all, see helps.js. */
+  /** The button for the lost: a sign over the road with the next turn, until the cab gets there, for half the fare. On the first ride it is free, and comes by itself after a wrong turn. given: it did. As often as they like: five times was the most until 1 January 2027 (the owner's word), but half a ride is price enough. */
   arrow(given = false) {
     const R = this.ride;
     if (this.state !== 'ride' || R.arrow || (bought.guided && !given)) return; // nobody pays half a ride for what the GPS says anyway
-    if (!given && !R.first && !help()) return this.g.hud.toast(`Ζητήσατε οδηγίες και τις ${HELPS} φορές. Τόσες έχετε συνολικά, και με πάσο. Με GPS δεν έχει όριο: το πουλάνε τα γκαράζ, με λεφτά του παιχνιδιού.`, 9);
     R.arrow = true;
     R.given = given;
     this.g.record.note('arrow', { ...(given && { given }), t: Math.round(R.t), left: Math.round(R.left) });
@@ -1185,7 +1183,7 @@ export class Fares {
   /** The GPS has gone off, or on: only without it is there an arrow to pay for. */
   guided() {
     const R = this.ride;
-    if (this.state === 'ride' && !R.arrow) this.g.hud.job(R.dest, !bought.guided, R.first, R.extra || this.refusal.offer, helps());
+    if (this.state === 'ride' && !R.arrow) this.g.hud.job(R.dest, !bought.guided, R.first, R.extra || this.refusal.offer);
   }
   /** What is written over the road, once the camera has turned. */
   point(camera) {
