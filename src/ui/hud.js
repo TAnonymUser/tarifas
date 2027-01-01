@@ -25,6 +25,7 @@ const BROKEN = {
   lost: 'Η συσκευή σας κουράστηκε και πήρε πίσω τα γραφικά. Μείνετε εδώ: γυρίζουν μόνα τους σε λίγο, και κρατάμε τη θέση σας.',
   none: 'Το κινητό σας δεν δίνει γραφικά σε αυτή τη σελίδα. Κλείστε τελείως την εφαρμογή που τη δείχνει, και από τις πρόσφατες, και ξαναμπείτε.',
   shy: 'Ο browser κρύβει από τις σελίδες τι μπορεί η κάρτα γραφικών σας, για να μη σας αναγνωρίζουν. Με όσο μένει, η πόλη δεν ζωγραφίζεται. Παίξτε από άλλον browser, ή κλείστε το privacy.resistFingerprinting στη σελίδα about:config.',
+  console: 'Ο browser του Xbox δίνει σε κάθε σελίδα λιγότερη μνήμη από όση θέλει η πόλη, και το παιχνίδι κλείνει μόνο του. Παίξτε από υπολογιστή ή κινητό.',
   net: 'Η πόλη δεν φορτώνει. Δείτε αν έχετε σύνδεση και ξαναδοκιμάστε.',
 };
 /** Where the way to the switch is known. to: its address. */
@@ -112,10 +113,10 @@ export class Hud {
     this.tk.querySelector('kbd').textContent = key;
     this.tk.querySelector('.hold b').innerHTML = say;
   }
-  /** In the same place, for somebody whom no passenger hears: what it takes, and one press opens the page about it (game/shop.js). price: null when the moment is over, asked: the passenger has just brought something up. */
-  offers(price, asked) {
+  /** In the same place, for somebody whom no passenger hears: what it takes, and one press opens the page about it (game/shop.js). price: null when the moment is over, asked: the passenger has just brought something up. again: they have a pass, and have had all of its answers. */
+  offers(price, asked, again) {
     this.mic(price ? 'pass' : null, 'Enter');
-    if (price) this.tk.querySelector('.hold b').innerHTML = `${asked ? 'Απαντήστε' : 'Μιλήστε'} με πάσο, από ${price}`;
+    if (price) this.tk.querySelector('.hold b').innerHTML = `${asked ? 'Απαντήστε' : 'Μιλήστε'} με ${again ? 'νέο ' : ''}πάσο, από ${price}`;
   }
   /** What there is to buy with the Enter key, and how it is counted: whatever says so on the page at this moment. Null for nothing.
       Whoever has shut that page at once twice in this shift gets the price in the button first, and only the next press opens it: some opened it by mistake ten times. The small button on a phone does the same, since it has no words of its own. */
@@ -420,7 +421,7 @@ export class Hud {
   /** The game cannot go on. why: too much for the machine, not even the lightest way, or no 3D graphics at all or a browser that hides what the card can do, or no city. */
   broken(why = 'much') {
     // The page may be loaded again as often as one likes, it stays without the card until the whole browser starts anew: on 25 Dec 2026 somebody tried twelve times in ten minutes
-    const how = why === 'flat' && SYSTEM, b = el('div', 'broken', how ? FLAT(how) : `<p>${BROKEN[why]}</p><button class="go">Ξανά</button>`), press = b.querySelector('button');
+    const how = why === 'flat' && SYSTEM, b = el('div', 'broken', how ? FLAT(how) : `<p>${BROKEN[why]}</p>${why === 'console' ? '' : '<button class="go">Ξανά</button>'}`), press = b.querySelector('button');
     if (press) press.onclick = how ? async () => (press.lastChild.textContent = (await navigator.clipboard?.writeText(how).then(() => true, () => false)) ? 'Αντιγράφηκε' : 'Γράψτε την εσείς') : () => location.reload();
     this.root.append(b);
   }

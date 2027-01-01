@@ -488,12 +488,12 @@ test('nobody has the wireless on, or hears it in the queue or on the menu, befor
 test('a strike says for how long, what it was for and what the next one brings', () => {
   const said = [], signs = [], w = { drop() {}, scold: (text) => signs.push(text), g: { record: { use() {} }, hud: { toast: (text) => said.push(text) } } };
   w.hear = Wireless.prototype.hear;
-  for (const [secs, next, more] of [[3600, 43200], [43200, 86400], [86400, 86400], [3600, 43200, { soon: 86400, within: 120 }], [86400, 86400, { again: true }]]) w.hear({ t: 'quiet', secs, next, kind: 'attack', ...more });
+  for (const [secs, next, more] of [[3600, 10800], [10800, 86400], [86400, 86400], [3600, 10800, { soon: 86400, within: 120 }], [86400, 86400, { again: true }]]) w.hear({ t: 'quiet', secs, next, kind: 'attack', ...more });
   assert.deepEqual([signs, said], [[
-    'Για μία ώρα ακούτε τον ασύρματο, αλλά δεν μιλάτε. Λόγος: προσβολή ή επίθεση σε άλλον παίκτη. Την επόμενη φορά: 12 ώρες.',
-    'Για 12 ώρες ακούτε τον ασύρματο, αλλά δεν μιλάτε. Λόγος: προσβολή ή επίθεση σε άλλον παίκτη. Την επόμενη φορά: 24 ώρες.',
+    'Για μία ώρα ακούτε τον ασύρματο, αλλά δεν μιλάτε. Λόγος: προσβολή ή επίθεση σε άλλον παίκτη. Την επόμενη φορά: 3 ώρες.',
+    'Για 3 ώρες ακούτε τον ασύρματο, αλλά δεν μιλάτε. Λόγος: προσβολή ή επίθεση σε άλλον παίκτη. Την επόμενη φορά: 24 ώρες.',
     'Για 24 ώρες ακούτε τον ασύρματο, αλλά δεν μιλάτε. Λόγος: προσβολή ή επίθεση σε άλλον παίκτη.',
-    'Για μία ώρα ακούτε τον ασύρματο, αλλά δεν μιλάτε. Λόγος: προσβολή ή επίθεση σε άλλον παίκτη. Την επόμενη φορά: 12 ώρες. Αν γίνει στα πρώτα 2 λεπτά αφού επιστρέψετε: 24 ώρες.',
+    'Για μία ώρα ακούτε τον ασύρματο, αλλά δεν μιλάτε. Λόγος: προσβολή ή επίθεση σε άλλον παίκτη. Την επόμενη φορά: 3 ώρες. Αν γίνει στα πρώτα 2 λεπτά αφού επιστρέψετε: 24 ώρες.',
     'Για 24 ώρες ακούτε τον ασύρματο, αλλά δεν μιλάτε. Λόγος: προσβολή ή επίθεση σε άλλον παίκτη, μόλις επιστρέψατε.',
   ], []]);
   const kinds = readFileSync(new URL('../../lib/talk/referee.ts', import.meta.url), 'utf8').match(/enum: \['none', ([^\]]+)\]/)[1].match(/\w+/g);
@@ -504,8 +504,9 @@ test('a strike says for how long, what it was for and what the next one brings',
   assert.match(signs[0], /Λόγος: πολλοί μαζί εναντίον ενός οδηγού\. Την/);
   signs.length = 0, w.hear({ t: 'quiet', secs: 300, next: 3600, kind: 'attack', press: true });
   assert.match(signs[0], /Λόγος: επίμονο φλερτ σε οδηγό που δεν το θέλει\. Την/);
-  signs.length = 0, w.hear({ t: 'quiet', secs: 86400, next: 86400, kind: 'hate', worst: true, who: 'ab12cd34' });
-  assert.match(signs[0], /^Για 24 ώρες .+ Λόγος: μίσος για ανθρώπους\. Για ρατσισμό, .+ μία μέρα από την πρώτη φορά\. Αν έγινε λάθος, .+ hello@tarifas\.cab με τον κωδικό ab12cd34\.$/);
+  signs.length = 0, w.hear({ t: 'quiet', secs: 10800, next: 10800, kind: 'hate', worst: true, who: 'ab12cd34' }), w.hear({ t: 'quiet', secs: 86400, next: 86400, kind: 'filth', worst: true, who: 'ab12cd34' });
+  assert.match(signs[0], /^Για 3 ώρες .+ Λόγος: μίσος για ανθρώπους\. Για ρατσισμό, .+ για 3 ώρες από την πρώτη φορά\. Αν έγινε λάθος, .+ hello@tarifas\.cab με τον κωδικό ab12cd34\.$/);
+  assert.match(signs[1], /^Για 24 ώρες .+ Για επίθεση σε παιδί, .+ μία μέρα από την πρώτη φορά\. Αν έγινε λάθος, /);
   w.hear({ t: 'quiet', secs: 7 * 86400 }), w.hear({ t: 'quiet', secs: 86400 }), w.hear({ t: 'quiet', secs: 600 });
   assert.deepEqual(said.map((s) => s.match(/για ([^.]+)\./)[1]), ['7 μέρες', '24 ώρες', '10 λεπτά']);
   w.hear({ t: 'quiet', secs: 600, mutes: true });
@@ -555,7 +556,7 @@ test('whoever has spoken for Golden Dawn, Kasidiaris or the Nazis reads once tha
   assert.doesNotMatch([...signs[0], ...said].join(' '), /Κασιδιάρη/), assert.match(signs[0].join(' '), /ναζί.*Χρυσή Αυγή.*εξτρεμισμός.*ποτέ\..*hello@tarifas\.cab με τον κωδικό 1a2b3c4d\. .*εξτρεμισμό$/), assert.match(said[0], /για πάντα.*εξτρεμισμό/);
   w.cut('extreme'), w.on = false, w.cut('extreme');
   assert.equal(said.length, 2), assert.deepEqual(used, ['air cut']);
-  assert.match(said[1], /^Ασύρματος: .*εξτρεμισμό.*ναζί.*Χρυσή Αυγή\.$/), assert.doesNotMatch(said[1], /Κασιδιάρη/);
+  assert.match(said[1], /^Άλλος οδηγός, όχι εσείς, .*για πάντα: .*ναζί.*Χρυσή Αυγή\.$/), assert.doesNotMatch(said[1], /Κασιδιάρη/);
 });
 test('whoever has said that they are a child reads kind words, and the wireless closes until they say once more that they are an adult', () => {
   const real = globalThis.localStorage, kept = {}, signs = [], tuned = [];

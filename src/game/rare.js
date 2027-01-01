@@ -123,7 +123,7 @@ export class Rare {
   /** Says on the screen, from the door on, that this one is an advert, and whose. */
   sign(R) {
     clearTimeout(this.signs);
-    this.f.g.hud.sponsor?.(R.rare?.ad ?? null, () => this.f.g.record.visit(R));
+    this.f.g.hud.sponsor?.(R.rare?.ad ?? null, () => this.f.g.record.opened(R));
   }
   /** They are out. Whoever wants to know more has a moment for it now. */
   left(R) {

@@ -56,6 +56,7 @@ import { fronts as doors, numbers, plate } from './numbers.js';
 import { skips } from './skips.js';
 import { renamed } from './renamed.js';
 import { trade as sold } from './trade.js';
+import { OVER_LIGHTS, turnSigns } from './turn-signs.js';
 import { kept as reserved } from '../game/bays.js';
 import { aside } from '../street/late.js';
 import { PICTURES, within, beside, kept, forsaken, homely, aloof, works, flats, lived, rooftop, sideWalls, scaffold, recess, church } from './houses.js';
@@ -102,6 +103,7 @@ async function load(i, j, from = 'map') {
     arrows(c, c.ox, c.oz);
     if (!LIST) streets.lines(c, c.ox, c.oz), isles.tend(c, i, j), edges.edges(c);
     last(c, c.ox, c.oz);
+    turnSigns(c, i, j);
     front(c, i, j);
     if (c.s.cars) c.s.cars = c.s.cars.constructor.from(roomy(c.s.cars, c.ox, c.oz)); // no bins either where a car would shut a bend
     kerbs.settle(c, GROUND.shut, skipped); // last: it takes the place of cars and bins that others may still have taken away
@@ -1353,9 +1355,9 @@ function signsMesh(c, ox, oz, P, shops) {
   for (const b of eachBuilding(c)) if (b.portrait) portrait.write(b, want, flat, (x, z) => upon(c, ['asphalt'], x, z));
   // traffic signs: on thin posts by the kerb, facing whoever comes along
   const back = () => want('back', 8, 8, (g) => ((g.fillStyle = '#8d9193'), g.fillRect(0, 0, 8, 8)));
-  for (const [sx, sz, a, on] of c.traffic || []) {
-    const x = sx * Q, z = sz * Q, u = Math.cos(a / 1000), v = Math.sin(a / 1000), r = [-v, u], f = [-u, -v], y = H(ox + x, oz + z) + KERB, away = [v, -u];
-    const plate = (j, h, hw, hh, pts, lit) => flat(j, x + f[0] * 0.045, h, z + f[1] * 0.045, r, hw, hh, lit, pts), rear = (h, hw, hh, pts) => flat(back(), x + f[0] * 0.038, h, z + f[1] * 0.038, away, hw, hh, 0, pts);
+  for (const [sx, sz, a, on, above] of c.traffic || []) {
+    const x = sx * Q, z = sz * Q, u = Math.cos(a / 1000), v = Math.sin(a / 1000), r = [-v, u], f = [-u, -v], y = H(ox + x, oz + z) + KERB, away = [v, -u], gap = above ? 0.115 : 0.045; // the post of a light with an arm is thicker
+    const plate = (j, h, hw, hh, pts, lit) => flat(j, x + f[0] * gap, h, z + f[1] * gap, r, hw, hh, lit, pts), rear = (h, hw, hh, pts) => flat(back(), x + f[0] * (gap - 0.007), h, z + f[1] * (gap - 0.007), away, hw, hh, 0, pts);
     if (on[0][0] === 10) {
       const over = hangs(ox + x, oz + z), all = says(ox + x, oz + z, on[0][1]);
       if (over) {
@@ -1376,14 +1378,15 @@ function signsMesh(c, ox, oz, P, shops) {
       plate(want('end', 300, 170, (g) => paintEnd(g, 300, 170)), h, hw, hh, SQUARE, SHEET), rear(h, hw, hh, SQUARE);
       continue;
     }
-    let top = y + 2.95 + 0.08 * rnd(sx, sz, 3);
+    let top = y + (above ? OVER_LIGHTS + on.reduce((h, [kind]) => h + 2 * PLATES[kind][1] + 0.04, 0) : 2.95 + 0.08 * rnd(sx, sz, 3));
     const foot = top;
     for (const [kind, value] of on) {
       const [pts, hw] = PLATES[kind], hh = hw;
       plate(want('t' + kind + (value || ''), 80, 80, (g) => paintPlate(g, 80, kind, value)), top - hh, hw, hh, pts, SHEET), rear(top - hh, hw, hh, pts);
       top -= hh * 2 + 0.04;
     }
-    P.box([x, y - 0.1, z], r, f, 0.026, 0.026, foot - y + 0.05, L.plain, 0x83888b);
+    const from = above ? OVER_LIGHTS - 0.2 : -0.1; // the light has a post already, which mostly ends below them
+    P.box([x, y + from, z], r, f, 0.026, 0.026, foot - y - 0.05 - from, L.plain, 0x83888b);
   }
   if (!jobs.length) return null;
   // the tallest first, side by side in rows

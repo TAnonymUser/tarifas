@@ -158,6 +158,7 @@ export class Fares {
     this.lately = JSON.parse(localStorage.getItem(LATELY) || '[]'); // where the last passengers went, newest last
     this.known = [...game.nav.places.famous.filter((f) => !unrecorded(f[1])).map((f) => [f[0].split(',')[0], f[1], f[2] / 10, f[3] / 10]), ...EXTRA];
     this.ways = new Way(game.nav, this.known, game.city);
+    this.signs();
     this.tape = new Tape();
     this.led = drawn('onward'); // see `second`
     this.pours = drawn('taste'); // see taste() in talk.js
@@ -1155,16 +1156,23 @@ export class Fares {
   leads(R, dt) {
     if (!R.arrow) return;
     if (!this.lead) {
-      const lead = (this.lead = new Lead(this.g));
-      // the turns that a sign forbids, for who has no GPS that knows them already. Without them the way is one that every passenger would give
-      if (!this.ways.bans) ROADS.bans().then(({ BANS }) => {
-        lead.heed(BANS);
-        const now = this.ride;
-        if (now) now.plan = null;
-        if (now?.lead && now.next) { const w = this.way(now); if (w) this.follow(now, w); }
-      }).catch(() => {});
+      this.lead = new Lead(this.g);
+      this.signs(); // once more, if they did not come when the page was opened
     }
     this.lead.update(dt);
+  }
+  /** The turns that a sign forbids, so that no passenger asks for one. They are a file of their own and come after the city does: who is asked before that gives a way without them. */
+  async signs() {
+    const { ways } = this;
+    if (ways.bans) return;
+    const { BANS } = await ROADS.bans().catch(() => ({}));
+    if (!BANS || ways.bans) return; // a GPS may have brought them meanwhile
+    if (this.lead) this.lead.heed(BANS);
+    else ways.heed(BANS);
+    const R = this.ride;
+    if (!R) return;
+    R.plan = ways.plan(this.g.car, R.dest) || R.plan;
+    if (R.lead && R.next) this.follow(R, R.plan);
   }
   /** The GPS has gone off, or on: only without it is there an arrow to pay for. */
   guided() {

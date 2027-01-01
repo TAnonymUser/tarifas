@@ -36,7 +36,7 @@ const SHOWN = 9;
 /** The voices of the passengers: how long the credits last, in a word and a line. */
 function voice(c: Left, now: number): { is: string; more: string; look?: 'amber' | 'bad' } {
   if (c.at === undefined) return { is: '–', more: c.trouble ? 'οι μονάδες δεν διαβάζονται' : 'δεν έχουν μετρηθεί ακόμα' };
-  if (c.left === 0) return { is: 'Τελείωσαν', more: `καινούργιες μονάδες στις ${date(c.until!, { day: 'numeric', month: 'long' })}`, look: 'bad' };
+  if (c.left === 0) return { is: 'Τελείωσαν', more: `καινούργιες μονάδες στις ${date(c.until!, { day: 'numeric', month: 'long' })}`, look: 'amber' };
   if (c.gone && c.gone < c.until!) return { is: c.gone - now < DAY ? long((c.gone - now) / 1000) : `${n1(Math.round((c.gone - now) / DAY))} μέρες`, more: 'ως εκεί φτάνουν οι μονάδες', look: 'amber' };
   return { is: c.left === null ? 'Όσες θέλει' : `${n1(Math.round(c.left / 1000))} χιλ.`, more: `μονάδες, καινούργιες στις ${date(c.until!, { day: 'numeric', month: 'long' })}` };
 }
@@ -47,9 +47,9 @@ function Heeded({ h, now }: { h: Heed; now: number }) {
   if (h.what === 'spent') return line('bad', WHERE[h.of], h.of === 'claude' ? 'Χωρίς έλεγχο' : 'Ασύρματος', `Τελείωσαν τα χρήματα στην ${AT[h.of]}, από τις ${clock(h.since)}.`, `${MEANS[h.of]} Τελευταία άρνηση στις ${clock(h.last)}.`);
   if (h.what === 'voice') {
     const c = h.credits, fresh = c.until ? `Οι καινούργιες μονάδες έρχονται στις ${date(c.until, { day: 'numeric', month: 'long' })}.` : '';
-    return line(c.left === 0 ? 'bad' : '', '/admin/system', 'Σύστημα',
-      c.left === 0 ? 'Οι μονάδες για τη φωνή των πελατών τελείωσαν.' : c.gone && c.until && c.gone < c.until ? `Η φωνή των πελατών τελειώνει περίπου ${date(c.gone, { weekday: 'long', day: 'numeric', month: 'long' })}.` : c.trouble ? 'Οι μονάδες της φωνής δεν διαβάζονται εδώ και πάνω από μία μέρα.' : `Από τις μονάδες της φωνής μένει το ${full(c.left || 0, c.of || 0)}%.`,
-      <>{fresh} Όταν τελειώσουν, κανένας πελάτης δεν απαντάει και κανένα πάσο δεν πουλιέται.</>);
+    return line('', '/admin/system', 'Σύστημα',
+      c.left === 0 ? 'Οι μονάδες του προγράμματος για τη φωνή των πελατών τελείωσαν.' : c.gone && c.until && c.gone < c.until ? `Οι μονάδες του προγράμματος για τη φωνή των πελατών τελειώνουν περίπου ${date(c.gone, { weekday: 'long', day: 'numeric', month: 'long' })}.` : c.trouble ? 'Οι μονάδες της φωνής δεν διαβάζονται εδώ και πάνω από μία μέρα.' : `Από τις μονάδες της φωνής μένει το ${full(c.left || 0, c.of || 0)}%.`,
+      <>{fresh} Χωρίς αυτές, η φωνή συνεχίζει με όσα χρήματα έχει ο λογαριασμός στην ElevenLabs. Αν δεν έχει, κανένας πελάτης δεν απαντάει και κανένα πάσο δεν πουλιέται.</>);
   }
   if (h.what === 'payments') return line('bad', '/admin/money/prices', 'Τιμές', 'Οι πληρωμές είναι κλειστές.', 'Λείπουν τα κλειδιά του Stripe, οπότε κανένα πάσο δεν πουλιέται.');
   if (h.what === 'city') return line('bad', `/admin/city/${h.city}`, SIGNS[h.city].is, `Ο διακομιστής της πόλης ${SIGNS[h.city].is} δεν απαντάει.`, 'Όσοι οδηγούν εκεί δεν βλέπουν ο ένας τον άλλον, και δεν ξέρουμε πόσοι περιμένουν.');
