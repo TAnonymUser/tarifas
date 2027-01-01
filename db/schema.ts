@@ -44,6 +44,7 @@ export const sessions = pgTable('sessions', {
   playerId: uuid('player_id').notNull().references(() => players.id, { onDelete: 'cascade' }),
   startedAt: now('started_at'),
   seenAt: now('seen_at'),
+  droveAt: timestamp('drove_at', { withTimezone: true }), // when they last really drove. seen_at also moves when a tab that was left open is closed the next morning. null: never, or from before 1 Jan 2027, and then the shift counts for the day it began
   seconds: integer().notNull().default(0), // of actual play: the page in view and somebody driving
   her: integer(), // of those, how many with a ταξιτζού at the wheel (src/game/driver.js). null: from before 29 Dec 2026, when nobody asked
   km: real().notNull().default(0),
@@ -58,7 +59,7 @@ export const sessions = pgTable('sessions', {
   x: integer(), // where the cab is in it, in metres east and south of its middle
   z: integer(),
   visit: uuid(), // finds its notes in `logs`
-}, (t) => [index('sessions_player').on(t.playerId), index('sessions_started').on(t.startedAt), index('sessions_seen').on(t.seenAt), index('sessions_visit').on(t.visit)]);
+}, (t) => [index('sessions_player').on(t.playerId), index('sessions_started').on(t.startedAt), index('sessions_seen').on(t.seenAt), index('sessions_drove').on(t.droveAt), index('sessions_visit').on(t.visit)]);
 
 export type Line = { who: 'd' | 'p'; text: string; prompt?: string };
 
@@ -649,6 +650,18 @@ export const saves = pgTable('saves', {
   createdAt: now('created_at'),
   savedAt: now('saved_at'),
 }, (t) => [index('saves_v').on(t.v)]);
+
+/** A cab of one's own (lib/deeds.ts): bought once, and theirs for good. */
+export const deeds = pgTable('deeds', {
+  playerId: uuid('player_id').primaryKey().references(() => players.id, { onDelete: 'cascade' }),
+  plate: text().notNull().unique(), // in Latin letters, TAE-1358. No two in all cities have the same
+  city: city(), // where it was bought
+  text: text().notNull().default(''), // on its doors, once it has been checked. What was refused is not kept
+  shut: boolean().notNull().default(false), // an admin has taken a text off, and until they allow it again nothing new can be written
+  tries: integer().notNull().default(0), // how many texts were handed in since then
+  triesAt: timestamp('tries_at', { withTimezone: true }),
+  at: now('at'),
+});
 
 /** Who went on driving into others, and what came of it: see lib/rams.ts. Not tied to `players`, like `addresses`. They are deleted after 30 days. */
 export const rammings = pgTable('rammings', {
