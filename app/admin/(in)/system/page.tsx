@@ -77,13 +77,13 @@ export default async function Page({ searchParams }: PageProps<'/admin/system'>)
           <Link className="tile" href="/admin/money/prices"><span>Πληρωμές</span><b className={sells() ? undefined : 'bad'}>{sells() ? 'Ανοιχτές' : 'Κλειστές'}</b><small>{sells() ? `Stripe, με ${testing() ? 'δοκιμαστικό' : 'αληθινό'} κλειδί` : 'λείπουν τα κλειδιά της Stripe'}</small></Link>
         </div>
         <section className={slow === null ? undefined : 'warn'}>
-          <header><h2>Πόσο αργούν οι φωνές</h2><span className="soft">απαντήσεις που άργησαν πάνω από 2 δευτ. ή δεν ακούστηκαν, {name[2]}, ανά {name[3]}</span></header>
+          <header><h2>Πόσο αργούν οι φωνές</h2><span className="soft">απαντήσεις που οι οδηγοί άκουσαν πάνω από 2 δευτ. αργότερα, {name[2]}, ανά {name[3]}</span></header>
           <p className="lead">
             {slow !== null && <><b>Αργούν από {lastly(slow, now)}.</b> </>}
-            {spoke.n ? <>Το τελευταίο τέταρτο <span className={slow === null ? undefined : 'bad'}>άργησε το {percent(spoke.late)}</span> από {n1(spoke.n)} και κόπηκε στη μέση το {percent(spoke.broke)}. Από την τελευταία λέξη ως τη φωνή περνούν {spoke.wait === null ? '–' : `${n1(Math.round(spoke.wait / 100) / 10)} δευτ.`} κατά μέσο όρο.{spoke.refused > 0 && ` Η ElevenLabs δεν δέχτηκε ${n1(spoke.refused)}.`}</> : 'Το τελευταίο τέταρτο κανένας πελάτης δεν μίλησε ζωντανά.'}
+            {spoke.heard ? <>Το τελευταίο τέταρτο <span className={slow === null ? undefined : 'bad'}>άργησε το {percent(spoke.behind)}</span> από {n1(spoke.heard)} και κόπηκε στη μέση το {percent(spoke.torn)}. Από την πρώτη λέξη ως τη φωνή περνούν {spoke.lag === null ? '–' : `${n1(Math.round(spoke.lag / 100) / 10)} δευτ.`} κατά μέσο όρο.</> : 'Το τελευταίο τέταρτο κανένας οδηγός δεν άκουσε ζωντανή φωνή.'}{spoke.n > 0 && <> Από την ElevenLabs ως εμάς άργησε ή δεν ήρθε το {percent(spoke.late)} από {n1(spoke.n)}.{spoke.refused > 0 && ` Δεν δέχτηκε ${n1(spoke.refused)}.`}</>}
           </p>
-          {voices.length > 0 && <Columns kind="thin" tall={150} wide={14} unit={(v) => `${n1(v)}%`} lines={2} limit={10} ends={[0, 1, 2, 3, 4].map((i) => { const t = voices[Math.round((i * (voices.length - 1)) / 4)].from; return at(t, back > 1 ? DAY : CLOCK); })} data={voices.map((v) => ({ at: when(v.from), n: v.late === null ? null : Math.round(v.late * 1000) / 10, more: `από ${n1(v.n)}, κόπηκε το ${percent(v.broke)}` }))} />}
-          <p className="under">Τις φωνές τις στέλνει η ElevenLabs. Όταν αργεί ή κόβεται πάνω από το 10% μέσα σε 5 λεπτά, έρχεται ένα γράμμα στον πρώτο διαχειριστή.</p>
+          {voices.length > 0 && <Columns kind="thin" tall={150} wide={14} unit={(v) => `${n1(v)}%`} lines={2} limit={10} ends={[0, 1, 2, 3, 4].map((i) => { const t = voices[Math.round((i * (voices.length - 1)) / 4)].from; return at(t, back > 1 ? DAY : CLOCK); })} data={voices.map((v) => ({ at: when(v.from), n: v.behind === null ? null : Math.round(v.behind * 1000) / 10, more: `από ${n1(v.heard)}, κόπηκε το ${percent(v.torn)}. Από την ElevenLabs άργησε το ${percent(v.late)}` }))} />}
+          <p className="under">Το λένε οι σελίδες των παικτών, εκτός από όσους έχουν κλείσει τις σημειώσεις. Όταν αργεί ή κόβεται πάνω από το 10% μέσα σε 5 λεπτά, έρχεται ένα γράμμα στον πρώτο διαχειριστή.</p>
         </section>
         <div className="c7 stack">
           {busy('Το κεντρικό μηχάνημα', front, <>

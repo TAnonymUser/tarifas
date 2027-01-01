@@ -6,5 +6,9 @@ CREATE TABLE "voices" (
 	"broke" integer NOT NULL,
 	"ms" integer NOT NULL,
 	"open" integer NOT NULL,
-	"refused" integer NOT NULL
+	"refused" integer NOT NULL,
+	"heard" integer NOT NULL,
+	"behind" integer NOT NULL,
+	"torn" integer NOT NULL,
+	"lag" integer NOT NULL
 );

@@ -45,7 +45,7 @@ function voice(c: Left, now: number): { is: string; more: string; look?: 'amber'
 function Heeded({ h, now }: { h: Heed; now: number }) {
   const line = (dot: string, to: string, name: string, head: ReactNode, rest?: ReactNode) => <li><i className={dot || undefined} /><p><b>{head}</b>{rest && <> {rest}</>}</p><Link className="onward" href={to}>{name} →</Link></li>;
   if (h.what === 'spent') return line('bad', WHERE[h.of], h.of === 'claude' ? 'Χωρίς έλεγχο' : 'Ασύρματος', `Τελείωσαν τα χρήματα στην ${AT[h.of]}, από τις ${clock(h.since)}.`, `${MEANS[h.of]} Τελευταία άρνηση στις ${clock(h.last)}.`);
-  if (h.what === 'late') return line('bad', '/admin/system', 'Σύστημα', `Οι φωνές των πελατών αργούν, από τις ${clock(h.since)}.`, `${h.n ? `Το τελευταίο τέταρτο το ${Math.round((h.late || 0) * 100)}% από ${n1(h.n)} απαντήσεις άργησε πάνω από 2 δευτερόλεπτα ή δεν ακούστηκε, και το ${Math.round((h.broke || 0) * 100)}% κόπηκε στη μέση. ` : ''}Έρχονται από την ElevenLabs.`);
+  if (h.what === 'late') return line('bad', '/admin/system', 'Σύστημα', `Οι φωνές των πελατών αργούν, από τις ${clock(h.since)}.`, `${h.heard ? `Το τελευταίο τέταρτο το ${Math.round((h.behind || 0) * 100)}% από ${n1(h.heard)} απαντήσεις άργησε πάνω από 2 δευτερόλεπτα, και το ${Math.round((h.torn || 0) * 100)}% κόπηκε στη μέση. ` : ''}${h.early ? 'Σε εμάς έρχονται στην ώρα τους, άρα φταίει μάλλον ο δρόμος ως τους παίκτες.' : 'Αργούν ήδη από την ElevenLabs.'}`);
   if (h.what === 'voice') {
     const c = h.credits, fresh = c.until ? `Οι καινούργιες μονάδες έρχονται στις ${date(c.until, { day: 'numeric', month: 'long' })}.` : '';
     return line('', '/admin/system', 'Σύστημα',

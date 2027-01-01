@@ -1,5 +1,5 @@
 {
-  "id": "874cc05e-c67f-4163-a03b-fff9975a50b3",
+  "id": "bd5548a1-c837-4c52-98a6-62cddd62c767",
   "prevId": "63db4170-7484-4a1e-8e26-de0569802e97",
   "version": "7",
   "dialect": "postgresql",
@@ -5308,6 +5308,30 @@
         },
         "refused": {
           "name": "refused",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "heard": {
+          "name": "heard",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "behind": {
+          "name": "behind",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "torn": {
+          "name": "torn",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "lag": {
+          "name": "lag",
           "type": "integer",
           "primaryKey": false,
           "notNull": true

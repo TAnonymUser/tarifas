@@ -11,8 +11,9 @@ let busy = 0; // lines to the voice service that are open now, in this copy of t
 /** A live voice that only takes a line at the service when there is something to say: `need` opens it, or the first word, or waiting for long. ElevenLabs lets an account have only so many at once, and lets the others wait.
  *  Until 1 January 2027 every answer held one from its first moment, a second before its first word, and so did those for which a recorded word was enough.
  *  When the sound comes more slowly than it is spoken the page plays each piece as it comes, in shreds. So once it has run dry some of it is gathered first: one pause in place of many. A voice that keeps up is not held back at all.
+ *  gather: not for a page that does this itself, as all do since the evening of 1 January 2027: it also knows what was late on the way to it, and it has more in reserve.
  *  count: how many were open when one began, in fives, and how many of those were slow. told: how each one went, for the panel (lib/late.ts). */
-export function patient(open: () => Voice, count: (what: string, n: number) => void, { ms = PATIENCE, told = () => {} }: { ms?: number; told?: (t: Told) => void } = {}): Voice & { need: () => void } {
+export function patient(open: () => Voice, count: (what: string, n: number) => void, { ms = PATIENCE, gather = true, told = () => {} }: { ms?: number; gather?: boolean; told?: (t: Told) => void } = {}): Voice & { need: () => void } {
   let line: Voice | undefined, shut = false, error: string | undefined, hear: Voice['onaudio'] = null, ended = 0, heard = false, known = false, until = 0, stored = 0, store: string[] | null = null, hold: NodeJS.Timeout | undefined, broke = false, dead = false, said = false, many = 0, wait = 0, group = '', free = () => {}, done = () => {};
   const over = new Promise<void>((ok) => (done = ok));
   /** What was gathered goes to the page, which plays it from now on. */
@@ -45,7 +46,10 @@ export function patient(open: () => Voice, count: (what: string, n: number) => v
     one.onaudio = (a) => {
       const now = performance.now(), long = ((a.length * 3) / 4 / SECOND) * 1000;
       if (!heard) (heard = true), (wait = ended ? now - ended : 0);
-      else if (!store && now > until + LEAD) (broke = true), (store = []), (hold = setTimeout(pour, HOLD)).unref();
+      else if (!store && now > until + LEAD) {
+        broke = true;
+        if (gather) (store = []), (hold = setTimeout(pour, HOLD)).unref();
+      }
       if (!store) return (until = Math.max(until, now) + long), hear?.(a);
       store.push(a);
       if ((stored += long) >= STORE) pour();

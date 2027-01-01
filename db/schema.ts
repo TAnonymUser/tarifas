@@ -409,6 +409,10 @@ export const voices = pgTable('voices', {
   ms: integer().notNull(), // that all which were heard kept waiting, together
   open: integer().notNull(), // the most that one copy of the web had open at once
   refused: integer().notNull(), // of those that never came: ElevenLabs had no session left for them, or the line to it broke
+  heard: integer().notNull(), // voices that the pages told us of: the same lines, as the drivers heard them
+  behind: integer().notNull(), // of those, that began late
+  torn: integer().notNull(), // or had holes
+  lag: integer().notNull(), // milliseconds from the first word until the voice, together
 });
 
 /** Every five minutes, each copy of the web about itself: see lib/webs.ts, which keeps two weeks of it. */
