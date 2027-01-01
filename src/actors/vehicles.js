@@ -19,6 +19,7 @@ import { Lod, pooled, seen } from '../world/lod.js';
 import { COP } from '../world/grounds.js';
 import { scooterGeometry } from '../world/scooters.js';
 import { curve, oval, puff, rbox, skin, sm, soften, sweep } from '../cab/kit.js';
+import { cabPaint } from './cab-paint.js';
 import { BUS, COACH, LORRY, MOTO, POLICE, REFUSE, TROLLEY, VAN } from '../game/flow.js';
 import { AMBER, dress, rail } from './coat.js';
 import { CELLS, ROOF_GLSL, written } from './roofsign.js';
@@ -233,7 +234,8 @@ export class Vehicles {
   /** The colour of a car whose pool is known. */
   paintOf(c) {
     if (c.pool >= BIKES) return bikes.dress(c.pool - BIKES, c.plate || 0);
-    return c.pool < FIRST || c.taxi ? c.paint : loaded[c.pool - FIRST].paintOf(c.look);
+    if (c.taxi) return cabPaint(REALS[c.pool - FIRST]?.id, c.licence);
+    return c.pool < FIRST ? c.paint : loaded[c.pool - FIRST].paintOf(c.look);
   }
   /** Their shapes and what they wear, in steps. */
   *build() {

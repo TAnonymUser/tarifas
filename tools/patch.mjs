@@ -92,16 +92,16 @@ function paved(edges, ox, oz) {
 }
 
 /** nav: the streets, those off the ground with `up`. H: how high the ground is. risen: whether a street has left the ground, or got another height, only now; all others are in the pieces already. Returns a function that takes the name of
-    a piece and its file, and gives the piece as it is then, what is gone from it, and how many triangles its bridges have; null if there is nothing to do. */
-export function patcher(nav, H, risen = () => true) {
+    a piece and its file, and gives the piece as it is then, what is gone from it, and how many triangles its bridges have; null if there is nothing to do. free: { rings } where no pillar may stand. */
+export function patcher(nav, H, risen = () => true, free = []) {
   const near = new G.Hash(50), lamps = lampsOf(nav.edges.filter((e) => e.up)); // the lamps of the bridges stand on their walls
   for (const e of nav.edges) {
     const m = e.hw + e.walk + 3, xs = e.pts.map((p) => p[0]), zs = e.pts.map((p) => p[1]);
     near.insert(Math.min(...xs) - m, Math.min(...zs) - m, Math.max(...xs) + m, Math.max(...zs) + m, e);
   }
-  return (name, file) => patch(name, open(file), { near, lamps, H, nav, risen });
+  return (name, file) => patch(name, open(file), { near, lamps, H, nav, risen, free });
 }
-function patch(name, c, { near, lamps, H, nav, risen }) {
+function patch(name, c, { near, lamps, H, nav, risen, free: kept }) {
   const [i, j] = name.split('_').map(Number), ox = G.X0 + i * G.CHUNK, oz = G.Z0 + j * G.CHUNK, S = G.CHUNK, gone = {};
   const edges = [...near.query(ox - 40, oz - 40, ox + S + 40, oz + S + 40)].filter((e) => e.cls < 6 || e.up).sort((a, b) => a.i - b.i).map((e) => ({ ...e, ta: 0, tb: 0, sa: 0, sb: 0 }));
   const square = [[{ X: 0, Y: 0 }, { X: S * SC, Y: 0 }, { X: S * SC, Y: S * SC }, { X: 0, Y: S * SC }]];
@@ -121,7 +121,7 @@ function patch(name, c, { near, lamps, H, nav, risen }) {
     return { stay, all, out: all.length ? op(ctDifference, all, R) : [], in: all.length ? op(ctIntersection, offset(offset(all, EVEN, CLOSED), -EVEN, CLOSED), R) : [] };
   });
   const land = op(ctUnion, was.flatMap((l) => l.in)), voids = firm(op(ctDifference, R, land), 0.15); // where the stairs of the metro go down
-  const d = decksOf({ edges, clear: voids.map((r) => ({ rings: [r.map((p) => [p.X / SC + ox, p.Y / SC + oz])] })) }, ox, oz, H);
+  const d = decksOf({ edges, clear: voids.map((r) => ({ rings: [r.map((p) => [p.X / SC + ox, p.Y / SC + oz])] })).concat(kept) }, ox, oz, H);
 
   // ---- and as it is without those streets. Where only they were a pavement goes on along the others, over a tunnel there is a lawn, and under a bridge bare ground
   const holes = [...d.holes, ...voids], minus = (a, ...b) => { const l = b.flat(); return a.length && l.length ? op(ctDifference, a, l) : a; }, and = (a, b) => (a.length && b.length ? op(ctIntersection, a, b) : []);
