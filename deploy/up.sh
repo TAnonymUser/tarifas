@@ -203,7 +203,7 @@ USER node" || return 1
 # A city server has a version of its own: whatever it is made of, and what it is told, but for what only the web reads
 made() { # <city> <the files of its map>
   { git ls-tree -r HEAD server lib db/schema.ts package-lock.json deploy/Dockerfile deploy/compose.yaml \
-    src/apps.js src/breathe.js src/files.js src/version.js src/game/{adpcm,agenda,asks,bays,blame,breath,cars,check,clock,decks,doors,errands,fine,flow,lasts,lens,lines,nav,onair,out,pairs,quick,rubbish,saved,season,sheets,shut,squares,stands,tales,tram,turns,walls,wire}.js src/world/{halfup,looks}.js src/here/{hand,node}.js src/cities/signs.js src/cities/"$1"/{city,closed,dark,doors,fuel-map,garages-map,lanes-map,lifts,lines,narrow,port,quarters,roads,stands-map}.js tools/{geo,grid}.mjs "${@:2}"; sed -E "/^(TWITCH|STRIPE)_/d" "$SRV/env"; } | sha256sum | cut -c1-12
+    src/apps.js src/breathe.js src/files.js src/version.js src/game/{adpcm,agenda,asks,bays,blame,breath,cars,check,clock,decks,doors,errands,fine,flow,lasts,lens,lines,nav,onair,out,pairs,quick,rubbish,saved,season,sheets,shut,squares,stands,tales,tram,turns,walls,wire}.js src/world/{halfup,looks}.js src/here/{hand,node}.js src/cities/signs.js src/cities/"$1"/{city,closed,dark,doors,fuel-map,garages-map,salons-map,lanes-map,lifts,lines,narrow,port,quarters,roads,stands-map}.js tools/{geo,grid}.mjs "${@:2}"; sed -E "/^(TWITCH|STRIPE)_/d" "$SRV/env"; } | sha256sum | cut -c1-12
 }
 
 # The other cities, each with a server of its own next to that of Athens. They change after it and by themselves: when one of them does not start, everything else is online already, and it stays as it was.
@@ -488,9 +488,9 @@ deploy() {
   made=$(printf '%s %s' "$stripe" "$SITE_URL" | sha256sum | cut -c1-16)
   older=$(sed -n 's/^STRIPE_OLD_SECRET_KEY=//p' "$SRV/env")
   if [ -n "$stripe" ] && [ "$made" != "$(cat "$SRV/stripe" 2> /dev/null)" ]; then
-    # Another account sells from now on, and what was sold before stays with the older one: it goes on telling us of its refunds, signed with the secret that we have had until now
+    # Another account sells from now on, and what was sold before stays with the older one: it goes on telling us of its refunds, signed with the secret that we have had until now. The same on the way back, when the two keys change places: then it takes the place of the one that was kept before
     was=$(sed -n 's/^STRIPE_WEBHOOK_SECRET=//p' "$SRV/env")
-    if [ -n "$older" ] && [ -n "$was" ] && ! grep -q '^STRIPE_OLD_WEBHOOK_SECRET=.' "$SRV/env" && [ "$(printf '%s %s' "$older" "$SITE_URL" | sha256sum | cut -c1-16)" = "$(cat "$SRV/stripe" 2> /dev/null)" ]; then
+    if [ -n "$older" ] && [ -n "$was" ] && [ "$(printf '%s %s' "$older" "$SITE_URL" | sha256sum | cut -c1-16)" = "$(cat "$SRV/stripe" 2> /dev/null)" ]; then
       # shellcheck disable=SC1003
       sed -i -e '/^STRIPE_OLD_WEBHOOK_SECRET=/d' -e '$a\' "$SRV/env"
       printf 'STRIPE_OLD_WEBHOOK_SECRET=%s\n' "$was" >> "$SRV/env"

@@ -268,8 +268,8 @@ export function half(name) {
     return want === null ? Math.random() < 0.5 : want !== '0';
   }
 }
-/** Whether a phone that is held to 30 pictures a second may try more after a calm minute (picture/pace.js). Half of them, from 30 Dec 2026: do they stay smooth, and do they stay longer? Their notes: `sixty`. */
-export const SIXTY = SMALL && half('sixty');
+/** Whether a phone that is held to 30 pictures a second may try more after a calm minute (picture/pace.js). On 30 Dec 2026 half of them could, and in four quarters of an hour of that evening 19 of 354 drove mostly at more than 36 a second and not 9 of 388, one in five tried and was too slow, and neither half lost its graphics or left more often. So all of them may. */
+export const SIXTY = SMALL;
 /** So many times as far away as usual one still gets the better models of cars, people and trees. */
 export const KEEN = LEVELS[LEVEL].keen || 1;
 /** Whose card chokes on triangles before it does on pixels: the same shapes with fewer of them. */

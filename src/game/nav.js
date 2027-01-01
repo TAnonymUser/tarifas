@@ -18,7 +18,7 @@ const BACK = { zebra: 6.4, plain: 2.9, cross: 5.2 };
 const DARK = new Set(ROADS.dark); // groups of lights that the map has and the streets do not: see tools/relight.mjs
 const RAILED = new Map(ROADS.narrow), BESIDE = 1.35, LANE = 2.7; // streets with a guard rail on the left that takes room from them, and metres from it to the middle of a bus, and from one lane to the next at least
 const ABREAST = ROADS.abreast || 2; // lanes each way, at most, where both directions share a street
-const MOVED = 1, QUIET = 2, BARE = 4; // what else the number of parked cars in graph.json says, in ten thousands: cars at the kerb made room for those half up (tools/halfup.mjs), and in the grounds of a university (tools/campus.mjs) hardly anybody drives, and nobody parks at the kerb
+const MOVED = 1, QUIET = 2, BARE = 4, LONE = 8; // what else the number of parked cars in graph.json says, in ten thousands: cars at the kerb made room for those half up (tools/halfup.mjs), and in the grounds of a university (tools/campus.mjs) hardly anybody drives, and nobody parks at the kerb, nor where no house is near (tools/lonely.mjs)
 const DETOUR = 1.35; // so much longer does a way through such grounds count: nobody takes them for a short cut
 const EVEN = 0.05, LEAST = 10; // metres: a street so little above the ground is on it, and how long a pavement has to be
 
@@ -135,6 +135,7 @@ export class Nav {
     if (more & MOVED) e.moved = true;
     if (more & QUIET) e.quiet = DETOUR;
     if (more & BARE) e.bare = true;
+    if (more & LONE) e.lone = true;
     if (half(e.kerbside)) e.sides[0] = beside(e.sides[0]);
     if (half(e.kerbleft)) e.sides[1] = beside(e.sides[1]);
     if (up) (e.up = up.map((v) => v / 100)), (e.sides = e.sides.map((s) => s && this.level(e, s)));

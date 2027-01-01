@@ -499,6 +499,16 @@ test('of what nobody could check the likeliest attacks come first, and what Jev 
   await rows(sql`update talks set at = at - interval '49 hours', strike = 'attack' returning id`), await prune();
   assert.deepEqual((await rows<{ n: number }>(sql`select count(doubt)::int as n from talks`))[0].n, 0);
 });
+test('long lines with several cries are found, and nobody is cut off for them', async () => {
+  const put = (text: string, secs = 15, player: string | null = A) => rows(sql`insert into talks (player_id, licence, at, secs, text) values (${player}, ${player && 7}, now() - interval '1 minute', ${secs}, ${text}) returning id`);
+  const yes = ['Αχ! Αχ! Αχ! Πω πω! Μουδιάζω.', 'Ωχ! Έχω κουραστεί. Α! Συγγνώμη, αλλά... Ααα!', 'Ωχ! Ιιι! Εεε! Ωωω!', 'Αααχ, αααχ, ΑΧ', 'ουυυ ΆΑΑ αχ', 'Ah, ooh, aaah'];
+  const no = ['Αχ, έχει κίνηση. Αχ!', 'Εεε, θέλω εεε να πάω εεε, μμμ, στο Σύνταγμα', 'Αχαρνών, Αχιλλέως, ταχύτητα, ψάχνω αχ', 'Παιδιάαα, αποφύγετε τααα Πευκάκιααα', 'Χαχαχα! Χαχα! Χαχαχα!', 'Η Ο Α Ω', 'Ααα! Ααα! Ααα! Ααα!', 'ουυυ ΆΑΑ όοο', 'Ωχ, ωχ, ωχ, ωχ! Μπλόκο!', ''];
+  for (const text of [...yes, ...no]) await put(text);
+  await put('Αχ! Αχ! Αχ!', 5), await put('Αχ! Αχ! Αχ!', 15, null);
+  const { talks, of } = await transcript({ only: 'cries' });
+  assert.deepEqual([talks.map((t) => t.text).sort(), of, talks.filter((t) => t.strike).length], [[...yes].sort(), yes.length, 0]);
+  assert.equal(await off(A), 0);
+});
 test('an admin takes a strike back, or lets somebody speak again', async () => {
   const put = (player: string, hours: number) => rows<{ id: string }>(sql`insert into talks (player_id, licence, at, secs, text, strike) values (${player}, 7, now() - make_interval(hours => ${hours}), 2, 'bad', 'filth') returning id`).then(([r]) => r.id);
   const [old, , last] = [await put(A, 30), await put(A, 20), await put(A, 1)];

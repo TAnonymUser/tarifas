@@ -1036,12 +1036,30 @@ test('the city says whose fault a crash was, the same to both, and to nobody who
   assert.deepEqual([asked.length, c.got.a.length, c.last('b', 'bump')?.share], [2, heard, 0]);
   assert.ok(!JSON.stringify(c.city.save()).includes('behind'), 'nothing of it is handed over');
 });
+test('whoever was thrown into somebody by a hard blow does not pay for that one, and a moment later does again', () => {
+  const c = open(3, 0, true, { blame: () => ({ share: 1, why: 'stood' }) });
+  c.drive('a', 'b', 'c');
+  const all = () => (c.city.at('a', [0, 0, 0, 10, 0, c.t]), c.city.at('b', [4.7, 0, 0, 0, 0, c.t]), c.city.at('c', [9.4, 0, 0, 0, 0, c.t]));
+  const share = (id: string, licence: number, force: number) => (all(), c.city.bump(id, licence, [1, 0], force, c.t), c.last(id, 'fault')?.share);
+  assert.equal(share('a', 2, 9), 1);
+  c.skip(100);
+  assert.deepEqual([share('b', 3, 8), c.last('c', 'bump')?.share], [0.5, 0.5]); // a red light: b stood there, and c behind it
+  c.skip(1200);
+  assert.equal(share('b', 1, 6), 0.5); // and back into a
+  c.skip(5000);
+  assert.equal(share('b', 3, 8), 1);
+  c.skip(5000);
+  assert.equal(share('a', 2, 3), 1);
+  c.skip(100);
+  assert.equal(share('b', 3, 8), 1); // a touch throws nobody
+});
+
 /** Two and more in a street where a drives into b with every blow, whoever is told to be at fault. */
 function rough(ramming: 'on' | 'watch' | 'off', more: Partial<ConstructorParameters<typeof City>[0]> = {}) {
   const put: Rammed[] = [], counts: string[] = [], io = { blame: (a: Step[]) => ({ share: a.at(-1)!.v > 8 ? 1 : 0, why: 'behind' }), rammed: (r: Rammed) => void put.push(r), warned: () => 600, tally: (what: string) => void counts.push(what), ...more }, c = open(3, 0, true, io);
   c.city.change({ ...c.city.settings, ramming });
   const blow = (a: string, b: string, licence: number) => {
-    c.wait(14);
+    c.wait(39);
     for (let k = 10; k >= 0; k--) c.city.at(a, [-k, 0, 0, 10, 0, c.t]), c.city.at(b, [4.7 - k * 0.5, 0, 0, 5, 0, c.t]), k && c.skip(100);
     for (const id of ['a', 'b', 'c']) c.city.alive(id);
     c.city.bump(a, licence, [1, 0], 9, c.t);

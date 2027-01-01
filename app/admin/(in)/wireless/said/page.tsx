@@ -19,7 +19,7 @@ import { Way } from '../way';
 import { Land, Look, Tape } from './look';
 
 export const metadata: Metadata = { title: 'Τι ειπώθηκε στον ασύρματο' };
-const WHICH: Record<NonNullable<Asked['only']>, string> = { strikes: 'Με προειδοποίηση', guarded: 'Παιδιά, και πολλοί εναντίον ενός', unchecked: 'Χωρίς έλεγχο', thanked: 'Με ευχαριστώ', in_role: 'Σαν ταρίφες', not_in_role: 'Όχι σαν ταρίφες', marked_wrong: 'Σημειωμένα λάθος' };
+const WHICH: Record<NonNullable<Asked['only']>, string> = { strikes: 'Με προειδοποίηση', guarded: 'Παιδιά, και πολλοί εναντίον ενός', cries: 'Πολλά επιφωνήματα', unchecked: 'Χωρίς έλεγχο', thanked: 'Με ευχαριστώ', in_role: 'Σαν ταρίφες', not_in_role: 'Όχι σαν ταρίφες', marked_wrong: 'Σημειωμένα λάθος' };
 const day = (t: number) => at(t, { weekday: 'long', day: 'numeric', month: 'long' }), PAUSE = 5 * 60e3; // after so long it is another conversation
 
 /** All that the drivers said in the last 48 hours, in every city or in one, on all channels or on one, as they say it: by word, by kind, by player, from a moment on (at), or around a line (at and on). */
