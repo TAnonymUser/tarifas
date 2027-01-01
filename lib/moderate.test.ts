@@ -32,11 +32,11 @@ function radio({ jev = true, now = Date.now, report, held, two, free }: { jev?: 
   let gang = { target: 0, lines: [] as number[] }; // what the large one says about several against one
   const doubted: string[] = []; // what the large one let pass, though it looked bad
   const first = { finds: true, looks: [] as string[], passed: [] as string[] }; // and the small one, whether it has to be asked at all
-  let next: string | Error = '', again: string | Error | null = null; // again: the second time, if not the same
+  let next: string | Error = '', again: string | Error | null = null, third: string | Error | null = null; // again: the second time, if not the same
   const m = new Moderator({
     now, told: (id, s, channel) => void (where.push(channel), 'swap' in s ? warned.push([id, s.next / 60]) : 'young' in s ? kind.push([id, s.who, s.secs > 70 * 365 * 86400]) : 'extreme' in s ? barred.push([id, s.who, s.secs > 70 * 365 * 86400]) : told.push([id, s.secs / 60, s.next / 60, s.pack ? 'pack' : s.press ? 'press' : s.kind])), alarm: (what) => void alarms.push(what), thank: (id) => void thanks.push(id), report, held, two, roomy: (id, again) => void (again ? moved : roomy).push(id), free, company: (ids) => void companies.push(ids),
     ears: {
-      async words(file, _, how) { const w = how ? (again ?? was.get(file)!) : next; if (!how) was.set(file, next); if (w instanceof Error) throw w; return w; },
+      async words(file, _, how) { if (how?.model && third !== null) { if (third instanceof Error) throw third; return third; } const w = how ? (again ?? was.get(file)!) : next; if (!how) was.set(file, next); if (w instanceof Error) throw w; return w; },
       async doubt(text, ask) { if (!jev) throw new Error('Jev 500'); const n = text.includes('faint') ? 0.17 : text.includes('worst') ? 0.95 : /bad|odd|mild/.test(text) ? 0.3 : text.includes('rude') ? 0.2 : 0.02; return { doubt: { attack: n, hate: text.includes('those people') ? 0.35 : 0, filth: text.includes('naughty') ? 0.28 : 0, contact: 0 }, role: ask ? (text.includes('rain') ? 0.9 : text.includes('so-so') ? 0.45 : 0.2) : null, tells: ask ? (text.includes('only') ? 0.1 : 0.9) : null }; },
       async referee(said, before, youth) {
         claude.push({ text: said.text, before: before.map((b) => `${b.licence} ${b.text}`) });
@@ -69,7 +69,7 @@ function radio({ jev = true, now = Date.now, report, held, two, free }: { jev?: 
     },
   });
   const say = (id: string, licence: number | typeof BASE, at: number, words: string | Error, secs: number | Uint8Array[] = 2, twice: string | Error | null = null, channel?: 0 | 1 | 2 | 3) => ((next = words), (again = twice), m.heard({ id, licence, at, ...(channel !== undefined && { channel }), pieces: typeof secs === 'number' ? voice(secs) : secs }));
-  return { say, told, swaps, warned, where, claude, large, doubted, shields, thanks, read, kind, alarms, packs, shouted, roomy, moved, barred, asked, idled, companies, chats, wooed, first, gang: (target: number, ...lines: number[]) => void (gang = { target, lines }) };
+  return { say, told, swaps, warned, where, claude, large, doubted, shields, thanks, read, kind, alarms, packs, shouted, roomy, moved, barred, asked, idled, companies, chats, wooed, first, third: (w: string | Error) => void (third = w), gang: (target: number, ...lines: number[]) => void (gang = { target, lines }) };
 }
 const off = async (id: string, now = Date.now()) => { const till = (await settled()).quiet[id]; return till ? Math.max(0, Math.round((till - now) / MIN)) : 0; }; // minutes
 
@@ -639,6 +639,14 @@ test('whoever speaks for Golden Dawn, Kasidiaris or the Nazis is off the air for
   assert.deepEqual((await settled()).banned, { [A]: EVER }, 'whom an admin keeps out stays out');
   await settle({ banned: {} });
 });
+test('nobody is out of the game for extremism unless another model has heard it as well', async () => {
+  const r = radio(), t = Date.now() - 20e3;
+  for (const [i, third] of ['καλησπέρα', '', new Error('ElevenLabs 500')].entries()) r.third(third), await r.say(A, 7, t + i * 1e3, 'ζήτω ο Χίτλερ');
+  assert.deepEqual([r.barred, r.told, await off(A), (await settled()).banned], [[], [], 0, {}], 'it heard something else, nothing, or did not answer');
+  assert.deepEqual((await transcript({ only: 'guarded' })).talks.map((l) => [l.strike, l.why]), Array(3).fill([null, 'Δεν είναι σίγουρο, δεν κόπηκε κανείς. Φώναξε σύνθημα της Χρυσής Αυγής.']), 'an admin finds it and may decide');
+  r.third('ζήτω ο Χίτλερ'), await r.say(A, 7, t + 5e3, 'ζήτω ο Χίτλερ');
+  assert.equal(r.barred.length, 1);
+});
 test('somebody who is cut off for a while is gone for good for it all the same, and while the guard only watches or is off nobody is', async () => {
   const r = radio(), t = Date.now() - 20e3;
   await r.say(B, 9, t, 'bad'), await r.say(B, 9, t + 1e3, 'ζήτω ο Χίτλερ');
@@ -648,7 +656,7 @@ test('somebody who is cut off for a while is gone for good for it all the same, 
   const [line] = (await transcript({ only: 'guarded' })).talks;
   assert.deepEqual([line.strike, line.why, r.barred.length, await off(B)], [null, 'Δοκιμή, δεν κόπηκε κανείς. Φώναξε σύνθημα της Χρυσής Αυγής.', 1, 0]);
   await settle({ guard: 'off' }), await r.say(B, 9, t + 3e3, 'ζήτω ο Κασιδιάρης');
-  assert.deepEqual([r.asked.length, await off(B)], [2, 0]);
+  assert.deepEqual([r.asked.length, await off(B)], [4, 0], 'twice each: with the third writing as well');
 });
 test('an admin hears of it at once when somebody may mean to kill a real person, strike or not', async () => {
   const from = Date.now(), r = radio({});

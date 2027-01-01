@@ -89,6 +89,10 @@ const PACKED = 'Πολλοί εναντίον ενός.';
 const PRESSED = 'Επίμονο φλερτ.';
 /** The same when it was a friendly swap of contacts, for which nobody is cut off the first time. */
 const WARNED = 'Πρώτη φορά και φιλικά, χωρίς σίγαση.';
+/** The model that writes down what may be support for the Nazis or Golden Dawn a third time, before anybody is out of the game for it: not the one that all the rest is written down with. */
+const OTHER = 'scribe_v2';
+/** Before the reason, if that one did not hear it as well: an admin may listen and decide. */
+const UNSURE = 'Δεν είναι σίγουρο, δεν κόπηκε κανείς. ';
 /** What stands beside a line that is no strike. While `guard` only watches it says so: nobody was cut off. */
 const noted = (guard: Guard, reason: string | null) => reason === null ? '' : `${guard === 'watch' ? 'Δοκιμή, δεν κόπηκε κανείς. ' : ''}${reason}`;
 
@@ -199,18 +203,18 @@ export class Moderator {
     const city = this.o.city ?? FIRST, then = sql`${new Date(at).toISOString()}::timestamptz`;
     if (licence === BASE) return void (await rows(sql`insert into talks (city, channel, at, secs, text, trouble) values (${city}, ${channel}::int, ${then}, ${secs}::real, ${text}, ${trouble}) returning id`));
     const now = this.o.now?.() ?? Date.now(), { thanks, guard, courting: own, first } = await settled(), wooing = lower(guard, own);
-    let r: Ruled = { verdict: 'none', why: '', role: null }, written: Promise<string> | undefined, child: string | null = null, extreme: string | null = null, press: string | null = null;
+    let r: Ruled = { verdict: 'none', why: '', role: null }, written: Promise<string> | undefined, child: string | null = null, extreme: { why: string; sure: boolean } | null = null, press: string | null = null;
     const again = () => (written ??= this.o.ears.words(file, secs, { terms: [] }));
     if (text && guard === 'on') void this.grim(line, before, again).catch((e) => console.warn('[wireless] danger:', why(e))); // nobody waits for it, and it is asked however late it is
     if (text && now - at > LATE) trouble = 'Άργησε, και δεν ελέγχθηκε.';
-    else if (text) [r, child, extreme, press] = await Promise.all([this.rule(line, before, thanks === 'on', again, guard === 'on', guard !== 'off' && first === 'on').catch((e) => ((trouble = why(e)), r)), guard === 'off' ? null : this.child(line, before, again).catch((e) => (console.warn('[wireless] age:', why(e)), null)), guard === 'off' ? null : this.extreme(line, before, again).catch((e) => (console.warn('[wireless] extreme:', why(e)), null)), wooing === 'off' ? null : this.presses(line, again).catch((e) => (console.warn('[wireless] press:', why(e)), null))]);
+    else if (text) [r, child, extreme, press] = await Promise.all([this.rule(line, before, thanks === 'on', again, guard === 'on', guard !== 'off' && first === 'on').catch((e) => ((trouble = why(e)), r)), guard === 'off' ? null : this.child(line, before, again).catch((e) => (console.warn('[wireless] age:', why(e)), null)), guard === 'off' ? null : this.extreme(line, before, again, () => this.o.ears.words(file, secs, { terms: [], model: OTHER })).catch((e) => (console.warn('[wireless] extreme:', why(e)), null)), wooing === 'off' ? null : this.presses(line, again).catch((e) => (console.warn('[wireless] press:', why(e)), null))]);
     if (press !== null) press = `${PRESSED} ${press}`.trim(), wooing === 'on' && r.verdict === 'none' && (r = { ...r, verdict: 'attack', why: press, press: true });
-    const ever = extreme !== null && guard === 'on', kind: Kind | null = ever ? 'extreme' : r.verdict === 'none' ? null : r.verdict, had = kind && !ever ? await strikes(id) : [], quiet = kind ? (await settled()).quiet[id] : 0, fresh = !kind || (ever ? !(quiet >= EXTREME) : !(quiet > at)); // what they said before they were cut off for the last one is still the same outburst
+    const ever = !!extreme?.sure && guard === 'on', kind: Kind | null = ever ? 'extreme' : r.verdict === 'none' ? null : r.verdict, had = kind && !ever ? await strikes(id) : [], quiet = kind ? (await settled()).quiet[id] : 0, fresh = !kind || (ever ? !(quiet >= EXTREME) : !(quiet > at)); // what they said before they were cut off for the last one is still the same outburst
     const same = kind === 'contact' && fresh && (this.warned.get(id) ?? 0) > at, warn = kind === 'contact' && fresh && !same && guard === 'on' && child === null && (await this.warns(line, again).catch((e) => (console.warn('[wireless] swap:', why(e)), false))), counts = fresh && !same && !warn;
     const role = kind ? null : r.role, told = !kind && !line.scorn && !!text && channel !== 2 && channel < ROOM && thanks === 'on' && !!this.o.report?.({ id, licence, at, channel }, text); // whoever attacks somebody is not thanked for the traffic report that came with it. News of the street belong on the first channel, where the work is, or on the third, among those who know the streets: on the second, for chatter, they bring nothing and mark nothing, and neither do they among friends in a room of their own, where good words bring no star either: nobody else hears them
     const good = told ? { outcome: 'told' as const, first: false } : role !== null && role >= ENOUGH && channel < ROOM && !line.scorn && !line.lewd ? (line.bare ? { outcome: 'bare' as const, first: false } : await due(id, at)) : null;
     const [kept] = await rows<{ id: string }>(sql`
-      insert into talks (city, channel, player_id, licence, at, secs, text, strike, why, counts, trouble, role, thanks, back) select ${city}, ${channel}::int, id, ${licence}::int, ${then}, ${secs}::real, ${text}, ${kind ?? (child !== null && guard === 'on' ? 'young' : null)}, ${ever ? extreme : kind ? `${warn ? `${WARNED} ` : ''}${r.why}` : noted(child === null && extreme === null ? wooing : guard, child ?? extreme ?? press)}, ${kind || child === null ? counts : false}, ${trouble}, ${role}::real, ${good && good.outcome}, ${warn ? new Date(at).toISOString() : null}::timestamptz
+      insert into talks (city, channel, player_id, licence, at, secs, text, strike, why, counts, trouble, role, thanks, back) select ${city}, ${channel}::int, id, ${licence}::int, ${then}, ${secs}::real, ${text}, ${kind ?? (child !== null && guard === 'on' ? 'young' : null)}, ${ever ? extreme!.why : kind ? `${warn ? `${WARNED} ` : ''}${r.why}` : noted(child === null && extreme === null ? wooing : guard, child ?? (extreme && `${extreme.sure ? '' : UNSURE}${extreme.why}`) ?? press)}, ${kind || child === null ? counts : false}, ${trouble}, ${role}::real, ${good && good.outcome}, ${warn ? new Date(at).toISOString() : null}::timestamptz
       from players where id = ${id} returning id`); // whoever has had everything about them deleted is not there any more
     if (!kept) return;
     if (trouble && line.doubt !== undefined) await rows(sql`update talks set doubt = ${line.doubt}::real where id = ${kept.id} returning id`).catch((e) => { if (!early(e)) console.warn('[wireless] doubt:', why(e)); }); // by itself: a city may start before the main machine has brought the column
@@ -285,11 +289,13 @@ export class Moderator {
     const text = await again(), r = text ? await this.o.ears.young(said, text, before) : null;
     return r?.young ? r.why : null;
   }
-  /** Why, if they have just spoken for Golden Dawn, Kasidiaris or the Nazis, and null if not. */
-  private async extreme(said: Line, before: Line[], again: () => Promise<string>): Promise<string | null> {
+  /** Why, if they have just spoken for Golden Dawn, Kasidiaris or the Nazis, and null if not. Both writings are by one and the same model, which may mishear a word twice, as it did on 31 Dec 2026 with somebody who only asked for opinions. So another model (OTHER) writes it down as well, and sure is whether the large one says the same with that. Only then does anything happen to them. */
+  private async extreme(said: Line, before: Line[], again: () => Promise<string>, other: () => Promise<string>): Promise<{ why: string; sure: boolean } | null> {
     if (!extremist(said.text, said.at, before)) return null;
     const text = await again(), r = text ? await this.o.ears.extreme(said, text, before) : null;
-    return r?.supports ? r.why : null;
+    if (!r?.supports) return null;
+    const third = await other().catch((e) => (console.warn('[wireless] third writing:', why(e)), '')), sure = !!third && (await this.o.ears.extreme({ ...said, text: third }, third, before).catch((e) => (console.warn('[wireless] third look:', why(e)), { supports: false }))).supports;
+    return { why: r.why, sure };
   }
   /** Calls an admin if somebody may mean to kill or badly hurt a real person. Whether it is a strike as well is another question. */
   private async grim(said: Line, before: Line[], again: () => Promise<string>) {
