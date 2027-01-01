@@ -1,6 +1,6 @@
 // A cab of the driver's own, as far as the page knows (deed.js says what it is, lib/deeds.ts keeps it). Our server gives out the plate and has the text checked; the game money for it is taken here, where all of it is, and only when the server says that the cab is new.
 import { CITY } from '#here';
-import { lettering, PLATE, PRICE, WHY } from './deed.js';
+import { barred, figures, lettering, PLATE, PRICE, WHY } from './deed.js';
 import { VETERAN } from './saved.js';
 
 const STORE = 'tarifas-own';
@@ -20,7 +20,7 @@ export class Own {
     try { this.has(JSON.parse(localStorage.getItem(STORE))); } catch {}
   }
   has(deed) {
-    this.deed = PLATE.test(deed?.plate) ? { plate: deed.plate, text: lettering(deed.text) || '', ...(deed.shut && { shut: true }) } : null;
+    this.deed = PLATE.test(deed?.plate) ? { plate: deed.plate, text: lettering(deed.text) || '', ...(deed.shut && { shut: true }), ...(deed.pick && { pick: true }) } : null;
   }
   keep(deed) {
     this.has(deed);
@@ -43,14 +43,20 @@ export class Own {
       return console.warn('[own]', e.message), data.buy ? 'Δεν έγινε. Τα λεφτά σας είναι στη θέση τους. Δοκιμάστε ξανά σε λίγο.' : NO.late;
     }
   }
-  /** Returns why it did not work, or null. */
-  buy(fares) {
+  /** The plate that they would have with these figures, for the cab in the garage. Zeros: no real one has them. */
+  plate(digits) { return `${this.deed?.plate.slice(0, 3) || 'TA' + CITY.plates.cabs[0]}-${figures(digits) || '0000'}`; }
+  /** With these figures on its plate and this name on its doors. Returns why it did not work, or null. */
+  buy(fares, digits, text) {
     if (this.far(fares) || fares.money < PRICE) return Promise.resolve(NO.late);
-    return this.#asks({ buy: true }, (is) => is.new && fares.spend(PRICE, `Δικό σας ταξί: −${PRICE} €`));
+    return this.#asks({ buy: true, digits, text }, (is) => is.new && fares.spend(PRICE, `Δικό σας ταξί: −${PRICE} €`));
   }
+  /** Other figures for the plate of one that they have: once, if it came by chance. */
+  pick(digits) { return this.#asks({ digits }); }
   write(text) {
     const is = lettering(text);
     return is === null ? Promise.resolve(NO.signs) : this.#asks({ text: is });
   }
 }
+/** Why these figures cannot stand on a plate, or ''. */
+export const wrong = (digits) => { const is = figures(digits); return is === null ? WHY.digits : barred(is) ? WHY.barred : ''; };
 export const own = new Own();
