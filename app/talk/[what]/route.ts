@@ -40,6 +40,7 @@ import { DRY, services, type Quick } from '@/lib/talk/services';
 import { TWO, both, voicesOf } from '@/lib/talk/two';
 import { why } from '@/lib/why';
 import { LATE, pairs, writer } from '@/lib/writer';
+import { spent } from '../spent';
 
 export const maxDuration = 60;
 
@@ -111,7 +112,7 @@ export async function GET(req: Request, { params }: RouteContext<'/talk/[what]'>
     const sale = till((can.think && why !== 'dry') || testing(), why === 'you');
     const some = why === 'off' && can.think && can.hear ? only === undefined ? await free(player) : only && { left: HOSTED.turn[0] } : null; // without a pass, but new
     const full = 'passes' in sale && !!player && (await sold(player).catch(() => false)); // as many have one as an admin allows: nobody new gets one just now
-    return json({ ...(why ? OFF : can), ...air, paid: pass, ...(gift && { gift }), ...sale, ...(full && { full }), ...(some?.left && { taste: { left: some.left, hear: true, think: true, quick: can.quick } }) }); // whoever cannot talk drives all the same
+    return json({ ...(why ? OFF : can), ...air, paid: pass && { ...pass, ...(paid && why === 'you' && { spent: spent(paid) }) }, ...(gift && { gift }), ...sale, ...(full && { full }), ...(some?.left && { taste: { left: some.left, hear: true, think: true, quick: can.quick } }) }); // whoever cannot talk drives all the same
   } catch (e) {
     console.warn('[talk] database:', why(e));
     return json(OFF, 503); // no answer: a page in the middle of a shift keeps what it has
@@ -190,7 +191,7 @@ export async function POST(req: Request, { params }: RouteContext<'/talk/[what]'
     const parsed = ASK[what as keyof typeof ASK].safeParse(q);
     if (!parsed.success) return json({ error: 'not understood', at: parsed.error.issues[0].path.join('.') }, 400);
     const paid = mine || only ? null : await held(player), some = only ? { most: TRIES, as: 'trying' as const } : mine || answered(paid) ? null : await free(player);
-    const tired = !mine && dry() && what !== 'judge' ? 'dry' : await limited(what as keyof typeof ASK, player, req.headers, mine ? { own: true } : { paid, taste: some?.most, as: some?.as });
+    const tired = !mine && dry() && what !== 'judge' ? 'dry' : await limited(what as keyof typeof ASK, player, req.headers, mine ? { own: true } : { paid, free: some?.most, as: some?.as });
     if (tired) return json({ error: 'enough', who: tired }, 429);
     if (paid?.waits && what === 'turn' && speaks(parsed.data as Turn)) await begin(player).catch((e) => console.warn('[talk] begin:', why(e))); // then it begins with the next one
     /** Whose account is empty, if that is what went wrong. */

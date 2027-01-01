@@ -1,4 +1,5 @@
 import { ABROAD } from '../../src/game/tales.js';
+import { WISHES } from '../../src/game/wishes.js';
 import { LOST, astray, brings, type Question } from './ask';
 import type { Quick, Services, Trial, Voice } from './services';
 import { chorus, noted, split, type Pair } from './two';
@@ -16,6 +17,7 @@ export function enough(q: Question, quick: Quick) {
   if (q.story?.now && q.rhythm !== 'alone') return false; // they have something to say
   if (q.role || q.guide) return false; // the recorded reactions are in none of these voices, and of two who got in together both should have their say
   const said = q.talk.at(-1)?.text || '', asks = /[;?]\s*$/.test(said), drivers = q.talk.filter((l) => l.who === 'd').length;
+  if (WISHES.test(said)) return false; // «μάλιστα» is no answer to «καλή χρονιά»
   if (astray(q)) return !q.talk.some((l) => l.who === 'p' && ABROAD.some(([, en]) => en === l.text)); // «sorry, I don't speak Greek», once. After that they do their best
   if (quick.maybe || quick.mood === 'cold') return false; // they see for themselves what it was about, and an insult gets an answer of their own
   // To something sensible that asks for nothing a word is plenty. Until 27 Dec 2026, 97 of 100 answers were a line of their own, and passengers talked too much

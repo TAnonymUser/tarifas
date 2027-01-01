@@ -25,6 +25,7 @@ import * as flesh from './cab/flesh.js';
 import { driver } from './game/driver.js';
 import { Car } from './cab/drive.js';
 import { Aid, RIDES } from './cab/aid.js';
+import { Dents } from './game/dents.js';
 import { Turning } from './cab/turning.js';
 import { CELL, CENTRE, DYTIKA, SOUTH } from '../tools/geo.mjs';
 import { Dytika, heads, South } from './south.js';
@@ -36,7 +37,7 @@ import { garage } from './game/garage.js';
 import { Fares } from './game/fares.js';
 import { status } from './game/talk.js';
 import { able } from './clip/able.js';
-import { LOUDEST, Sound, USUAL_VOLUME, castFor } from './game/audio.js';
+import { FREE, LOUDEST, Sound, USUAL_VOLUME, castFor } from './game/audio.js';
 import { FIRST_CARS, paintOf, TAXI, Vehicles } from './actors/vehicles.js';
 import { Traffic } from './actors/traffic.js';
 import { DRAWN, Others } from './actors/others.js';
@@ -48,7 +49,7 @@ import { stay } from './ui/stay.js';
 import { leaving } from './going.js';
 import { Hud, PaperMap } from './ui/hud.js';
 import { Door } from './ui/door.js';
-import { APPLE, BELOW, choose, chosen, earn, FEW, FILMS, found, goesOn, half, HANDS, holds, LEAN, LEVEL, LEVELS, LIGHT, lower, meant, noFilm, PROVED, REAL_CARS, restart, restarted, shed, SIXTY, SMALL, spent, TRIAL, without, yields } from './level.js';
+import { APPLE, BELOW, choose, chosen, CONSOLE, earn, FEW, FILMS, found, goesOn, half, HANDS, holds, LEAN, LEVEL, LEVELS, LIGHT, lower, meant, noFilm, PROVED, REAL_CARS, restart, restarted, shed, SMALL, spent, TRIAL, WHY, without, yields } from './level.js';
 import { joined } from './cab/joined.js';
 import { lighter } from './world/lean.js';
 import { TOUCH, Touch, hold } from './ui/touch.js';
@@ -60,6 +61,7 @@ import { Clock } from './game/clock.js';
 import { snowy } from './game/season.js';
 import { HINT } from './game/coffee.js';
 import { Garages, WAY } from './game/garages.js';
+import { Salons } from './game/salons.js';
 import { Petrol } from './game/petrol.js';
 import { Licence } from './game/licence.js';
 import { identify } from './game/line.js';
@@ -69,6 +71,8 @@ import { Flash } from './game/flash.js';
 import { BOTH } from './game/flow.js';
 import { Follow, lull } from './game/follow.js';
 import { Last, recall, revive } from './game/last.js';
+import { Livelier } from './game/livelier.js';
+import { here } from './game/room.js';
 import { Tips } from './game/tips.js';
 import { Newer, quiet } from './game/newer.js';
 import { Updates, brought, gifts } from './game/updates.js';
@@ -237,6 +241,8 @@ let card;
   record.note('picture', { level: LEVEL, ...(TRIAL && { trial: true }), ...(chosen && { chosen: true }), ...(few && { few: true }), ...(without.length && { without: without.join() }), card });
   // Windows draws in place of the card, at less than two pictures a second: better to say what to switch on than to let them load all of it for that
   if (/Basic Render/.test(card)) await stuck('flat', 'picture', new Error('drawn without a graphics card'));
+  // The browser of an Xbox says that it is Edge on Windows, and only the card gives it away. It closes a page that takes more memory than it allows, a few seconds after the start, each time again and with the fewest things as well (1 Jan 2027). Whoever asks for a level by name may still try
+  if (CONSOLE.test(card) && WHY !== 'asked') await stuck('console', 'picture', new Error('a console gives a page too little memory'));
   // Firefox can hide what the card can do, against sites that recognise people by it, and then lets no shader have more than 8 of these: ours take up to 13, and the cars, the people and the walls were all missing. No real card has fewer than 15
   if (gl.getParameter(gl.MAX_VARYING_VECTORS) < 15) await stuck('shy', 'picture', new Error('the browser hides the graphics card'));
 }
@@ -420,6 +426,8 @@ const fares = (game.fares = new Fares(game));
 const petrol = (game.petrol = new Petrol(game, ROADS.fuel, CITY.id, was?.secs));
 const garages = (game.garages = new Garages(game, ROADS.garages || [], () => drivesIn()));
 map.garages = () => garages.all;
+const salons = (game.salons = new Salons(game, ROADS.salons || [], () => drivesIn('salon')));
+map.salons = () => salons.all;
 map.ranks = () => (fares.done ? STANDS : []); // for whoever is new to it the map is full enough
 record.full = () => ({ ...onCard(), squares: city.chunks.size, cars: traffic.cars.length, others: others.near.length, x: Math.round(car.x), z: Math.round(car.z) });
 record.look = () => ({ ...fares.now, ...(began === Infinity && { stage, ...silent(), ...stood.tell() }) });
@@ -437,8 +445,11 @@ const dial = (cabin.tuning = new Dial(game, cross.fingers)); // the hand on the 
 const moutza = (game.moutza = new Moutza(game, smoke.fingers, cross.fingers)); // the open palm, on 5
 const better = new Better(game, view); // the finer cab, for those with the pass
 const boards = new Inside(game, view, better), seated = boards.first(); // and the dashboard of the car they are in
-game.looks = () => garage.looks(better.id || garage.now(better.due));
+const drives = () => better.id || garage.now(better.due);
+game.looks = () => garage.looks(drives());
+const dents = (game.dents = new Dents(game, drives, garage)); // what crashes leave on it
 const own = Object.assign(new Own(game, view), { better }); // and what the driver has bought for it
+game.own = own;
 new Atlas(root, map, { // the map with every shop: for those who have bought it, and for as long as the finer pass runs
   price: PRICES.atlas,
   get has() { return bought.has.has('atlas') || better.due; },
@@ -615,6 +626,14 @@ const radioSwitch = () => {
   if (!sound.volume) sound.setVolume(USUAL_VOLUME);
   tune(leftAt), (leftAt = undefined);
 };
+/** Nothing on the dial but music that a streamer may show. It starts at once, so that they hear what it is, and when it is switched off the radio stays where it is. */
+const freely = () => {
+  sound.setStreams(!sound.streams);
+  record.use(sound.streams ? 'free music' : 'all music');
+  if (!sound.streams) return;
+  if (!sound.volume) sound.setVolume(USUAL_VOLUME);
+  if (sound.dialAt !== FREE) tune(FREE);
+};
 /** by: steps from where it is. Or to: where it should be. */
 const volume = (by, to) => {
   if (shop.sheets.kind === 'options' && !sound.fixedVolume) return sound.setVolume(to ?? sound.volume + by), face(), hud.options.tell?.(); // the menu shows it itself, no hand has to reach for the knob, and it can be set before the radio is on
@@ -689,6 +708,8 @@ function browse(from) {
   void shop.open(from);
 }
 hud.onShop = browse;
+/** To the other server of this city, with the shift, the money and the stars. */
+const crossing = (id) => (last.keep(), licence.cross(id));
 /** The menu, over the street, and away again with what has opened it. from: the button for it. */
 function menu(from) {
   if (hud.card) return void (shop.sheets.kind === 'options' && hud.card.close());
@@ -696,14 +717,14 @@ function menu(from) {
   map.toggle(false);
   if (gaze.free) setLook(false); // the mouse is needed here
   record.use('menu');
-  shop.menu(from, { can: fares.talk.price && fares.talk.can, home: () => (last.keep(), leaving(), location.reload()), over: (id) => (last.keep(), licence.cross(id)), secs: () => last.before + record.driven });
+  shop.menu(from, { can: fares.talk.price && fares.talk.can, home: () => (last.keep(), leaving(), location.reload()), over: crossing, secs: () => last.before + record.driven });
 }
 hud.onMenu = menu;
-/** Into the garage before which they stand. */
-function drivesIn() {
+/** Into the garage before which they stand, or the nail salon. */
+function drivesIn(what = 'garage') {
   map.toggle(false);
   if (gaze.free) setLook(false); // the mouse is needed here
-  void shop.garage(hud.kb.firstChild);
+  void shop[what](hud.kb.firstChild);
 }
 hud.options.switches = () => {
   const { extra } = licence;
@@ -711,6 +732,7 @@ hud.options.switches = () => {
     { name: 'Φωνές πελατών', key: 'K', now: () => !sound.mute, turn: voices },
     { name: 'Ραδιόφωνο', now: () => !!station?.st, turn: radioSwitch },
     { name: 'Ένταση ραδιοφώνου', key: '− +', least: 0, most: LOUDEST, there: () => !sound.fixedVolume, now: () => sound.volume, set: (v) => volume(0, v) },
+    FREE >= 0 && { name: 'Μόνο ελεύθερη μουσική, για streamers', now: () => sound.streams, turn: freely },
     extra && (extra.on || fares.done) && { name: 'Ασύρματος', key: 'L', now: () => extra.on, turn: () => (extra.turn(!extra.on), door.open && hud.card?.close(true)) }, // whoever has never had it on reads first who hears them, on the black screen
     extra?.knob,
     extra && (extra.on || fares.done) && { name: 'Ο ασύρματος χαμηλώνει το ραδιόφωνο', now: () => sound.yields, turn: () => sound.setYields(!sound.yields) },
@@ -720,11 +742,13 @@ hud.options.switches = () => {
 const toggleWindow = () => (record.use('window'), smoke.toggleWindow(), true);
 const touch = TOUCH && new Touch(root, { horn: (on) => (tips.used('horn'), sound.horn(on)), map: () => (tips.used('map'), map.toggle()), radio: () => (tips.used('radio'), radioButton()), smoke: light, window: toggleWindow, freddo: sip, palm: () => moutza?.ask(), gear: (by) => change(by), hand: () => (tips.used('hand'), pull()), menu, wheel: (end) => record.use(end ? 'wheel end' : 'wheel'), slid: () => record.use('slid'), flash: (side) => (tips.used('flash'), side ? flash.press(side) : hazard()), tap: (e) => presses(e, FINGER) });
 const first = (game.first = new First(game));
+if (params.has('akouo')) first.line = () => ''; // it speaks of pedals and a wheel
 const tips = (game.tips = new Tips(game, touch));
 const flash = (game.flash = new Flash(sound));
 /** Both indicators, with one press: a thumb has no two keys to press at once. */
 const hazard = () => (flash.set(flash.side === BOTH ? 0 : BOTH), flash.side === BOTH && record.use('hazard'));
 const last = new Last(game);
+const blind = params.has('akouo') ? new (await import('./blind/guide.js')).Guide(game, root, () => playing && !door.open) : null; // a trial, for who does not see the road: the cab drives itself and says what there is. Nobody else loads it
 hud.onVisit = () => onair.opened();
 hud.onNote = () => (tips.used('address'), fares.repeat());
 hud.onKick = () => fares.kick('button');
@@ -923,12 +947,17 @@ const licence = (game.licence = new Licence(game, door, {
   off: () => ((playing = false), last.keep(), map.toggle(false), sound.horn(false), flash.set(0), fares.talk.release()),
 }));
 onWay = () => (hud.mn ? hud.mn.going : licence.state !== 'out');
+/** What the driver is doing, for a card that should disturb nobody. */
+const moment = () => (hud.mn ? (hud.mn.going || hud.mn.sheets.e ? null : { at: 'menu' }) : { at: 'street', still: Math.abs(car.v) < 0.5, calm: playing && !door.open && lull(game), quiet: quiet(game), free: fares.state === 'free' && !(fares.paper > 0) && !hud.card, done: fares.done });
 const newer = (game.newer = new Newer({
   show: (what) => hud.newer(what),
-  where: () => (hud.mn ? (hud.mn.going || hud.mn.sheets.e ? null : { at: 'menu' }) : { at: 'street', still: Math.abs(car.v) < 0.5, calm: playing && !door.open && lull(game), quiet: quiet(game), free: fares.state === 'free' && !(fares.paper > 0) && !hud.card, done: fares.done }),
+  where: moment,
 }));
 hud.onNewer = (what) => newer[what]();
 newer.start();
+const livelier = (game.livelier = new Livelier({ where: moment, here: () => (licence.state === 'drive' && !window.trying ? here() : null), show: (to) => hud.livelier(to), go: crossing, note: (what) => record.note('other city', { from: here(), livelier: true, ...what }) }));
+hud.onLivelier = (what) => livelier[what]();
+livelier.start();
 function enter(again) {
   remember(CITY.id); // the page of the game opens here the next time
   sound.start();
@@ -983,7 +1012,6 @@ function begin(again) {
     aid = on ? new Aid(car, record) : null;
     record.note('brakes', { on });
   }
-  if (SMALL) record.note('sixty', { on: SIXTY });
   playing = true;
   if (!touch) void sound.relay?.load(); // the indicators have keys only
   if (again && was.spot) goOn();
@@ -1205,10 +1233,12 @@ function tick(dt, now, real = dt) {
   else input.gas = input.brake = input.steer = 0;
   if (car.clutch !== null && (!playing || door.open || licence.extra?.sign)) car.clutch = 1; // it does not die while they read
 
-  const movers = [...traffic.cars, ...others.solid, ...trams.solid, ...street.closed.solid, ...street.police.solid, ...street.onward.solid], does = aid && playing && fares.done < RIDES ? aid.drives(dt, input, weather.wet, movers) : input;
+  const movers = [...traffic.cars, ...others.solid, ...trams.solid, ...street.closed.solid, ...street.police.solid, ...street.onward.solid];
+  if (blind && playing && !door.open) Object.assign(input, blind.drives(dt, movers));
+  const does = aid && playing && fares.done < RIDES ? aid.drives(dt, input, weather.wet, movers) : input;
   car.update(dt, does, weather.wet, movers);
   if (playing) for (const h of car.hits) sound.crash(h.force), pad.shake(h.force / 9), record.hit(h, car, does), h.by && licence.ran(h);
-  if (playing) street.police.witness(car.hits);
+  if (playing) street.police.witness(car.hits), dents.update(dt, car.hits, others.solid);
   if (car.pulse) playing && (sound.abs(), pad.shake(0.12, 50)), (car.pulse = false);
   if (car.told) {
     if (playing) sound.stall(car.told === 'died'), car.told === 'died' && (pad.shake(0.4, 160), hud.toast('Έσβησε. Πατήστε τον συμπλέκτη και ξαναπαίρνει', 4));
@@ -1265,9 +1295,10 @@ function tick(dt, now, real = dt) {
   trams.update(dt, car, traffic.time, sound, traffic.shared ? traffic.lag / 1000 : 0);
   metro.trains.update(car.x, car.z, traffic.time);
   if (playing && !hud.card?.holds) spared('fares', rides, dt);
+  if (blind) spared('blind', (dt) => blind.update(dt), dt);
   if (playing) last.update(dt), known.update(dt), record.tick(real, Math.abs(car.v) * dt);
   petrol.update(dt, Math.abs(car.v) * dt, playing);
-  garages.update(dt, playing);
+  garages.update(dt, playing), salons.update(dt, playing);
   if (shop.paying) record.input = performance.now();
   people.update(dt, car, weather.rain);
   flash.update(dt, now, car);
@@ -1326,7 +1357,7 @@ clearInterval(paving); // from now on the pictures do it
 
 if (DEBUG) {
   // Debug handle for testing from the console.
-  window.dbg = { get aid() { return aid; }, set, took, petrol, better, inside: boards, own, bought, garage, shop, others, trams, metro, licence, door, first, follow, updates, top, last, was, smoke, freddo, dial, moutza, record, tips, THREE, renderer, scene, camera, view, city, nav, car, traffic, people, weather, gleam, sky, cabin, fares, clock, input, keys, stats, U, tick, frame, paints: [TAXI, paintOf(40), paintOf(3)], gaze, sound, map, landmarks, street, pieces, south, start: enter, go };
+  window.dbg = { get aid() { return aid; }, blind, set, took, petrol, better, inside: boards, own, bought, garage, salons, shop, others, trams, metro, licence, door, first, follow, updates, top, last, was, smoke, freddo, dial, moutza, record, tips, THREE, renderer, scene, camera, view, city, nav, car, traffic, people, weather, gleam, sky, cabin, fares, clock, input, keys, stats, U, tick, frame, paints: [TAXI, paintOf(40), paintOf(3)], gaze, sound, map, landmarks, street, pieces, south, start: enter, go };
 }
 
 shaders();

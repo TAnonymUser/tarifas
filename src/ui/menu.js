@@ -17,7 +17,7 @@ import { secret } from './secret.js';
 import { gets, gives, why } from './move.js';
 import { mates } from './mates.js';
 import { news } from './news.js';
-import { buy, early, gained, plainOne, ticket, till } from './pay.js';
+import { buy, early, gained, plainOne, ticket, till, used } from './pay.js';
 import { Sheets } from './sheet.js';
 import { TOUCH } from './touch.js';
 import { DEAF, beforehand, chrome, elsewhere, friend, handed, leave, posted, sentWord, stay, tuck, untuck } from './where.js';
@@ -129,7 +129,7 @@ export class Menu {
         <p class="nokeys">Η κουβέντα είναι κλειστή προς το παρόν. Μπορείτε όμως να οδηγήσετε.</p>
         <section class="offer"><div class="tickets two">${BLANK}${BLANK}</div></section>
         <nav class="more"><a href="/odigos" data-page="how">Πώς παίζεται</a>${last ? '<a href="/nea" data-page="news">Τα νέα</a>' : ''}<button data-page="code">Έχω κωδικό</button><button data-page="options">Ρυθμίσεις</button></nav>
-        <p class="foot">${watch()} <a class="friends" href="/filoi" target="_blank">Φέρτε φίλους</a> <a class="insta" href="${PAGE}" target="_blank" rel="me noopener">Instagram</a> <a href="https://x.com/${TWITTER}" target="_blank" rel="me noopener">Twitter</a> <a href="/diafimistite" target="_blank">Διαφημιστείτε</a> <a href="/goneis" target="_blank">Για γονείς</a> <a href="/aporrito" target="_blank">Τι κρατάμε</a> <a href="/oroi" target="_blank">Όροι</a> <a href="mailto:${MAIL}">${MAIL}</a></p></div>
+        <p class="foot">${watch()} <a class="friends" href="/filoi" target="_blank">Φέρτε φίλους</a> <a class="insta" href="${PAGE}" target="_blank" rel="me noopener">Instagram</a> <a href="https://x.com/${TWITTER}" target="_blank" rel="me noopener">Twitter</a> <a href="/pinakides" target="_blank">Πινακίδες</a> <a href="/diafimistite" target="_blank">Διαφημιστείτε</a> <a href="/goneis" target="_blank">Για γονείς</a> <a href="/aporrito" target="_blank">Τι κρατάμε</a> <a href="/oroi" target="_blank">Όροι</a> <a href="mailto:${MAIL}">${MAIL}</a></p></div>
       </div>
       <div class="city">${DISC}${watch()}</div>`));
     if (CITY.poster) m.classList.add('painted'), m.setAttribute('style', Object.entries(CITY.poster).map(([k, v]) => `--${k}: ${v}`).join('; '));
@@ -210,13 +210,15 @@ export class Menu {
     this.may = true;
     this.leave();
   }
-  /** Another browser may have the microphone, and their pass goes along. */
+  /** Another browser may have the microphone, and what they have goes along: their pass at least. */
   out() {
     const to = elsewhere(this.can?.paid?.code), b = this.at('button.chrome') || el('button', 'chrome');
     if (!to?.code) return void b.remove();
-    b.textContent = `Άνοιγμα ${to.name}, με το πάσο σας`;
-    b.onclick = () => (this.hud.onUse?.('to browser'), leave(to, (how) => (this.need.textContent = how)));
+    const says = (all) => (b.textContent = `Άνοιγμα ${to.name}, με ${all ? 'ό,τι έχετε' : 'το πάσο σας'}`);
+    says(false);
+    b.onclick = () => (this.hud.onUse?.('to browser'), leave(this.hud.takes(to), (how) => (this.need.textContent = how)));
     this.need.after(b);
+    void this.hud.moves?.early(says);
   }
   /** Nobody leaves before there is a game to go to: they would sit in the dark, with buttons that work. And nobody is taken away from a page that they are reading. */
   leave() {
@@ -327,6 +329,16 @@ export class Menu {
     if (is.is === 'ok' && sheets.e === was && !this.gone) hud.onUse?.('move see'), gets(sheets, from, hud.moves, (what) => hud.onUse?.(what), code, is);
     return why(is);
   }
+  /** The code of a pass. In a browser that has nothing it can bring all that goes with the pass, and then a page asks. Says what is wrong, or nothing. */
+  async types(from, text) {
+    const { hud, sheets } = this, was = sheets.e;
+    await hud.heard;
+    const is = await hud.moves.behind(text);
+    if (is.is === 'unknown') return why(is);
+    if (is.is !== 'ok') return hud.onCode(text);
+    if (sheets.e === was && !this.gone) hud.onUse?.('pass see'), gets(sheets, from, hud.moves, (what) => hud.onUse?.(what), is.code, is, () => hud.onCode(text));
+    return '';
+  }
   /** What they have paid for, or were given: until when, and the code that brings it to another device. */
   pass(paid, think) {
     const e = this.at('.pass'), typing = this.elsewhere?.contains(document.activeElement) && document.activeElement;
@@ -334,10 +346,10 @@ export class Menu {
     const is = JSON.stringify([paid, think && 1]);
     if (!paid || is === this.has) return; // it is told again when the city is there, and somebody may be typing in it
     this.has = is;
-    const { name, code, mail, until, fine, waits, talk = until } = paid; // talk: until when the passengers answer, or 0
+    const { name, code, mail, until, fine, waits, spent, talk = until } = paid; // talk: until when the passengers answer, or 0. spent: no longer, for they have had all the answers there are
     e.classList.toggle('fine', !!name);
     e.innerHTML = `<p><b>${name ? CREST + esc(name) : think && talk ? 'Παίζετε με κουβέντα' : 'Παίζετε χωρίς ουρά'}</b><span>${waits ? 'για 2 ώρες, από την πρώτη σας κουβέντα' : `ως ${till(name ? fine : talk || until)}`}</span></p>
-      ${name && talk - fine > 60e3 ? `<p class="then">Μετά συνεχίζετε με το απλό πάσο, ως ${till(talk)}.</p>` : ''}
+      ${spent ? `<p class="then">${used(spent)}</p>` : name && talk - fine > 60e3 ? `<p class="then">Μετά συνεχίζετε με το απλό πάσο, ως ${till(talk)}.</p>` : ''}
       ${!talk ? '<p class="then">Δεν έχει κουβέντα: οι πελάτες δεν σας απαντούν.</p>' : until - talk > 60e3 ? `<p class="then">Μετά μπαίνετε χωρίς ουρά, αλλά χωρίς κουβέντα, ως ${till(until)}.</p>` : ''}`;
     if (code) e.append(secret(code, 'Πάσο για άλλη συσκευή'), ...(mail ? [(this.elsewhere ??= another())] : []));
     if (mail) typing?.focus?.({ preventScroll: true });
@@ -372,7 +384,7 @@ export class Menu {
     if (kind === 'move') return void gives(this.sheets, from, hud.moves, (what) => hud.onUse?.(what), DEAF ? null : (b) => this.page('code', b));
     if (kind === 'mates') return void mates(this.sheets, from);
     if (kind === 'own') return this.own(this.sheets.show('own', from, OWN));
-    const e = codePage(this.sheets, from, async (text) => (moving(text) ? this.comes(from, text) : (await hud.heard, hud.onCode(text))), code, () => ((this.at('.pal').textContent = ''), this.can?.got)); // the page says it, and the line behind it need not
+    const e = codePage(this.sheets, from, async (text) => (moving(text) ? this.comes(from, text) : this.types(from, text)), code, () => ((this.at('.pal').textContent = ''), this.can?.got)); // the page says it, and the line behind it need not
     e.querySelector('.page').append(el('p', 'small', 'Οι πελάτες απαντούν και με δικά σας κλειδιά Anthropic και ElevenLabs. <button type="button">Βάλτε τα εδώ</button>'));
     e.querySelector('.small button').onclick = () => this.page('own', from);
   }
