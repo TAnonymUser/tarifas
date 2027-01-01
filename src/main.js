@@ -1330,7 +1330,7 @@ function tick(dt, now, real = dt) {
   boards.update();
   own.update(dt, playing);
   smoke.update(dt, playing); // smoking: after the cabin, before the sounds
-  cross.update(dt, playing);
+  cross.update(dt, playing, does, weather.wet, movers);
   freddo.update(dt, playing);
   dial.update(dt, playing);
   moutza.update(dt, playing);
