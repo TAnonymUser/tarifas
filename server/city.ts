@@ -88,7 +88,7 @@ export type Saved = ReturnType<City['save']>;
 type Voice = number | typeof BASE;
 /** Who alone may speak on it for now: those who have paid for their pass, or an admin (`speak` in lib/settings.ts). */
 export type Only = Exclude<Mode, 'open'>;
-export type Out = 'idle' | 'late' | 'elsewhere' | 'admin' | 'refund' | 'near' | 'rammed' | 'old' | 'crowd'; // crowd: too many without a pass are here from their address (doorstep.ts). near: somebody new, from the address of somebody who is kept out. rammed: they went on driving into others (rams.ts). old: from an app below the lowest version that an admin has set
+export type Out = 'idle' | 'late' | 'elsewhere' | 'admin' | 'extreme' | 'refund' | 'near' | 'rammed' | 'old' | 'crowd'; // crowd: too many without a pass are here from their address (doorstep.ts). near: somebody new, from the address of somebody who is kept out. rammed: they went on driving into others (rams.ts). old: from an app below the lowest version that an admin has set
 export type ToPlayer =
   | { t: 'wait'; place: number; of: number; soon?: true; eta?: Eta; pass?: true } // soon: the city was just restarted and does not know yet how many are free. pass: waiting does not help, for now only whoever has a pass drives here
   | { t: 'offer'; licence: number; secs: number | null; spawn: Spawn; until?: number } // null: nobody is waiting, take your time. spawn: so that the page can load the place meanwhile. until: when what they have paid for ends
@@ -96,7 +96,7 @@ export type ToPlayer =
   | { t: 'seat'; licence: number }
   | { t: 'back'; licence: number; at: Spot | null } // in the cab you had, where we last saw it, if we did
   | { t: 'warn'; secs: number | null } // null: never mind
-  | { t: 'out'; why: Out; until?: number; kept?: number; next?: number } // until: they are kept out until then. next: and the next time for so many seconds (rammed). kept: so many seconds they have the place in the queue that they had, if they come back (late)
+  | { t: 'out'; why: Out; until?: number; kept?: number; next?: number; who?: string } // who: the short name to write to us with, for whoever is kept out for extremism. until: they are kept out until then. next: and the next time for so many seconds (rammed). kept: so many seconds they have the place in the queue that they had, if they come back (late)
   | { t: 'ticket'; ticket: string }
   | { t: 'set'; licences: number; radio?: number; ears?: number; thanks?: true; swap?: number; listen?: Only; marks?: Mark[] | null; ranks?: AtRank[]; told?: { what: What; ears: number }; cut?: 'extreme'; cuts?: { n: number; secs: number; most?: true; kind?: Kind | 'press' }; apart?: [licence: number, secs: number][]; channel?: Channel; there?: number; third?: Channel; elders?: number; roomy?: true | 'all' | 'moved'; rooms?: true; room?: string; inside?: true; wrong?: 'code' | 'wait' } // since when. While the radio is off, not even its name goes out. swap: you have swapped contacts for the first time, which is not allowed, and for so many seconds you may not speak if you do it again. ears: how many others would hear you on it, only to those who drive, and only when it has changed. listen: for now you hear it but may not speak, and why. It is not there for who may. marks: what colleagues have told of (reports.ts), null while that brings nothing. ranks: goes with it, if somebody has told of passengers at a taxi rank. told: you were the first to tell of it, and so many heard you. channel: which one you are on, only while there are two. Like listen it is in every one of these, or not there. there: how many would hear you on the second, only to those on the first and when it has changed: whoever cannot see that somebody is there does not go, and whoever went alone calls out and comes back. third: which one you are on as well, but only to whoever has the third channel, and always to them. Of that a page from before knows nothing, and channel means to it what it always did. elders: how many would hear you on the third, to those of them who are elsewhere, when it has changed. roomy: you keep singing or chattering on the first, and on the second there is room for it. apart: through whose cabs you drive, and for how much longer, all of them each time that it changes
   | { t: 'new'; list: (Omit<News, 'at'> & { ago: number })[] } // what is new in the game, the last one first. ago: milliseconds since it went out, because no two clocks agree
@@ -414,7 +414,7 @@ export class City {
     if (kept) this.missed.set(id, { since: p.since, until: this.io.now() + T.kept });
     const was = this.people.delete(id);
     if (!was && !until) return false;
-    this.io.send(id, { t: 'out', why: rammed ? 'rammed' : why, ...(until && { until }), ...(rammed && this.io.warned && { next: this.io.warned(id) }), ...(kept && { kept: T.kept / S }) });
+    this.io.send(id, { t: 'out', why: rammed ? 'rammed' : until === EXTREME ? 'extreme' : why, ...(until && { until }), ...(until === EXTREME && { who: id.slice(0, 8) }), ...(rammed && this.io.warned && { next: this.io.warned(id) }), ...(kept && { kept: T.kept / S }) });
     this.io.close(id);
     this.settle();
     return was;

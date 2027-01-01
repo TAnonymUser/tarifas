@@ -12,7 +12,7 @@ import type { Strike } from './moderate';
 import { EVER, EXTREME, MINOR } from './terms';
 
 Object.assign(process.env, { LOCAL_DB: 'memory://', DATABASE_URL: '', SESSION_SECRET: 'x'.repeat(40) });
-const { rows } = await import('./db'), { Moderator, QUARTER, chatter, forgive, pardon, prune, quarrel, quarters, quieten, transcript, wav, wireless } = await import('./moderate'), { settle, settled } = await import('./settings'), { aimed, gangs, ganging, sorts, suspect } = await import('./talk/first'), { APART, correct, thanked } = await import('./thanks'), { services } = await import('./talk/services'), { appeal, asked, chatting, game, insults, often, presses, second, sieve, talked } = await import('./talk/referee'), { sql } = await import('drizzle-orm'), { moment } = await import('./crowd'), { found } = await import('./find'), { silence } = await import('./panel'), { given } = await import('./strikes'), { MOST, warn } = await import('./alarm');
+const { rows } = await import('./db'), { Moderator, QUARTER, chatter, forgive, pardon, prune, quarrel, quarters, quieten, transcript, wav, wireless } = await import('./moderate'), { hold, settle, settled } = await import('./settings'), { aimed, gangs, ganging, sorts, suspect } = await import('./talk/first'), { APART, correct, thanked } = await import('./thanks'), { services } = await import('./talk/services'), { appeal, asked, chatting, game, insults, often, presses, second, sieve, talked } = await import('./talk/referee'), { sql } = await import('drizzle-orm'), { moment } = await import('./crowd'), { found } = await import('./find'), { silence } = await import('./panel'), { given } = await import('./strikes'), { MOST, warn } = await import('./alarm');
 
 const [A, B, GONE] = 'abc'.split('').map((c) => `00000000-0000-4000-8000-00000000000${c}`), DAY = 86400e3, MIN = 60e3;
 before(async () => {
@@ -622,6 +622,7 @@ test('whoever speaks for Golden Dawn, Kasidiaris or the Nazis is off the air for
   assert.deepEqual([r.barred, r.told, await off(A), r.asked], [[], [], 0, ['ε μα τιμή price', 'έμα, τιμή', 'καλησπέρα']], 'about a price, misheard, and what somebody else says right after it');
   await r.say(A, 7, t + 3e3, 'αίμα, τιμή bad'), await r.say(A, 7, t + 4e3, 'αίμα, τιμή'), await r.say(A, 7, t + 5e3, 'bad');
   assert.deepEqual([r.barred, r.told, r.alarms, await off(A)], [[[A, '00000000', true]], [], [], Math.round((EXTREME - Date.now()) / MIN)], 'once, and what else was in it does not make it shorter');
+  assert.deepEqual((await settled()).banned, { [A]: EXTREME }, 'and out of the game');
   const w = await wireless();
   assert.deepEqual(w.strikes.map((s) => [s.strike, s.counts, s.nth, s.off]), [['attack', false, 0, ''], ['extreme', false, 0, ''], ['extreme', true, 1, 'για πάντα']]);
   assert.deepEqual([w.strikes.at(-1)!.why, w.off.map((o) => [o.player, o.extreme, o.young, o.strikes])], ['Φώναξε σύνθημα της Χρυσής Αυγής.', [[A, true, false, 1]]]);
@@ -631,7 +632,12 @@ test('whoever speaks for Golden Dawn, Kasidiaris or the Nazis is off the air for
   await quieten(A, EVER);
   assert.equal((await wireless()).off[0].extreme, true, 'also when an admin does it as well');
   await pardon(A);
-  assert.deepEqual([await off(A), (await wireless()).off], [0, []], 'it was a mistake');
+  assert.deepEqual([await off(A), (await wireless()).off, (await settled()).banned], [0, [], {}], 'it was a mistake');
+  const again = async () => { await rows(sql`delete from talks returning id`), await r.say(A, 7, Date.now() - 5e3, 'ζήτω ο Χίτλερ'); return (await rows<{ id: string }>(sql`select id from talks where strike = 'extreme' and counts`))[0].id; };
+  assert.deepEqual([await forgive(await again()), await off(A), (await settled()).banned], [true, 0, {}], 'the same when only that strike is taken back');
+  await again(), await hold('banned', A, EVER), await pardon(A);
+  assert.deepEqual((await settled()).banned, { [A]: EVER }, 'whom an admin keeps out stays out');
+  await settle({ banned: {} });
 });
 test('somebody who is cut off for a while is gone for good for it all the same, and while the guard only watches or is off nobody is', async () => {
   const r = radio(), t = Date.now() - 20e3;

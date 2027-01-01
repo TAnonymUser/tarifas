@@ -7,7 +7,7 @@
 import { FIRST } from '../src/cities/signs.js';
 import { inArray, type SQL, sql } from 'drizzle-orm';
 import { BASE } from '../src/game/wire.js';
-import { type Beside, beside, both } from './bans';
+import { type Beside, ban, beside, both } from './bans';
 import { early, rows } from './db';
 import { CHANNELS, type Channel, ROOM } from '../server/turns';
 import { holds } from './find';
@@ -238,13 +238,14 @@ export class Moderator {
     await rows(sql`update talks set back = ${new Date(until).toISOString()}::timestamptz where id = ${said.row} returning id`);
     this.o.told(id, { secs: mins * 60, next: Math.max(mins, next) * 60, ...(Math.max(mins, next) < HASTY.mins && { soon: HASTY.mins * 60, within: SOON / 1000 }), ...(again && mins > cut(n).mins ? { again: true } : least > cut(n).mins && { worst: true, who: id.slice(0, 8) }), ...how }, said.channel || 1);
   }
-  /** Off the air for good, for having spoken for Golden Dawn, Kasidiaris or the Nazis. It is a strike like the others, also for a new browser at that address (lib/bans.ts), only without an end. */
+  /** Out of the game for good, for having spoken for Golden Dawn, Kasidiaris or the Nazis (the owner, 1 Jan 2027; until then only off the air), and off the air as well, also for a new browser at that address (lib/bans.ts). It is a strike like the others, only without an end. */
   private async bar(said: Line) {
     const id = said.id!, from = this.o.now?.() ?? Date.now();
     this.cut.set(id, from);
-    await quieten(id, EXTREME);
+    for (const one of await both(id)) await hold('quiet', one, EXTREME); // first, so that nobody goes on speaking if anything fails after it. What a pass still owes them is written down with the ban, whose letter says what has happened
     await rows(sql`update talks set back = ${new Date(EXTREME).toISOString()}::timestamptz where id = ${said.row} returning id`);
     this.o.told(id, { secs: Math.ceil((EXTREME - from) / 1000), extreme: true, ai: true, who: id.slice(0, 8) }, said.channel || 1);
+    await ban(id, EXTREME);
   }
   /** Whether they keep singing or chattering on the first channel while there is a second one. Then they read once, in a friendly way, that there is room for it there. It is no strike, and nobody writes it down.
    *  Nobody is to read it by mistake (the owner, 27 Dec 2026), so most of what they have said lately has to be loose before Claude is asked, and then Claude names each line.
@@ -386,8 +387,10 @@ export async function quieten(who: string, until: number) {
 /** An admin lets them speak again: they start anew. */
 export async function pardon(who: string) {
   await rows(sql`update talks set counts = false where ${behind(who)} and strike is not null and counts returning id`);
-  await quieten(who, 0);
+  await quieten(who, 0), await readmit(who);
 }
+/** Whoever is kept out for what they said on the wireless may come in again. What an admin has decided stays. */
+const readmit = async (who: string) => { for (const one of await both(who)) if ((await settled()).banned[one] === EXTREME) await hold('banned', one, 0); };
 /** Who has these passes now. */
 const having = async (passes: string[]) => new Map(passes.length ? (await rows<{ id: string; player: string }>(sql`select id, player_id as player from passes where ${inArray(sql`id`, passes)} and player_id is not null and ${GOOD}`)).map((p) => [p.id, p.player]) : []);
 /** When somebody is back on the air at the latest, if it was the nth strike that cut them off. Longer than that is the word of an admin. */
@@ -403,7 +406,7 @@ export async function forgive(strike: string) {
     (select count(*)::int from talks s where s.strike is not null and s.counts and s.at <= t.at and s.at > t.at - make_interval(days => ${SPAN}) and (s.player_id = t.player_id or s.carried && (t.carried || array(select id from passes where player_id = t.player_id and ${GOOD})))) as n`);
   if (!r) return false;
   const { quiet } = await settled();
-  for (const who of new Set([r.player, ...(await having(r.carried)).values()])) if (!((await strikes(who))[0]?.at > r.at) && quiet[who] <= latest(r.n, r) && !sheltered(quiet[who])) await quieten(who, 0);
+  for (const who of new Set([r.player, ...(await having(r.carried)).values()])) if (!((await strikes(who))[0]?.at > r.at) && quiet[who] <= latest(r.n, r) && !sheltered(quiet[who])) await quieten(who, 0), r.back === EXTREME && (await readmit(who));
   return true;
 }
 
