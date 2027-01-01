@@ -14,7 +14,7 @@ const ROW = COLOURS.length / 2; // bottles in each of two rows
 const MOST = LEVELS[LEVEL].most || 2.2e6, SAMPLES = Math.max(2, LEVELS[LEVEL].msaa || 0), FOV = 26, GLIDE = 7;
 const AWAY = [0, 1.2], YAW = 0.7, TIP = [0.55, 1.45]; // how one looks at them: turned, and down, in radians; and how far that goes
 const LIES = new THREE.Matrix4().makeBasis(new THREE.Vector3(0, -1, 0), new THREE.Vector3(0, 0, -1), new THREE.Vector3(1, 0, 0)).multiply(new THREE.Matrix4().makeBasis(new THREE.Vector3(1, 0, 0), new THREE.Vector3(0, 0.65, -0.76).normalize(), new THREE.Vector3().crossVectors(new THREE.Vector3(1, 0, 0), new THREE.Vector3(0, 0.65, -0.76).normalize())).transpose()); // out of the space of the grip (fingers.js): the palm down, the fingers away from us
-const IN = new THREE.Matrix4().makeRotationY(-0.1).multiply(LIES), APART = 0.091; // the arms come from the sides; metres from the middle to each hand
+const IN = new THREE.Matrix4().makeRotationY(-0.1).multiply(LIES), APART = 0.097; // the arms come from the sides; metres from the middle to each hand
 
 export class SalonStage {
   /** cabin: whose hands. box(): the part of the page that is free for them. */
@@ -101,7 +101,7 @@ export class SalonStage {
     for (const b of this.bottles) b.position.z = near(b.position.z, b.userData.z + (b.userData.id === this.colour ? 0.03 : 0)); // the one that is open stands before the others
     if (!this.dirty) return;
     this.dirty = false;
-    const { r, camera } = this, auto = r.autoClear, far = Math.max(0.325 / 2 / (Math.tan((FOV * Math.PI) / 360) * camera.aspect), 0.29 / 2 / Math.tan((FOV * Math.PI) / 360)) * 1.02, flat = Math.cos(this.tip) * far;
+    const { r, camera } = this, auto = r.autoClear, far = Math.max(0.335 / 2 / (Math.tan((FOV * Math.PI) / 360) * camera.aspect), 0.29 / 2 / Math.tan((FOV * Math.PI) / 360)) * 1.02, flat = Math.cos(this.tip) * far;
     camera.position.set(Math.sin(this.yaw) * flat, Math.sin(this.tip) * far, Math.cos(this.yaw) * flat + this.aim), camera.lookAt(0, 0.01, this.aim);
     r.autoClear = true, r.setRenderTarget(this.target), r.render(this.scene, camera);
     r.setRenderTarget(null), this.screen.render(r), (r.autoClear = auto);

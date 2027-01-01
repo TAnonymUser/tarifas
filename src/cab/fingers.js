@@ -100,26 +100,44 @@ function bed({ flesh }, { at, along, up, w, l }, woman) {
     }
     return [top, of];
   };
-  // a smooth shell through all that is under it, and then as much higher as the skin comes up most
-  const rows = [], seen = [], far = l * 0.8, terms = (a, b) => [1, a / w, (a / w) ** 2, b / l, (b / l) ** 2, (a / w) ** 2 * (b / l)], N = 6, M = Array.from({ length: N }, () => new Float64Array(N + 1));
+  // a smooth shell through all that is under it, and higher wherever the skin comes up through that
+  const rows = [], seen = [], far = l * 0.8, terms = (a, b) => [1, a / w, (a / w) ** 2, b / l, (b / l) ** 2, (a / w) ** 2 * (b / l), (a / w) * (b / l)], N = 7, M = Array.from({ length: N }, () => new Float64Array(N + 1));
   for (let r = 0; r <= 6; r++) {
-    const b = -l + ((l + far) * r) / 6, root = Math.min(1, (b + l) / (w * 0.9)), half = w * Math.sqrt(1 - (1 - root) ** 2) * 0.94;
+    const b = -l + ((l + far) * r) / 6, root = Math.min(1, (b + l) / (w * 0.75)), half = w * Math.sqrt(1 - (1 - root) ** 2) * 0.94;
     rows.push([b, skin(0, b)[1]]);
     for (let k = -3; k <= 3; k++) { const a = (half * k) / 3, [h] = skin(a, b); if (h > -0.006) seen.push([a, b, h]); }
   }
   for (const [a, b, h] of seen) { const t = terms(a, b); for (let r = 0; r < N; r++) { for (let c = 0; c < N; c++) M[r][c] += t[r] * t[c]; M[r][N] += t[r] * h; } }
   for (let r = 0; r < N; r++) M[r][r] += 1e-6;
   for (let r = 0; r < N; r++) for (let q = 0; q < N; q++) if (q !== r) { const k = M[q][r] / M[r][r]; for (let c = r; c <= N; c++) M[q][c] -= k * M[r][c]; }
-  const c = M.map((row, r) => row[N] / row[r]), flat = (a, b) => terms(a, b).reduce((s, t, k) => s + t * c[k], 0), more = Math.max(...seen.map(([a, b, h]) => h - flat(a, b))) + 0.00025;
-  const ends = (a) => (flat(a, far) - flat(a, far - l * 0.1)) / (l * 0.1);
+  const c = M.map((row, r) => row[N] / row[r]), flat = (a, b) => terms(a, b).reduce((s, t, k) => s + t * c[k], 0);
+  // how much higher, on a grid from side to side and from the root to the end of the finger: as much as the skin needs anywhere near, and then evened out, for lacquer has no dents
+  const G = 9, pace = (k) => k / (G - 1), lifts = Array.from({ length: G * G }, (_, n) => { const a = (pace(n % G) * 2 - 1) * w, b = -l + pace(Math.floor(n / G)) * (l + far); return Math.max(0, skin(a, b)[0] - flat(a, b)); });
+  const around = (f, all) => all.map((_, n) => { const near = []; for (let d = -1; d <= 1; d++) for (let e = -1; e <= 1; e++) { const a = (n % G) + d, b = Math.floor(n / G) + e; if (a >= 0 && a < G && b >= 0 && b < G) near.push(all[b * G + a]); } return f(near); });
+  const even = around((v) => v.reduce((s, h) => s + h, 0) / v.length, around((v) => Math.max(...v), lifts)), lift = (a, b) => {
+    const x = Math.min(0.999, Math.max(0, (a / w + 1) / 2)) * (G - 1), y = Math.min(0.999, Math.max(0, (b + l) / (l + far))) * (G - 1), p = Math.floor(x), q = Math.floor(y), at = (d, e) => even[(q + e) * G + p + d];
+    return (at(0, 0) * (1 - x + p) + at(1, 0) * (x - p)) * (1 - y + q) + (at(0, 1) * (1 - x + p) + at(1, 1) * (x - p)) * (y - q);
+  };
+  const ends = Math.max(-0.35, Math.min(0.05, (flat(0, far) - flat(0, far - l * 0.1)) / (l * 0.1)));
   return {
-    over: (a, b) => more + (b < far ? flat(a, b) : flat(a, far) + Math.max(-0.35, Math.min(0.05, ends(0))) * (b - far)), // past the finger it goes on as it was going
-    grip: (b) => { const i = Math.max(0, (rows.findLast(([r]) => r <= b) ?? rows[0])[1]); return [0, 1, 2, 3].map((k) => [I.getComponent(i, k), W.getComponent(i, k)]); },
+    over: (a, b) => lift(a, b) * 1.1 + 0.00018 + (b < far ? flat(a, b) : flat(a, far) + ends * (b - far)), // past the finger it goes on as it was going
+    grip(b) { // from one row to the next it does not jump either
+      const much = new Map();
+      for (const [at, i] of rows) { const near = i < 0 ? 0 : Math.exp(-(((Math.min(b, far) - at) / (l * 0.35)) ** 2)); for (let q = 0; q < 4; q++) { const bone = I.getComponent(Math.max(0, i), q); much.set(bone, (much.get(bone) ?? 0) + near * W.getComponent(Math.max(0, i), q)); } }
+      const four = [...much].sort((p, q) => q[1] - p[1]).slice(0, 4), sum = four.reduce((s, [, v]) => s + v, 0);
+      return [0, 1, 2, 3].map((q) => (four[q] ? [four[q][0], four[q][1] / sum] : [0, 0]));
+    },
   };
 }
+// Where the skin has its own nails, which is what gets painted, from the places that the shape names: millimetres to the side and towards the tip, degrees turned, and half as wide and long. His are wider. First finger to little finger, then the thumb.
+const GROWN = [[-0.8, -1.5, 0, 4.9, 6.5], [0, -0.4, 0, 5, 5.9], [-0.3, -0.5, 0, 4.9, 5.5], [-0.5, -1.5, 0, 3.6, 4.9], [-0.2, -0.1, 11, 6.7, 5.2]];
+const grown = (model, woman) => model.nails.map(({ at, along, up }, i) => {
+  const [a, b, deg, w, l] = GROWN[i], z = V(...up), y = V(...along), x = V().crossVectors(y, z), p = V(...at).addScaledVector(x, a / 1000).addScaledVector(y, b / 1000);
+  return { at: p.toArray(), along: y.applyAxisAngle(z, (deg * Math.PI) / 180).toArray(), up, w: (w / 1000) * (woman ? 1 : i < 4 ? 1.13 : 1.02), l: l / 1000 };
+});
 const beds = new WeakMap();
 /** All five painted nails, each where it grows: a woman's, or those that a man can have (nails.js). k: for the left hand or the right. */
-export const claws = (model, k, woman = true) => mergeGeometries(model.nails.map((one, i) => {
+export const claws = (model, k, woman = true) => mergeGeometries(grown(model, woman).map((one, i) => {
   if (!beds.has(model)) beds.set(model, {});
   const { at, along, up, w, l } = one, y = V(...along), z = V(...up), { over, grip } = (beds.get(model)[`${woman}${i}`] ??= bed(model, one, woman)), g = nail(w, l, woman, i, !!k, over), p = g.attributes.position, bones = new Uint16Array(p.count * 4), much = new Float32Array(p.count * 4);
   for (let n = 0; n < p.count; n++) grip(p.getY(n)).forEach(([bone, w], q) => ((bones[n * 4 + q] = bone), (much[n * 4 + q] = w)));
