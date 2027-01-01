@@ -85,6 +85,7 @@ import { Record } from './game/record.js';
 import { inFront } from './game/guests.js';
 import { Moves } from './game/moves.js';
 import { Save } from './game/save.js';
+import { sight, WIDTHS } from './game/sight.js';
 import { steering } from './game/steering.js';
 import { terse } from './picture/terse.js';
 import { OURS, Soon } from './picture/soon.js';
@@ -1319,6 +1320,7 @@ function tick(dt, now, real = dt) {
   gaze.to += (want - gaze.to) * Math.min(1, dt * (gaze.free ? 22 : gaze.glance || drag || gaze.stick ? 9 : 4));
   gaze.yaw = gaze.to + turning.update(dt, car) * Math.max(0, 1 - Math.abs(gaze.to) * 3); // whoever looks to the side is not looking where the cab goes
   gaze.pitch += (gaze.tp - gaze.pitch) * Math.min(1, dt * (gaze.free ? 22 : 9));
+  view.see(playing ? WIDTHS[sight.wide] : 1); // the first page shows the street as its own picture does, with the boards in their places
   look(dt, now, car, gaze);
   better.update(dt, hud.mn?.shown === 'fine');
   boards.update();

@@ -7,6 +7,7 @@ import { PRICES } from '../game/bought.js';
 import { driver } from '../game/driver.js';
 import { habit } from '../game/habit.js';
 import { here } from '../game/room.js';
+import { sight } from '../game/sight.js';
 import { steering } from '../game/steering.js';
 import { cap, el, keyList } from './bits.js';
 import { driving } from './driving.js';
@@ -70,6 +71,15 @@ function steers() {
   return e;
 }
 
+/** How much they see at once (game/sight.js). On a computer the street beside this page shows it at once. */
+function sees() {
+  const e = el('div', 'who', '<h3>Οπτικό πεδίο</h3><div class="chips" role="group" aria-label="Οπτικό πεδίο"><button>Κανονικό</button><button>Ευρύ</button><button>Πολύ ευρύ</button></div>'), all = e.querySelectorAll('button');
+  const tell = () => all.forEach((b, i) => b.setAttribute('aria-pressed', sight.wide === i));
+  all.forEach((b, i) => (b.onclick = () => ((sight.wide = i), tell())));
+  tell();
+  return e;
+}
+
 /** Whether they change gears by hand (cab/gears.js), with a line that says how, as soon as it is on. */
 function gears(hud, tell) {
   const e = el('div', 'gears-part'), b = toggle({ name: 'Χειροκίνητες ταχύτητες', now: () => hand.on, turn: () => hud.onGears?.((hand.on = !hand.on)) }, tell), how = el('div', '', HOW), was = b.tell;
@@ -101,10 +111,10 @@ export class Options {
     const smoking = { name: 'Αυτόματο άναμμα τσιγάρου', now: () => habit.on, turn: () => (habit.on = !habit.on) };
     return {
       sound: { name: 'Ήχος', says: 'Φωνές, ραδιόφωνο, ασύρματος', parts: (tell) => made(this.switches(), tell) },
-      picture: { name: 'Εικόνα', says: CAN ? 'Γραφικά, πλήρης οθόνη' : 'Γραφικά', parts: (tell) => {
+      picture: { name: 'Εικόνα', says: CAN ? 'Γραφικά, οπτικό πεδίο, πλήρης οθόνη' : 'Γραφικά, οπτικό πεδίο', parts: (tell) => {
         const e = hud.graphics.part(!!street, () => sheets.back(true));
         e.tell = () => hud.graphics.tell(e);
-        return [e, ...made([full], tell)];
+        return [e, ...(street ? [sees()] : []), ...made([full], tell)]; // the first page always shows the street as it is
       } },
       cab: { name: 'Ταξί και οδηγός', says: 'Τιμόνι, ταχύτητες, τσιγάρο, ποιος οδηγεί', parts: (tell) => {
         const [shift, by] = gears(hud, tell), { pad } = hud;
