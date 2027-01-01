@@ -77,7 +77,7 @@ export class Way {
     this.city = city;
     this.bans = null;
   }
-  /** Signs that forbid a turn, for who knows them all: BANS of bans.js. A passenger does not. */
+  /** Signs that forbid a turn: BANS of bans.js. */
   heed(list) {
     this.bans = new Map();
     for (const b of list) (this.bans.get(b.at(-1)) ?? this.bans.set(b.at(-1), []).get(b.at(-1))).push(b);
