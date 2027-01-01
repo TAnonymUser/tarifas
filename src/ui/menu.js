@@ -210,13 +210,15 @@ export class Menu {
     this.may = true;
     this.leave();
   }
-  /** Another browser may have the microphone, and their pass goes along. */
+  /** Another browser may have the microphone, and what they have goes along: their pass at least. */
   out() {
     const to = elsewhere(this.can?.paid?.code), b = this.at('button.chrome') || el('button', 'chrome');
     if (!to?.code) return void b.remove();
-    b.textContent = `Άνοιγμα ${to.name}, με το πάσο σας`;
-    b.onclick = () => (this.hud.onUse?.('to browser'), leave(to, (how) => (this.need.textContent = how)));
+    const says = (all) => (b.textContent = `Άνοιγμα ${to.name}, με ${all ? 'ό,τι έχετε' : 'το πάσο σας'}`);
+    says(false);
+    b.onclick = () => (this.hud.onUse?.('to browser'), leave(this.hud.takes(to), (how) => (this.need.textContent = how)));
     this.need.after(b);
+    void this.hud.moves?.early(says);
   }
   /** Nobody leaves before there is a game to go to: they would sit in the dark, with buttons that work. And nobody is taken away from a page that they are reading. */
   leave() {

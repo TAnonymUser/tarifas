@@ -7,7 +7,7 @@ globalThis.matchMedia = () => ({ matches: false, addEventListener() {} });
 globalThis.addEventListener ??= () => {};
 globalThis.document ??= { addEventListener() {} };
 globalThis.localStorage = { kept: {}, getItem(k) { return this.kept[k] ?? null; }, setItem(k, v) { this.kept[k] = String(v); }, removeItem(k) { delete this.kept[k]; } };
-const { Fares } = await import('./fares.js'), { Talk } = await import('./talk.js'), { Tape } = await import('./tape.js'), { Answers } = await import('./answers.js'), { Refusal } = await import('./refuse.js'), { Rare } = await import('./rare.js'), { NODS } = await import('./tales.js');
+const { Fares } = await import('./fares.js'), { Talk } = await import('./talk.js'), { Tape } = await import('./tape.js'), { Answers } = await import('./answers.js'), { Refusal } = await import('./refuse.js'), { Rare } = await import('./rare.js'), { HMM, NODS } = await import('./tales.js');
 const { FROM, OFTEN, Pair, SOLEMN } = await import('./pair.js'), { CHILDREN, NAMES, PAIRS, lines, voiceOf } = await import('./pairs.js'), { Last, revive } = await import('./last.js'), { plain } = await import('./out.js'), { means } = await import('./answers.js'), { atOnce } = await import('../breathe.js'), { NAMES: RARE } = await import('./guests.js');
 
 const none = () => {}, TUESDAY = Date.UTC(2026, 11, 29, 9), HOUR = 3600e3;
@@ -199,7 +199,7 @@ test('with a pass both answer the driver: the words, the look and the talk go to
     return { push: (a) => heard.push(a), next: (w, starts) => speaks(w, starts), dumb: (s) => heard.push(s > 1), end() {}, done: heardOut, lost: false };
   };
   const small = [], { say } = f.g.sound; // «μμμ», while the answer is on its way
-  f.g.sound.say = (text, who, how) => (how === 'soft' ? small.push([NODS.some(([el]) => el === text), who]) : say?.(text, who, how));
+  f.g.sound.say = (text, who, how) => (how === 'soft' ? small.push([[...NODS, ...HMM].some(([el]) => el === text), who]) : say?.(text, who, how));
   let sent, silent, written;
   const slow = new Promise((ok) => (written = ok));
   const heardOut = new Promise((ok) => (silent = ok));

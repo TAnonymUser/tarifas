@@ -338,3 +338,22 @@ test('«κατέβα» in a longer sentence: asked about only when there is such
   assert.equal((await S.quick(q())).way, null);
   assert.deepEqual(asked.map((a) => a.includes('out')), [true, true, false]);
 });
+test('the accent stands once, before the first words, also when the first sentence is to be said early', async () => {
+  const sent: Record<string, unknown>[] = [], real = globalThis.WebSocket;
+  let ws: { onopen?: () => void; onmessage?: (e: { data: string }) => void } = {};
+  globalThis.WebSocket = class { readyState = 1; constructor() { ws = this as typeof ws; } addEventListener() {} close() {} send(m: string) { sent.push(JSON.parse(m)); } } as unknown as typeof WebSocket;
+  try {
+    const v = services(() => 'key', () => {}).voice('kyprios', false);
+    ws.onopen!();
+    await v.write('Πάμε στη θάλασσα. '), await v.now(), await v.write('Έχει ζέστη.'), ws.onmessage!({ data: '{"is_final":true}' });
+    assert.equal(v.whole, false, 'there is more to come');
+    await v.end();
+    ws.onmessage!({ data: '{"is_final":true}' });
+    await v.over;
+    assert.equal(v.whole, true);
+  } finally {
+    globalThis.WebSocket = real;
+  }
+  const said = sent.flatMap((m) => (m.inputs ? (m.inputs as { text: string }[]).map((i) => i.text) : m.flush ? ['now'] : [])), all = said.join('');
+  assert.ok(all.startsWith('[thick Cypriot Greek accent] ') && all.split('[').length === 2 && said.indexOf('now') < said.length - 2, all);
+});
