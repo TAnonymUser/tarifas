@@ -195,7 +195,7 @@ export const brings = (q: Question) => {
 };
 const ASKS = /[;?\u037e]/, LULL = 8; // words
 /** With little to weigh: asked to find the right moment itself, Claude thought about it for seconds before the first word. And whole: said in half a sentence, and as if it followed from what the driver had said, nobody understood it (the owner, 31 Dec 2026). */
-const HEARD = ' If the driver is rude or upset, forget the rest of this. Otherwise, unless you have told it already, now you tell what is in <heard>, in two short sentences. The first answers what the driver has just said, and nothing else. The second begins as people do who have been wanting to tell something, and tells it so that somebody who hears of it for the first time understands it: who, where, what happened and what came of it, in at most 25 words. If you heard it from others, say so. No question. You know no more about it than that.';
+const HEARD = ' If the driver is rude or upset, forget the rest of this. Otherwise you now tell what is in <heard>, in two short sentences. The first answers what the driver has just said, and nothing else. The second begins as people do who have been wanting to tell something, and tells it so that somebody who hears of it for the first time understands it: who, where, what happened and what came of it. If you heard it from others, say so. No question. You know no more about it than that. Say it straight away.';
 const speaks = (p: Person, english: boolean, at: Local) => (english ? 'Speaks English.' : `Speaks Greek${p.woman ? ', a woman' : ', a man'}.${p.away ? ' ' + (at.away || '') : ''}`.trim());
 /** What the one who gives the marks reads. A page from before this was added does not say who the passenger was. */
 export const court = (talk: Said[], at: Local, p?: Person) => `${p ? `<passenger>${p.name}, ${p.about}. ${`${p.woman ? 'A woman' : 'A man'}. ${(p.away && at.away) || ''}`.trim()}</passenger>\n` : ''}<conversation>\n${lines(talk)}\n</conversation>`;
@@ -204,16 +204,16 @@ export const court = (talk: Said[], at: Local, p?: Person) => `${p ? `<passenger
  * who the passenger is, then the conversation line by line. What is different every time comes after it.
  */
 export function scene(q: Question): { kept: string[]; now: string } {
-  const used = worn(q.talk);
+  const used = worn(q.talk), tells = brings(q); // before its moment the passenger does not know of it: one who did asked about half of it in the middle of something else (31 Dec 2026)
   return {
     kept: [
-      `<passenger>${q.person.name}, ${q.person.about}. ${speaks(q.person, q.english, q.at)}</passenger>${q.role ? `\n<role>${q.role}</role>` : ''}${q.person.facts?.length ? `\n<facts>${q.person.facts.join('; ')}</facts>` : ''}${q.story ? `\n<heard>${q.story.what}</heard>` : q.rumour ? `\n<rumour>You have heard people talk about ${q.at.a} cab driver and "${q.rumour}". You slowly suspect it is this very driver. Bring it up once if it fits, and only once.</rumour>` : ''}
+      `<passenger>${q.person.name}, ${q.person.about}. ${speaks(q.person, q.english, q.at)}</passenger>${q.role ? `\n<role>${q.role}</role>` : ''}${q.person.facts?.length ? `\n<facts>${q.person.facts.join('; ')}</facts>` : ''}${q.rumour && !q.story ? `\n<rumour>You have heard people talk about ${q.at.a} cab driver and "${q.rumour}". You slowly suspect it is this very driver. Bring it up once if it fits, and only once.</rumour>` : ''}
 <conversation>`,
       ...q.talk.map((l) => '\n' + lines([l])),
     ],
     now: `\n</conversation>
-<ride>${q.ride}</ride>${q.news ? `\n<news>${q.news}</news>` : ''}${q.map ? `\n<map>\n${q.map}\n</map>` : ''}${q.money ? `\n<money>\n${paying(q.money)}\n</money>` : ''}${used.length ? `\n<worn>${used.join(', ')}</worn>` : ''}
-<rhythm>${astray(q) && !q.map ? ASTRAY : (RHYTHM[q.rhythm] || RHYTHM.give).replace('{odd}', odd)}${brings(q) ? HEARD : ''}</rhythm>
+<ride>${q.ride}</ride>${q.news ? `\n<news>${q.news}</news>` : ''}${q.map ? `\n<map>\n${q.map}\n</map>` : ''}${q.money ? `\n<money>\n${paying(q.money)}\n</money>` : ''}${used.length ? `\n<worn>${used.join(', ')}</worn>` : ''}${tells ? `\n<heard>${q.story!.what}</heard>` : ''}
+<rhythm>${astray(q) && !q.map ? ASTRAY : (RHYTHM[q.rhythm] || RHYTHM.give).replace('{odd}', odd)}${tells ? HEARD : ''}</rhythm>
 
 What do you say next?`,
   };

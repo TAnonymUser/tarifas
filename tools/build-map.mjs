@@ -36,6 +36,7 @@ import { churches } from './churches.mjs';
 import { signs, SPEED } from './signs.mjs';
 import { delta, forWorker, onRamp } from './delta.mjs';
 import { corners } from './kiosks.mjs';
+import { LARGE } from './large-kiosks.mjs';
 import { segDist, walls } from './cemetery.mjs';
 import { PLACE } from './cities/index.mjs';
 import * as COAST from './coast.mjs';
@@ -226,7 +227,7 @@ for (const e of [...els.values()].flatMap(walled)) {
   if (!rings.length) continue;
   const area = Math.abs(G.ringArea(rings[0]));
   if (area < 9 || rings[0].length > 400) continue;
-  if ((t.building === 'kiosk' || t.shop === 'kiosk') && area < 48) {
+  if ((t.building === 'kiosk' || t.shop === 'kiosk') && area < LARGE) {
     // a periptero, not a house: keep its place, size and direction
     const r = rings[0], cx = r.reduce((s, p) => s + p[0], 0) / r.length, cz = r.reduce((s, p) => s + p[1], 0) / r.length;
     let best = 0, a = 0;
@@ -260,7 +261,7 @@ for (const e of [...els.values()].flatMap(walled)) {
   let height = parseFloat(t.height);
   if (!(levels > 0 && levels < 40)) levels = floors({ cx, cz, area, seed, style, flats: /apartments|office|hotel/.test(b) });
   levels = Math.max(1, Math.round(levels));
-  if (PLACE.low(cx, cz)) (levels = 1), (height = NaN);
+  if (b === 'kiosk' || PLACE.low(cx, cz)) (levels = 1), (height = NaN);
   if (!(height > 2 && height < 130)) height = tall(levels, style);
   // what known.mjs corrects in the centre of Athens, whose map was out already
   const said = SEA && sort(t, area, seed);

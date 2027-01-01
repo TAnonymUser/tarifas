@@ -1156,6 +1156,8 @@ test('an admin keeps somebody out of the city: at once, whatever they have paid,
   assert.deepEqual([c.last('a', 'out'), c.air('b'), c.city.drivers.map((d) => d.id)], [why, null, ['b', 'c']]);
   c.city.join('a'), c.city.join('z', undefined, { until: c.t + 86400e3, which: 'p1' });
   assert.deepEqual([c.last('a', 'out'), c.last('z', 'out'), c.city.counts.waiting, c.city.reserve('z'), c.city.reserve('y')], [why, why, 0, false, true]);
+  c.city.change({ ...set, banned: { a: until, z: until, y: EXTREME } }), c.city.join('y');
+  assert.deepEqual(c.last('y', 'out'), { t: 'out', why: 'extreme', until: EXTREME, who: 'y' }, 'who is kept out for extremism reads that');
   c.wait(3601), c.city.join('a'); // nobody has to let them in again
   assert.equal(c.last('a', 'offer')?.t, 'offer');
   c.city.change({ ...set, banned: { a: c.t + 3600_000 } }), c.city.change(set), c.city.join('a');
