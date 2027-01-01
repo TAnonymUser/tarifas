@@ -851,7 +851,7 @@ And how many credits of the plan are left at ElevenLabs (the voices go on from t
       const list: object[] = [], own = (l: { 1: string }[]) => l.filter((n) => (some ? some.includes(n[1]) : trail || n[1] !== 'trail'));
       const quiet = (l: object[]) => l.map((r) => ({ ...r, answers: undefined, transcript: undefined }));
       let left = letters, last: string | undefined, next: string | undefined;
-      const from = what === 'shifts' ? shifts(days, after, minutes) : visits(days, after);
+      const from = what === 'shifts' ? shifts(days, after, minutes, { only: some, trail }) : visits(days, after);
       for await (const s of from) {
         const [id, o] = Array.isArray(s) ? [s[0], { ...s[1], notes: own(s[1].notes) }] : [s.id, { ...s, ...(only && { rides: quiet(s.rides) }), notes: own(s.notes) }];
         let one: object = o, size = JSON.stringify(o).length;
