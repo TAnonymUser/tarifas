@@ -69,6 +69,14 @@ html, body { margin: 0; height: 100%; background: #0d1016; overflow: hidden; fon
 .rider i { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 7px; font-style: normal; min-width: 0; }
 .rider em { padding: 0 5px 1px; border-radius: 2px; background: var(--cab); color: #1b1a17; font-style: normal; font-size: 11.5px; font-weight: 700; }
 .rider small { flex-basis: 100%; font-size: 11.5px; opacity: .85; }
+.onair.rider:not(.slim) { position: relative; padding-right: 40px; }
+.rider .less { position: absolute; right: 0; top: 0; width: 40px; height: 40px; padding: 0; border: 0; background: none; color: inherit; font: 400 22px/1 var(--text); cursor: pointer; }
+/* made small with that ×: it says the same and opens the same, without writing the address out */
+.onair.rider.slim { min-height: 0; padding: 4px 8px; font-size: 11px; line-height: 1.3; }
+.slim i { gap: 1px 5px; }
+.slim em, .slim small { font-size: 10px; }
+.slim b { text-decoration: underline; text-underline-offset: 2px; }
+.slim span { display: none; }
 @media (min-width: 1000px) { body:not(.touch) .onair.rider { position: absolute; right: calc(100% + 8px); top: 0; width: max-content; max-width: min(330px, calc(50vw - 290px)); } } /* beside the menu: below it hangs the mirror, and in that one sees who sits there */
 .update b { margin-right: 3px; color: var(--cab); font-weight: 800; }
 .onair.update { line-height: 1.45; white-space: normal; }
@@ -1026,7 +1034,7 @@ body:not(.geared) .with-gears { display: none !important; }
   .touch .receipt { top: 42%; }
   .touch .onair { max-width: 172px; flex-direction: column; align-items: stretch; gap: 1px; position: relative; }
   .touch .onair { padding-left: 32px; }
-  .touch .onair.rider { padding-left: 13px; }
+  .touch .onair.rider:not(.slim) { padding-inline: 13px; }
   .touch .onair .loud { position: absolute; left: 9px; top: calc(50% - 7px); width: 17px; height: 14px; }
   .touch .playing:has(.prompt.on) .keys { top: 184px; }
   .touch .playing:has(.prompt.on) .toast { top: calc(184px + var(--said, 0px)); }
