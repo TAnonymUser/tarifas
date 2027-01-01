@@ -725,11 +725,13 @@ hud.options.switches = () => {
 const toggleWindow = () => (record.use('window'), smoke.toggleWindow(), true);
 const touch = TOUCH && new Touch(root, { horn: (on) => (tips.used('horn'), sound.horn(on)), map: () => (tips.used('map'), map.toggle()), radio: () => (tips.used('radio'), radioButton()), smoke: light, window: toggleWindow, freddo: sip, palm: () => moutza?.ask(), gear: (by) => change(by), hand: () => (tips.used('hand'), pull()), menu, wheel: (end) => record.use(end ? 'wheel end' : 'wheel'), slid: () => record.use('slid'), flash: (side) => (tips.used('flash'), side ? flash.press(side) : hazard()), tap: (e) => presses(e, FINGER) });
 const first = (game.first = new First(game));
+if (params.has('akouo')) first.line = () => ''; // it speaks of pedals and a wheel
 const tips = (game.tips = new Tips(game, touch));
 const flash = (game.flash = new Flash(sound));
 /** Both indicators, with one press: a thumb has no two keys to press at once. */
 const hazard = () => (flash.set(flash.side === BOTH ? 0 : BOTH), flash.side === BOTH && record.use('hazard'));
 const last = new Last(game);
+const blind = params.has('akouo') ? new (await import('./blind/guide.js')).Guide(game, root, () => playing && !door.open) : null; // a trial, for who does not see the road: the cab drives itself and says what there is. Nobody else loads it
 hud.onVisit = () => onair.opened();
 hud.onNote = () => (tips.used('address'), fares.repeat());
 hud.onKick = () => fares.kick('button');
@@ -1210,7 +1212,9 @@ function tick(dt, now, real = dt) {
   else input.gas = input.brake = input.steer = 0;
   if (car.clutch !== null && (!playing || door.open || licence.extra?.sign)) car.clutch = 1; // it does not die while they read
 
-  const movers = [...traffic.cars, ...others.solid, ...trams.solid, ...street.closed.solid, ...street.police.solid, ...street.onward.solid], does = aid && playing && fares.done < RIDES ? aid.drives(dt, input, weather.wet, movers) : input;
+  const movers = [...traffic.cars, ...others.solid, ...trams.solid, ...street.closed.solid, ...street.police.solid, ...street.onward.solid];
+  if (blind && playing && !door.open) Object.assign(input, blind.drives(dt, movers));
+  const does = aid && playing && fares.done < RIDES ? aid.drives(dt, input, weather.wet, movers) : input;
   car.update(dt, does, weather.wet, movers);
   if (playing) for (const h of car.hits) sound.crash(h.force), pad.shake(h.force / 9), record.hit(h, car, does), h.by && licence.ran(h);
   if (playing) street.police.witness(car.hits), dents.update(dt, car.hits, others.solid);
@@ -1270,6 +1274,7 @@ function tick(dt, now, real = dt) {
   trams.update(dt, car, traffic.time, sound, traffic.shared ? traffic.lag / 1000 : 0);
   metro.trains.update(car.x, car.z, traffic.time);
   if (playing && !hud.card?.holds) spared('fares', rides, dt);
+  if (blind) spared('blind', (dt) => blind.update(dt), dt);
   if (playing) last.update(dt), known.update(dt), record.tick(real, Math.abs(car.v) * dt);
   petrol.update(dt, Math.abs(car.v) * dt, playing);
   garages.update(dt, playing);
@@ -1331,7 +1336,7 @@ clearInterval(paving); // from now on the pictures do it
 
 if (DEBUG) {
   // Debug handle for testing from the console.
-  window.dbg = { get aid() { return aid; }, set, took, petrol, better, inside: boards, own, bought, garage, shop, others, trams, metro, licence, door, first, follow, updates, top, last, was, smoke, freddo, dial, moutza, record, tips, THREE, renderer, scene, camera, view, city, nav, car, traffic, people, weather, gleam, sky, cabin, fares, clock, input, keys, stats, U, tick, frame, paints: [TAXI, paintOf(40), paintOf(3)], gaze, sound, map, landmarks, street, pieces, south, start: enter, go };
+  window.dbg = { get aid() { return aid; }, blind, set, took, petrol, better, inside: boards, own, bought, garage, shop, others, trams, metro, licence, door, first, follow, updates, top, last, was, smoke, freddo, dial, moutza, record, tips, THREE, renderer, scene, camera, view, city, nav, car, traffic, people, weather, gleam, sky, cabin, fares, clock, input, keys, stats, U, tick, frame, paints: [TAXI, paintOf(40), paintOf(3)], gaze, sound, map, landmarks, street, pieces, south, start: enter, go };
 }
 
 shaders();
