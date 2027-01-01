@@ -6,7 +6,7 @@ NAME='Contributor Agreement'
 SAYS='I have read the Contributor Agreement \(CLA\.md, version 1\.0\) and I agree to it'
 FOUNDERS=' christosporios dionyziz '
 # They agreed by mail, which GitHub cannot see: their names, with a space on both sides.
-ELSEWHERE=' angelospk eliac7 javapapo pmoust '
+ELSEWHERE=' angelospk eliac7 gioiliop7 javapapo kougioulis pmoust '
 
 read -r who kind sha < <(gh api "repos/$AT/pulls/$PR" --jq '"\(.user.login) \(.user.type) \(.head.sha)"')
 # All the answer first, then grep: one that stops at its first match breaks the pipe, and pipefail calls that a no. When GitHub does not answer we stop, rather than tell somebody who has agreed that they have not.
