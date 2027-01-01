@@ -1,6 +1,7 @@
 // A game controller: driving with sticks and triggers, and a button for most of what the keys do.
 // A button presses its key for the driver: whatever is open then treats the two alike, and no part of the game has to know that there are controllers.
 // While a page with buttons is open (the menu, a card, the black screen) stick and cross choose one, the lower button presses it and the right one goes back.
+import { keyFor } from './keys.js';
 import { gentle } from './thumb.js';
 import { awake } from './touch.js';
 import { PEDALS, STICK, Watch, Wheels, marked, steers, usual, wheeled } from './wheels.js';
@@ -129,7 +130,7 @@ export class Pad {
     for (const id of this.busy.map((i) => IDS[i]).filter((id) => id in PRESSED)) {
       const to = SPARE[id];
       if (to && !this.busy.includes(IDS.indexOf(to))) (this.also[to] = id), (names[id] = names[to]);
-      else names[id] = PRESSED[id];
+      else names[id] = keyFor(PRESSED[id]);
     }
     if (horn) names.x = horn.p === p ? name(horn.button) : marked(horn.p, horn.button);
     this.names = names;

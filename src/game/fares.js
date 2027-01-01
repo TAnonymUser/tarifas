@@ -12,6 +12,7 @@ import { called } from './driver.js';
 import { walk } from '../actors/gait.js';
 import { look } from '../actors/people.js';
 import { atOnce } from '../breathe.js';
+import { keyFor } from '../ui/keys.js';
 import { spell } from './lasts.js';
 import { EASILY, ENOUGH, HEAVY, KEPT, LAST, LIGHT, SAME, SLOW, STOP, UNSEEN, cost, feel } from './bumps.js';
 import { nextTalk } from './chat.js';
@@ -864,7 +865,7 @@ export class Fares {
     this.drop(p);
     people.setRider(p);
     if (!was) sound.door();
-    if (sound.mute) hud.toast('Οι φωνές είναι κλειστές. Με το K ανοίγουν.');
+    if (sound.mute) hud.toast(`Οι φωνές είναι κλειστές. Με το ${keyFor('K')} ανοίγουν.`);
     this.state = 'ride';
     if (was) this.detour.turn = -1; // meanwhile a street may have closed
     const plan = this.ways.plan(car, dest), dist = plan ? plan.dist : Math.hypot(dest.x - car.x, dest.z - car.z) * 1.4;
