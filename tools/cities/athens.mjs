@@ -87,7 +87,7 @@ export default {
   /** Where the ground rises towards the end of such a bridge: kept so high above it the road went up the hill with the ground, and fell three metres over thirty right behind it, before the big bend and the tunnel of Δραπετσώνα (tools/viaducts.mjs).
       streets: by the place halfway along each, in the order in which one drives. through: places on them and how many metres above the ground the road is there, or null for as high as it was anyway; from one to the next it climbs or falls evenly. */
   grades: [
-    { streets: [[-9863.4, 3578.1], [-9929.3, 3568.5], [-9955.5, 3552.5]], through: [[-9851, 3577.4, null], [-9916, 3577, 4.8], [-9968.2, 3544.1, 0]] },
+    { streets: [[-9863.4, 3578.1], [-9929.3, 3568.5], [-9955.5, 3552.5]], through: [[-9851, 3577.4, null], [-9916, 3577, 4.8], [-9968.2, 3544.1, 0.25], [-9979, 3537, 0]] },
     { streets: [[-9961, 3559.5], [-9936, 3573.5], [-9913.4, 3585]], through: [[-9979, 3551, 0], [-9917, 3583, 4.8], [-9897, 3588, null]] },
   ],
   /** One-way streets beside the ramp of an underpass that are wider in the map than what the ramp leaves of them, by the place halfway along each, and how many metres its wall takes from them on the left: the left lane of Χαμοστέρνας lay over the ramp under Πειραιώς,
