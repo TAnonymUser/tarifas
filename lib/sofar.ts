@@ -3,12 +3,13 @@ import { sql } from 'drizzle-orm';
 import { FIRST } from '../src/cities/signs.js';
 import { FEW, type Jam } from '../server/jam';
 import { type Ail, ails } from './box';
-import type { Handover, Id } from './city';
+import { type Handover, type Id, traffic } from './city';
 import { type Left, left, short } from './credits';
 import { about } from './crowd';
 import { rows } from './db';
 import { machines } from './front';
 import { today } from './guard';
+import { kept } from './minute';
 import { quarrel } from './moderate';
 import { OURS } from './money';
 import type { Kind } from './passes';
@@ -89,10 +90,16 @@ export async function latest(run: { city: string; now: { handover?: Handover | n
 export const HELD = 20 * 60_000; // milliseconds: in the rush hour of the game queues take a quarter of an hour to clear
 /** Of the jams that a city tells of, those that are more than a rush hour: FEW cars and more have stood there for LASTS, and the first of them for HELD. */
 const stuck = (jams: Jam[] = []) => jams.filter((j) => (j.long || 0) >= FEW && Date.now() - (j.stood ?? j.since) >= HELD);
-/** What somebody should look at now: an account for the AI that is empty, the voices running out, a machine short of something (where: the front, or a city, whose server counts too), a city server that does not answer though players may drive there, a quarrel on the wireless in the last hour, payments that are closed, and streets in which the same cars have stood still for longer than in any rush hour. */
-export type Heed = { what: 'voice'; credits: Left } | ({ what: 'machine'; where: 'front' | Id } & Ail) | { what: 'city'; city: Id } | { what: 'quarrel'; strikes: number; drivers: number; from: number; to: number } | { what: 'payments' } | { what: 'jam'; city: Id; jams: Jam[] } | ({ what: 'spent' } & Spent);
+export const TRAM = 300; // seconds that a tram may be held up before somebody should look
+/** The trams of a city that are held up for so long: how many, since when the first of them, and where that one is. Every page asks, so the city is asked once a minute at most. */
+const blocked = kept(async (city: string) => {
+  const t = await traffic(city), [first, ...more] = (t?.trams || []).filter((o) => o.held >= TRAM).sort((a, b) => b.held - a.held);
+  return first ? { n: more.length + 1, since: t!.at - first.held * 1000, street: first.street } : null;
+});
+/** What somebody should look at now: an account for the AI that is empty, the voices running out, a machine short of something (where: the front, or a city, whose server counts too), a city server that does not answer though players may drive there, a quarrel on the wireless in the last hour, payments that are closed, and streets in which the same cars have stood still for longer than in any rush hour, and trams that somebody has kept from going on for TRAM. */
+export type Heed = { what: 'voice'; credits: Left } | ({ what: 'machine'; where: 'front' | Id } & Ail) | { what: 'city'; city: Id } | { what: 'quarrel'; strikes: number; drivers: number; from: number; to: number } | { what: 'payments' } | { what: 'jam'; city: Id; jams: Jam[] } | { what: 'trams'; city: Id; n: number; since: number; street: string } | ({ what: 'spent' } & Spent);
 export async function heed({ list }: Pick<Towns, 'list'>): Promise<Heed[]> {
-  const [both, credits, row, empty] = await Promise.all([machines(), left(), quarrel(1), spent()]), wrong = Object.entries(ails(both)) as ['front' | Id, Ail][];
+  const [both, credits, row, empty, trams] = await Promise.all([machines(), left(), quarrel(1), spent(), Promise.all(list.map(async (t) => ({ city: t.id, is: t.now && (await blocked(t.id)) })))]), wrong = Object.entries(ails(both)) as ['front' | Id, Ail][];
   return [
     ...empty.map((e) => ({ what: 'spent' as const, ...e })),
     ...(short(credits).length ? [{ what: 'voice' as const, credits }] : []),
@@ -100,6 +107,7 @@ export async function heed({ list }: Pick<Towns, 'list'>): Promise<Heed[]> {
     ...list.filter((t) => !t.now && t.doors !== 'off').map((t) => ({ what: 'city' as const, city: t.id })),
     ...wrong.map(([where, a]) => ({ what: 'machine' as const, where, ...a })),
     ...list.flatMap((t) => { const jams = stuck(t.now?.jams); return jams.length ? [{ what: 'jam' as const, city: t.id, jams }] : []; }),
+    ...trams.flatMap(({ city, is }) => (is ? [{ what: 'trams' as const, city, ...is }] : [])),
     ...(row ? [{ what: 'quarrel' as const, ...row }] : []),
   ];
 }

@@ -127,6 +127,8 @@ test('where the traffic stands still, where the trams are, and that somebody sho
   const [l] = await stands();
   jammed = false;
   assert.deepEqual([l.city, l.jams[0].street, l.jams[0].minutes], ['athens', JAM.street, 22]);
+  const held = (await good('get_today')).look_at.filter((l: Got) => l.what === 'trams_held_up');
+  assert.deepEqual([held[0].city, held[0].trams, held[0].street], ['athens', 1, 'Λεωφόρος Βασιλίσσης Αμαλίας']); // the other one goes on
 });
 test('the cost tool exposes purpose rows without charging their counts or replays twice', async () => {
   const d = await db();

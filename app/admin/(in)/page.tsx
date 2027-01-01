@@ -61,6 +61,7 @@ function Heeded({ h, now }: { h: Heed; now: number }) {
     const [j, ...more] = h.jams, taxis = [...new Set(h.jams.flatMap((o) => o.taxis))];
     return line('', `/admin/city/${h.city}`, SIGNS[h.city].is, `${SIGNS[h.city].is}: ${j.street || 'ένας δρόμος'}, αυτοκίνητα ακίνητα εδώ και ${long((now - (j.stood ?? j.since)) / 1000)}.`, `Στέκονται ${n1(j.cars)}${more.length ? `, και άλλα σε ${more.length === 1 ? 'ένα σημείο' : `${more.length} σημεία`}: ${more.map((o) => o.street).filter(Boolean).join(', ')}` : ''}.${taxis.length ? ` Κολλημένα ταξί: ${taxis.join(', ')}.` : ''}`);
   }
+  if (h.what === 'trams') return line('', `/admin/city/${h.city}`, SIGNS[h.city].is, `${SIGNS[h.city].is}: ${h.n === 1 ? 'ένα τραμ στέκεται' : `${n1(h.n)} τραμ στέκονται, το πρώτο`} εδώ και ${long((now - h.since) / 1000)}.`, `Κάτι είναι μπροστά ${h.n === 1 ? 'του' : 'τους'}.${h.street ? ` ${h.n === 1 ? 'Είναι' : 'Το πρώτο είναι'} εδώ: ${h.street}.` : ''}`);
   return line('info', '/admin/wireless/strikes', 'Ασύρματος', `${n1(h.strikes)} προειδοποιήσεις στον ασύρματο μέσα σε ${long(Math.max(60, (h.to - h.from) / 1000))},`, `σε ${h.drivers === 1 ? 'έναν οδηγό' : `${n1(h.drivers)} οδηγούς`}, ως τις ${clock(h.to)}.`);
 }
 
