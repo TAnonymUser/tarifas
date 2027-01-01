@@ -228,7 +228,7 @@ http://localhost:5999 {
 	}
 }
 # The web on a machine of its own (`webpost` in deploy/up.sh, and $SRV/webs here): {args[1]} is its place in our private network, {args[0]} the web here, which is online as well,
-# and the rest says who gets whom: «first» is everybody there, «weighted_round_robin 10 90» a tenth of what is asked there and the rest here (the second word of $SRV/webs).
+# and the rest says who gets whom: in `shared` «first» is everybody there, «weighted_round_robin 10 90» a tenth of what is asked there and the rest here (the second word of $SRV/webs).
 # The one here is asked through the door `home` below, so that it is served exactly as without all this, and so that what counts against the machine there never counts against this one.
 # Whether the one there is well is asked every two seconds, through its `hall` and one of its copies to the database (/hall/well there is /live). Three times no answer within two seconds,
 # and everybody is served here until it has answered five times in a row: on 2 January 2027 it took every call and answered half a minute late, which nothing in here counted as a fault.
@@ -261,7 +261,11 @@ http://localhost:5999 {
 		}
 	}
 }
+# `away` is everybody, as the file in many/ has said it since the first day of this; `shared` is what deploy/up.sh writes there for a share
 (away) {
+	import shared {args[0]} {args[1]} first
+}
+(shared) {
 	handle @pages {
 		reverse_proxy {args[1]} 127.0.0.1:5998 {
 			import visitor

@@ -370,7 +370,8 @@ AWAY=$([ ! -f "$SRV/webs" ] || tr -s ' \n' ' ' < "$SRV/webs" | sed 's/^ //; s/ $
 share() { local n; n=$(awk '{ print $2 }' <<< "$1"); if [ -z "$n" ] || [ "$n" = 100 ]; then echo first; elif [[ $n =~ ^[1-9][0-9]?$ ]]; then echo "weighted_round_robin $n $((100 - n))"; else echo 'weighted_round_robin 1 99'; fi; }
 spread() { # `away` and `several` in the Caddyfile
   mkdir -p deploy/caddy/many
-  if [ -n "$AWAY" ]; then echo "import away {args[0]} ${AWAY%% *} $(share "$AWAY")" > deploy/caddy/many/web
+  if [ -n "$AWAY" ] && [ "$(share "$AWAY")" = first ]; then echo "import away {args[0]} ${AWAY%% *}" > deploy/caddy/many/web
+  elif [ -n "$AWAY" ]; then echo "import shared {args[0]} ${AWAY%% *} $(share "$AWAY")" > deploy/caddy/many/web
   elif [ "$COPIES" -gt 1 ]; then echo 'import several {args[0]}' > deploy/caddy/many/web; else rm -f deploy/caddy/many/web; fi
 }
 said() { mkdir -p deploy/caddy/online && echo "$1" > deploy/caddy/online/web.new && mv deploy/caddy/online/web.new deploy/caddy/online/web; } # <version>: what the front's door answers at /online/web
