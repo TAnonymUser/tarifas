@@ -26,8 +26,8 @@ export async function deed(player: string): Promise<Deed | null> {
   const is = await read(player);
   return is ? { plate: is.plate, text: is.text, ...(is.shut && { shut: true as const }), ...(!is.picked && { pick: true as const }) } : null;
 }
-/** They have the money in their browser and want it. new: it is theirs from now on, and the page takes the money. Whoever asks again gets the same one. Nobody gets one without figures for its plate (digits) and a name or nickname for its doors (said), which is checked as in `write`. */
-export async function buy(player: string, city: Id, digits: string, said: string, ask: Ask): Promise<{ deed: Deed; new?: true } | { no: No }> {
+/** They have the money in their browser and want it. new: it is theirs from now on, and the page takes the money. Whoever asks again gets the same one. Nobody gets one without figures for its plate (digits) and a name or nickname for its doors (said), which is checked as in `write`. told: the page says that it will stand on /pinakides, and so it does, here and below. */
+export async function buy(player: string, city: Id, digits: string, said: string, ask: Ask, told = false): Promise<{ deed: Deed; new?: true } | { no: No }> {
   const had = await deed(player);
   if (had) return { deed: had };
   const want = figures(digits), text = lettering(said);
@@ -45,7 +45,7 @@ export async function buy(player: string, city: Id, digits: string, said: string
   if (is !== 'none') return { no: is };
   const d = await db();
   for (const plate of all) {
-    if ((await d.insert(deeds).values({ playerId: player, plate, city, text, picked: true }).onConflictDoNothing().returning({ plate: deeds.plate })).length) {
+    if ((await d.insert(deeds).values({ playerId: player, plate, city, text, picked: true, listed: told }).onConflictDoNothing().returning({ plate: deeds.plate })).length) {
       await tell(), await count({ 'deed:new': 1 });
       return { deed: { plate, text }, new: true };
     }
@@ -57,7 +57,7 @@ export async function buy(player: string, city: Id, digits: string, said: string
 /** The figures are theirs to choose, the letters are those of the town: where the first is taken with them, the next. */
 const those = (letters: string, want: string) => [...letters].map((l) => `TA${l}-${want}`);
 /** On the first day plates came by chance, and whoever has one of those chooses its figures after all. Once: the plate is what others know them by. It keeps its letters if it can. */
-export async function pick(player: string, said: string): Promise<{ deed: Deed } | { no: No }> {
+export async function pick(player: string, said: string, told = false): Promise<{ deed: Deed } | { no: No }> {
   const had = await read(player), want = figures(said);
   if (!had) return { no: 'none' };
   if (had.picked) return { no: 'picked' };
@@ -65,7 +65,7 @@ export async function pick(player: string, said: string): Promise<{ deed: Deed }
   if (barred(want)) return { no: 'barred' };
   for (const plate of new Set(those(had.plate[2] + lettersOf(had.city), want))) {
     if (COMMON().has(plate)) continue;
-    const done = await rows(sql`update deeds set plate = ${plate}, picked = true where player_id = ${player} and not picked and not exists (select 1 from deeds where plate = ${plate} and player_id <> ${player}) returning 1`);
+    const done = await rows(sql`update deeds set plate = ${plate}, picked = true, listed = listed or ${told} where player_id = ${player} and not picked and not exists (select 1 from deeds where plate = ${plate} and player_id <> ${player}) returning 1`);
     if (!done.length) continue;
     await tell(), await count({ 'deed:pick': 1 });
     return { deed: (await deed(player))! };
@@ -86,7 +86,7 @@ async function judge(text: string, ask: Ask) {
   return is;
 }
 /** Another text for the doors, or '' for none. Nothing stands there that was not checked: if nobody answers, the one before stays. */
-export async function write(player: string, said: string, ask: Ask): Promise<{ deed: Deed } | { no: No }> {
+export async function write(player: string, said: string, ask: Ask, told = false): Promise<{ deed: Deed } | { no: No }> {
   const had = await deed(player), text = lettering(said);
   if (!had) return { no: 'none' };
   if (text === null) return { no: 'signs' };
@@ -100,7 +100,7 @@ export async function write(player: string, said: string, ask: Ask): Promise<{ d
     const is = await judge(text, ask);
     if (is !== 'none') return { no: is };
   }
-  const [now] = await rows(sql`update deeds set text = ${text} where player_id = ${player} and (not shut or ${text} = '') returning 1`); // an admin may have been quicker
+  const [now] = await rows(sql`update deeds set text = ${text}, listed = listed or ${told} where player_id = ${player} and (not shut or ${text} = '') returning 1`); // an admin may have been quicker
   if (!now) return { no: 'shut' };
   await tell();
   return { deed: { ...had, text } };
