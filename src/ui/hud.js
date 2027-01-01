@@ -296,7 +296,7 @@ export class Hud {
     if (this.slim) this.sponsor(null);
     else if (this.rider) this.rider.out = true;
   }
-  /** Its ×. As long as they sit there the line has to say that it is an advert, whose, and the small print, and has to open their page: all of that stays, in a third of the room. */
+  /** Its ×. As long as they sit there the line has to say that it is an advert, whose, their address and the small print: all of that stays, in half the height. */
   fold() {
     if (this.rider?.out) return this.sponsor(null);
     this.slim = true;

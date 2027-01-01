@@ -71,12 +71,11 @@ html, body { margin: 0; height: 100%; background: #0d1016; overflow: hidden; fon
 .rider small { flex-basis: 100%; font-size: 11.5px; opacity: .85; }
 .onair.rider:not(.slim) { position: relative; padding-right: 40px; }
 .rider .less { position: absolute; right: 0; top: 0; width: 40px; height: 40px; padding: 0; border: 0; background: none; color: inherit; font: 400 22px/1 var(--text); cursor: pointer; }
-/* made small with that ×: it says the same and opens the same, without writing the address out */
-.onair.rider.slim { min-height: 0; padding: 4px 8px; font-size: 11px; line-height: 1.3; }
+/* made small with that ×: it says the same and opens the same. On an upright phone there is room for a whole address of 36 letters, up to the sign that says where to */
+.onair.rider.slim { min-height: 0; max-width: 198px; padding: 4px 6px; font-size: 11px; line-height: 1.3; }
 .slim i { gap: 1px 5px; }
-.slim em, .slim small { font-size: 10px; }
-.slim b { text-decoration: underline; text-underline-offset: 2px; }
-.slim span { display: none; }
+.slim em, .slim span, .slim small { font-size: 10px; }
+.slim span { flex-basis: 100%; font-size: 9.5px; text-underline-offset: 2px; }
 @media (min-width: 1000px) { body:not(.touch) .onair.rider { position: absolute; right: calc(100% + 8px); top: 0; width: max-content; max-width: min(330px, calc(50vw - 290px)); } } /* beside the menu: below it hangs the mirror, and in that one sees who sits there */
 .update b { margin-right: 3px; color: var(--cab); font-weight: 800; }
 .onair.update { line-height: 1.45; white-space: normal; }
