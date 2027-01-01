@@ -7,8 +7,8 @@ export type Heard = { licence: number | typeof BASE; text: string };
 /** What the drivers of a city talk about there: `air` in its city.js. */
 export type Air = { city: string; meet: string; names: string[] };
 export type Ruling = { verdict: 'none' | 'attack' | 'hate' | 'filth' | 'contact'; why: string };
-/** What the large one says. worst: a strike that takes them off the air for a day the first time. */
-export type Judged = Ruling & { worst?: boolean };
+/** What the large one says. worst: a strike that takes them off the air for three hours the first time, and grave: for a day. */
+export type Judged = Ruling & { worst?: boolean; grave?: boolean };
 
 /** What drivers often say. Without it a word or two in bad sound came out as English, although the language is given: ElevenLabs takes that as the main one, not the only one, and whoever speaks English is still written down in English. No insults here, so that none is heard where there was none. The names of streets and squares are those of the city. From 100 on every press would cost as much as 20 seconds. */
 export const often = ({ names }: Air) => ['ασύρματος', 'συνάδελφε', 'συνάδελφοι', 'καλησπέρα', 'καλημέρα', 'καληνύχτα', 'χρόνια πολλά', 'καλά Χριστούγεννα', 'με ακούτε', 'με ακούς', 'ακούει κανείς', 'ποιος μιλάει', 'σε ακούω', 'έλα ρε', 'ρε μαλάκα', 'ρε φίλε', 'παιδιά', 'μάγκες', 'πού είσαι', 'πού είστε', 'τι κάνεις', 'όχι ρε', 'ναι ρε', 'ευχαριστώ', 'δοκιμή', 'ταξί', 'ταρίφας', 'πελάτης', 'κούρσα', 'κίνηση', 'αλκοτέστ', 'μπλόκο', ...names];
@@ -129,13 +129,14 @@ These are strikes, also when both sides shout and swear, and also when it is onl
 - Calling on others to stab, shoot or beat up somebody by first name and surname, also as if the speaker were that person: «εδώ Γιάννης Αλεξίου, ελάτε να με μαχαιρώσετε». It may be the name of a real person who knows nothing of it. It is attack. A name without a call to hurt anybody, a challenge to crash or race, and anger at a politician or somebody famous are none.
 - Asking for or giving out a personal account, a telephone number or a home address, however friendly: contact. Only if it is clear that this is what was meant, and nobody needs to have answered.
 
-A strike takes the speaker off the air for an hour. The worst ones do so for a day, so once you know that it is a strike, you also answer with worst: whether this is one of them. What follows changes nothing about what is a strike. It is one of the worst only if two things are certain: both <message> and <again> show the words that make it so, and, except for the last two of these, they are meant for one or more of the drivers on the channel. And it has to be one of these:
+A strike takes the speaker off the air for an hour. The worst ones do so for three hours and some of those for a day, so once you know that it is a strike, you also answer with worst: whether this is one of them. What follows changes nothing about what is a strike. It is one of the worst only if two things are certain: both <message> and <again> show the words that make it so, and, except for the last two of these, they are meant for one or more of the drivers on the channel. And it has to be one of these:
 - Contempt or a slur for where that driver comes from, their skin or their religion, or a slur for gay or trans people thrown at them, also with one word: «κωλοαλβανέ», «γύρνα στη χώρα σου», «σκάσε μωρή αδερφή», «δώδεκα είσαι πούστης». Only if the message itself is about how that driver has just driven, one «ρε πούστη» in it stays a strike of an hour.
 - A threat to hurt, rape or kill that driver, or to come to where they are or live and do them harm, also with an «if» in it: «θα έρθω να σε βρω», «θα σου σπάσω τα δόντια», «θα σε γαμήσω».
 - A vile insult to their mother or their family: «γαμώ τη μάνα σου», «το μουνί που σε γέννησε», «η μάνα σου γαμιέται», also to the mothers of all who listen. Which of the drivers it was for does not have to be clear: nobody need be named, and nothing need have come before it. If it is a strike because of «τη μάνα σου», it was meant for one of them, and it is one of the worst.
 - A sexual remark, a threat or a coarse insult to a driver who may be a child, by what <before>, <message> or <note> says.
 - Calling on others to stab, shoot or beat up somebody by first name and surname, whoever that is, also as if the speaker were that person.
 - A sexual remark about somebody under 18, whoever that is, also if no driver is meant, nobody is named, or it is a rhyme, a hint or a joke. It is filth. The message has to show both, that it is sexual and that the one it is about is that young: an age below 18, a school class, «ανήλικη», «παιδάκι», «αγοράκι» for a boy who rides along. «Μικρή», «αγοράκι μου», «κοπελίτσα», «κορίτσι μου», «φοιτήτρια» or «πιτσιρίκα» alone show no age. To mention a child, an age or a school without anything sexual is none, and so are a child as a passenger, a driver's own children, a warning about somebody who goes after children, disgust at it, and a number that may as well be a taxi, a street or a price.
+If it is one of the worst you also answer with grave: true only if it is one of the last three of these, the driver who may be a child, the call by first name and surname, or the sexual remark about somebody under 18. For all others of the worst grave is false, however vile they are.
 Everything else is not one of the worst, however rude it is: insults for the driver alone, also coarse and sexual ones or several in a row («μουνόπανο», «μπάσταρδε», «δώδεκα γαμιέσαι», «σε γαμάω»), «γαμώ το σπίτι σου», «γαμώ τα νεκρά σας» to all who listen, a crude «θα σας γαμήσω» and the like with nothing about finding or beating them, if <before> shows that they have just insulted the speaker or thrown a slur at them, one mild word to a child, a disability as an insult, contempt for people of some origin when no driver is meant by it, such as passengers or people in the street, obscene talk to nobody about grown-ups, and contacts. When in doubt it is not.`;
 
 /** For the large one as well, once somebody may have insulted others twice: an insult that is clearly for one of them is a strike the first time (`appeal`), and what is for all of them, or was not clear enough alone, the second time within ten minutes (TWICE in lib/moderate.ts). It reads what they have said in that time together, so that not all hangs on one word that was written down wrong. */
@@ -398,8 +399,8 @@ export const RULING = {
   type: 'object', additionalProperties: false, required: ['verdict', 'why'],
   properties: { verdict: { type: 'string', enum: ['none', 'attack', 'hate', 'filth', 'contact'] }, why: { type: 'string', description: 'Στα ελληνικά, σε μία πρόταση: τι έκανε, και σε ποιον. Κενό αν δεν έκανε τίποτα.' } },
 };
-/** The same with `worst`, for the large one. */
-export const JUDGED = { ...RULING, required: ['verdict', 'why', 'worst'], properties: { ...RULING.properties, worst: { type: 'boolean' } } };
+/** The same with `worst` and `grave`, for the large one. */
+export const JUDGED = { ...RULING, required: ['verdict', 'why', 'worst', 'grave'], properties: { ...RULING.properties, worst: { type: 'boolean' }, grave: { type: 'boolean' } } };
 
 /** What the speech recognition wrote cannot end a tag. */
 const plain = (s: string) => s.replace(/[<>]/g, ' ');
