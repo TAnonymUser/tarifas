@@ -2,7 +2,7 @@
 // Nobody has to choose. The page asks before it calls the city (/talk/join), and goes on asking while it waits in a queue (src/game/towns.js).
 import { sql } from 'drizzle-orm';
 import { mapOf, twins } from '../src/cities/signs.js';
-import { lets, peeks } from './cities';
+import { isScout, lets, peeks } from './cities';
 import { type Id, built, headcount, holds, room, without } from './city';
 import { rows } from './db';
 import { handy } from './handy';
@@ -23,7 +23,7 @@ export const seats = handy('seats', async (): Promise<Partial<Record<Id, Seats>>
 }))).flat()), {});
 
 const SPARE = 0.1; // of the licences of the larger one. With fewer left whoever has a pass goes where there is more room: they get in above the licences too, and its machine should not have all of them
-/** The server with more licences is the city, and another one with the same streets is there only for when many wait: until then everybody drives together, and there is a short queue, in which passes are bought (the owner's word of 1 Jan 2027). Of two alike it is the first. */
+/** The server with more licences is the city, and another one with the same streets is there only for when many wait: until then everybody drives together, and there is a short queue, in which passes are bought (asked for by Dionysis on 1 Jan 2027). Of two alike it is the first. */
 const main = (ids: Id[], all: Partial<Record<Id, Seats>>) => ids.filter((id) => all[id]).sort((a, b) => all[b]!.licences - all[a]!.licences || ids.indexOf(a) - ids.indexOf(b))[0] as Id | undefined;
 export const LONG = 30; // with more in the queue of the larger one the other opens
 export const KEEP = 15; // and so many stay: the first ones go over, as many as there are seats (`twin` in src/game/towns.js). Then it rests again, until as many have come as before
@@ -50,12 +50,18 @@ async function company(player: string, ids: Id[], friend: string | null) {
   return Object.fromEntries(l.map((r) => [r.city, r.n]));
 }
 
+/** Whether they have a cab on a server that is closed. One that is silent for a moment changes to a new version, and has it still. */
+async function drives(player: string, id: Id) {
+  const has = await holds(player, id);
+  return has ? has.cab : has === null && lately(id) && !(await without(player, id));
+}
+
 /** For /talk/join. at: the city of the page. Undefined where there is only one server, or nothing to say: then the page stays where it is. */
 export async function place(player: string, { at, was, paid, friend }: { at: Id; was?: string; paid: boolean; friend: string | null }): Promise<Id | undefined> {
   const all = (twins(at) as Id[]).filter((id) => built().includes(id));
   if (all.length < 2) return;
   const may = await Promise.all(all.map((id) => lets(id, paid))), ids = all.filter((_, i) => may[i]);
-  if (was && all.includes(was as Id) && !ids.includes(was as Id) && ((await peeks(was as Id)) || (await holds(player, was as Id))?.cab)) return was as Id; // an admin looks at it before it opens. And when one closes, whoever drives there goes on until the end of the shift, also when their line breaks off
+  if (was && all.includes(was as Id) && !ids.includes(was as Id) && ((await peeks(was as Id).catch(() => false)) || (await drives(player, was as Id)))) return was as Id; // an admin looks at it before it opens. And when one closes, whoever drives there goes on until the end of the shift, also when their line breaks off
   if (ids.length < 2) return ids[0];
   if (!was) { // their page does not know, because it was opened before there was a second one, or they have been away for long. Until 29 Dec 2026, 17:00, whoever loaded such a page again was last in the other queue, after two hours in this one
     const said = await Promise.all(ids.map(async (id) => ({ id, has: await holds(player, id) }))), has = said.flatMap(({ id, has }) => (has ? [{ id, ...has }] : []));
@@ -64,6 +70,6 @@ export async function place(player: string, { at, was, paid, friend }: { at: Id;
   }
   const now = await seats();
   if (was && !now[was as Id] && ids.includes(was as Id) && lately(was)) return was as Id; // it is changing to a new version, and has their place. Until 30 Dec 2026 whoever asked in that moment was sent to the end of the other queue
-  const first = main(ids, now), idle = !!was && !!first && first !== was && now[first]!.free > 0 && (await without(player, was as Id)), stays = idle ? undefined : was; // their shift there is over, and there is room with the others. While there is none they stay: they may just have come over from its queue
+  const first = main(ids, now), idle = !!was && !!first && first !== was && now[first]!.free > 0 && (await without(player, was as Id)) && !(await isScout().catch(() => false)), stays = idle ? undefined : was; // their shift there is over, and there is room with the others. While there is none they stay: they may just have come over from its queue
   return choose(ids, now, { was: stays, paid, friends: stays && now[stays as Id] ? {} : await company(player, ids, friend).catch(() => ({})) });
 }

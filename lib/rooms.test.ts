@@ -7,8 +7,10 @@ import { fresh } from './fresh';
 const now: Record<string, { licences: number; waiting: number; n: number } | null> = {};
 let old = false; // whether the city servers are from before they could say what somebody has
 const has: Record<string, { cab: boolean; since: number } | null> = {};
+const hers: { thessaloniki: { cab: boolean; since: number } | 'silent' | null } = { thessaloniki: null };
 const server = createServer((req, res) => {
-  const c = now[req.url!.startsWith('/athens2/') ? 'athens2' : req.url!.startsWith('/city/') ? 'athens' : ''];
+  if (req.url!.includes('/thessaloniki/') && req.url!.endsWith('/city/holds')) return void (hers.thessaloniki === 'silent' ? res.writeHead(502).end() : res.end(JSON.stringify({ has: hers.thessaloniki })));
+  const c = now[req.url!.startsWith('/athens2/') ? 'athens2' : req.url!.startsWith('/thessaloniki/') ? 'thessaloniki' : req.url!.startsWith('/city/') ? 'athens' : ''];
   if (!c) return void res.writeHead(502).end();
   if (req.url!.endsWith('/city/holds') && old) return void res.writeHead(404).end();
   if (req.url!.endsWith('/city/holds')) return void res.end(JSON.stringify({ has: has[req.url!.startsWith('/athens2/') ? 'athens2' : 'athens'] ?? null }));
@@ -16,10 +18,12 @@ const server = createServer((req, res) => {
 }).listen(0, '127.0.0.1');
 await new Promise((r) => server.once('listening', r));
 Object.assign(process.env, { LOCAL_DB: 'memory://', DATABASE_URL: '', CITY_URL: `http://127.0.0.1:${(server.address() as { port: number }).port}` });
-const { db } = await import('./db'), t = await import('../db/schema'), { KEEP, choose, keeps, place, resting } = await import('./rooms'), { closed, opened, running, stands } = await import('./cities'), { settle } = await import('./settings'), { isFor } = await import('./updates');
+const { db } = await import('./db'), t = await import('../db/schema'), { KEEP, choose, keeps, place, resting, seats } = await import('./rooms'), { closed, opened, running, stands } = await import('./cities'), { settle } = await import('./settings'), { isFor } = await import('./updates');
 const later = Date.now() + 10_000, id = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`, A = 'athens', B = 'athens2', both = [A, B] as const;
 const seat = (free: number, waiting = 0, driving = 100, licences = 135) => ({ free, waiting, driving, licences });
 
+/** At home everybody is an admin (isScout in ./cities). Gives what ends it. */
+const players = () => { const env = process.env as Record<string, string>, was = env.NODE_ENV; env.NODE_ENV = 'production'; return () => void (was === undefined ? delete env.NODE_ENV : (env.NODE_ENV = was)); };
 before(async () => void (await fresh()));
 beforeEach(() => void Object.assign(now, { athens: { licences: 135, waiting: 0, n: 100 }, athens2: { licences: 135, waiting: 0, n: 10 } }));
 after(() => void server.close());
@@ -120,6 +124,7 @@ test('the smaller server rests until many wait for the larger one', () => {
   assert.deepEqual(keeps([A, B, D, 'patra'], all(40, 0)), { [A]: KEEP, [D]: KEEP });
 });
 test('whoever drives on the smaller server goes on there, and the next time they are with the others', async () => {
+  const asPlayer = players();
   let t = later + 3_600_000;
   mock.method(Date, 'now', () => t);
   Object.assign(now, { athens: { licences: 350, waiting: 0, n: 100 }, athens2: { licences: 175, waiting: 0, n: 5 } });
@@ -132,6 +137,7 @@ test('whoever drives on the smaller server goes on there, and the next time they
   Object.assign(now.athens!, { n: 350, waiting: 16 }), t += 60_000;
   await place(id(7), me), await new Promise((r) => setTimeout(r, 50));
   assert.equal(await place(id(7), me), B, 'they come from the queue of the first one');
+  asPlayer();
 });
 test('the first server of a city can close while the second goes on', async () => {
   const C = 'thessaloniki', D = 'thessaloniki2';
@@ -141,4 +147,21 @@ test('the first server of a city can close while the second goes on', async () =
   await running(), await new Promise((r) => setTimeout(r, 50));
   assert.deepEqual([await running(), await opened()], [[A, D], [C]]);
   assert.deepEqual((await closed()).sort(), [B, C]);
+});
+test('whoever drives on a server that has closed keeps the cab while it changes to a new version, but not a place in its queue', async () => {
+  const asPlayer = players();
+  const C = 'thessaloniki', me = { at: C, was: C, paid: false, friend: null } as const;
+  mock.method(Date, 'now', () => later + 7_300_000);
+  now.thessaloniki = { licences: 100, waiting: 0, n: 3 };
+  await seats(), await new Promise((r) => setTimeout(r, 50));
+  hers.thessaloniki = { cab: true, since: 1 };
+  assert.equal(await place(id(6), me), C);
+  hers.thessaloniki = 'silent';
+  assert.equal(await place(id(6), me), C);
+  hers.thessaloniki = { cab: false, since: 1 };
+  assert.equal(await place(id(6), me), 'thessaloniki2');
+  hers.thessaloniki = null;
+  assert.equal(await place(id(6), me), 'thessaloniki2');
+  asPlayer();
+  assert.equal(await place(id(6), me), C, 'an admin may look at it all the same');
 });

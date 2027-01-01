@@ -19,7 +19,8 @@ export async function letIn(who: Me) {
 /** Whether that cookie is still an admin's. Every page of the game asks, so it never fails and keeps nobody waiting: when the database is silent there are only the cities that all can see. */
 export const scouts = (cookie: string | undefined, look = bearer): Promise<boolean> =>
   cookie ? Promise.race([look(cookie, lock('scout')).then((who) => who?.role === 'admin', () => false), new Promise<boolean>((ok) => setTimeout(ok, PATIENCE, false))]) : Promise.resolve(false);
-const isScout = async () => process.env.NODE_ENV !== 'production' || scouts((await cookies()).get(NAME)?.value);
+/** Whether an admin asks, who may look at every server. */
+export const isScout = async () => process.env.NODE_ENV !== 'production' || scouts((await cookies()).get(NAME)?.value);
 /** Whether a city has a page: also one whose own server is closed, as long as another with the same streets is open. */
 export const stands = (id: Id, open: readonly string[]) => id === FIRST || open.includes(id) || (mapOf(id) === id && twins(id).some((o) => open.includes(o)));
 export async function cities(): Promise<Id[]> {
