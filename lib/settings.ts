@@ -18,7 +18,7 @@ const SPARE = 20, SHARE = 0.1, ROOM = 170;
 export const holds = (licences: number) => Math.min(LAST, Math.max(ROOM, licences + Math.max(SPARE, Math.ceil(licences * SHARE))));
 export const STANDS = ['on', 'ending', 'off'] as const; // of three friends for a pass
 export const DAILY = 200; // the most passes in a day that friends can bring
-export const TASTES = 20000; // the most answers in a day that an admin can give away to those who are new. Each costs about 0.6 cents
+export const MOST_ANSWERS = 20000; // the most answers in a day that an admin can give away to those who are new (tutorialAnswers). Each costs about 0.6 cents
 export const TUTORIALS = ['off', 'trial', 'all'] as const;
 export const SONNETS = ['off', 'trial', 'all'] as const;
 export const STORIES = ['off', 'trial', 'all'] as const;
@@ -50,10 +50,9 @@ export const Settings = z.object({
   friends: z.enum(STANDS).catch('on'), // three friends, a pass (lib/friends.ts). ending: nobody new gets a link, and those that are out there still count. off: nobody hears of it any more; passes that were earned stay good in all three
   mates: z.enum(THIRDS).catch('on'), // whether drivers can be friends in the game (lib/mates.ts). off: nobody sees anything of it, those who are friends stay so, and whoever is blocked too
   rewards: z.number().int().min(0).max(DAILY).catch(10), // and how many of these passes there are in a day, for all together. Whoever comes later gets theirs the next day
-  tastes: z.number().int().min(0).max(TASTES).catch(3000), // how many answers there are in a day, for all together, from the first passengers of those who are new and have no pass (lib/taste.ts). 0: none, and nobody hears of it
   tutorial: z.enum(TUTORIALS).catch('off'), // the first passenger of somebody new says how things are done (lib/tutorial.ts). off: nobody's. trial: that of one half of those in the trial, and it is counted how both go on. all: everybody's
   tutorialShare: z.number().int().min(1).max(100).catch(100), // how many in a hundred of the new ones are in that trial. With more of them everybody who was in it stays where they were
-  tutorialAnswers: z.number().int().min(0).max(TASTES).catch(2000), // and how many answers there are in a day from all these passengers together. With none left nobody new gets one until the next day
+  tutorialAnswers: z.number().int().min(0).max(MOST_ANSWERS).catch(2000), // and how many answers there are in a day from all these passengers together. With none left nobody new gets one until the next day
   sonnet: z.enum(SONNETS).catch('off'), // whether Sonnet writes what the passengers say, in place of Opus (lib/writer.ts). off: for nobody. trial: for one half of those who talk to them, and it is counted how both go on. all: for everybody
   story: z.enum(STORIES).catch('off'), // whether passengers take up what the driver made up on earlier rides (lib/story.ts). off: nobody's. trial: those of one half of the players in it (storyShare), and it is counted how both go on. all: everybody's
   storyShare: z.number().int().min(1).max(100).catch(6), // how many in a hundred of those who talk to passengers are in that trial, half of them with the story and half without. A larger share moves nobody who is in it already
@@ -65,6 +64,7 @@ export const Settings = z.object({
   perAddress: z.number().int().min(0).max(ADDRESS).catch(100), // how many without a pass may be in one city at the same time from one address, waiting or at the wheel (server/doorstep.ts). Strangers share one on a mobile network. 0: no limit
   open: z.array(z.string()).catch([]), // the cities that everybody may see, besides the first (lib/cities.ts)
   direct: z.array(z.string()).catch([]), // the cities whose pages call the city's own machine, at its own name (lib/straight.ts), and the front only if that fails. Its machine has to answer there first
+  behind: z.array(z.string()).catch([]), // those of them whose pages call it through Cloudflare, at its other name (hostOf in lib/straight.ts): for an attack on that machine
   quick: z.array(z.string()).catch([]), // the cities whose traffic runs the newer code (Flow.quick in src/game/flow.js), so that it can be tried in a small one first. A city looks when it starts, and the cars go over with it: on and off both take a restart of that city
   queues: z.record(z.string(), z.object({ opens: z.number().int().min(0).max(WAITING), stays: z.number().int().min(0).max(WAITING) })).catch({}), // for a city with two servers, by the name of the first one: with more than `opens` in the queue of the larger one the other takes people in too, and `stays` of them wait on (lib/rooms.ts). See waits()
   members: z.boolean().catch(false), // only whoever has a pass drives in this one, for the first hours of a new city: nobody else gets a licence (server/city.ts). The others see it, and are offered a pass at its door
