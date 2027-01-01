@@ -803,8 +803,8 @@ export class PaperMap {
     if (!this.open || now - this.cabsAt < 300) return;
     this.cabsAt = now;
     this.cabs = cabs;
-    const some = !!this.mates?.().length;
-    if (some !== this.some) (this.some = some), this.atlas?.list(), this.draw(); // the first friend is here, or the last one has gone, and their button with them
+    const some = `${!!this.mates?.().length} ${!!this.rest?.().length}`;
+    if (some !== this.some) (this.some = some), this.atlas?.list(), this.draw(); // the first friend or other cab is here, or the last one has gone, and their button with them
     const { ring } = this;
     if (this.turned !== this.nav.shut.turn || this.led !== this.guide?.routes || (this.where() && this.ring !== ring)) this.draw(); // a street has closed or opened meanwhile, the GPS has another way, or the cab has rolled out of its circle
     this.over();
@@ -832,7 +832,7 @@ export class PaperMap {
       g.fillText(c.licence, a, b + 1);
     };
     const pals = all.filter((c) => this.pals?.has(c.licence)); // friends (game/mates.js), over the others
-    if (this.atlas?.only !== 'mate') for (const c of all) if (!pals.includes(c)) plate(c);
+    if (this.atlas?.cabs ?? true) for (const c of all) if (!pals.includes(c)) plate(c);
     for (const c of pals) { // what we call them, under every number
       const says = this.names?.get(c.licence), [a, b] = at(c);
       if (says) this.label(g, says, a, b + 25, '#16150f');

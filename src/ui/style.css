@@ -685,6 +685,8 @@ body:not(.touch) .thumbs { display: none; }
 .legend svg { width: 24px; height: 24px; flex: none; }
 @media (hover: hover) { .legend button:not([aria-pressed=true]):hover { background: #efe4c8; } .atlas:enabled:hover u { background: #fff; } } /* a finger leaves no mouse behind */
 .legend button[aria-pressed=true] { background: #16150f; color: #fff; }
+.legend button[aria-checked=false] { color: #857a63; text-decoration: line-through; }
+.legend button[aria-checked=false] svg { opacity: .4; }
 .legend button:focus-visible, .atlas:focus-visible { outline: 3px solid #ffc400; outline-offset: 2px; }
 .atlas { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 1px 18px; max-width: 400px; padding: 12px 0 12px 18px; border: 0; background: #16150f; color: #f3eee0; text-align: left; font: 500 14px/1.35 var(--game); cursor: pointer; box-shadow: 0 8px 28px rgba(0,0,0,.35); }
 .atlas span { display: flex; gap: 5px; grid-column: 1; margin-bottom: 5px; }
@@ -948,6 +950,7 @@ body:not(.geared) .with-gears { display: none !important; }
 .touch .playing:has(.receipt.on) .prompt { visibility: hidden; } /* first the receipt, then the next passenger */
 .touch .spot, .touch .fold { left: calc(3% + 12px); top: calc(4% + 12px); }
 .touch .kinds { right: calc(3% + 12px); bottom: calc(4% + 34px); max-width: calc(94% - 24px); }
+.touch .legend { flex-wrap: wrap; max-width: 100%; } /* with every shop it is wider than a phone on its side */
 .touch .legend > * { padding: 0 10px; font-size: 14px; }
 @media (max-width: 620px) {
   .touch .kinds { left: calc(3% + 12px); align-items: stretch; }
