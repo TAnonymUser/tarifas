@@ -1,14 +1,14 @@
 // What stands on the pavements of London and nowhere else: the signs of the Underground, post boxes and telephone boxes.
 //   CITY_ID=london node tools/cities/london-things.mjs      writes src/cities/london/things-map.js. Again after a change of the streets
-// The signs stand by the real entrances (OpenStreetMap, data/raw/london/rail.json). Hardly any of the boxes are in our download, so those stand where there is room, about as many as there are.
+// The signs stand by the real entrances (OpenStreetMap, data/raw/london/rail.json). So do the boxes (data/raw/london/street.json, by london-street.mjs).
 import { readFileSync, writeFileSync } from 'node:fs';
 import { Nav } from '../../src/game/nav.js';
-import { CHUNK, toX, toZ, X0, Z0, rnd } from '../geo.mjs';
+import { CHUNK, toX, toZ, X0, Z0 } from '../geo.mjs';
 import { Town } from '../halfup.mjs';
 import { inCity, whole } from '../whole.mjs';
 
 const { graph, places, stops } = whole(), nav = new Nav().read(graph, places).serve(stops), town = new Town(), out = [], KERB = 0.75;
-const APART = { station: 70, post: 260, phone: 420 }, ROOM = { station: 0.75, post: 0.55, phone: 0.95 };
+const APART = { station: 70, post: 8, phone: 4.5 }, ROOM = { station: 0.75, post: 0.55, phone: 0.95 };
 
 /** Whether nothing else is there, of the map or of ours. */
 function free(x, z, r) {
@@ -41,11 +41,8 @@ for (const r of [...rail.filter((r) => r.railway === 'subway_entrance'), ...halt
   const p = kerb(r.x, r.z, 45, 'station');
   if (p && apart('station', p)) out.push({ ...p, name: near[1] });
 }
-const streets = nav.edges.filter((e) => e.main && e.name && e.cls < 5 && e.len > 40);
-for (const kind of ['post', 'phone']) for (const e of [...streets].sort((a, b) => rnd(a.i, 17) - rnd(b.i, 17))) {
-  const [x, z] = nav.at(e, e.len / 2, 1);
-  if (!inMap(x, z) || !apart(kind, { x, z })) continue;
-  const p = kerb(x, z, 25, kind);
+for (const { lat, lon, tags: t } of JSON.parse(readFileSync('data/raw/london/street.json', 'utf8')).elements) {
+  const kind = t.amenity === 'post_box' ? 'post' : t.man_made === 'telephone_box' || (t.amenity === 'telephone' && /K\d/.test(t.booth || '') || t.colour === 'red') ? 'phone' : null, x = toX(lon), z = toZ(lat), p = kind && inMap(x, z) && kerb(x, z, 12, kind);
   if (p && apart(kind, p)) out.push(p);
 }
 const dm = (v) => Math.round(v * 10) / 10;

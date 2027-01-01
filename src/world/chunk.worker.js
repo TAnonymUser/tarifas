@@ -1716,7 +1716,7 @@ function signalsOf(c, ox, oz) {
   for (let k = 0; k < G.length; k += 5) {
     if (directed.has(G[k + 3])) continue; // that junction has others: tools/lanes.mjs
     const x = G[k] * Q, z = G[k + 1] * Q;
-    signals.push([x, H(ox + x, oz + z) + (k / 5 < low ? KERB : U[k / 5 - low] / 100), z, G[k + 2] / 1000, G[k + 3], G[k + 4] & 3, G[k + 4] & 4, (G[k + 4] >> 3) / 4]); // see tools/chunk-worker.mjs
+    signals.push([x, H(ox + x, oz + z) + (k / 5 < low ? KERB : U[k / 5 - low] / 100), z, G[k + 2] / 1000, G[k + 3], G[k + 4] & 3, G[k + 4] & 4, ((G[k + 4] >> 3) & 31) / 4, ...(G[k + 4] > 255 ? [undefined, undefined, undefined, G[k + 4] >> 8] : [])]); // see tools/chunk-worker.mjs
   }
   return signals;
 }

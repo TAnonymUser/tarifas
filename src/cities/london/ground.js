@@ -7,6 +7,7 @@ import * as terrace from './terrace.js';
 import * as posts from './posts.js';
 import * as things from './things.js';
 import { STANDS } from './stands-map.js';
+import { stop } from './halts.js';
 import { LOCAL, TRADES, firm, girls } from './trades.js';
 
 export default {
@@ -40,7 +41,7 @@ export default {
       g.fill(), g.restore(), (g.textAlign = right ? 'right' : 'left'), (g.font = '500 38px "Helvetica Neue", Arial, sans-serif'), g.fillText(name, x + (right ? -34 : 34), y + 13, W - 92);
     });
   },
-  folk: terrace,
+  folk: terrace, stop, slim: 0.68,
   rails: RAILS, greens: GREENS, stairs: {}, bollards: {}, free: {}, yards: { GROVES, LINES, SCHOOLS, TAUGHT }, arrows: ARROWS, over: OVER, ways: WAYS, ends: ENDS, guides: GUIDES, cinemas: CINEMAS,
   works: { NAMES: [], RINGS: [], LINES: [], BOARDS: [], THINGS: [], SPRAYS: [], WORDS: [] },
   sites: [things, posts],

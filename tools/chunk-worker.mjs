@@ -492,12 +492,14 @@ function build(c) {
   });
   for (let k = cars.length - 4; k >= 0; k -= 4) { const x = ox + cars[k] / Q, z = oz + cars[k + 1] / Q; if (c.halts.some((s) => Math.hypot(s.x - x, s.z - z) < 9) || foot(x, z)) cars.splice(k, 4); }
   // a city may have lines of its own kind
+  let kerbs = [];
   if (PLACE.marks) {
     const K = sections.kerb, own = [], stones = [];
     for (let k = 0; k < K.length; k += 4) { const [ax, bx] = [K[k], K[k + 2]].map((v) => ox + v / Q), [az, bz] = [K[k + 1], K[k + 3]].map((v) => oz + v / Q), l = Math.hypot(bx - ax, bz - az); if (l > 0.02) stones.push({ ax, az, bx, bz, nx: -(bz - az) / l, nz: (bx - ax) / l }); }
     for (let k = 0; k < cars.length; k += 4) own.push([ox + cars[k] / Q, oz + cars[k + 1] / Q]);
+    kerbs = stones;
     const posts = PLACE.marks({ c: { ...c, zebra: ZEBRA }, streets, line, along, stones, cars: own, upOn, mine });
-    sections.own = Int16Array.from(posts.flatMap(([x, z, a, kind]) => [rel(x, ox), rel(z, oz), q3(a), kind]));
+    sections.own = Int16Array.from(posts.filter(([x, z]) => roadDist(x, z) > 0.1).flatMap(([x, z, a, kind]) => [rel(x, ox), rel(z, oz), q3(a), kind]));
   } else for (const { x, z, dx, dz, hw } of c.crossings)
     for (let l = -hw + 0.5; l <= hw - 0.4; l += 1) line(x - dz * l - dx * 1.5, z + dx * l - dz * 1.5, x - dz * l + dx * 1.5, z + dx * l + dz * 1.5, 0.5, 0);
   if (!PLACE.marks) for (const l of c.stopLines) line(...l, 0.4, 0, decks?.across(l));
@@ -574,7 +576,7 @@ function build(c) {
   const signals = [], signalUp = [], signs = [];
   // what it shows, whether it hangs on a post that is there already, and how long its arm is in quarters of a metre
   let astray = 0;
-  const signal = (l) => signals.push(rel(l.x, ox), rel(l.z, oz), q3(l.a), l.cl, l.ph + (l.bare ? 4 : 0) + l.arm * 4 * 8);
+  const signal = (l) => signals.push(rel(l.x, ox), rel(l.z, oz), q3(l.a), l.cl, l.ph + (l.bare ? 4 : 0) + l.arm * 4 * 8 + (l.wears || 0) * 256);
   for (const l of c.lights) if (mine(l.x, l.z)) (astray += roadDist(l.x, l.z) < 0.1 || inB(l.x, l.z) ? 1 : 0), signal(l);
   for (const l of raised) if (mine(l.x, l.z)) signal(l), signalUp.push(Math.round(l.up * 100));
   for (const n of c.nodes) {
@@ -741,6 +743,12 @@ function build(c) {
     spot(x, z, r);
     return true;
   };
+  if (PLACE.furnish) {
+    const list = (name, rows) => { sections[name] = Int16Array.from([...(sections[name] || []), ...rows]); };
+    const room = (x, z, r, far) => { if (!mine(x, z) || inB(x, z) || roadDist(x, z) < far || atStop(x, z, r + 0.3)) return false; for (const t of taken.query(x - r, z - r, x + r, z + r)) if (Math.hypot(t[0] - x, t[1] - z) < t[2] + r) return false; spot(x, z, r); return true; };
+    const { own, iron } = PLACE.furnish({ c: { ...c, zebra: ZEBRA }, streets, along, stones: kerbs, roadDist, inB, mine, put: room });
+    list('own', own.flatMap(([x, z, a, kind]) => [rel(x, ox), rel(z, oz), q3(a), kind])), list('iron', iron.flatMap(([a, b, u, v, kind, ends]) => [rel(a, ox), rel(b, oz), rel(u, ox), rel(v, oz), kind, ends]));
+  }
   for (const e of ground) {
     if (e.cls >= 6 || e.walk < 1.1) continue;
     const parked = e.cls === 4 && e.hw * 2 >= 6.2;
@@ -861,7 +869,7 @@ parentPort.on('message', (c) => {
   if (c.stops) {
     // the lights of one junction. Measured from the corner of a chunk, or the kerbs would come out a hair different from the ones that are drawn
     const [x, z] = [G.X0, G.Z0].map((o, i) => o + Math.floor((c.stops[0].pts[0][i] - o) / G.CHUNK) * G.CHUNK);
-    return parentPort.postMessage({ lights: posts(c.stops, { ...paved(c.edges, x, z), inB: houses(c.buildings), H, raised: c.raised }) });
+    return parentPort.postMessage({ lights: posts(c.stops, { ...paved(c.edges, x, z), inB: houses(c.buildings), H, raised: c.raised, style: PLACE.lights }) });
   }
   if (c.station) {
     const [x, z] = [G.X0, G.Z0].map((o, i) => o + Math.floor(((i ? c.station.z : c.station.x) - o) / G.CHUNK) * G.CHUNK);

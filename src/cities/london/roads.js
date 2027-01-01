@@ -13,6 +13,8 @@ export default {
   spawns: SPAWNS,
   lifts: [], streets: 0, narrow: NARROW, dark: DARK,
   abreast: 2,
+  /** Before the lights of the larger streets there is a box for bicycles, so many metres long: cars wait behind it. */
+  bikes: 4,
   beyond: {},
   level: null,
   bans: () => import('./bans.js'),

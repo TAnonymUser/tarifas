@@ -3,6 +3,7 @@
 import * as G from '../geo.mjs';
 import { marks, told } from './london-marks.mjs';
 import { fenced, iron } from './london-park.mjs';
+import { furnish, things } from './london-street.mjs';
 
 /** How many floors a house has, in quarters of a floor (0 to z), a letter for each square of 250 m, by tools/planet/heights.py with LEFT=1. See thessaloniki.mjs. */
 const FLOORS = `
@@ -58,7 +59,9 @@ const STOP = 1, YIELD = 2, NO_PARKING = 5, NO_STOPPING = 6, SPEED = 7, CROSSING 
 
 /** Trees of the parks and squares that mappers have drawn stand; between them the streets are bare, but for the planes of the wide ones. */
 export default {
-  marks, told, fenced, iron, rides: true,
+  marks, told, fenced, iron, rides: true, things, furnish,
+  /** No arms over the road: a post on either side, black, and men in green and red on it. */
+  lights: true,
   spelt: {}, latin: (name) => name,
   unbuilt: /(?!)/,
   landmarks: [],
@@ -93,8 +96,8 @@ export default {
   steady: true,
   laned: true,
   metro: { lines: {}, line: [], latin: {}, short: {}, old: new Set(), house: new Set(), posts: [], open: {} },
-  /** What stands on the pavements, by the dice of chunk-worker.mjs: a cabinet, bollards, a black litter bin, hardly ever a scooter; no planters, and no big bins. */
-  about: (r) => (r < 0.01 ? 0.03 : r < 0.035 ? 0.2 : r < 0.075 ? 0.28 : r < 0.12 ? 0.33 : 1),
+  /** What stands on the pavements, by the dice of chunk-worker.mjs: a cabinet, and hardly ever a scooter; the rest is where the map has it (london-street.mjs). */
+  about: (r) => (r < 0.01 ? 0.03 : r < 0.035 ? 0.2 : 1),
   signs: { sift, places: {
     westend: ['West End', 'West End', -0.1320, 51.5105, /^West End/i], marble: ['Marble Arch', 'Marble Arch', -0.1590, 51.5132, /^Marble Arch/i], paddington: ['Paddington', 'Paddington', -0.1755, 51.5160, /^Paddington/i],
     notting: ['Notting Hill', 'Notting Hill', -0.1960, 51.5090, /^Notting Hill/i], victoria: ['Victoria', 'Victoria', -0.1480, 51.4970, /^Victoria/i], knights: ['Knightsbridge', 'Knightsbridge', -0.1620, 51.5015, /^Knightsbridge/i],

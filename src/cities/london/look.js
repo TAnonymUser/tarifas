@@ -3,6 +3,7 @@ import life from './life.js';
 import march from './march.js';
 import divide from './partition.js';
 import { folk } from './terrace-look.js';
+import worn from './lights.js';
 import talk from './talk.js';
 
 export default {
@@ -18,10 +19,10 @@ export default {
     boards: ['HERCULES REMOVALS', 'FRESH FISH DAILY', 'SCONES & SONS', 'WINDOWS, REGRETTABLY', 'TEA FOR THE TRADE', 'SKIP HIRE', 'PARCELS, EVENTUALLY', 'WASTE & RECYCLING'],
   },
   /** Posts of lamps and lights, and the lights themselves, are black; and red goes out only after amber has joined it. */
-  metal: 0x17191b, shell: 0x0c0e10, amber: 2,
+  metal: 0x17191b, shell: 0x0c0e10, amber: 2, worn,
   /** The lines of Transport for London (RED in tools/cities/london-marks.mjs), and asphalt that is laid anew more often than in Greece: darker, bluer, and with fewer patches to be seen. */
   paint: '(k & 128) > 0 ? vec3(.40, .035, .035) : ',
-  fresh: ' wear -= .12;', // and lines painted anew before they are gone
+  fresh: ' wear -= .12 + .27 * track;', // and lines painted anew before they are gone: the wheels do not wear holes into them
   tar: ' t.rgb = mix(vec3(dot(t.rgb, vec3(.33))), vec3(.066), .55) * vec3(.94, 1., 1.07);',
   /** Pavements of large slabs of York stone, 75 by 60 cm, each a shade of its own, half a slab further on in every row. */
   flags: `

@@ -34,8 +34,10 @@ test('there is a fence round the parks, and a cab does not get through it', () =
   for (const p of pieces) {
     const s = { own: p.of('own'), iron: p.of('iron') };
     posts.tend({ s, ox: X0 + p.i * CHUNK, oz: Z0 + p.j * CHUNK }, p.i, p.j);
-    (fences += s.iron.length / 6), (beacons += s.own.length / 4);
-    assert.equal(posts.walls(p.i, p.j).length, s.iron.length / 6 + s.own.length / 4);
+    (fences += s.iron.length / 6), (beacons += s.own.filter((v, k) => k % 4 === 3 && !v).length);
+    const things = [], n = s.own.filter((v, k) => k % 4 === 3 && !v).length;
+    for (let k = 0; k < s.own.length; k += 4) if (s.own[k + 3]) things.push([s.own[k] * Q, s.own[k + 1] * Q, s.own[k + 2], s.own[k + 3]]);
+    assert.equal(posts.walls(p.i, p.j).length, s.iron.length / 6 + n + blocks(things).length);
   }
   assert.ok(fences > 1500, `${fences} stretches`), assert.ok(beacons > 60, `${beacons} beacons`);
 });
@@ -61,4 +63,23 @@ test('in the mirror nothing of the partition stands before the face of a passeng
   }
   assert.ok(parts.some((p) => p.clear), 'there is glass in it');
   assert.ok(new Box3().setFromPoints(parts.flatMap((p) => [p.box.min, p.box.max])).max.x < -0.7, 'behind the headrest of the driver');
+});
+
+const { blocks } = await import('./furniture.js'), { ISLE, NARROW, ISLAND } = await import('../../../tools/cities/london-street.mjs');
+/** All that stands at the streets: [x, z, a, kind]. */
+const standing = pieces.flatMap((p) => { const s = p.of('own'), out = []; for (let k = 0; k < s.length; k += 4) out.push([X0 + p.i * CHUNK + s[k] * Q, Z0 + p.j * CHUNK + s[k + 1] * Q, s[k + 2] / 1000, s[k + 3]]); return out; });
+
+test('no car on its way goes through an island, a hydrant or a stand for bicycles', async () => {
+  const { Nav } = await import('../../game/nav.js'), { sheet } = await import('../../../tools/whole.mjs'), { graph, places, stops } = sheet('map'), nav = new Nav().read(graph, places, stops), hit = [], n = {};
+  for (const [x, z, a, kind] of standing) {
+    n[kind] = (n[kind] || 0) + 1;
+    if (kind === 14 || kind === 15) continue; // slabs, which are flat
+    const half = kind === ISLE ? ISLAND.wide : kind === NARROW ? ISLAND.narrow : 0.1;
+    const on = nav.nearest(x, z, 20, (e) => e.cls < 6 && !e.up && e.main);
+    if (!on || on.s < 0.5 || on.s > on.e.len - 0.5) continue;
+    const [px, pz, u, v] = nav.at(on.e, on.s, 1), o = (x - px) * -v + (z - pz) * u;
+    for (const lane of [...(on.e.fwd || []), ...(on.e.bwd || []).map((w) => -w)]) if (Math.abs(o - lane) < half + 0.83) hit.push([kind, Math.round(x), Math.round(z), +(o - lane).toFixed(2)]);
+  }
+  for (const [kind, least] of [[1, 1500], [3, 1500], [4, 400], [ISLE, 60], [NARROW, 60], [14, 800]]) assert.ok(n[kind] > least, `${kind}: ${n[kind]}`);
+  assert.deepEqual(hit.slice(0, 10), [], `${hit.length}`);
 });

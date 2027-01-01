@@ -58,6 +58,12 @@ export function marks({ c, streets, line, along, stones, cars, upOn, mine }) {
       }
     });
   };
+  /** A bicycle from its side, as tall as wide for whoever comes along: its wheels, its frame, its handlebars and its saddle. */
+  const bicycle = (x, z, [u, v]) => {
+    const R = [v, -u], H = 2.2, at = (a, b) => [x + R[0] * a + u * b * H, z + R[1] * a + v * b * H], bar = (a, b, p, q, w = 0.07) => line(...at(a, b), ...at(p, q), w, 0);
+    for (const o of [-0.46, 0.46]) for (let k = 0; k < 10; k++) { const p = (q) => [o + cos((q / 10) * 2 * PI) * 0.3, -0.17 + sin((q / 10) * 2 * PI) * 0.2]; bar(...p(k - 0.08), ...p(k + 1.08)); }
+    for (const b of [[-0.46, -0.17, -0.2, 0.15], [-0.2, 0.15, 0.3, 0.15], [0.3, 0.15, -0.02, -0.17], [-0.02, -0.17, -0.46, -0.17], [-0.02, -0.17, -0.23, 0.24], [0.46, -0.17, 0.26, 0.3], [0.26, 0.3, 0.44, 0.3], [-0.34, 0.25, -0.12, 0.25]]) bar(...b);
+  };
   const clearOf = [], keepOff = (x, z) => clearOf.some(([px, pz, r]) => hypot(x - px, z - pz) < r), out = [];
 
   // ---- where people cross. A zebra has stripes, a line to wait behind, zigzags on either side and a beacon at each end; one with lights has only two rows of studs (1055.1), and no stripes at all
@@ -166,7 +172,16 @@ export function marks({ c, streets, line, along, stones, cars, upOn, mine }) {
   }
 
   // ---- the lines where cars wait
-  for (const [ax, az, bx, bz] of c.stopLines) line(ax, az, bx, bz, 0.3, 0);
+  for (const l of c.stopLines) {
+    const [ax, az, bx, bz] = l, w = hypot(bx - ax, bz - az) || 1, u = [(bz - az) / w, (ax - bx) / w], go = (x, z, d) => [x + u[0] * d, z + u[1] * d]; // u: the way one drives
+    line(ax, az, bx, bz, 0.3, 0);
+    if (!l.box) continue;
+    // the box for bicycles (1001.2A): a second line further on, lines along its sides, and a bicycle in it (1057). One lane, one bicycle
+    const on = l.box - 0.2, n = max(1, Math.round(w / 3.4));
+    line(...go(ax, az, on), ...go(bx, bz, on), 0.2, 0);
+    for (const [x, z] of [[ax, az], [bx, bz]]) line(...go(x, z, 0.1), ...go(x, z, on), 0.1, 0);
+    for (let k = 0; k < n; k++) { const t = (k + 0.5) / n; bicycle(...go(ax + (bx - ax) * t, az + (bz - az) * t, on / 2), u); }
+  }
 
   // ---- bus stops (1025.1): a broken yellow line round the bay and the two words across it
   const bays = [];

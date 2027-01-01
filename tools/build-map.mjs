@@ -824,7 +824,7 @@ const bin = (x0, z0, x1, z1, field, v) => {
       if (!made(i, j)) continue;
       const k = i + '_' + j;
       let c = bins.get(k);
-      if (!c) bins.set(k, (c = { i, j, edges: [], buildings: [], peds: [], parks: [], trees: [], pois: [], nodes: [], lights: [], stopLines: [], crossings: [], fences: [], signposts: [], holes: [], clear: [], halts: [], high: [], ...(SEA && { fields: [], water: water(i, j), sand: coast.beaches }) }));
+      if (!c) bins.set(k, (c = { i, j, edges: [], buildings: [], peds: [], parks: [], trees: [], pois: [], nodes: [], lights: [], stopLines: [], crossings: [], fences: [], signposts: [], holes: [], clear: [], halts: [], high: [], things: [], isles: [], ...(SEA && { fields: [], water: water(i, j), sand: coast.beaches }) }));
       c[field].push(v);
     }
 };
@@ -886,12 +886,17 @@ const share = (jobs, make, each) => Promise.all(pool.map((w) => new Promise((res
 // the lights first, one junction at a time: they have to know the streets for some way around, and the trees have to know about them
 const byLight = new Map(), liftOf = (s) => liftAt(edges[s.e.i], s.dir > 0 ? s.s : s.e.len - s.s); // how high the road is at a stop line
 nav.stops.forEach((s) => byLight.has(s.cl) ? byLight.get(s.cl).push(s) : byLight.set(s.cl, [s]));
+const street = PLACE.things?.({ elements: asked('street.json'), nav, nodes: gNodes, P, log }) || { list: [], isles: [] }; // what stands on the pavements and in the road, in a city whose map says so
+for (const q of street.list) bin(q.x, q.z, q.x, q.z, 'things', q);
+for (const q of street.isles) bin(q.x, q.z, q.x, q.z, 'isles', q);
 const placed = [], tracks = (trams?.strips || []).map((ring) => ({ rings: [ring], bb: bbOf(ring) })); // no post may stand on the tracks of the tram
 for (const t of tracks) bin(...t.bb, 'clear', t);
+/** How far past a stop line there is an island in the middle of the street, for a light on it: [metres, metres to the right of the middle]. */
+const isleOf = (s) => { const q = street.isles.find((q) => q.i === s.e.i && q.dir === -s.dir && Math.abs((s.dir > 0 ? q.s : s.e.len - q.s) - s.s) < 9); return q && [(s.dir > 0 ? q.s : s.e.len - q.s) - s.s, q.o * s.dir]; };
 await share([...byLight.values()], (list) => {
   const stops = list.map((s) => {
     const e = edges[s.e.i], pts = s.way.flatMap(([q, d], k) => (d > 0 ? edges[q.i].pts : edges[q.i].pts.slice().reverse()).slice(k ? 1 : 0)), n = nav.nodes[s.node];
-    return { id: nav.stops.indexOf(s), pts, s: s.s, m: s.m, zebra: s.zebra, cross: n.deg < 3, cl: s.cl, ph: s.two, hw: e.hw, one: e.one, cls: e.cls, lanes: s.dir > 0 ? s.e.fwd : s.e.bwd };
+    return { id: nav.stops.indexOf(s), pts, s: s.s, m: s.m, zebra: s.zebra, cross: n.deg < 3, cl: s.cl, ph: s.two, hw: e.hw, one: e.one, cls: e.cls, lanes: s.dir > 0 ? s.e.fwd : s.e.bwd, isle: isleOf(s) };
   });
   const [x0, z0, x1, z1] = bbOf(stops.flatMap((s) => [along(s.pts, s.s), s.pts.at(-1)])).map((v, i) => v + (i < 2 ? -60 : 60));
   const lifts = list.map(liftOf), raised = lifts.some((up) => Math.abs(up) > LEVEL);
@@ -906,7 +911,7 @@ for (const l of placed) bin(...bbOf([l.sight.slice(0, 2), l.sight.slice(2)]), 'l
 for (const s of nav.stops) {
   // the line itself, across the half of the street that leads to the lights
   const [x, z, dx, dz] = nav.at(s.e, s.s + 0.7, s.dir), l0 = s.e.one ? 0.3 - s.e.hw : 0.1, l1 = s.e.hw - 0.3;
-  bin(x, z, x, z, 'stopLines', [x - dz * l0, z + dx * l0, x - dz * l1, z + dx * l1]);
+  bin(x, z, x, z, 'stopLines', Object.assign([x - dz * l0, z + dx * l0, x - dz * l1, z + dx * l1], s.box && { box: s.box }));
 }
 const kinds = {}, blind = new Set(nav.stops.map((_, i) => i));
 for (const l of placed) (kinds[l.kind] = (kinds[l.kind] || 0) + 1), blind.delete(l.stop);

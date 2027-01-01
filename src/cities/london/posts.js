@@ -1,24 +1,26 @@
 // What stands in rows along the streets of London. The beacons beside the zebra crossings: a post in black and white with an amber globe on it (tools/cities/london-marks.mjs says where). And the iron round
 // the parks and the garden squares, and beside the rides for horses (tools/cities/london-park.mjs). One of the `sites` in ground.js; both come with the pieces of the map, as `own` and `iron`.
-const WALLED = 2, LOW = 3, SQUARE = 4, IRON = 0x111315, BRICK = 0x4e463b, STONE = 0x9a9883;
+import { blocks, draw, plates } from './furniture.js';
+
+const WALLED = 2, LOW = 3, SQUARE = 4, GUARD = 5, IRON = 0x111315, BRICK = 0x4e463b, STONE = 0x9a9883;
 const Q = 1 / 50, KERB = 0.14, PLAIN = 0, BARS = 1, BLACK = 0x101214, WHITE = 0xe6e5df, AMBER = 0xf08a10, WIDE = 0.05, HIGH = 3.1, BAND = 0.31;
 const E = [1, 0], S = [0, 1], own = new Map();
 
 /** They are kept from when the piece came in, for `build` and `walls`: x, z in metres from its corner. */
 export function tend(c, i, j) {
-  const list = [];
-  for (let k = 0, A = c.s.own || []; k < A.length; k += 4) list.push([A[k] * Q, A[k + 1] * Q, A[k + 3]]);
+  const list = [], things = []; // the beacons, and all else: furniture.js
+  for (let k = 0, A = c.s.own || []; k < A.length; k += 4) A[k + 3] ? things.push([A[k] * Q, A[k + 1] * Q, A[k + 2], A[k + 3]]) : list.push([A[k] * Q, A[k + 1] * Q]);
   const iron = [], F = c.s.iron || [];
   for (let k = 0; k < F.length; k += 6) iron.push([F[k] * Q, F[k + 1] * Q, F[k + 2] * Q, F[k + 3] * Q, F[k + 4], F[k + 5]]);
-  own.set(i + '_' + j, { ox: c.ox, oz: c.oz, list, iron });
+  own.set(i + '_' + j, { ox: c.ox, oz: c.oz, list, things, iron });
 }
-const at = (i, j) => own.get(i + '_' + j) || { ox: 0, oz: 0, list: [], iron: [] };
+const at = (i, j) => own.get(i + '_' + j) || { ox: 0, oz: 0, list: [], things: [], iron: [] };
 
 /** What a car runs into. */
-export const walls = (i, j) => { const { ox, oz, list, iron } = at(i, j); return [...list.map(([x, z]) => [ox + x - 0.06, oz + z, ox + x + 0.06, oz + z]), ...iron.map(([a, b, u, v]) => [ox + a, oz + b, ox + u, oz + v])]; };
+export const walls = (i, j) => { const { ox, oz, list, things, iron } = at(i, j); return [...blocks(things).map(([a, b, u, v]) => [ox + a, oz + b, ox + u, oz + v]), ...list.map(([x, z]) => [ox + x - 0.06, oz + z, ox + x + 0.06, oz + z]), ...iron.map(([a, b, u, v]) => [ox + a, oz + b, ox + u, oz + v])]; };
 
 export function build(P, i, j, H, fine) {
-  const { ox, oz, list, iron } = at(i, j), glows = [], spots = [];
+  const { ox, oz, list, things, iron } = at(i, j), glows = [], spots = [];
   for (const [x, z] of list) {
     const y = H(ox + x, oz + z) + KERB, n = Math.round(HIGH / BAND);
     if (fine) for (let k = 0; k < n; k++) P.box([x, y + k * BAND, z], E, S, WIDE, WIDE, BAND, PLAIN, k % 2 ? WHITE : BLACK);
@@ -26,9 +28,11 @@ export function build(P, i, j, H, fine) {
     globe(P, x, y + HIGH + 0.15, z, 0.16, fine ? 10 : 6);
     glows.push(x, y + HIGH + 0.15, z, 3, 1.9, 0.95, 0.12), spots.push(ox + x, oz + z, 0.3);
   }
+  draw(P, things, (x, z) => H(ox + x, oz + z), fine, spots, glows, ox, oz);
   for (const f of iron) fence(P, f, (x, z) => H(ox + x, oz + z) + KERB, fine);
   return { glows, spots };
 }
+export const boards = (i, j, H) => { const { ox, oz, things } = at(i, j); return plates(things, (x, z) => H(ox + x, oz + z)); };
 /** One stretch of fence, straight on the ground from its one end to the other. */
 function fence(P, [ax, az, bx, bz, kind, ends], h, fine) {
   const l = Math.hypot(bx - ax, bz - az), r = [(bx - ax) / l, (bz - az) / l], n = [-r[1], r[0]], N = [n[0], 0, n[1]], ya = h(ax, az), yb = h(bx, bz);
@@ -40,8 +44,8 @@ function fence(P, [ax, az, bx, bz, kind, ends], h, fine) {
     return face(0.025, 0.44, 0.52, PLAIN, IRON), top(0.52, 0.025, IRON);
   }
   // a wall or a kerb of stone below, bars on it, a rail along their heads, and a stouter one every few metres
-  const [low, thick, high, col] = kind === WALLED ? [0.95, 0.17, 1.95, BRICK] : kind === SQUARE ? [0.22, 0.12, 1.62, STONE] : [0.1, 0.06, 1.42, STONE];
-  for (const o of [thick, -thick]) face(o, -0.15, low, PLAIN, col);
+  const [low, thick, high, col] = kind === WALLED ? [0.95, 0.17, 1.95, BRICK] : kind === SQUARE ? [0.22, 0.12, 1.62, STONE] : kind === GUARD ? [0.12, 0.02, 1.08, IRON] : [0.1, 0.06, 1.42, STONE];
+  if (kind !== GUARD) for (const o of [thick, -thick]) face(o, -0.15, low, PLAIN, col);
   if (kind === WALLED && fine) for (const o of [thick, -thick]) { // courses of brick: a darker foot, and joints of mortar that one sees from the pavement
     face(o * 1.02, -0.15, 0.16, PLAIN, 0x3b372d);
     for (let y = 0.24; y < low - 0.03; y += 0.075) face(o * 1.02, y, y + 0.009, PLAIN, 0x787060);
