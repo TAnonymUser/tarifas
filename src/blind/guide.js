@@ -33,11 +33,11 @@ const CSS = `
 #blind button.way { min-height: 84px; background: #ffd21f; color: #111 } #blind button.way[aria-disabled=true] { background: #444; color: #ddd } #blind button.main { background: #fff; color: #111 } #blind button[aria-pressed=true] { outline: 4px solid #7cf }
 #blind button:focus-visible { outline: 4px solid #7cf; outline-offset: 2px }
 #blind p { grid-column: 1 / -1; margin: 0; min-height: 2.4em; color: #fff; text-align: center }
-#blind .asks { grid-column: span 3 } #blind .live { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%) }
-.blind .talkbar, .blind .choices { bottom: 340px !important; z-index: 31 }`;
+#blind .asks, #blind .half { grid-column: span 3 } #blind .live { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%) }
+.blind .talkbar .hold, .blind .air .key { display: none !important } .blind .talkbar, .blind .choices, .blind .air { bottom: 410px !important; z-index: 31 }`;
 
 /** Says things. own: with the voice of the browser, and not through the screen reader. */
-class Voice {
+export class Voice {
   constructor(box) {
     this.live = [0, 1].map(() => box.appendChild(Object.assign(document.createElement('div'), { className: 'live' })));
     for (const l of this.live) l.setAttribute('aria-live', 'assertive'), l.setAttribute('aria-atomic', 'true');
@@ -48,13 +48,15 @@ class Voice {
   say(text, now, first) {
     if (!text) return;
     if (now) return this.speak(text, true);
-    this.queue[first ? 'unshift' : 'push']({ text, at: performance.now() });
+    this.queue[first ? 'unshift' : 'push']({ text, first, at: performance.now() });
     this.next();
   }
   /** Seconds until what is being said should be over. */
   get left() { return Math.max(0, (this.till - performance.now()) / 1000); }
   next() {
-    while (this.queue.length && !this.left) { const { text, at } = this.queue.shift(); if (performance.now() - at < STALE * 1000) this.speak(text); }
+    while (this.queue.length && !this.left) {
+      if (this.waits?.() && !this.queue[0].first) return; // they are speaking: only what cannot wait
+      const { text, at } = this.queue.shift(); if (performance.now() - at < STALE * 1000) this.speak(text); }
   }
   speak(text, now) {
     this.last = text, this.till = performance.now() + (text.length / READS + 0.4) * 1000;
@@ -92,7 +94,9 @@ export class Guide {
     b('reader', 'Έχω αναγνώστη οθόνης', () => this.begins(false), 'asks'), b('speaks', 'Να μιλάει το παιχνίδι', () => this.begins(true), 'asks');
     b('main', 'Πάμε', () => this.main(), 'main'), b('brake', 'Φρένο', () => this.brake()), b('menu', 'Μενού', () => { this.pilot.halt(), game.hud.onMenu?.(this.b.menu); });
     b('where', 'Πού είμαι;', () => this.where()), b('ask', 'Ρωτήστε τον δρόμο', () => this.ask()), b('again', 'Ξαναπές το', () => this.voice.say(this.voice.last, true));
+    b('talk', '', () => this.talk(), 'half'), b('radio', '', () => this.radio(), 'half');
     b('pace', '', () => this.faster()), b('auto', '', () => this.leads(!this.auto)), b('voice', '', () => this.speaks(!this.voice.own));
+    this.voice.waits = () => this.speaking;
     for (const k of ['left', 'ahead', 'right']) b(k, cap(NAMES[k]), () => this.turn(k), 'way');
     (this.auto = false), (this.told = this.wish = null), (this.stands = 0), (this.why = null), (this.seen = null), (this.state = ''), (this.ping = 0);
     this.was = localStorage.getItem(KEY); // 'own' or 'reader', once they have said
@@ -104,7 +108,7 @@ export class Guide {
   /** What the game writes for everybody is said here. */
   listen() {
     const { hud, sound } = this.g, { toast, choices, subtitle } = hud;
-    hud.toast = (text, ...more) => (toast.call(hud, text, ...more), this.playing() && this.voice.say(text));
+    hud.toast = (text, ...more) => (toast.call(hud, text, ...more), this.playing() && !/Κρατήστε το κουμπί/.test(text) && this.voice.say(text)); // here nothing has to be held
     hud.choices = (says, ...more) => (choices.call(hud, says, ...more), says && this.playing() && this.voice.say(`Απαντήστε: 1, ${says[0]}. 2, ${says[1]}.`));
     hud.subtitle = (text, ...more) => (subtitle.call(hud, text, ...more), sound.mute && this.playing() && this.voice.say(text));
   }
@@ -155,6 +159,22 @@ export class Guide {
     const { fares } = this.g;
     if (fares.state !== 'ride') return this.voice.say('Δεν έχετε πελάτη για να ρωτήσετε.', true);
     fares.ask('turn');
+  }
+  /** Whether they are speaking, to the passenger or to the other drivers. */
+  get speaking() { const { fares, licence } = this.g, air = licence?.extra; return fares.talk?.state === 'listening' || !!(air?.mine || air?.asking); }
+  /** One press to begin and one to end: nobody has to hold anything, which is hard with a screen reader. */
+  talk() {
+    const { talk } = this.g.fares;
+    if (talk.state === 'listening') return talk.release(), this.labels();
+    globalThis.speechSynthesis?.cancel(), talk.press(), (talk.latched = talk.state === 'listening'), this.labels();
+  }
+  async radio() {
+    const air = this.g.licence?.extra;
+    if (!air) return this.voice.say('Ο ασύρματος δεν είναι διαθέσιμος τώρα.', true);
+    if (air.mine || air.asking) return air.release(), this.labels();
+    const { mic } = this.g.fares.talk, had = mic.node;
+    globalThis.speechSynthesis?.cancel(), await air.press(), this.labels();
+    if (!had && mic.node) this.voice.say('Έχετε μικρόφωνο. Πατήστε ξανά για να μιλήσετε, και άλλη μία για να τελειώσετε.', true); // the page says to hold the button
   }
   faster() {
     this.pilot.pace = (this.pilot.pace + 1) % PACES.length, this.labels();
@@ -231,6 +251,8 @@ export class Guide {
     if (this.asks === undefined) { this.asks = true, this.labels(); if (this.was) this.begins(this.was === 'own'); else this.b.reader.focus(), this.voice.say('Διαλέξτε ποιος θα μιλάει.'); }
     this.voice.next();
     if (this.asks) return;
+    const air = `${this.speaking}${this.g.licence?.extra?.on}`;
+    if (air !== this.spoke) (this.spoke = air), this.labels();
     this.junctions(), this.rides(), this.standing(dt), this.beacon(dt);
   }
   junctions() {
@@ -308,6 +330,8 @@ export class Guide {
     }
     const at = this.goal(), near = this.near(at);
     set(b.main, !pilot.going ? 'Πάμε' : pilot.spot || this.wish ? 'Μη σταματάς' : near ? (at.what === 'dest' ? 'Στον προορισμό' : 'Στον πελάτη') : 'Στάση στην άκρη');
+    const { talk } = fares, air = this.g.licence?.extra;
+    set(b.talk, talk?.state === 'listening' ? 'Τέλος, τα είπα' : 'Μιλήστε στον πελάτη'), set(b.radio, air?.mine || air?.asking ? 'Τέλος στον ασύρματο' : air && !air.on ? 'Ανοίξτε τον ασύρματο' : 'Μιλήστε στον ασύρματο');
     set(b.pace, `Ταχύτητα ως ${PACES[pilot.pace]}`), set(b.auto, this.auto ? 'Δρόμος: μόνο του' : 'Δρόμος: εσείς'), set(b.voice, this.voice.own ? 'Μιλάει το παιχνίδι' : 'Μιλάει ο αναγνώστης');
   }
 
