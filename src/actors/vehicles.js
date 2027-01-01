@@ -6,7 +6,7 @@ import { PEEL } from '../world/grain.js';
 import { follow } from '../picture/motion.js';
 import { dressed, SIZES } from './fits.js';
 import { BMW, MAKE_OF, MAKES_GLSL, MERCEDES, PLAIN, REAL, ROWS, SKODA, badges, file, rangeOf, realOf } from './makes.js';
-import { coat, first, improve, tops } from './models.js';
+import { coat, first, improve, SEATS_GLSL, tops } from './models.js';
 import { Bikes } from './bikes.js';
 import { MOTOS } from './motos.js';
 import { READ, own, placeOf } from './doors.js';
@@ -306,21 +306,26 @@ export class Vehicles {
           }
           ${TURNS.body}
           vSurf = surf; vState = ${TURNS.state}; ${NO.take} vLoc = position; vNor = normal; vLin = ${NO.give};
+          if (abs(surf.z - 4.) < .5 && iState.z > 0.) vSurf.z += .25; // somebody is in it
           ${TURNS.told}`);
       s.fragmentShader = s.fragmentShader
         .replace('#include <common>', `#include <common>
           uniform float uNight, uWet, L0, L1, MID, BELT, SIGN; uniform bool TALL, GOODS; uniform sampler2D tNoise, tSign;
           varying vec3 vSurf; varying vec4 vState; varying vec3 vPaint; varying vec3 vLoc; varying vec3 vNor; varying ${NO.type} vLin;
-          float fR, fCoat, fMetal; vec3 fE;
+          float fR, fCoat, fMetal, fPane = 0.; vec3 fE;
           const vec2 SIGNS = vec2(11., ${f(SIGNS.rows)});
           float rr(vec2 p, vec2 b, float r){ vec2 q = abs(p) - b + r; return length(max(q, 0.)) + min(max(q.x, q.y), 0.) - r; }
           // what is thinner than a pixel gets fainter and not wider: otherwise the gaps of the doors are black stripes down the street
           float ink(float d, float w){ float soft = max(fwidth(d), .0012) * 1.2; return (1. - smoothstep(w, w + soft, abs(d))) * (2. * w + .00144) / (2. * w + soft); }
           float fill(float d){ return 1. - smoothstep(-.5, .5, d / max(fwidth(d), 1e-4)); }
-          ${WHEEL_GLSL} ${ROOF_GLSL}
+          ${WHEEL_GLSL} ${ROOF_GLSL} ${SMALL ? '' : SEATS_GLSL}
           ${PLATES ? PLATE_GLSL + MAKE_OF + MAKES_GLSL(SIGNS.rows, SIGNS.width) : ''}`)
         .replace('#include <color_fragment>', `
           vec3 p = vLoc, n = normalize(vNor); float az = abs(p.z);
+          ${SMALL ? '' : `// where the eye is, as seen from the car: how both change from pixel to pixel tells how it is turned (vViewPosition runs the other way). It saves one more varying, see grain.js. The normals tell whether the picture is a mirror's
+          vec3 ax = dFdx(vViewPosition), ay = dFdy(vViewPosition), an = cross(ax, ay), bx = dFdx(p), by = dFdy(p), bn = cross(bx, by);
+          vec3 eye = (-dot(vViewPosition, cross(ay, an)) * bx - dot(vViewPosition, cross(an, ax)) * by + dot(vViewPosition, an) * bn * sign(dot(an, vNormal) * dot(bn, vNor))) / max(dot(an, an), 1e-20);
+          float wide = length(fwidth(normalize(vViewPosition)));`}
           float says = floor(vState.w + .5), licence = floor(says / 32.);
           if (mod(floor(says / 8.), 2.) > .5 && mod(floor(gl_FragCoord.x) + floor(gl_FragCoord.y), 2.) > .5) discard; // a cab one can drive through is half there
           fR = vSurf.y; fCoat = vSurf.x; fMetal = 0.; fE = vec3(0.);
@@ -452,6 +457,11 @@ ${ROOF ? `if (kind == 4 && vLin.x - p.y < .085 && mod(says, 2.) > .5 && licence 
           // glass: dark cabin with the seats just visible, sky mirrored on top
           vec3 inside = mix(vec3(.018, .019, .02), vec3(.05, .055, .058), smoothstep(.0, .35, p.y - vLin.y));
           inside *= 1. - .6 * fill(rr(vec2(mod(p.x + .55, .92) - .46, p.y - vLin.y - .1), vec2(.09, .17), .06));
+          ${SMALL ? '' : `if (glass > .01 && dot(eye, eye) < ${LEAN ? '150.' : '900.'}) { // near by one sees who drives. Not on a phone: this shader is made at every start there, and the real cars have it in theirs
+            float top = BELT + ${own('.84', '.7', '.44')};
+            inside = seats(p, -eye, wide, top, BELT + .05, GOODS ? .84 : MID, fract(${PLATES ? 'vLin.z' : 'vPaint.r * 91.'} * .618 + .1) * step(4.1, vSurf.z) - step(vSurf.z, 4.1), GOODS ? -1. : 0.) * (1. - .7 * uNight);
+            fPane = glass;
+          }`}
           base = mix(base, inside, glass); base = mix(base, vec3(.008), trim);
           fR = mix(fR, .04, glass); fR = mix(fR, .3, trim); fCoat = mix(fCoat, .6, max(glass, trim));
           if (kind == 3) {
@@ -472,9 +482,9 @@ ${ROOF ? `if (kind == 4 && vLin.x - p.y < .085 && mod(says, 2.) > .5 && licence 
           diffuseColor.rgb = base; fLampK = 1. - .6 * fMetal;`)
         .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = fR;')
         .replace('#include <metalnessmap_fragment>', 'float metalnessFactor = fMetal;')
-        .replace('#include <lights_physical_fragment>', `#include <lights_physical_fragment>\nmaterial.clearcoat *= fCoat; ${RUBBER}`)
+        .replace('#include <lights_physical_fragment>', `#include <lights_physical_fragment>\nmaterial.clearcoat *= fCoat * (1. - .7 * fPane); material.specularColor *= 1. - .4 * fPane; material.specularColorBlended *= 1. - .4 * fPane; material.specularF90 *= 1. - .3 * fPane; ${RUBBER}`)
         .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance += fE;');
-      s.grainLess = '1. - .9 * vSurf.x';
+      s.grainLess = '(1. - .9 * vSurf.x) * (1. - fPane)';
     }, { relief: [PEEL, 0.3, 0.05, 0.25], moves: true });
   }
 
