@@ -14,6 +14,7 @@ import { signed } from '../game/doors.js';
 import { PAGE } from '../game/follow.js';
 import { brief } from '../game/onair.js';
 import { SWAP } from '../game/remarks.js';
+import { TOP } from '../game/tales.js';
 import { pageOf } from '../game/updates.js';
 import { APPLE } from '../level.js';
 
@@ -133,7 +134,7 @@ export class Hud {
   thirst(times) {
     const e = this.tk.querySelector('em');
     e.innerHTML = times ? `×${times.toFixed(1).replace('.', ',')}<small>ως τώρα</small>` : '';
-    e.classList.toggle('top', times >= 2.5);
+    e.classList.toggle('top', times >= TOP * 0.83);
   }
   /** A word from an older driver. go: a way to begin. */
   advice(line, go) {

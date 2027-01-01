@@ -31,7 +31,7 @@ import { hot } from './season.js';
 import { Talk } from './talk.js';
 import { Tape } from './tape.js';
 import { above } from './haggle.js';
-import { PARTING, PAYING, worth } from './tales.js';
+import { PARTING, PAYING, TOP, worth } from './tales.js';
 import { raised } from './decks.js';
 import { half as drawn } from '../level.js';
 import { edge as border, outward as away } from './south.js';
@@ -1318,14 +1318,14 @@ export class Fares {
     this.direct(lines);
   }
 
-  /** How much of a story's worth reaches the tip: newcomers have an easy audience, old hands are expected to deliver. */
+  /** How much a story impresses, 0 to 3: newcomers have an easy audience, old hands are expected to deliver. */
   thrill(w) {
     return 3 * (Math.min(3, w) / 3) ** this.level.ear;
   }
 
-  /** The same, as it is written: ×1,4. */
+  /** How many times the fare that pays, as it is written: ×1,4. */
   shown(w) {
-    return Math.round(this.thrill(w) * 10) / 10;
+    return Math.round(((this.thrill(w) * TOP) / 3) * 10) / 10;
   }
 
   arrive(fare, verdict) {
@@ -1343,12 +1343,13 @@ export class Fares {
     // the story is paid for on its own, however late they are
     let times = R.worth || 0;
     if (verdict) times = verdict.mean ? 0 : Math.max(worth(verdict), (worth(verdict) + times) / 2);
+    const liked = Math.round(this.thrill(times) * 10) / 10; // what they say and remember goes by this, and not by what it pays
     times = this.shown(times);
     const story = own?.free ? 0 : Math.round(honest * times * 10) / 10;
     const cut = Math.round((tip - worn + story) * R.help * 10) / 10; // what the questions about the way cost
     const bumps = Math.round((tip - worn + story - cut) * Math.min(1, R.hurt || 0) * 10) / 10;
     const half = R.arrow && !R.first && !own?.free ? Math.round(honest * ARROW * 10) / 10 : 0, swap = own?.free ? fare : 0; // what was paid with something else than money
-    if (R.turns) this.talk.keep(verdict, times);
+    if (R.turns) this.talk.keep(verdict, liked);
     const before = this.rank, extra = own?.free ? R.extra || 0 : above(R, fare), proper = own?.free ? 0 : adds(R, honest); // extra: promised when the driver would not go there, or agreed on later (haggle.js)
     this.money += fare + tip + proper + story + extra - worn - cut - bumps - half - swap;
     this.done++;
@@ -1361,8 +1362,8 @@ export class Fares {
     this.save();
     this.g.streets?.settle();
     const done = this.workshop.arrive(R);
-    const both = !own && R.p.pair && stars >= 3 && times < 0.8 && this.pair.bye(R);
-    const bye = own ? own.bye : both ? [both[0][1], ''] : R.host ? this.host.bye(R) : done ? done : times >= 0.8 && R.hurt > 0.6 ? KEPT : times >= 2 ? pick(PARTING.great) : times >= 0.8 ? pick(PARTING.good) : stars >= 4.5 ? pick([['Ευχαριστώ πολύ, κρατήστε τα ρέστα!', 'Thank you, keep the change!'], ...(R.arrow || bought.guided ? [] : [['Τέλεια, ούτε GPS δεν χρειαστήκατε!', "Perfect, you didn't even need GPS!"]])]) : stars >= 3 ? [['Ευχαριστώ, καλή συνέχεια.', 'Thanks, have a good one.']][0] : [['Επιτέλους. Αντίο.', 'Finally. Goodbye.']][0], last = this.kept(bye, (to) => (both ? this.pair.now(R, both, to) : this.say(...bye, undefined, undefined, undefined, to)));
+    const both = !own && R.p.pair && stars >= 3 && liked < 0.8 && this.pair.bye(R);
+    const bye = own ? own.bye : both ? [both[0][1], ''] : R.host ? this.host.bye(R) : done ? done : liked >= 0.8 && R.hurt > 0.6 ? KEPT : liked >= 2 ? pick(PARTING.great) : liked >= 0.8 ? pick(PARTING.good) : stars >= 4.5 ? pick([['Ευχαριστώ πολύ, κρατήστε τα ρέστα!', 'Thank you, keep the change!'], ...(R.arrow || bought.guided ? [] : [['Τέλεια, ούτε GPS δεν χρειαστήκατε!', "Perfect, you didn't even need GPS!"]])]) : stars >= 3 ? [['Ευχαριστώ, καλή συνέχεια.', 'Thanks, have a good one.']][0] : [['Επιτέλους. Αντίο.', 'Finally. Goodbye.']][0], last = this.kept(bye, (to) => (both ? this.pair.now(R, both, to) : this.say(...bye, undefined, undefined, undefined, to)));
     // what the passenger writes on it when no story was told, and the ride by its name on the server, for whoever wants to send it to a friend
     const line = own ? own.line : remark({ hits: R.hits, tour, late, lost: R.lost, arrow: R.arrow, asks: R.asks, wet: R.wet, tourist: R.tourist, stars, talked: !!R.turns }, this.wrote);
     this.wrote = [...(this.wrote || []), line].slice(-6);
