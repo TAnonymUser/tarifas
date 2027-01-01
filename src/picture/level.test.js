@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 Object.assign(globalThis, { matchMedia: () => ({ matches: false }), location: { search: '?q=low' } });
-const { after, BELOW, byCard, byChip, LEVELS } = await import('../level.js');
+const { after, BELOW, byCard, byChip, CONSOLE, LEVELS } = await import('../level.js');
 
 test('weak phones begin with less to draw, the others do not', () => {
   for (const name of ['ANGLE (Qualcomm, Adreno (TM) 618, OpenGL ES 3.2)', 'Adreno (TM) 540, or similar', 'ANGLE (ARM, Mali-G68, OpenGL ES 3.2)', 'Mali-G57 MC2', 'Mali-G615 MC2', 'Mali-T880', 'PowerVR Rogue GE8320']) assert.equal(byChip(name), 'light', name);
@@ -348,4 +348,8 @@ test('a computer climbs back a level at a time, and one that it cannot take is l
     if (was) Object.defineProperty(globalThis, 'navigator', was);
     location.search = '?q=low';
   }
+});
+test('an Xbox is known by its card, as its browser does not say it, and no other computer is taken for one', () => {
+  for (const name of ['ANGLE (Microsoft, SraKmd (0x0000D000) Direct3D11 vs_4_1 ps_4_1, D3D11)', 'ANGLE (Microsoft, SraKmd_arden (0x0000D000) Direct3D11 vs_5_0 ps_5_0, D3D11)']) assert.match(name, CONSOLE);
+  for (const name of ['ANGLE (Microsoft, Microsoft Basic Render Driver (0x0000008C) Direct3D11 vs_5_0 ps_5_0, D3D11)', 'ANGLE (AMD, AMD Radeon RX 7600 (0x00007480) Direct3D11 vs_5_0 ps_5_0, D3D11)', 'ANGLE (Microsoft, Virtual Render Driver Direct3D11 vs_5_0 ps_5_0, D3D11)']) assert.doesNotMatch(name, CONSOLE);
 });
