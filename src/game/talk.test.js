@@ -524,3 +524,16 @@ test('passengers answer as soon as a shift that was late has been written down, 
   talk.press(), await soon();
   assert.deepEqual([talk.on, asked], [true, 2]);
 });
+test('a story grows with what is new in it: the same word again and again brings nothing', () => {
+  const { t } = set({ think: true }), R = { turns: 0, worth: 0, talk: [] }, good = { absurd: 7, real: 5, taxi: 5 };
+  Object.assign(t, { tales: [] });
+  Object.assign(t.f, { ride: R, tape: { mark() {} }, shown: (w) => w });
+  t.g = { hud: { thirst() {}, advice() {} } };
+  const say = (text, marks = good) => (R.turns++, R.talk.push({ who: 'd', text }, { who: 'p', text: 'Σοβαρά;' }), t.mark(marks), R.worth);
+  const first = say('Χθες πήρα ένα φάντασμα από το νεκροταφείο.');
+  assert.ok(first > 1);
+  for (const text of ['Φάντασμα!', 'φάντασμα φάντασμα', 'Φαντάσματα.', 'Ένα φάντασμα από το νεκροταφείο πήρα χθες.']) assert.equal(say(text), first, text);
+  const more = say('Το φάντασμα πλήρωσε με δραχμές και ζήτησε απόδειξη.');
+  assert.ok(more > first);
+  assert.equal(say('Φάντασμα', { ...good, mean: true }), 0); // what is hateful still costs everything
+});
