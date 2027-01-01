@@ -181,6 +181,8 @@ const long = (kind) => kind >= BUS;
 const id = (e, dir) => (dir > 0 ? e.i : -1 - e.i);
 // Now and then somebody stops at the kerb with the hazard lights on, «ένα λεπτό μόνο». In `halt`: on the way there, standing, or waiting for a chance to get out again.
 const PULL = 1, REST = 2, OUT = 3;
+/** The same cab? Who steps the traffic may say anew each time who is where. */
+const same = (a, b) => a === b || Math.hypot(a.x - b.x, a.z - b.z) < 1;
 export const BOTH = 2; // in `blink`: the hazard lights
 const APART = 250; // metres between two of them, so that they never close a street together
 const RANK = 45; // metres from a taxi rank within which none of them stops
@@ -1259,14 +1261,15 @@ export class Flow {
       const dx = o.x - c.x, dz = o.z - c.z, w = dz * cs - dx * sn;
       return { u: dx * cs + dz * sn, w: w * to, both: c.hw + (o.hw ?? 0.9) + 0.15, half: (c.len + (o.len ?? 4.6)) / 2 };
     }), beside = near.filter((o) => o.w > 0 && o.w < o.both && Math.abs(o.u) < o.half + (o.u > 0 ? SWING : 0));
-    if (beside.length && beside.every((o) => o.u > 0) && c.s > g && !near.some((o) => o.u < 0 && Math.abs(o.w) < o.both && -o.u < o.half + 0.5)) return (c.s -= g), (c.x -= cs * g), void (c.z -= sn * g);
-    if (beside.some((o) => Math.abs(o.u) < o.half)) return;
+    if (beside.length && beside.every((o) => o.u > 0) && c.s > g && !near.some((o) => o.u < 0 && Math.abs(o.w) < o.both && -o.u < o.half + 0.5)) return (c.s -= g), (c.x -= cs * g), (c.z -= sn * g), true;
+    if (beside.some((o) => Math.abs(o.u) < o.half)) return false;
     const turned = c.h - c.way, lead = AXLES[c.kind][0] / 2;
     (c.side -= c.side * part), (c.slope -= c.slope * part);
     this.roll(c, true);
     const x = c.x + Math.cos(c.h) * lead, z = c.z + Math.sin(c.h) * lead;
     c.h = c.way + Math.atan2(Math.sin(turned), Math.cos(turned)) * (1 - part);
     (c.x = x - Math.cos(c.h) * lead), (c.z = z - Math.sin(c.h) * lead);
+    return true;
   }
   /** Where a long one is ds metres on, and which way it points: both axles are on the way, and the rest of it is where they put it. */
   stance(c, ds, side) {
@@ -1335,14 +1338,15 @@ export class Flow {
     const [lo, hi] = !L.lane || open ? [-4, 4] : L.dir > 0 ? L.e.free : [-L.e.free[1], -L.e.free[0]];
     for (const to of [at - aside, at + aside]) {
       if (off + to < lo - 0.25 + more || off + to > hi + 0.25 - more) continue;
-      const clear = this.around(c.x, c.z).every((o) => {
-        if (o === c || apart(o, c)) return true;
-        const dx = o.x - c.x, dz = o.z - c.z, u = dx * cs + dz * sn, w = -dx * sn + dz * cs + c.side - to, oncoming = Math.cos(o.h - c.h) < 0.2, both = c.hw + o.hw, half = (c.len + o.len) / 2 - 4.6;
+      const clear = (o) => {
+        if (o === c || same(o, cab) || apart(o, c)) return true;
+        const dx = o.x - c.x, dz = o.z - c.z, u = dx * cs + dz * sn, w = -dx * sn + dz * cs + c.side - to, oncoming = Math.cos(o.h - c.h) * (o.v < 0 ? -1 : 1) < 0.2, both = c.hw + (o.hw ?? 0.9), half = (c.len + (o.len ?? 4.6)) / 2 - 4.6;
         // whoever waits behind it is not beside it: past a cab by the kerb it moves over by less than a metre, so the next one in the queue, and every motorcycle in there, counted as in the way of that, and nobody ever went (28 Dec 2026). The same once it moves and they come along behind it. Nor is who has just gone on ahead in this lane
-        if (!oncoming && (u < 0 ? o.v < Math.max(1, c.v + 0.5) && u < 0.3 - (c.len + o.len) / 2 : o.v > 1 && Math.abs(w + to) < both - 0.1)) return true;
-        return Math.abs(w) > both + (oncoming ? 0.4 : 0.05) || u < (oncoming ? -4 : -8 - o.v * 1.6) - half || u > 24 + half + (oncoming ? Math.max(o.v, 5) * 5 : 0);
-      });
-      if (clear) return to;
+        if (!oncoming && (u < 0 ? o.v < Math.max(1, c.v + 0.5) && u < -4.3 - half : o.v > 1 && Math.abs(w + to) < both - 0.1)) return true;
+        return Math.abs(w) > both + (oncoming ? 0.4 : 0.05) || u < (oncoming ? -4 : -8 - o.v * 1.6) - half || u > 24 + half + (!oncoming ? 0 : o.route ? Math.max(o.v, 5) * 5 : Math.abs(o.v) * 5);
+      };
+      // the other drivers as well: it pulled out right in front of whoever came the other way in a cab (1 January 2027). One that stands counts only if it faces us: a queue of them has been looked at above
+      if (this.around(c.x, c.z).every(clear) && this.fast.near(c.x, c.z).every((o) => (Math.abs(o.v) < 1 && Math.cos(o.h - c.h) > 0.2) || clear(o))) return to;
     }
     return null;
   }
@@ -2276,9 +2280,16 @@ export class Flow {
       }
       if (b && b.gap > -half) follow(Math.max(b.gap, 0.05), b.v, 1.2, 'beside');
     }
-    if (c.pass !== null) for (const o of this.around(c.x, c.z)) if (o !== c && o !== lead && Math.cos(o.h - c.h) < 0.4) {
-      const b = this.blockage(c, o, o.len, 12, 0);
-      if (b && b.gap > -c.len) follow(Math.max(b.gap, 0.05), 0, 1.2, 'oncoming');
+    let faced = false; // by a driver, who cannot know that it would like to get back in first
+    if (c.pass !== null) {
+      for (const o of this.around(c.x, c.z)) if (o !== c && o !== lead && Math.cos(o.h - c.h) < 0.4) {
+        const b = this.blockage(c, o, o.len, 12, 0);
+        if (b && b.gap > -c.len) follow(Math.max(b.gap, 0.05), 0, 1.2, 'oncoming');
+      }
+      for (const o of cabs) if (!same(o, c.round) && Math.cos(o.h - c.h) < 0.4) {
+        const b = this.blockage(c, o, 4.6, 12, 0);
+        if (b && b.gap > -c.len) (faced = true), follow(Math.max(b.gap, 0.05), 0, 1.2, 'oncoming');
+      }
     }
 
     if (queues && c.stuck < PATIENCE) c.honked = true; // everybody can see why nobody moves
@@ -2286,18 +2297,19 @@ export class Flow {
     if (c.pass !== null) {
       const o = c.round, dx = o.x - c.x, dz = o.z - c.z, u = dx * Math.cos(c.h) + dz * Math.sin(c.h);
       if (u < -1 - (o.halt ? o.len / 2 : 2.3) - half || Math.hypot(dx, dz) > 20 + half || !this.solid.includes(o)) this.next(c, o);
-      else if ((!stands(o) || ((c.think += dt) > 0.4 && ((c.think = 0), this.room(c, c.pass0, o) === null))) && u > half + (o.halt ? o.len / 2 - 0.4 : 1.9) && Math.abs(c.side) < 0.7) c.pass = null;
+      else if ((!stands(o) || ((c.think += dt) > 0.4 && ((c.think = 0), this.room(c, c.pass0, o) === null))) && (faced ? u > 0 : u > half + (o.halt ? o.len / 2 - 0.4 : 1.9) && Math.abs(c.side) < 0.7)) c.pass = null;
       else wish = Math.min(wish, Math.abs(c.pass - c.side) > 0.8 ? 3 : 4.5); // slowly out, and past it
     } else if (mine && stands(cab) && c.v < 0.4 && mine.gap < 9 && (cab.halt !== OUT || mine.gap < 0.5) && !(queues && c.stuck < PATIENCE) && !(cab.halt && long(c.kind) && mine.gap < 6.5)) {
+      const out = Math.abs(c.side) > 0.4 && Math.cos(cab.h - c.way) < -0.4; // it has come out to get past another and has this one before it: that is not one to go round as well, but back into the lane first
       if ((c.wait += dt) > 2.2) {
         const dx = cab.x - c.x, dz = cab.z - c.z, h = c.way, at = -dx * Math.sin(h) + dz * Math.cos(h) + c.side;
         c.pass0 = at;
-        c.pass = this.room(c, at, cab);
+        c.pass = out ? null : this.room(c, at, cab);
         c.round = cab;
         c.wait = 1.2;
       }
       // it had begun to go round, saw somebody come, and stopped with its nose in their lane: they could not get past it, and as long as they stood there it had no room to go on. Γεωργιάδου in Larissa stood for a quarter of an hour, both ways, behind one cab (31 Dec 2026)
-      if (c.pass === null && !c.v && !moto && c.hw <= 1.05 && Math.abs(c.side) > 0.15) this.back(c, dt);
+      if (c.pass === null && c.v < 0.15 && !moto && c.hw <= 1.05 && Math.abs(c.side) > 0.15 && this.back(c, dt)) c.v = wish = a = 0; // or it crept up to it again in between, and got nowhere
     } else c.wait = 0;
     // no room to go round for so long: honk until it goes
     if (mine && cab.halt && !long(cab.kind) && mine.gap < 8 && c.stuck > 20 && (c.temper -= dt) < 0) (c.temper = 1.6 + Math.random()), this.onHonk?.(c), this.hears(cab);

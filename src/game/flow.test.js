@@ -499,6 +499,32 @@ test('whoever has given up going round a cab half way gets back into the lane, a
   until(flow, 40, () => others.every((o) => o.x < 134 || o.route[o.i] !== B), 'those who come the other way do not get past');
   until(flow, 40, () => c.x > cab.x + 5, 'and then it does not either', () => assert.ok(!touch(c, { ...cab, len: 4.6, hw: 0.9 }), 'it drives through the cab'));
 });
+test('nobody pulls out round a cab in front of a driver who comes the other way, and goes once they are past', () => {
+  // it looked for cars only, and not for those with somebody at the wheel (a player in Volos, 1 January 2027)
+  for (const [v, from] of [[9, 20], [9, 40], [14, 70], [5, 30]]) {
+    const flow = new Flow(lineOf(1, [], 400, 0), 0), [e] = flow.nav.edges;
+    (e.hw = 3.6), (e.free = [-3.6, 3.6]), (e.fwd = [1.6]), (e.bwd = [1.6]);
+    const c = put(flow, e, 0, 140, 0), cab = { x: 147.5, z: c.z + 0.2, h: 0, v: 0 }, other = { x: 0, z: c.z - 3.2, h: Math.PI, v };
+    flow.cabs = [cab, other];
+    other.x = 400; // far away, until it has made up its mind to look
+    let k = 0, near = false;
+    until(flow, 60, () => c.x > cab.x + 5, `it never goes, ${v} m/s`, () => {
+      if (++k === 20) (other.x = 147.5 + from), (near = true);
+      if (near) other.x -= v * 0.1;
+      if (near && other.x > c.x) assert.ok(c.pass === null && Math.abs(c.side) < 0.4, `${v} m/s and ${Math.round(other.x - c.x)} m away: it pulls out`);
+    });
+  }
+});
+test('whoever is half way round a cab when a driver stops before it gets back into the lane', () => {
+  for (const side of [-0.5, -1.1, -1.8]) {
+    const flow = new Flow(lineOf(1, [], 400, 0), 0), [e] = flow.nav.edges;
+    (e.hw = 3.6), (e.free = [-3.6, 3.6]), (e.fwd = [1.6]), (e.bwd = [1.6]);
+    const c = put(flow, e, 0, 140, 0), cab = { x: 147.5, z: c.z + 0.2, h: 0, v: 0 }, other = { x: 153, z: c.z - 3.2, h: Math.PI, v: 0 };
+    flow.cabs = [cab, other];
+    (c.side = side), (c.pass = -3), (c.pass0 = 0), (c.round = cab), flow.pose(c, true), (c.v = 1);
+    until(flow, 30, () => c.pass === null && Math.abs(c.side) < 0.3, `from ${side} m it stays out there`, () => assert.ok(!touch(c, { ...other, len: 4.6, hw: 0.9 }), 'it drives into them'));
+  }
+});
 test('those who queue behind a cab at a taxi rank get past it one after the other, with motorcycles among them', () => {
   for (const [one, lanes, wide] of [[1, 1, 58], [0, 2, 86]]) for (const kinds of [[0, 0, 0], [0, MOTO, 1], [6, MOTO, 0]]) {
     const town = lineOf(lanes, [], 300, one), [e] = town.edges;
