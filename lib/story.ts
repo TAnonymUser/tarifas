@@ -16,7 +16,7 @@ export const FIRST = 2, EVERY = 5; // rides with a talk, before the first readin
 export const WORTH = 2; // answers from which on a ride counts as one with a talk
 export const EACH = 6; // readings in a day for one player at the most
 const STALE = 6; // rides after which something that nobody has brought up is dropped
-const CHANCES = 4; // answers in which they may come to it, for not every moment is right. Whether they did only they know
+const WAY = 2; // how the storyteller works. What it left when it worked in another way nobody tells any more: until 31 Dec 2026 it hinted at things that only it understood
 const BUSY = 2; // minutes: a reading that has not come back by then never will
 
 const cast = (city: Id): Cast[] => CITIES[city].talk.people.filter((p: { is: string }) => p.is !== 'sloane'); // no tourist
@@ -40,7 +40,7 @@ const unread = (player: string, since: Date | null) => rows<{ id: string; who: s
 /** What is due on the ride after this one, or null: who should be waving. */
 const due = (beats: Beat[], ride: number, city: string) => {
   const last = Math.max(-9, ...beats.map((b) => b.told ?? -9));
-  return last >= ride - 1 ? undefined : beats.find((b) => b.told === undefined && b.city === city && b.at <= ride && ride <= b.at + STALE);
+  return last >= ride - 1 ? undefined : beats.find((b) => b.v === WAY && b.told === undefined && b.city === city && b.at <= ride && ride <= b.at + STALE);
 };
 /** Somebody gets in. Counts the ride, says who has something to tell on the next one, and has the storyteller read when it is time: `read` is that work, for after the answer. */
 export async function boards(player: string, city: Id, S: Services): Promise<{ next?: string; read?: () => Promise<unknown> }> {
@@ -72,15 +72,15 @@ export async function read(player: string, city: Id, S: Services) {
     if (!ok) return;
     const list = await unread(player, is.readTo);
     if (!list.length) return;
-    const all: Read[] = await Promise.all(list.map(async (r) => ({ who: r.who, to: r.to, talk: await said(player, r.id), told: is.beats.find((b) => b.ride === r.id)?.what })));
+    const all: Read[] = await Promise.all(list.map(async (r) => ({ who: r.who, to: r.to, talk: await said(player, r.id), told: is.beats.find((b) => b.v === WAY && b.ride === r.id)?.what })));
     const [l] = await rows<{ at: string }>(sql`select started_at as at from rides where id = ${list.at(-1)!.id}`), who = cast(city);
-    told = sound(await S.tell(CITIES[city].talk.prompt.name, who, is.notebook, all), who);
+    told = sound(await S.tell(CITIES[city].talk.prompt.name, who, is.beats.some((b) => b.v !== WAY) ? '' : is.notebook, all), who);
     to = new Date(l.at);
   } catch (e) {
     console.warn('[story]', (e as Error).message.slice(0, 120));
   } finally {
-    const had = is.beats.filter((b) => b.told !== undefined).slice(-4); // so that what was told is known for as long as those rides are to be read
-    await d.update(stories).set({ busy: null, ...(told && { notebook: told.notebook, readTo: to, beats: sql`${JSON.stringify([...had, ...told.beats.map(({ after, who, what }) => ({ at: is.rides + after, who, what, city }))])}::jsonb` }) }).where(eq(stories.playerId, player));
+    const had = is.beats.filter((b) => b.v === WAY && b.told !== undefined).slice(-4); // so that what was told is known for as long as those rides are to be read
+    await d.update(stories).set({ busy: null, ...(told && { notebook: told.notebook, readTo: to, beats: sql`${JSON.stringify([...had, ...told.beats.map(({ after, who, what }) => ({ at: is.rides + after, who, what, city, v: WAY }))])}::jsonb` }) }).where(eq(stories.playerId, player));
   }
 }
 /** What this passenger has to tell on this ride, and whether they may still come to it. Null: nothing. */
@@ -90,7 +90,7 @@ export async function carries(player: string, ride: string, who: string, city: s
   const is = await row(player);
   if (!is) return null;
   const had = is.beats.find((b) => b.ride === ride);
-  if (had) return { what: had.what, now: (had.tries ?? 1) < CHANCES };
+  if (had) return { what: had.what, now: false }; // one answer and no second: nearly all of them had told it in the first, and Claude thought for seconds about whether it had (31 Dec 2026)
   const b = due(is.beats, is.rides, city);
   return b?.who === who && (await has(player, s, true)) ? { what: b.what, now: true } : null;
 }

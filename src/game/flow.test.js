@@ -1126,6 +1126,55 @@ test('out of a small street they get into an avenue as well when it only moves a
   }
 });
 
+/** Two streets that come together into one of so many metres, 0 and 1 into 2, always full. every: the first car there gets away once in so many seconds, or, with 0, there are lights: one of the two and the street behind them have green at the same time, and the other one after them. first: the kind of the one that waits at the front of the first street. */
+function together(length, secs, every, first = 0) {
+  const N = [[0, 0], [1000, 0], [1000 + length * 10, 0], [1000, 1000], [3000, 0]], street = (a, b) => [a, b, 3, 0, 1, 40, 50, 1, 1, [...N[a], ...N[b]], 15, 0, 0];
+  const town = new Nav().read({ names: [['', '']], boundary: [], nodes: N, edges: [street(0, 1), street(3, 1), street(1, 2), street(2, 4)] }), flow = new Flow(town, 0), [A, B, C, D] = town.edges.map((e) => flow.lane(e, 1, 0));
+  if (!every) [A, B, C].forEach((L, i) => (L.sig = { s: L.len - 2, cl: 1, ph: Math.min(i, 1) }));
+  const ways = [A, B].map((L) => [L, flow.turn(L, C), C, flow.turn(C, D), D]), got = [0, 0], from = new Map();
+  const put = (m, i, s, kind = 0) => { const R = [...ways[m]], c = flow.make(R[i], s, { kind, think: 0 }); return (c.route = R), (c.i = i), (c.s = s), flow.pose(c, true), flow.add(c), from.set(c, i ? 2 : m), c; };
+  for (let s = C.len - 5; s > 3; s -= 6.5) put(1, 2, s);
+  const head = put(0, 0, A.len - LENS[first] / 2 - 2.5, first);
+  put(1, 0, B.len - 5);
+  for (let k = 0; k < secs * 10; k++) {
+    flow.time += 0.1;
+    if (every) {
+      const out = flow.cars.filter((c) => c.route[c.i] === C && c.s > C.len - 7).sort((a, b) => b.s - a.s)[0];
+      if (out && k % (every * 10) === 0) flow.remove(out);
+      else if (out?.s > C.len - 5) (out.v = 0), (out.s = C.len - 5);
+    }
+    for (const c of [...flow.cars]) if (c.i === 4 && c.s > 30) flow.remove(c);
+    for (const m of [0, 1]) if (!flow.cars.some((c) => c.route[c.i] === ways[m][0] && c.s < 40)) put(m, 0, 4);
+    flow.step(0.1, [{ x: 80, z: 40, h: 0, v: 0, has: 0, want: 0 }], 0);
+    for (const [c, m] of from) if (m < 2 && c.i > 1) got[m]++, from.set(c, 2);
+  }
+  return { got, head };
+}
+
+test('a long one that waits for room beyond the junction keeps its turn as long as there is more and more of it', () => {
+  // the trolleys at Πλατεία Πλαστήρα: a car from the side took every gap before there was room for a whole trolley, for seven minutes (31 December)
+  for (const [length, every] of [[44, 9], [40, 12], [44, 12]]) {
+    const { head, got } = together(length, 180, every, TROLLEY);
+    assert.ok(head.i > 0, `one car every ${every} s, and after three minutes it still waits, ${got[1]} came in from the side: ${head.why}`);
+  }
+});
+
+test('where two streets have green in turn and the one that both lead into is full, both get in', () => {
+  // Μεσογείων, where Βασιλίσσης Σοφίας comes in: there was only ever room while the same one of them had green, and the other one stood through nine greens (31 December)
+  const { got } = together(40, 420, 0);
+  assert.ok(got[0] > got[1] * 0.6 && got[1] >= 10, `${got[0]} got in from the one, ${got[1]} from the other`);
+});
+
+test('where two avenues run together into one with lanes for both, each has its own there, and none stays empty', () => {
+  // Μεσογείων begins with six lanes, where two streets with two each come together: everybody took the first or the last one (31 December)
+  const node = nav.nodes.findIndex((n) => Math.hypot(n.x - 2322, n.z + 1076) < 3 && n.deg === 3), flow = new Flow(nav, 0), into = nav.nodes[node].out.find((o) => o.e.one && o.dir > 0);
+  const streets = nav.nodes[node].all.filter((e) => e.b === node && e.one), took = streets.map((e) => new Set());
+  assert.equal(streets.length, 2);
+  streets.forEach((e, i) => { for (let k = 0; k < e.fwd.length; k++) for (let q = 0; q < 60; q++) { const L = flow.lane(e, 1, k), M = flow.after(L, flow.make(L, 5, { kind: 0, think: 0 })); if (M.e === into.e) took[i].add(M.k); } });
+  assert.ok(![...took[0]].some((k) => took[1].has(k)), `lanes ${[...took[0]]} and ${[...took[1]]}`);
+  assert.equal(took[0].size + took[1].size, into.e.fwd.length);
+});
+
 test('a car that is stuck for good goes, though a driver looks that way, but not in front of them', () => {
   const N = [[-6000, 0], [6000, 0]], town = new Nav().read({ names: [['', '']], boundary: [], nodes: N, edges: [[0, 1, 1, 0, 1, 72, 50, 1, 2, [...N[0], ...N[1]], 15, 0, 0]] });
   const secs = (far, walls, halt = 0) => {

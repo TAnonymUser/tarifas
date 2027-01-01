@@ -5,16 +5,17 @@ import { settings } from '../db/schema';
 import { FIRST } from '../src/cities/signs.js';
 import { EVERY } from '../src/game/onair.js';
 import { CABS } from '../src/game/wire.js';
+import { wrote } from './changes';
 import { type Db, db, early, rows } from './db';
 import { handy } from './handy';
 import { GUARDS } from './shield';
 
 export const FREE = 20; // how many licences a city has, until an admin says otherwise
-export const MOST = 200; // 150 until 29 Dec 2026, and the most that an admin can say. The numbers above it are for those with a pass, who get in also when all licences are taken
+export const MOST = 1000; // 200 until 30 Dec 2026, and the most that an admin can say. A city server or a website from before takes any higher number for none at all and gives FREE licences, so nobody may say one before all of them are newer, nor go back to an older version after that. The numbers above it are for those with a pass, who get in also when all licences are taken
 export const LAST = CABS; // the highest number there is in any city
-const SPARE = 20, ROOM = 170;
-/** How many a city holds in any case, with and without a pass, which is also its highest number: 170, as since 28 Dec 2026, and more only where an admin gives more licences than 150, because then its machine has the room. */
-export const holds = (licences: number) => Math.min(LAST, Math.max(ROOM, licences + SPARE));
+const SPARE = 20, SHARE = 0.1, ROOM = 170;
+/** How many a city holds in any case, with and without a pass, which is also its highest number: 170, as since 28 Dec 2026, and more only where an admin gives more licences than 150, because then its machine has the room: twenty more than those, or a tenth where that is more. */
+export const holds = (licences: number) => Math.min(LAST, Math.max(ROOM, licences + Math.max(SPARE, Math.ceil(licences * SHARE))));
 export const STANDS = ['on', 'ending', 'off'] as const; // of three friends for a pass
 export const DAILY = 200; // the most passes in a day that friends can bring
 export const TASTES = 20000; // the most answers in a day that an admin can give away to those who are new. Each costs about 0.6 cents
@@ -26,6 +27,7 @@ export const HOLDERS = 100000; // the most that an admin can say for `cap`
 export const GIFTS = 500; // the most passes in a day that a passenger can leave
 export const MONTHS = 365; // the most that an admin can say for `refundDays`
 export const LEAST = 2; // and the fewest, if it is not 0: the money goes back a day after somebody was cut off, and by then it has to be known whether that still holds
+export const ADDRESS = 1000; // the most that an admin can say for `perAddress`
 export const MODES = ['open', 'paid', 'closed'] as const;
 export type Mode = (typeof MODES)[number];
 export const SECONDS = ['auto', 'on', 'off'] as const;
@@ -58,8 +60,10 @@ export const Settings = z.object({
   gifts: z.number().int().min(0).max(GIFTS).catch(10), // how many passes for two hours one of the rare passengers leaves in a day, for all together (lib/gift.ts). 0: none, and he says nothing of it
   refundDays: z.number().int().min(0).max(MONTHS).catch(0), // from how many days without the wireless, or outside of the city, whoever has paid for a pass gets the money for what is left of it back, by itself (lib/owed.ts). 0: nobody does, until an admin says so
   cap: z.number().int().min(0).max(HOLDERS).catch(0), // with that many players holding a pass that is good, of any kind, no more are sold until there are fewer again (sold() in lib/pay.ts). Whoever has one keeps it, and can buy more hours. 0: no limit
+  perAddress: z.number().int().min(0).max(ADDRESS).catch(100), // how many without a pass may be in one city at the same time from one address, waiting or at the wheel (server/doorstep.ts). Strangers share one on a mobile network. 0: no limit
   open: z.array(z.string()).catch([]), // the cities that everybody may see, besides the first (lib/cities.ts)
   direct: z.array(z.string()).catch([]), // the cities whose pages call the city's own machine, at its own name (lib/straight.ts), and the front only if that fails. Its machine has to answer there first
+  quick: z.array(z.string()).catch([]), // the cities whose traffic runs the newer code (Flow.quick in src/game/flow.js), so that it can be tried in a small one first. A city looks when it starts, and the cars go over with it: on and off both take a restart of that city
   members: z.boolean().catch(false), // only whoever has a pass drives in this one, for the first hours of a new city: nobody else gets a licence (server/city.ts). The others see it, and are offered a pass at its door
   breaks: z.number().int().min(EVERY[0]).max(EVERY[1]).catch(15), // minutes of music between two breaks on the cars' radios (server/adverts.ts)
   quiet: z.record(z.string(), z.number()).catch({}), // players that an admin, or a strike, has taken off the air, and until when. In the database there are passes among them, by their ids: see through()
@@ -92,12 +96,13 @@ async function through(list: Settings['quiet']) {
 /** The same for the pages that everybody opens. */
 export const current = handy('settings', settled, DEFAULTS);
 export async function settle(change: Partial<Settings>, city: string = FIRST) {
-  const d = await db();
-  for (const [what, value] of Object.entries(change)) {
+  const d = await db(), all = Object.entries(change), before = new Map((await rows<{ key: string; value: unknown }>(sql`select key, value from settings where ${inArray(sql`key`, ['', ...all.map(([what]) => named(what, city))])}`)).map((r) => [r.key, r.value]));
+  for (const [what, value] of all) {
     const key = named(what, city);
     await d.insert(settings).values({ key, value }).onConflictDoUpdate({ target: settings.key, set: { value, updatedAt: sql`now()` } });
   }
   await rows(sql`select pg_notify('city', '')`);
+  await wrote(all.map(([what, to]) => ({ what, city: OWN.includes(what) ? city : null, from: before.get(named(what, city)) ?? null, to })));
 }
 /** Puts a player on one of these lists until then, or with 0 takes them off it. Whose time is over goes with them, and so do the passes that this player has: what is said now replaces what came with those. on: in a transaction. */
 export async function hold(list: 'quiet' | 'banned' | 'parked', who: string, until: number, on?: Pick<Db, 'execute'>) {

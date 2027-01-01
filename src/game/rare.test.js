@@ -19,7 +19,7 @@ function cab({ done = 5, met = [], plain = true } = {}) {
   const row = (to, x, z) => [to, to, x * 10, z * 10, 0, x * 10, z * 10], famous = [row('στη Βουλή', 1500, 0), row('στο Θησείο', 1500, 300), row('στην Πλάκα', 1500, -300), row('στο Νιάρχος', 9000, 0), row('στο Καλλιμάρμαρο', 1500, 600), row('στην Ομόνοια', 1500, -600), row('στο Μικρολίμανο', 1500, 900)];
   const nav = { places: { famous }, edges: [{ i: 0, len: 100, a: 0, b: 0 }], shut: { off: () => false }, nearest: (x, z) => ({ e: nav.edges[0], s: 50, x, z, d: 0 }), under: () => null, offRoad: () => false, at: () => [0, 0, 1, 0] };
   Object.assign(f, {
-    t: 100, state: 'free', stopFor: 0, freeAt: 90, hush: 0, queue: [], heard: [], stars: [], money: 10, done, good: 0, shift: 1, empty: 0, signFor: 0, outside: 0, lately: [], asking: null, hail: [], known: [['στο Σύνταγμα', 'Syntagma', 0, 0]], stuck: () => false,
+    t: 100, state: 'free', stopFor: 0, freeAt: 90, hush: 0, queue: [], heard: [], stars: [], money: 10, done, good: 0, shift: 1, empty: 0, signFor: 0, outside: 0, lately: [], asking: null, hail: [], known: [['στο Σύνταγμα', 'Syntagma', 0, 0]], stuck: () => false, red: () => false,
     ways: { plan: () => null }, detour: { update: none }, tape: new Tape(), save: none, guide: none, startTalk: () => said.push('small talk'),
     g: {
       car, nav, people: { setRider: none, send: none, enter: none, path: () => null, walkers: [], actors: [] }, touch: false, first: {}, map: { ride: none }, clock: { hour: 12, now: 0 }, weather: { rain: 0 }, cabin: { drawMeter: none },
@@ -64,9 +64,9 @@ test('each of them can be told to stay away, and the others come all the same', 
 test('they only come where one of their places is within reach, and where their voice is there', () => {
   const { f } = cab();
   assert.equal(f.rare.next({ x: -9000, z: 0 }, 0.01), undefined);
-  assert.equal(f.rare.next(KERB, 0.01).guest, 'frapes');
+  assert.equal(f.rare.next(KERB, 0.001).guest, 'frapes');
   f.g.sound.recorded = () => false;
-  assert.equal(f.rare.next(KERB, 0.01), undefined);
+  assert.equal(f.rare.next(KERB, 0.001), undefined);
 });
 test('whoever has met one meets nobody of that name again, also on another day, until a new game', () => {
   const r = cab().with('airbnb');
@@ -187,6 +187,50 @@ test('a page that was closed in the middle goes on with the same one, and with w
   assert.deepEqual([next.f.ride.p.look.guest, next.f.ride.person.name, next.note('guest')], ['airbnb', GUESTS.airbnb.person.name, []]);
 });
 
+test('the old cabbie gets in and out at the front door, everybody else behind it', () => {
+  const at = (id) => { const r = cab().with(id), { f, car } = r; car.x = 40, car.z = 7, car.h = 0.6; f.goodbye(f.ride); const x = f.p.x - 40, z = f.p.z - 7; return [x * Math.cos(0.6) + z * Math.sin(0.6), z * Math.cos(0.6) - x * Math.sin(0.6)].map((v) => Math.round(v * 100) / 100); };
+  assert.deepEqual([at('veteranos'), at('airbnb')], [[0.15, 1.45], [-0.75, 1.45]]);
+  for (const [id, sat] of [['veteranos', 0.15], ['airbnb', -0.75]]) {
+    const { f, car } = cab(), p = { guest: id, voice: id, look: { size: 1, kind: [1, 0, 0, 0] }, x: 6, z: 6, phase: 0 };
+    f.g.people.side = () => [500, 500, 1, 0]; // where the next ones wait
+    Object.assign(f, { state: 'boarding', p, wait: 0, hail: [], expect: async () => {}, board: () => (f.state = 'in') });
+    for (let i = 0; i < 100 && f.state === 'boarding'; i++) f.update(0.05);
+    assert.ok(f.state === 'in' && Math.hypot(p.x - car.x - sat, p.z - car.z - 1.35) < 0.36, `${id}: ${p.x}, ${p.z}`);
+  }
+});
+test('he remarks on what the cab does: a brake, a light that is about to change, a long wait, but a wall has its own line', () => {
+  const line = (bit) => GUESTS.veteranos.road.find((l) => l.says?.includes(bit)).says, braked = line('Πάτησα κι εγώ'), light = line('Τώρα θα ανάψει'), waits = line('ταξίμετρο');
+  const ride = () => { const r = cab().with('veteranos'); r.f.ride.dest.x = r.f.ride.dest.px = 1e5, (r.f.ride.left = r.f.ride.best = 3000), r.go(26); assert.ok(![braked, light, waits].some((l) => r.said.includes(l)), r.said.join(' | ')); return r; };
+  const hard = ride();
+  hard.car.accel = -8, hard.go(0.5), hard.car.accel = 0, hard.go(1);
+  assert.equal(hard.said.at(-1), braked);
+  const wall = ride();
+  wall.f.ride.rare.hit = wall.f.ride.t, wall.car.accel = -20, wall.go(0.2), wall.car.accel = 0, wall.go(4);
+  assert.ok(!wall.said.includes(braked), wall.said.join(' | '));
+  const red = ride();
+  let left = 12;
+  red.f.red = (secs = 0) => left > secs;
+  red.go(4, 0), assert.ok(!red.said.includes(light), 'too early');
+  left = 3, red.go(1, 0), assert.equal(red.said.at(-1), light);
+  left = 0, red.go(20, 0), assert.ok(red.said.includes(waits), red.said.join(' | '));
+});
+test('he points at the road after a turn and when the light is about to change, and nobody on the back seat does', () => {
+  const ride = (id) => { const r = cab().with(id); r.f.ride.dest.x = r.f.ride.dest.px = 1e5, (r.f.ride.left = r.f.ride.best = 3000), r.go(26); return r; }, on = ({ f: { ride } }) => ride.shows > ride.t;
+  const r = ride('veteranos');
+  assert.ok(!on(r));
+  r.car.h += 1.5, r.go(0.3), assert.ok(on(r));
+  r.go(4), assert.ok(!on(r));
+  r.go(20), r.f.red = (secs = 0) => secs < 3, r.go(1.5, 0), assert.ok(on(r) && r.said.at(-1).startsWith('Τώρα θα ανάψει'), r.said.at(-1));
+  const back = ride('airbnb');
+  back.car.h += 1.5, back.go(0.3), assert.ok(!on(back));
+});
+test('for how long one has driven is understood, in years and in words', () => {
+  const { first, second } = GUESTS.veteranos.road.find((l) => l.first), says = (t) => { const p = [plain(t), ...(t.match(/\d+/g) || [])].join(' '); return first.test(p) ? 'many' : second.test(p) ? 'few' : null; };
+  for (const [t, is] of [['Πολλά χρόνια', 'many'], ['Είκοσι χρόνια', 'many'], ['25 χρόνια', 'many'], ['Μια ζωή', 'many'], ['Λίγα', 'few'], ['Δύο χρόνια', 'few'], ['3 χρόνια', 'few'], ['Σήμερα ξεκίνησα', 'few'], ['Πέντε μήνες', 'few'], ['Ωραίος καιρός', null]]) assert.equal(says(t), is, t);
+  const { yes } = GUESTS.veteranos.road.find((l) => l.yes);
+  for (const t of ['Δείξε μου', 'Ναι, δείξε μου', 'Γιατί όχι', 'Θέλω']) assert.ok(yes.test(plain(t)), t);
+  for (const t of ['Δεν θέλω', 'Άσε, καλύτερα', 'Όχι, θέλω να φτάσουμε']) assert.ok(!yes.test(plain(t)), t);
+});
 test('every place that they go to is on the map of that city, and in each city there are at least three of them', () => {
   for (const [city, { files, south, roads }] of Object.entries(CITIES)) {
     const of = ['map', ...(south ? ['south'] : [])].map((m) => `public/${files}${m}/places.json`).filter(existsSync);
@@ -298,10 +342,10 @@ const { LOOKS } = await import('../cab/guests.js');
 /** An advertiser's passenger, who is in no release: like one of the others, and with a `sponsor`. */
 const lent = (t) => { GUESTS.lent = { ...GUESTS.airbnb, sponsor: true }, LOOKS.lent = LOOKS.airbnb; NAMES.push('lent'); t.after(() => (delete GUESTS.lent, delete LOOKS.lent, NAMES.splice(NAMES.indexOf('lent'), 1))); return { guest: 'lent', pack: 'p1', name: 'Κουλούρια', link: 'https://koulouria.gr', small: 'Με σουσάμι' }; };
 test('the passenger of an advertiser comes only while our server says so, and once', (t) => {
-  const s = lent(t), r = cab({ met: NAMES.filter((n) => n !== 'lent') }), { f } = r, share = (n = 4000) => Array.from({ length: n }, (_, i) => f.rare.next(KERB, 1, i / n)?.guest).filter((g) => g === 'lent').length / n; // every luck once
+  const s = lent(t), r = cab({ met: NAMES.filter((n) => n !== 'lent') }), { f } = r, share = (n = 4400) => Array.from({ length: n }, (_, i) => f.rare.next(KERB, 1, i / n)?.guest).filter((g) => g === 'lent').length / n; // every luck once
   assert.equal(share(), 0, 'by themselves they never do');
   f.g.record.sponsors = [s];
-  assert.equal(share(), PAID), assert.equal(PAID, OFTEN / NAMES.filter((n) => n !== 'lent').length, 'as rare as each of the others');
+  assert.equal(share(), PAID), assert.equal(1 / PAID, NAMES.filter((n) => n !== 'lent').length / OFTEN, 'as rare as each of the others');
   f.done = 0, assert.equal(share(200), 0, 'not on the first ride'), (f.done = 5);
   f.g.record.sponsors = [{ ...s, until: Date.now() - 1 }], assert.equal(share(200), 0, 'over');
   f.g.record.sponsors = [{ ...s, guest: 'nobody' }], assert.equal(share(200), 0, 'one whom this page does not know');
@@ -316,10 +360,19 @@ test('the passenger of an advertiser comes only while our server says so, and on
   assert.ok(!f.rare.met.includes('lent'), 'and may come again with another package');
   f.g.record.sponsors = [{ ...s, pack: 'p2' }], assert.equal(share(), PAID);
 });
+test('whoever tries one from the panel meets them at once, and nobody else does', (t) => {
+  const s = lent(t), { f } = cab(), hail = f.hail;
+  t.after(() => delete globalThis.trying);
+  f.drop = (p) => hail.splice(hail.indexOf(p), 1), f.addHailer = () => hail.push({ ...f.rare.next(KERB, 1, 0.99) });
+  hail.push({ old: true }), (f.g.record.sponsors = [s]), f.rare.tried();
+  assert.deepEqual(hail.map((p) => p.old), [true], 'on an ordinary page nothing changes');
+  globalThis.trying = true, f.rare.tried();
+  assert.deepEqual(hail.map((p) => p.guest), ['lent']);
+});
 test('for all of that ride the screen says that it is an advert and whose, also when the page was opened anew, and a little longer', (t) => {
   t.mock.timers.enable({ apis: ['setTimeout'] });
   const s = lent(t), r = cab(), shown = [], visits = [];
-  Object.assign(r.f.g.hud, { sponsor: (what, then) => (shown.push(what), then && (r.open = then)) }), (r.f.g.record.sponsors = [s]), (r.f.g.record.visit = (R) => visits.push(R));
+  Object.assign(r.f.g.hud, { sponsor: (what, then) => (shown.push(what), then && (r.open = then)) }), (r.f.g.record.sponsors = [s]), (r.f.g.record.opened = (R) => visits.push(R));
   r.f.g.record.sponsors = []; // over since they waved
   r.with('lent', { sponsor: s });
   const { ride } = r.f, ad = { name: s.name, link: s.link, small: s.small };

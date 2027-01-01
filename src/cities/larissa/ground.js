@@ -9,6 +9,7 @@ import { RAILSIDE } from './railside-map.js';
 import { GROVES, LINES, SCHOOLS, TAUGHT } from './yards-map.js';
 import { STANDS } from './stands-map.js';
 import { FUEL } from './fuel-map.js';
+import { TURN_SIGNS } from './turn-signs.js';
 import { GARAGES } from './garages-map.js';
 import { LOCAL, TRADES } from './trades.js';
 
@@ -16,7 +17,7 @@ import { LOCAL, TRADES } from './trades.js';
 const LOOKS = { 9001: { base: 1.8, wall: 0x2c7a55, cap: 0x3f8a66, rail: 1.5, iron: 0xb4c4c0, pillars: 3.4 } };
 
 export default {
-  stands: STANDS, fuel: FUEL, garages: GARAGES,
+  stands: STANDS, fuel: FUEL, garages: GARAGES, turnSigns: TURN_SIGNS,
   gone: { '16_17': [[24118, 0]] }, known: {}, // the lifts of the car park under Πλατεία Μπλάνα, one storey high, which the map takes for a block of flats: they are in squares-plan.js
   rim: {}, seen: {},
   levels: '',
