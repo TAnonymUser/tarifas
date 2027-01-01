@@ -114,8 +114,11 @@ export async function counts(days: number) {
   ]);
   return [...all, ...moved.flatMap(({ day, times, passes }) => [{ day, key: 'pass:moved', n: times }, { day, key: 'pass:moving', n: passes }])].sort((a, b) => (a.day < b.day ? -1 : a.day > b.day ? 1 : 0));
 }
-/** The oldest first. after: the id of one, to go on from there. minutes: only those that started since then. */
-export async function* shifts(days: number, after?: string, minutes?: number) {
+/** The oldest first. after: the id of one, to go on from there. minutes: only those that started since then. only: these notes and nothing that was said. trail: also where the cab was.
+ *  Postgres leaves the others out, in a process of its own: a copy of the web that reads them all to throw most away stands still meanwhile, and with it every voice that it passes on. */
+export async function* shifts(days: number, after?: string, minutes?: number, { only, trail = true }: { only?: string[]; trail?: boolean } = {}) {
+  const wanted = only ? sql`e ->> 1 in (${sql.join(only.map((o) => sql`${o}`), sql`, `)})` : sql`e ->> 1 <> 'trail'`;
+  const items = only || !trail ? sql<Note[]>`(select coalesce(jsonb_agg(e order by n), '[]'::jsonb) from jsonb_array_elements(${logs.items}) with ordinality as l (e, n) where ${wanted})` : sql<Note[]>`${logs.items}`;
   const d = await db(), at = sql<string>`${sessions.startedAt}::text`; // a Date would lose the microseconds and with them the place
   for (let last = after ? (await d.select({ at, id: sessions.id }).from(sessions).where(eq(sessions.id, after)))[0] : undefined; ; ) {
     const page = await d.select({ s: sessions, at }).from(sessions)
@@ -124,8 +127,8 @@ export async function* shifts(days: number, after?: string, minutes?: number) {
     const ids = page.map(({ s }) => s.id), seen = page.flatMap(({ s }) => s.visit || []);
     const [trips, told, notes] = await Promise.all([
       d.select().from(rides).where(inArray(rides.sessionId, ids)).orderBy(asc(rides.startedAt)),
-      d.select({ a: answers }).from(answers).innerJoin(rides, eq(rides.id, answers.rideId)).where(inArray(rides.sessionId, ids)).orderBy(asc(answers.createdAt)),
-      seen.length ? d.select().from(logs).where(inArray(logs.visit, seen)).orderBy(asc(logs.createdAt)) : [],
+      only ? [] : d.select({ a: answers }).from(answers).innerJoin(rides, eq(rides.id, answers.rideId)).where(inArray(rides.sessionId, ids)).orderBy(asc(answers.createdAt)),
+      seen.length ? d.select({ visit: logs.visit, items }).from(logs).where(inArray(logs.visit, seen)).orderBy(asc(logs.createdAt)) : [],
     ]);
     for (const { s: { playerId, visit, ...s } } of page)
       yield {

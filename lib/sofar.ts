@@ -17,6 +17,7 @@ import { drove } from './period';
 import { SORT } from './prices';
 import { type Spent, spent } from './spent';
 import type { Towns } from './towns';
+import { type Lately as Voices, bad, lately } from './late';
 
 const START = sql`(${today}::timestamp at time zone 'Europe/Athens')`; // when today began
 
@@ -86,13 +87,14 @@ export async function latest(run: { city: string; now: { handover?: Handover | n
   return [...buys, ...strikes, ...tales, ...news, ...queues.flat(), ...versions].sort((a, b) => b.at - a.at);
 }
 
-/** What somebody should look at now: an account for the AI that is empty, the voices running out, a machine short of something (where: the front, or a city, whose server counts too), a city server that does not answer though players may drive there, a queue over QUEUE and since when (null: for longer than a day), a quarrel on the wireless in the last hour, payments that are closed, and streets in which the same cars have stood still for five minutes or more, or very many stand. */
-export type Heed = { what: 'voice'; credits: Left } | ({ what: 'machine'; where: 'front' | Id } & Ail) | { what: 'city'; city: Id } | { what: 'queue'; city: Id; waiting: number; licences: number; since: number | null } | { what: 'quarrel'; strikes: number; drivers: number; from: number; to: number } | { what: 'payments' } | { what: 'jam'; city: Id; jams: Jam[] } | ({ what: 'spent' } & Spent);
+/** What somebody should look at now: an account for the AI that is empty, the voices coming late and since when (lib/late.ts), the voices running out, a machine short of something (where: the front, or a city, whose server counts too), a city server that does not answer though players may drive there, a queue over QUEUE and since when (null: for longer than a day), a quarrel on the wireless in the last hour, payments that are closed, and streets in which the same cars have stood still for five minutes or more, or very many stand. */
+export type Heed = { what: 'voice'; credits: Left } | ({ what: 'late'; since: number } & Voices) | ({ what: 'machine'; where: 'front' | Id } & Ail) | { what: 'city'; city: Id } | { what: 'queue'; city: Id; waiting: number; licences: number; since: number | null } | { what: 'quarrel'; strikes: number; drivers: number; from: number; to: number } | { what: 'payments' } | { what: 'jam'; city: Id; jams: Jam[] } | ({ what: 'spent' } & Spent);
 export async function heed({ list }: Pick<Towns, 'list'>): Promise<Heed[]> {
-  const [both, credits, row, empty] = await Promise.all([machines(), left(), quarrel(1), spent()]), wrong = Object.entries(ails(both)) as ['front' | Id, Ail][], long = list.filter((t) => t.now && t.now.waiting > QUEUE);
+  const [both, credits, row, empty, since0, spoke] = await Promise.all([machines(), left(), quarrel(1), spent(), bad(), lately()]), wrong = Object.entries(ails(both)) as ['front' | Id, Ail][], long = list.filter((t) => t.now && t.now.waiting > QUEUE);
   const since = await Promise.all(long.map(async (t) => (await rows<{ at: number | null }>(sql`select (extract(epoch from max(at)) * 1000 + 60000)::float8 as at from ${about('crowd', t.id)} where at > now() - interval '1 day' and waiting <= ${QUEUE}`))[0]?.at ?? null));
   return [
     ...empty.map((e) => ({ what: 'spent' as const, ...e })),
+    ...(since0 === null ? [] : [{ ...spoke, what: 'late' as const, since: since0 }]),
     ...(short(credits).length ? [{ what: 'voice' as const, credits }] : []),
     ...(sells() ? [] : [{ what: 'payments' as const }]),
     ...list.filter((t) => !t.now && t.doors !== 'off').map((t) => ({ what: 'city' as const, city: t.id })),
