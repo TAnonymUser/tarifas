@@ -75,6 +75,7 @@ import { aired, coming, daily, drop as dropAd, radioAdverts, turnOn } from './ra
 import { address, moveTo } from './seller';
 import { riders } from './gift';
 import { tales, told as taleOf } from './story';
+import { extend, letter as sorry, letters as sorries, write as apologise } from './sorry';
 import { ADDRESS, LEAST, MODES, MONTHS, SECONDS, THIRDS, MOST, DAILY as REWARDS, STANDS, SONNETS, MOST_ANSWERS, GIFTS, HOLDERS, READINGS, STORIES, TUTORIALS, WAITING, type Settings, settled, waits } from './settings';
 import { ENDED, TRIALS } from './trials';
 import { LATE, written } from './writer';
@@ -1076,6 +1077,23 @@ And how many credits of the plan are left at ElevenLabs (the voices go on from t
     takes: z.strictObject({ driver: Driver.describe('The short name from get_city, get_player or read_wireless'), hours: z.union(Object.keys(SPANS).map((h) => z.literal(+h)) as [z.ZodLiteral<number>, z.ZodLiteral<number>]) }),
     async run({ driver: name, hours }) {
       return (await givePass(await anybody(name), hours))!;
+    },
+  }),
+  extend_passes: tool({
+    title: 'Make up for a fault with more hours', does: [], ends: true,
+    about: 'After something of ours went wrong for a while: whoever had paid for a pass that was good in that time gets this many hours on top, once, however many passes they have, and a letter that says so if there is one. Passes that nobody paid for get nothing of their own. A pass that has run out since it began is good again for these hours. Call it first without really: then nothing changes, and it says how many would get it. Show that and the letter to the owner, and only after their yes call it again with really. Neither the hours nor the letters can be taken back. With the same name nobody gets anything twice: call it again to see how far the letters are, or to go on with those that are missing because the server stopped. The letters take some minutes. They go to the address of the payment, one for each address, and not to whoever may be a child, is off the wireless for good, is kept out or gets their money back. When an account from which the AI is paid is empty the passes get that time back by themselves, and this is not needed.',
+    takes: z.strictObject({
+      name: z.string().regex(/^[a-z\d-]{3,40}$/).describe('Of what went wrong, such as voices-2027-01-01. Always the same one for the same fault'), from: z.string().max(20).describe('When it began, by the time of Athens, as 2026-12-25 01:20'), to: z.string().max(20).describe('When it was over. Who has bought a pass after that gets nothing'),
+      hours: z.number().int().min(1).max(72), subject: z.string().min(3).max(100).optional().describe('Of the letter. Left out, together with lines: nobody is written to'), lines: z.array(z.string().min(1).max(600)).min(1).max(10).optional().describe('The letter, a paragraph each, without the name at its end'), really: z.boolean().default(false),
+    }),
+    async run({ name, from, to, hours, subject, lines, really }, { later }) {
+      const a = moment(from), b = moment(to);
+      if (!a || !b) return { error: 'Η ώρα γράφεται έτσι: 2026-12-25 01:20' };
+      if (b <= a || b > Date.now()) return { error: 'Το τέλος είναι μετά την αρχή, και έχει περάσει.' };
+      if (!subject !== !lines) return { error: 'Το γράμμα θέλει και θέμα και κείμενο.' };
+      const is = await extend({ name, from: a, to: b, hours }, !really);
+      if (really && subject && lines) later(() => apologise(name, sorry(subject, lines)));
+      return { changed: really, players: is.players, of_them_with_a_pass_that_had_ended: is.ended, had_it_before: is.had, letters: await sorries(name) };
     },
   }),
   give_things: tool({
