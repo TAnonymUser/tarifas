@@ -13,6 +13,7 @@ import { MORE } from '../src/game/more.js';
 import { ALL, lines as guests } from '../src/game/guests.js';
 import { NAMES as TWO, lines as both, voiceOf } from '../src/game/pairs.js';
 import { LINES as CAKE } from '../src/game/pita.js';
+import { LINES as CARDS } from '../src/game/pos.js';
 import { LINES as TREATS, SAY as ROASTED } from '../src/game/chestnuts.js';
 import { SAY as ROLLED } from '../src/game/cigars.js';
 import { LINES as SUGARY, SAY as BAKED } from '../src/game/bougatsa.js';
@@ -66,6 +67,7 @@ export const LATER: Line[] = [
   ...ADMIRED.flatMap((l) => [{ ...greek(l.el), old: 'old' in l }, english(l.en)]), // one who looks round in a cab that the driver has dressed up
   ...TREATS.flatMap(([el, en]) => [greek(el), english(en)]), // a passenger who sees chestnuts
   ...CAKE.flatMap(([el, en]) => [greek(el), english(en)]), // a passenger with a vasilopita
+  ...CARDS.flatMap(([el, en]) => [greek(el), english(en)]), // a passenger who wants to pay by card
   ...Object.values(ROASTED).flat().map((el) => greek(el, [SHOUTS.chestnut[1]])), // and the one who sells them, in the voice that calls out
   ...[...SMELLS, ...SUGARY].map(smell),
   ...Object.values(GRILLED).flat().map((el) => greek(el, ['stavros'])), // and the one who sells it: always the same man

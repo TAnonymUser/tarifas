@@ -1,5 +1,5 @@
 {
-  "id": "29c213af-2b10-4796-a5e5-595bcca3cf7b",
+  "id": "63db4170-7484-4a1e-8e26-de0569802e97",
   "prevId": "fe8a3b76-2768-44dd-b92e-334f51b8eb64",
   "version": "7",
   "dialect": "postgresql",
@@ -699,6 +699,12 @@
           "type": "real",
           "primaryKey": false,
           "notNull": false
+        },
+        "heaps": {
+          "name": "heaps",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": false
         }
       },
       "indexes": {},
@@ -890,79 +896,6 @@
       "indexes": {},
       "foreignKeys": {},
       "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
-    "public.counts": {
-      "name": "counts",
-      "schema": "",
-      "columns": {
-        "key": {
-          "name": "key",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "version": {
-          "name": "version",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "value": {
-          "name": "value",
-          "type": "jsonb",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "at": {
-          "name": "at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "took": {
-          "name": "took",
-          "type": "real",
-          "primaryKey": false,
-          "notNull": true,
-          "default": 0
-        },
-        "asked": {
-          "name": "asked",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "begun": {
-          "name": "begun",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "busy": {
-          "name": "busy",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": true,
-          "default": false
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {},
-      "compositePrimaryKeys": {
-        "counts_key_version_pk": {
-          "name": "counts_key_version_pk",
-          "columns": [
-            "key",
-            "version"
-          ]
-        }
-      },
       "uniqueConstraints": {},
       "policies": {},
       "checkConstraints": {},
@@ -5083,6 +5016,12 @@
         "worst": {
           "name": "worst",
           "type": "real",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "heaps": {
+          "name": "heaps",
+          "type": "jsonb",
           "primaryKey": false,
           "notNull": false
         }
