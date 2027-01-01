@@ -181,6 +181,10 @@ export class Hud {
     if (s.then) sketch(small, s.then, 56, ink);
     b.textContent = dist, i.textContent = s.says;
   }
+  /** What stands over it: a name, or what everybody calls. */
+  called(name = '') {
+    if (name !== (this.flName ?? '')) this.fl.firstChild.textContent = (this.flName = name) || 'Ταξί!';
+  }
   /** Over somebody's head. x and y: where on the screen, from -1 to 1. At the edges it stays in view, to say which way to look. */
   flag(x, y) {
     const on = x !== null;

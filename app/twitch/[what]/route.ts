@@ -13,7 +13,7 @@ import { door, onAir, ready, whois } from '../login';
 const ASKED = 'tarifas-twitch', FOR = 15 * 60; // the cookie that goes with them to Twitch and back, and for how many seconds
 const ok = (v: object = {}) => Response.json(v, { headers: { 'cache-control': 'no-store' } });
 const to = (path: string) => new Response(null, { status: 303, headers: { location: SITE + path, 'cache-control': 'no-store' } });
-const Draw = z.object({ city: z.string().max(40).transform(cityOf), places: z.array(z.string().min(1).max(80)).min(1).max(PLACES) });
+const Draw = z.object({ city: z.string().max(40).transform(cityOf), places: z.array(z.object({ name: z.string().min(1).max(80), km: z.number().min(0).max(100) })).min(1).max(PLACES) });
 
 /** enter: to Twitch. back: from there. */
 export async function GET(req: Request, { params }: RouteContext<'/twitch/[what]'>) {

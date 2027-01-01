@@ -217,7 +217,7 @@ export class Record {
     this.late = null;
     try {
       const is = await send('start', { ...data, ...(!allowed() && { quality: '', loadMs: 0 }), ...this.place, city: here(), visit: this.visit, by: { ...came(), friend: friend() || undefined } });
-      ({ session: this.session, tutorial: this.tutorial, drivers: this.drivers, sponsors: this.sponsors } = is); // sponsors: which passengers of advertisers may come to them, see rare.js
+      ({ session: this.session, tutorial: this.tutorial, drivers: this.drivers, sponsors: this.sponsors, streams: this.streams } = is); // sponsors: which passengers of advertisers may come to them, see rare.js. streams: their channel, if they may pick up those who watch them, see followers.js
       if (!this.session) this.late = data; // its database is away
       arrived();
       return true;

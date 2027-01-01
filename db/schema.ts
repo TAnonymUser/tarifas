@@ -755,6 +755,6 @@ export const riders = pgTable('riders', {
   ride: uuid(), // what this one try is called, in the city as well
   until: timestamp({ withTimezone: true }), // and until when they can say that they come
   city: text(), // on which city server the cab is
-  places: jsonb().$type<string[]>(), // where they can go from there
+  places: jsonb().$type<{ name: string; km: number }[]>(), // where they can go from there
   place: smallint(), // and which of these they have chosen
 }, (t) => [uniqueIndex('riders_one').on(t.login, t.twitchId), index('riders_player').on(t.playerId), index('riders_ride').on(t.ride)]);

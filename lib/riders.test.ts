@@ -7,7 +7,7 @@ import { fresh } from './fresh';
 Object.assign(process.env, { LOCAL_DB: 'memory://', DATABASE_URL: '', SESSION_SECRET: 'for the tests '.repeat(3) });
 const { db, rows } = await import('./db'), { players, riders, streamers } = await import('../db/schema'), { hold, settle } = await import('./settings'), R = await import('./riders');
 
-const PLACES = ['στην Ομόνοια', 'στο Σύνταγμα'];
+const PLACES = [{ name: 'Ομόνοια', km: 1.6 }, { name: 'Σύνταγμα', km: 2.1 }];
 before(async () => {
   await fresh();
   await settle({ riders: 'on', radio: 1, moderate: true });
@@ -53,7 +53,7 @@ test('one of those who wait is picked, says where to, and the city knows the pas
   assert.equal(await R.come('kanali', f.player, 7), false, 'there is no such place');
   assert.equal(await R.come('kanali', f.player, 1), true);
   const comes = await R.waits('kanali', f.player);
-  assert.ok(comes.is === 'comes' && comes.to === 'στο Σύνταγμα');
+  assert.ok(comes.is === 'comes' && comes.to === 'Σύνταγμα');
   const p = R.passed(comes.pass)!;
   assert.deepEqual([p.ride, p.driver, p.rider, p.place], [got.ride, driver, f.player, 1]);
   assert.equal(R.passed(comes.pass + 'x'), null), assert.equal(R.passed(comes.pass, p.until + 1), null), assert.equal(R.passed(undefined), null);

@@ -30,6 +30,8 @@ export async function running() {
   return s.riders === 'on' && s.radio > 0 && s.moderate;
 }
 
+/** A place that they may choose, and how many kilometres away it is as the crow flies. */
+export type Choice = { name: string; km: number };
 const live = sql`seen_at > now() - make_interval(secs => ${SEEN}::int)`, opened = sql`(s.open_at is not null and s.looked_at > now() - make_interval(secs => ${WATCHED}::int))`;
 
 // ---- for /admin
@@ -69,7 +71,7 @@ export async function look(login: string, ride?: string): Promise<Look> {
 }
 export const open = (login: string, yes: boolean) => rows(sql`update streamers set open_at = ${yes ? sql`coalesce(open_at, now())` : sql`null`}, looked_at = now() where login = ${login} returning login`);
 /** One of those who wait, by lot: first among those who have not been in the cab, and then whoever was there longest ago. Null if nobody waits. */
-export async function draw(login: string, city: string, places: string[]): Promise<{ ride: string; name: string } | null> {
+export async function draw(login: string, city: string, places: Choice[]): Promise<{ ride: string; name: string } | null> {
   const ride = randomUUID();
   await rows(sql`update riders set state = 'missed' where login = ${login} and state = 'called' returning id`); // whoever was asked before is not waited for any longer
   const [r] = await rows<{ name: string }>(sql`
@@ -103,8 +105,8 @@ export async function enter(login: string, twitch: { id: string; name: string },
     on conflict (login, twitch_id) do update set name = excluded.name, player_id = excluded.player_id, seen_at = now(), joined_at = now(), state = case when riders.state in ('called', 'comes') and riders.until > now() then riders.state else 'wait' end returning id`);
   return null;
 }
-export type Waiting = { is: 'out'; why?: Refused } | { is: 'wait' | 'missed' | 'rode'; waiting: number; name: string } | { is: 'called'; secs: number; places: string[]; name: string } | { is: 'comes'; city: string; pass: string; to: string; name: string };
-type Row = { id: string; name: string; state: (typeof riders.$inferSelect)['state']; blocked: boolean; open: boolean; secs: number; old: boolean; late: boolean; ride: string | null; city: string | null; places: string[] | null; place: number | null; driver: string | null; waiting: number };
+export type Waiting = { is: 'out'; why?: Refused } | { is: 'wait' | 'missed' | 'rode'; waiting: number; name: string } | { is: 'called'; secs: number; places: Choice[]; name: string } | { is: 'comes'; city: string; pass: string; to: string; name: string };
+type Row = { id: string; name: string; state: (typeof riders.$inferSelect)['state']; blocked: boolean; open: boolean; secs: number; old: boolean; late: boolean; ride: string | null; city: string | null; places: Choice[] | null; place: number | null; driver: string | null; waiting: number };
 const mine = (login: string, player: string) => rows<Row>(sql`
   select r.id, r.name, r.state, r.blocked, ${opened} as open, greatest(0, ceil(extract(epoch from r.until - now())))::int as secs, r.seen_at < now() - interval '15 seconds' as old, r.until < now() - make_interval(secs => ${GRACE}::int) as late, r.ride, r.city, r.places, r.place, s.player_id as driver,
     (select count(*)::int from riders where login = s.login and state = 'wait' and not blocked and ${live}) as waiting
@@ -118,7 +120,7 @@ export async function waits(login: string, player: string): Promise<Waiting> {
   const { quiet, banned } = await settled();
   if (Math.max(quiet[player] || 0, banned[player] || 0) > Date.now()) return { is: 'out', why: 'kept' };
   if (r.old) await rows(sql`update riders set seen_at = now() where id = ${r.id} returning id`);
-  if (r.state === 'comes' && r.driver && r.city && r.ride && r.place !== null) return { is: 'comes', city: r.city, name: r.name, to: r.places?.[r.place] ?? '', pass: pass({ ride: r.ride, driver: r.driver, rider: player, name: r.name, place: r.place, until: Date.now() + PASS }) };
+  if (r.state === 'comes' && r.driver && r.city && r.ride && r.place !== null) return { is: 'comes', city: r.city, name: r.name, to: r.places?.[r.place]?.name ?? '', pass: pass({ ride: r.ride, driver: r.driver, rider: player, name: r.name, place: r.place, until: Date.now() + PASS }) };
   if (r.state === 'called' && !r.late) return { is: 'called', secs: r.secs, places: r.places || [], name: r.name };
   if (!r.open) return { is: 'out', why: 'closed' };
   return { is: r.state === 'wait' ? 'wait' : r.state === 'rode' ? 'rode' : 'missed', waiting: r.waiting, name: r.name };
