@@ -18,6 +18,9 @@ export const SIZES = {
   e214: [1.6245, 2.4745, 0.25, 0.9175, 0.9245],
   modely: [1.5055, 2.3755, 0.25, 0.931, 0.931],
   bmw5g30: [1.606, 2.468, 0.24, 0.903, 0.9155],
+  // not in the garage, but what some cabs are that nobody has chosen, and they can have dents too (game/dents.js). They never wear other rims, so those numbers are only near enough
+  octavia4: [1.434, 2.344, 0.218, 0.86, 0.86],
+  e210: [1.564, 2.408, 0.205, 0.875, 0.875],
 };
 
 /** The number for a fit, { on }. Nothing on it, or no fit at all: 0. */
@@ -32,9 +35,10 @@ export function unpacked(all) {
   for (const kind in ROOM) (on[kind] = FITS[kind].all[all % ROOM[kind]][0]), (all = Math.floor(all / ROOM[kind]));
   return { on };
 }
-/** Puts a fit into the paint at k, after its colour, as `mount` does with the number of the plate. */
-export function dressed(paint, k, fit) {
+/** Puts a fit into the paint at k, after its colour, as `mount` does with the number of the plate. What crashes have left on it (game/dents.js) goes into the blue in the same way. */
+export function dressed(paint, k, fit, dents = fit?.dents || 0) {
   paint[k + 1] += 2 * packed(fit);
+  paint[k + 2] += 2 * dents;
   return paint;
 }
 

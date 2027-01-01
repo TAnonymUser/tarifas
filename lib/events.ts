@@ -15,7 +15,7 @@ export const KINDS = {
   repair: ['Πελάτης με συνεργείο', 'mechanic', { brakes: 'έφτιαξαν φρένα', tyres: 'έβαλαν λάστιχα', yes: 'είπαν ναι', no: 'είπαν όχι ή τίποτα' }],
   gps: ['Πελάτης που πουλάει GPS', 'gps_dealer', { yes: 'το αγόρασαν', no: 'είπαν όχι ή τίποτα', soon: 'δεν είχαν αρκετά, το άκουσαν μόνο' }],
   atlas: ['Αναλυτικός χάρτης', 'detailed_map', { yes: 'τον αγόρασαν' }],
-  garage: ['Γκαράζ', 'garage', { car: 'πήραν ταξί', looks: 'άλλαξαν κάτι στην εμφάνιση', brakes: 'έβαλαν φρένα', tyres: 'έβαλαν λάστιχα βροχής', gps: 'πήραν GPS', meter: 'πήραν πειραγμένο ταξίμετρο', wheezy: 'έβαλαν βραχνή κόρνα', limo: 'έβαλαν κόρνα λιμουζίνας', truck: 'έβαλαν κόρνα νταλίκας', melody: 'έβαλαν την Κουκαράτσα' }],
+  garage: ['Γκαράζ', 'garage', { car: 'πήραν ταξί', looks: 'άλλαξαν κάτι στην εμφάνιση', brakes: 'έβαλαν φρένα', tyres: 'έβαλαν λάστιχα βροχής', gps: 'πήραν GPS', meter: 'πήραν πειραγμένο ταξίμετρο', wheezy: 'έβαλαν βραχνή κόρνα', limo: 'έβαλαν κόρνα λιμουζίνας', truck: 'έβαλαν κόρνα νταλίκας', melody: 'έβαλαν την Κουκαράτσα', panel: 'πήγαν στον φανοποιό' }],
   petrol: ['Βενζινάδικο', 'petrol', { petrol: 'έβαλαν απλή', premium: 'έβαλαν premium', can: 'έμειναν στον δρόμο, πλήρωσαν διπλά', no: 'δεν έβαλαν', left: 'έφυγαν πριν απαντήσουν' }],
   check: ['Αλκοτέστ', 'alcohol_test', { blew: 'φύσηξαν', fined: 'φύσηξαν και πήραν πρόστιμο', meter: 'πρόστιμο για πειραγμένο ταξίμετρο', again: 'πέρασαν με ένα νεύμα', left: 'έφυγαν στη μέση', ran: 'δεν σταμάτησαν', crash: 'τράκαραν μπροστά σε περιπολικό' }],
   market: ['Λαϊκή', 'street_market', { in: 'μπήκαν μέσα' }],
@@ -46,7 +46,7 @@ export const DID = {
   windscreen_washer: 'comes at a red light and washes in any case. paid: gave him a euro of the game. no: said no, or nothing. left: drove off before he was done, with foam on the glass',
   petrol: 'somebody comes to a cab that has stopped at the pumps. petrol: bought the plain one, premium: the finer one. can: ran dry on the road, and paid double or all they had. no: said no or nothing, had no money, or the tank was full. left: drove off while they were asked',
   mechanic: 'a passenger who owns a workshop. yes, no: what the driver said to the offer; no is also nothing. brakes and tyres, both only until the garages opened: paid for at the end of that ride, so each of these is one of the yes',
-  garage: 'drove to a garage and bought something there, with the money of the game. car: another cab, looks: rims, a sign, stickers, seats or a dashboard. brakes, tyres (for the rain), gps: the GPS passengers sell too, the others they did until then. meter: one that shows a quarter more than the ride costs, for which the police may fine them. wheezy, limo (of an old limousine), truck, melody (La cucaracha): a horn, which players nearby hear too',
+  garage: 'drove to a garage and bought something there, with the money of the game. car: another cab, looks: rims, a sign, stickers, seats or a dashboard. brakes, tyres (for the rain), gps: the GPS passengers sell too, the others they did until then. meter: one that shows a quarter more than the ride costs, for which the police may fine them. wheezy, limo (of an old limousine), truck, melody (La cucaracha): a horn, which players nearby hear too. panel: had scratches or dents put right',
   gps_dealer: 'a passenger who sells a GPS for 90 € of the game, to whoever has them. yes: bought it. no: said no, or nothing. soon: had less, and only heard that there is one',
   detailed_map: 'yes: bought the map with every shop, on the map itself (M), for 15 € of the game. Whoever has Ταρίφας Excellence has it from the start and is not counted here',
   ride_refused: 'left: the driver would not go there and the passenger got out. star: of those, everyone after the first in a row, who left one star, since the evening of 26 Dec 2026. deal: they promised more and the driver took them',
@@ -62,7 +62,7 @@ const COIN = 1, DEAR = 100, DEAREST = 400; // euros of the game: for carols and 
 /** What the driver paid, in euros of the game, by what they did. */
 const COST: Partial<Record<Kind, Record<string, number>>> = { kalanta: { coin: COIN }, washer: { paid: COIN }, gps: { yes: PRICES.gps }, atlas: { yes: PRICES.atlas }, repair: PRICES, seller: PRICES };
 /** What a passenger kept of the money for a ride: its name in the note `paid`, and in the rows. Those are of the kind `cut`, which nobody meets on the road: only lib/economy.ts reads them. */
-const CUTS = { cut: 'asked', bumps: 'crash', half: 'arrow', swap: 'swap' };
+const CUTS = { cut: 'asked', bumps: 'crash', dents: 'dents', half: 'arrow', swap: 'swap' };
 const word = (v: unknown) => (typeof v === 'string' && /^[a-z]{1,20}$/.test(v) ? v : 'other');
 
 const money = (v: unknown) => (typeof v === 'number' ? Math.min(Math.max(v, 0), DEAR) : 0);
@@ -82,7 +82,7 @@ export function found(items: Note[]): Row[] {
     else if (what === 'repaired') add('repair', word(m.part));
     else if (what === 'dealer') add('gps', m.soon ? 'soon' : m.yes ? 'yes' : 'no');
     else if (what === 'atlas') add('atlas', 'yes');
-    else if (what === 'garage') typeof m.euros === 'number' && add('garage', m.buy ? 'car' : m.fit ? 'looks' : word(m.part), undefined, undefined, Math.min(Math.max(m.euros, 0), DEAREST) || undefined); // the other notes of that name are of somebody who has bought nothing
+    else if (what === 'garage') typeof m.euros === 'number' && add('garage', m.buy ? 'car' : m.fit ? 'looks' : m.panel ? 'panel' : word(m.part), undefined, undefined, Math.min(Math.max(m.euros, 0), DEAREST) || undefined); // the other notes of that name are of somebody who has bought nothing
     else if (what === 'paid') typeof m.fare === 'number' && Object.entries(CUTS).forEach(([of, how]) => money(m[of]) && add('cut', how, undefined, undefined, money(m[of]))); // the till where a pass is paid has a note of that name as well
     else if (what === 'check') add('check', m.crash ? 'crash' : m.ran ? 'ran' : m.left ? 'left' : m.again ? 'again' : m.meter ? 'meter' : m.fine ? 'fined' : 'blew', took(m.secs), undefined, money(m.fine) || undefined);
     else if (what === 'closed') add(m.kind === 'march' ? 'march' : 'market', m.in ? 'in' : 'near');
@@ -118,20 +118,28 @@ const LONGEST = 15_000; // milliseconds that one question of these may take, wai
 const heavy = async <T>(work: (t: Pick<Db, 'execute'>) => Promise<T>): Promise<T> => (await db()).transaction(async (t) => {
   await t.execute(sql`set local statement_timeout = ${sql.raw(String(LONGEST))}`);
   await t.execute(sql`select pg_advisory_xact_lock(hashtext('events'))`);
+  // without this it sorts and counts on the disk. Without helpers, because those would keep their tables in the shared memory of the container, which is small
+  await t.execute(sql`set local work_mem = '64MB'`);
+  await t.execute(sql`set local max_parallel_workers_per_gather = 0`);
   return work(t);
 });
 /** Who it was, once for each visit, and only then joined: Postgres cannot guess how many a 'limit 1' for each note brings, and went through all of them again for every driver. */
 const VISITS = sql`v as materialized (select distinct on (visit) visit, player_id as who from sessions where visit is not null)`;
 
+/** What only drivers of the tests and the trial meet is not among them. */
+const SHOWN = sql`e.what not in ('cut', 'host')`;
 export type Met = { what: Kind; players: number; times: number; yesterday: number; wait: number | null; since: number; how: { how: string; players: number; times: number }[]; days: { day: string; players: number; times: number }[] };
 /** How many met each of them in the last days, today included, or in the last 24 hours (lib/period.ts). since: the first time in those days. yesterday: how many players until this time of day, 0 for the last 24 hours. wait: seconds, for half of them it was less. */
 export async function met(days: number): Promise<Met[]> {
-  const { of, name, start } = period(days), list = await heavy((t) => rows<{ what: Kind; how: string | null; day: string | null; players: number; times: number; yesterday: number; wait: number | null; since: number }>(sql`
-    with e as (
-      select what, how, secs, at, who, early, ${name('slot')} as day from (
-        select e.what, e.how, e.secs, e.at, s.player_id as who, ${period(TODAY).inside('e.at', 1)} as early, ${of('e.at')} as slot from events e join sessions s on s.visit = e.visit where e.at >= ${start} and e.what not in ('cut', 'host')) m)
-    select what, how, day, count(distinct who)::int as players, count(*)::int as times, count(distinct who) filter (where early)::int as yesterday, (percentile_cont(0.5) within group (order by secs))::float as wait, (extract(epoch from min(at)) * 1000)::float8 as since
-    from e group by grouping sets ((what), (what, how), (what, day)) order by day desc, players desc`, t));
+  const { of, name, start } = period(days), early = { from: sql`(${today} - 1)::timestamp at time zone 'Europe/Athens'`, to: sql`(now() at time zone 'Europe/Athens' - interval '1 day') at time zone 'Europe/Athens'` }; // each in its own select, or it is worked out again for every note
+  const list = await heavy((t) => rows<{ what: Kind; how: string | null; day: string | null; players: number; times: number; yesterday: number; wait: number | null; since: number }>(sql`
+    with e as materialized (
+      select e.what, e.how, ${of('e.at')} as slot, s.player_id as who, count(*) as n, bool_or(e.at >= (select ${early.from}) and e.at < (select ${early.to})) as early, min(e.at) as first
+      from events e join sessions s on s.visit = e.visit where e.at >= (select ${start}) and ${SHOWN} group by 1, 2, 3, 4),
+    w as materialized (select e.what, percentile_cont(0.5) within group (order by e.secs) as wait from events e join sessions s on s.visit = e.visit where e.secs is not null and e.at >= ${start} and ${SHOWN} group by 1)
+    select what, how, case when grouping(slot) = 0 then ${name('slot')} end as day, count(distinct who)::int as players, sum(n)::int as times, count(distinct who) filter (where early)::int as yesterday, (select wait from w where w.what = e.what)::float as wait, (extract(epoch from min(first)) * 1000)::float8 as since
+    from e group by grouping sets ((what), (what, how), (what, slot))
+    order by day desc, players desc`, t));
   return (Object.keys(KINDS) as Kind[]).flatMap((what) => {
     const mine = list.filter((r) => r.what === what), all = mine.find((r) => r.how === null && r.day === null);
     if (!all) return [];

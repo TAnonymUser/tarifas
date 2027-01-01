@@ -17,6 +17,7 @@ import type { Tell } from './teller';
 import { type Car, closed, crossing, type Driver, Numbers, standing, type Streets, there, thinner, touches } from './traffic';
 
 const ROOM = 0.82; // what FULL in server/traffic.ts means for a step from its beginning to when the next one can begin: 95 ms, a little less than a beat
+const TIDY = 600, WORTH = 60; // beats from one tidying of the cars to the next, a minute, and how many milliseconds a step has to cost for it: a player may see that pause as a small hitch, and while steps are short nobody gains by it
 const MOVE = 3, EVEN = 0.06; // metres that a border moves in one step, and how much of their work together may be the difference between two neighbours
 type Page = { x: number; z: number; by: number; anew: boolean; here: boolean; walkers: ReturnType<typeof crossing>; walked: number };
 /** by: the thread that tells it about the cars, or -1. anew: it knows nothing yet. */
@@ -29,10 +30,10 @@ export const quarters = (processors = availableParallelism(), first = CITY.id ==
   +(process.env.CITY_QUARTERS || 0) || Math.max(1, alone ? Math.min(8, processors - 2) : first ? Math.min(8, processors - 2, Math.max(4, Math.floor(processors / 2))) : Math.min(4, Math.floor(processors / 4)));
 
 /** A thread for each. */
-export async function threads(many: number) {
+export async function threads(many: number, quick = false) {
   const memory = Array.from({ length: many }, () => new SharedArrayBuffer(Sheet.bytes));
   const crews = memory.map((_, at): Crew & { ready: Promise<unknown> } => {
-    const worker = new Worker(new URL('./quarter.thread.ts', import.meta.url), { workerData: { at, memory } }), waiting: { ok: (v: never) => void; no: (e: Error) => void }[] = [];
+    const worker = new Worker(new URL('./quarter.thread.ts', import.meta.url), { workerData: { at, memory, quick } }), waiting: { ok: (v: never) => void; no: (e: Error) => void }[] = [];
     let was = worker.performance.eventLoopUtilization(), ended = false;
     worker.on('message', ({ said, wrong }) => { const w = waiting.shift(); wrong ? w?.no(new Error(wrong)) : w?.ok(said as never); });
     worker.on('exit', (code) => { if (!ended) throw new Error(`quarter ${at} has ended: ${code}`); }); // the whole city starts anew then, as if it had been that one itself
@@ -90,7 +91,7 @@ export class Quarters {
     if (!this.cars.length && drivers.length) this.cut(drivers);
     this.nav.tell(now);
     this.beat++, (this.calls = []);
-    const order = { now, beat: this.beat, thin: this.thin, borders: [...this.borders], drivers: drivers.map((d) => { const { walkers, walked } = pages.get(d.id)!; return { ...d, walkers, walked }; }), late: this.late, calls };
+    const order = { now, beat: this.beat, thin: this.thin, borders: [...this.borders], drivers: drivers.map((d) => { const { walkers, walked } = pages.get(d.id)!; return { ...d, walkers, walked }; }), late: this.late, calls, tidy: this.beat % TIDY === 0 && this.cost > WORTH };
     const asked = this.crews.map((c, k) => c.ask('go', { ...order, come: this.come[k] })), before = performance.now() - from;
     spent('order', from);
     const done = await Promise.all(asked), then = performance.now();

@@ -8,11 +8,12 @@ import { GREENS } from './greens-map.js';
 import { GROVES, LINES, SCHOOLS, TAUGHT } from './yards-map.js';
 import { STANDS } from './stands-map.js';
 import { FUEL } from './fuel-map.js';
+import { TURN_SIGNS } from './turn-signs.js';
 import { GARAGES } from './garages-map.js';
 import { LOCAL, TRADES } from './trades.js';
 
 export default {
-  stands: STANDS, fuel: FUEL, garages: GARAGES,
+  stands: STANDS, fuel: FUEL, garages: GARAGES, turnSigns: TURN_SIGNS,
   gone: { '16_17': [[24118, 0]] }, known: {}, // the lifts of the car park under Πλατεία Μπλάνα, one storey high, which the map takes for a block of flats: they are in squares-plan.js
   rim: {}, seen: {},
   levels: '',

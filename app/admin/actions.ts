@@ -27,7 +27,7 @@ import { GIFTS, HOLDERS, LEAST, MODES, MONTHS, SECONDS, THIRDS, DAILY as MOST_RE
 import { unpark as giveBack } from '@/lib/rams';
 import { GUARDS } from '@/lib/shield';
 import { tries as tryStory } from '@/lib/story';
-import { type Term, isTerm, until } from '@/lib/terms';
+import { type Term, brief, isTerm, until } from '@/lib/terms';
 import { hold as holdStretch, release as letGo } from '@/lib/tapes';
 import { correct } from '@/lib/thanks';
 import { dropUpdate as eraseUpdate, pinUpdate as holdUpdate, saveUpdate as keepUpdate } from '@/lib/updates';
@@ -172,7 +172,7 @@ export async function silence(id: string, term: Term | null, protect = false): P
 }
 export async function ban(id: string, term: Term | null): Promise<Told> {
   await requireAdmin();
-  if (!player(id) || !(term === null || isTerm(term))) return { error: GONE };
+  if (!player(id) || !(term === null || (isTerm(term) && !brief(term)))) return { error: GONE };
   return await keepOut(id, term ? until(term) : 0), null;
 }
 /** What they had before a new game is theirs again. */

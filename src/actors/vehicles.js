@@ -203,7 +203,7 @@ export class Vehicles {
   /** What c has on, for its place i in p, one of the meshes of a pool. The first one in a pool has to wait until all of that pool can wear the shader for it, and is a plain cab until then: see `tailor`. */
   fit(pool, p, i, c, d = 0, now = 0) {
     if (p.mesh.material === pool.fitted) {
-      dressed(p.paint.array, i * 3, c.fit);
+      dressed(p.paint.array, i * 3, c.fit, c.dents);
       const place = PLATES && c.deed && d < READ ? placeOf(c.muted ? { ...c.deed, text: '' } : c.deed, now) : -1; // whom one does not want to hear one need not read either
       if (place >= 0) mount(p.paint.array, i * 3, own(place) - (c.plate || 0)); // in place of the plate that every cab has
     }

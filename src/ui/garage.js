@@ -194,7 +194,7 @@ export class GaragePage {
     this.sees();
     if (this.within) return void (this.within.look = look), this.view.setAttribute('aria-label', 'Το ταξί από μέσα. Κοιτάτε γύρω με τα βέλη.');
     const ahead = () => this.bench.tab === 'car' && this.up && this.stage?.ahead(this.bench.beside);
-    this.stage?.show(look, this.bench.tab === 'own' ? 'own' : kind).then(ahead).catch((e) => console.warn('[garage]', e.message)); // the one before stays there
+    this.stage?.show(look, this.bench.tab === 'own' ? 'own' : this.bench.tab === 'panel' ? this.bench.trial : kind).then(ahead).catch((e) => console.warn('[garage]', e.message)); // the one before stays there
     for (const [k, v] of [['role', 'img'], ['tabindex', '0'], ['aria-label', `${carOf(look.car).name}. Το γυρίζετε με τα βέλη.`]]) this.view.setAttribute(k, v);
   }
   /** Which picture there is behind the page: the cab in the workshop, or the same workshop from the driver's seat for what is only to be seen from in there. Machines without a stage have the street outside the windows then. */
@@ -217,14 +217,14 @@ export class GaragePage {
       if (on) b.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
     }
     this.body.setAttribute('aria-labelledby', `garage-${tab}`);
-    this.body.replaceChildren(...(tab === 'car' ? this.car() : tab === 'own' ? this.owned() : tab === 'decor' ? this.decor() : GOODS[tab] ? this.goods() : this.fits()));
+    this.body.replaceChildren(...(tab === 'car' ? this.car() : tab === 'decor' ? this.decor() : tab === 'panel' ? this.panel() : tab === 'own' ? this.owned() : GOODS[tab] ? this.goods() : this.fits()));
     this.body.scrollTop = 0;
     this.tell(), this.shows();
   }
   /** Another tab, and what she says of that: not of the wheels while one looks at the seats. */
   goes(tab) {
     const { driven } = this.bench;
-    if (tab !== this.bench.tab) this.say(driven);
+    if (tab !== this.bench.tab) this.say(tab !== 'panel' ? driven : this.bench.panels.length ? 'panel' : 'clean');
     this.open(tab);
   }
   /** What can have changed with any press, without a new button in place of the one that has the focus. */
@@ -281,6 +281,22 @@ export class GaragePage {
     });
     this.fresh = () => {
       for (const { id, price, b, tells } of all) (tells.textContent = !bench.hasWare(id) ? `${price} €` : horns && id !== bench.goods.horn ? 'Δική σας' : bench.goods.away.has(id) ? 'Στο συρτάρι' : 'Στο ταξί'), b.setAttribute('aria-pressed', String(id === bench.trial));
+    };
+    return [list];
+  }
+  /** What crashes have left on the cab: a side goes from the list once it is put right. */
+  panel() {
+    const { bench } = this, list = make('div', 'picks', '', { role: 'group', 'aria-label': 'Φανοποιός' });
+    let shown;
+    this.fresh = () => {
+      const all = bench.panels, now = all.join();
+      if (now !== shown) (shown = now), list.replaceChildren(...all.map(([id, name, what, price]) => {
+        const b = Object.assign(make('button', '', '', { type: 'button' }), { is: id });
+        b.append(make('span', '', name), make('em', '', `${what}, ${price} €`));
+        b.onclick = () => (this.say(bench.pick(id)), this.tell(), this.shows());
+        return b;
+      }));
+      for (const b of list.children) b.setAttribute('aria-pressed', String(b.is === bench.trial));
     };
     return [list];
   }

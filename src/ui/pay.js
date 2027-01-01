@@ -63,6 +63,8 @@ export const REAL = 'αληθινά λεφτά';
 export const ONCE = 'Πληρώνετε μία φορά, για τις μέρες που γράφει το πάσο. Μετά τελειώνει. Δεν είναι συνδρομή.', ONE = 'εφάπαξ';
 /** Where a pass is sold, and in the letter with its code (lib/mail.ts): on 30 December 2026 a buyer read of it only when it had moved for the third time, and could not play until midnight. OFTEN in lib/pay.ts. */
 export const MOVES = 'Το πάσο αλλάζει συσκευή ή browser ως 3 φορές τη μέρα.';
+/** Why nobody answers somebody whose pass is still good. spent: how many answers it had, or 'today' if there are more tomorrow. */
+export const used = (spent) => (spent === 'today' ? 'Πήρατε όλες τις απαντήσεις της ημέρας. Οι πελάτες σας απαντούν πάλι από αύριο.' : `Το πάσο σας έφτασε το όριο των ${spent.toLocaleString('el')} απαντήσεων, γι’ αυτό οι πελάτες δεν σας απαντούν πια.`);
 /** Where a pass is sold: on 30 December 2026 two buyers took the limit of game/helps.js for a fault of their pass, and one had expected a GPS. */
 export const WAY = `Το πάσο δεν έχει GPS: το «Πού στρίβω;» μένει ως ${MOST} φορές συνολικά.`;
 /** The last day of a pass that begins now: «τις 29 Ιανουαρίου». One that is over within three days: with the hour. */

@@ -15,7 +15,7 @@ import { MOMENTS } from './moments.js';
 import { doubts, sends } from './out.js';
 import { scribe, terms } from './scribe.js';
 import { Ears } from '../ui/ears.js';
-import { euros, fetchPass, till } from '../ui/pay.js';
+import { euros, fetchPass, till, used } from '../ui/pay.js';
 import { keeps } from './updates.js';
 import { APP, DEAF, SAFARI, elsewhere, friend, refused, said, tuck } from '../ui/where.js';
 import { ABROAD, ADVICE, ASK, HEARD, HEAVY, LOUD, NODS, OPENERS, OPENERS_EN, PARDON, REACT, isGreek, nodding, worth } from './tales.js';
@@ -100,10 +100,14 @@ const HAS_MIC = 'Τώρα έχετε μικρόφωνο. Μιλήστε.';
 const SLOW = 1500, STUCK = 4000; // milliseconds until we say what the microphone is waiting for, and until another press asks for it anew
 const WAITS = { permission: 'Ο browser περιμένει την άδειά σας για το μικρόφωνο.', module: 'Το μικρόφωνο αργεί να ανοίξει. Πατήστε ξανά σε λίγο.' };
 
+const CHOSEN = 'tarifas-mic-is';
+/** The one the driver has chosen. Until 31 Dec 2026 it was asked for as a wish, and Chrome and its relatives opened the usual one all the same. What was kept there until then says nothing: it was never tried. */
+const chosen = () => localStorage.getItem(CHOSEN) ?? ((!/Chrome\//.test(navigator.userAgent) && localStorage.getItem('tarifas-mic')) || '');
+
 /** The microphone, as 16 kHz pieces of a tenth of a second. It is open while there is somebody to talk to, but only what is said with the key down goes anywhere. */
 export class Mic {
   wide() {} // fills the screen again, see main.js
-  id = localStorage.getItem('tarifas-mic') || ''; // the one the driver has chosen
+  id = chosen();
   just = []; // the last moment before the key: people start talking as they press it
   /** However often it is asked for, only one is opened. But one question that gets no answer must not swallow every press after it: a later one asks anew, and the first answer counts. */
   allow(ctx) {
@@ -122,7 +126,8 @@ export class Mic {
     // Safari asks behind a page that fills the screen, where nobody sees it, and waits (bugs.webkit.org/show_bug.cgi?id=274820)
     if (full) await document.exitFullscreen().catch(() => {});
     // As it comes. With the browser's own clean-up switched on, Firefox takes the voice for noise and hands over silence.
-    const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false, channelCount: 1, ...(id && { deviceId: id }) } }).finally(() => full && this.wide());
+    const get = (exact) => navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false, channelCount: 1, ...(exact && { deviceId: { exact } }) } });
+    const stream = await get(id).catch((e) => (id && e.name !== 'NotAllowedError' && id === this.id ? get('') : Promise.reject(e))).finally(() => full && this.wide()); // unplugged since, or another program holds it: then the usual one
     const late = () => (this.node || id !== this.id) && (stream.getTracks().forEach((t) => t.stop()), true); // another press has opened one meanwhile, or they have chosen another one
     if (late()) return;
     this.waits = 'module';
@@ -157,7 +162,7 @@ export class Mic {
   /** Another one of those that are plugged in. */
   change(ctx, id) {
     this.id = id;
-    localStorage.setItem('tarifas-mic', id);
+    localStorage.setItem(CHOSEN, id);
     this.shut(); // and not drop(): an iPhone would go over to playing only, and back again before the next one has opened
     this.asked = null;
     return this.allow(ctx);
@@ -446,7 +451,7 @@ export class Talk {
     if (!price || !this.f.ride) return false;
     this.chance = secs;
     this.f.ride.read = WORDS; // the price says it too
-    this.g.hud.offers(price, asked);
+    this.g.hud.offers(price, asked, !!this.can.paid?.spent);
     return true;
   }
   /** Whether anybody is there to talk to: a passenger, or somebody at the window who has asked the driver something. */
@@ -521,9 +526,9 @@ export class Talk {
   async change(id) {
     this.stop();
     const why = await this.mic.change(this.g.sound.ctx, id).then(() => '', (e) => NO_MIC[e.name] || refused());
-    this.g.record.note('mic', why ? 'other: no' : 'other');
+    this.g.record.note('mic', why || (id && this.device && this.device !== id) ? 'other: no' : 'other');
     this.mic.open(this.on && this.near);
-    return why;
+    return why || (id && this.device && this.device !== id ? 'Αυτό το μικρόφωνο δεν ανοίγει. Μείναμε στο συνηθισμένο.' : '');
   }
   /** On 25 Dec 2026 two drivers on iPhones paid, and their microphone was open and gave nothing. One of them chose another one from the list, and was heard at once. The other one never was: so we do it for them.
       Not on computers, where whoever has switched the microphone off did mean this one. */
@@ -551,7 +556,8 @@ export class Talk {
     if (e.message !== 'enough' || !this.on) return;
     if (this.can.tasting) return this.tasted(true);
     this.can = { ...this.can, hear: false, speak: false, quick: false, think: false, plain: true };
-    const { rider } = this.can.paid || {};
+    const { paid } = this.can, { rider } = paid || {};
+    if (e.who === 'you' && paid) return void this.look(true).then(() => (this.over('you'), this.goesOn())); // the server says whether it was all that their pass has
     this.over(e.who, rider);
     if (e.who === 'off') void this.look(true).then(() => this.goesOn(rider)); // as long as they had a pass there was none for sale to them
   }
@@ -565,7 +571,15 @@ export class Talk {
     this.g.record.note('enough', who);
     this.leave();
     this.g.hud.plain(true);
+    const { spent } = this.can.paid || {};
+    if (spent) return this.explains(spent);
     this.g.hud.toast(`${ENOUGH[who === 'dry' && this.can.paid ? 'waits' : who === 'off' && rider ? 'rider' : who] || ENOUGH.off} Η βάρδιά σας συνεχίζεται.`, 9);
+  }
+  /** Once in a shift: whoever comes back with a pass that is still good, and is not answered, takes it for broken. */
+  explains(spent) {
+    if (this.explained) return;
+    this.explained = true;
+    this.g.hud.toast(`${used(spent)} Χωρίς ουρά μπαίνετε ως ${till(this.can.paid.until)}.`, 12);
   }
   /** The city says that what they have may have changed, in the middle of a shift: most often their pass is over. Whoever is talking finishes first. */
   async changed() {
@@ -587,6 +601,7 @@ export class Talk {
     R.person = { ...who, woman: R.p.woman, facts: [...who.facts].sort(() => Math.random() - 0.5).slice(0, 2) };
     Object.assign(R, { talk: [], asked: [], used: new Set(), worth: 0, turns: 0, openAt: this.tales.length ? 14 + Math.random() * 7 : 11, still: 0, run: 0, shy: 0 });
     this.taste();
+    if (this.can.paid?.spent) this.explains(this.can.paid.spent);
     if (this.can.paid?.waits && this.on && !was && !R.p.guest) this.g.hud.toast('Μιλήστε στον πελάτη: με την πρώτη κουβέντα αρχίζουν οι 2 ώρες που σας άφησε ο Χρήστος.', 9);
     if (was) {
       Object.assign(R, was, { openAt: was.t + 12 });
@@ -786,7 +801,7 @@ export class Talk {
     this.ear = null;
     this.pass();
     const heard = Math.round(performance.now() - t0);
-    this.g.record.note('said', { held: +held.toFixed(1), letters: text.length, heard, by: this.finger ? 'finger' : 'key', loudest: +this.peak.toFixed(3), ...(ear.round && { round: true }), ...(ear.round === 'slow' && { slow: true }) });
+    this.g.record.note('said', { held: +held.toFixed(1), letters: text.length, heard, by: this.finger ? 'finger' : 'key', loudest: +this.peak.toFixed(3), ...(this.most < 0.02 && { most: +this.most.toFixed(4) }), ...(ear.round && { round: true }), ...(ear.round === 'slow' && { slow: true }) });
     if (ear.error) this.g.record.fault('talk ear', ear.error);
     if (text.length < 2) {
       this.state = 'idle';

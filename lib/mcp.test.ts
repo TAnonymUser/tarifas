@@ -110,7 +110,7 @@ test('whatever the panel does a tool does as well, and nobody can add to one wit
   }
 });
 test('whatever a page of the panel reads a tool reads as well', () => {
-  const other: Record<string, string> = { 'figures.places': 'results.results', 'box.crews': 'front.machines', 'city.headcount': 'city.count', 'city.maps': 'city.built', 'city.state': 'city.everywhere', 'stats.daily': 'stats.stats', 'stats.answered': 'stats.stats', 'log.everything': 'log.shifts', 'find.found': 'find.bare', 'updates.html': 'updates.everyUpdate', 'terms.shelter': 'terms.sheltered', 'packs.tried': 'packs.allPacks' }; // the same, had in another way
+  const other: Record<string, string> = { 'figures.places': 'results.results', 'box.crews': 'front.machines', 'city.headcount': 'city.count', 'city.maps': 'city.built', 'city.state': 'city.everywhere', 'stats.daily': 'stats.stats', 'stats.answered': 'stats.stats', 'log.everything': 'log.shifts', 'find.found': 'find.bare', 'updates.html': 'updates.everyUpdate', 'terms.shelter': 'terms.sheltered', 'terms.brief': 'terms.until', 'packs.tried': 'packs.allPacks', 'codes.everyCode': 'codes.codesOn' }; // the same, had in another way
   const from = (file: string, where: RegExp) => [...readFileSync(file, 'utf8').matchAll(where)].flatMap(([, names, lib]) => names.split(',').map((n) => n.trim().split(' as ')[0]).filter((n) => /^[a-z]/.test(n) && !n.startsWith('type ')).map((n) => `${lib}.${n}`));
   const has = from('lib/mcp.ts', /^import \{(.+)\} from '\.\/([\w/]+)'/gm), pages = globSync('app/admin/**/*.{ts,tsx}').filter((f) => !/admin\/(actions|login|connect|tape|ear\/)/.test(f)); // no tool plays how drivers sounded, on purpose. ear shows nothing: it only gives a line of the page its pass to the city
   const lacks = pages.flatMap((f) => from(f, /^import \{(.+)\} from '@\/lib\/([\w/]+)'/gm).filter((n) => !/^(admin|cities)\.|^city\.cityOf$/.test(n) && !has.includes(other[n] || n)).map((n) => `${n} of ${f}`));
@@ -200,7 +200,7 @@ test('the pages that only show something', async () => {
   assert.deepEqual([second.history_of_thessaloniki.rows, second.cities.thessaloniki, /^\d{4}-\d\d-\d\d \d\d:\d\d:\d\d$/.test(second.measured)], [[], { is_the_front: null, now: null, last_15_minutes: null }, true]);
   assert.deepEqual([box.elevenlabs_credits, box.look_at?.some((w: string) => /ElevenLabs/.test(w)) ?? false], [{}, false]);
   await (await db()).insert(s.settings).values({ key: 'credits', value: { at: Date.now(), used: 1000, of: 1000, more: 0, until: Date.now() + 1e8 } });
-  assert.deepEqual([(await good('get_server')).elevenlabs_credits.left, (await good('get_city')).server.look_at.some((w: string) => /^ElevenLabs has no credits left/.test(w))], [0, true]);
+  assert.deepEqual([(await good('get_server')).elevenlabs_credits.left, (await good('get_city')).server.look_at.some((w: string) => /^the plan at ElevenLabs has no credits left/.test(w))], [0, true]);
   const q = await good('list_questions', { search: 'ΦΩΤΑ', listen: true });
   assert.deepEqual([q.of, q.questions[0].id, q.questions[0].answered, q.in_all.on], [1, 'lights', 3, 1]);
   const news = await good('get_news');
@@ -219,7 +219,7 @@ test('the first page and what the new pages show: today beside yesterday, what h
   assert.deepEqual([t.today_so_far, t.yesterday_until_the_same_time.players, sum(t.first_shift_of_the_day_by_hour.today), t.first_shift_of_the_day_by_hour.yesterday.length], [{ players: 1, new_players: 1, hours: 0, paid_rides: 3, payments: 1, euros: 3, spoke_on_the_wireless: 1 }, 0, 1, 24]); // the shifts began seconds ago: of each only what fits until now
   assert.deepEqual([t.cities[0].city, t.cities[0].driving_for_nothing, t.cities[0].waiting, t.cities[0].players_today, t.players_today], ['athens', 1, 2, 1, 1]);
   assert.deepEqual(t.now_and_yesterday_at_this_minute, { driving: [1, null], waiting: [2, null] }); // nobody noted anything yesterday
-  assert.ok(t.look_at.some((h: Got) => h.what === 'voice_credits' && /^ElevenLabs has no credits left/.test(h.says[0])) && t.look_at.some((h: Got) => h.what === 'machine' && h.where === 'front' && h.copy === -1), JSON.stringify(t.look_at)); // the test before left them empty, and nothing was ever copied
+  assert.ok(t.look_at.some((h: Got) => h.what === 'voice_credits' && /^the plan at ElevenLabs has no credits left/.test(h.says[0])) && t.look_at.some((h: Got) => h.what === 'machine' && h.where === 'front' && h.copy === -1), JSON.stringify(t.look_at)); // the test before left them empty, and nothing was ever copied
   const { list } = t.what_happened, paid = list.find((i: Got) => i.what === 'payment'), told = list.find((i: Got) => i.what === 'story');
   assert.deepEqual([paid.euros, paid.pass, paid.driver, paid.minutes_played_before, told.ride, told.title, told.driver, list.every((i: Got, n: number) => !n || i.at <= list[n - 1].at)], [3, 'older', '00000000', 30, ride(3), 'Τα φώτα', '00000000', true]);
   assert.deepEqual([(await good('get_today', { hours: 1, page: 1 })).what_happened.list, list.filter((i: Got) => i.what === 'story').length], [[], 1]); // only the one with nearly full marks
@@ -379,6 +379,10 @@ test('the city', async () => {
   assert.equal((await good('change_settings', { city: 'patra', own_door: true })).now.own_door, true);
   assert.deepEqual([(await settled()).direct, (await good('get_city')).settings.own_door, (await good('get_city', { city: 'patra' })).settings.own_door], [['patra'], undefined, true]);
   assert.equal((await good('change_settings', { city: 'patra', own_door: false })).now.own_door, undefined);
+  // the newer code of the traffic, for one city
+  assert.equal((await good('change_settings', { city: 'larissa', quick_traffic: true })).now.quick_traffic, true);
+  assert.deepEqual([(await settled()).quick, (await good('get_city')).settings.quick_traffic, (await good('get_city', { city: 'larissa' })).settings.quick_traffic], [['larissa'], undefined, true]);
+  assert.equal((await good('change_settings', { city: 'larissa', quick_traffic: false })).now.quick_traffic, undefined);
   await (await db()).insert(s.webs).values({ at: new Date(), copy: 'aaa', commit: 'abc1234', busy: 0.25, used: 0.4, mb: 300, routes: { '/play/beat': [10, 1, 0, 500, 200, 0] } });
   const site = await good('get_website');
   assert.deepEqual([site.copies[0].commit, site.copies[0].at_work_percent, site.processors_of_the_front.website, site.routes.rows], ['abc1234', 25, 0.4, [['/play/beat', 10, 1, 0, 50, 200, 0]]]);
@@ -407,8 +411,14 @@ test('the city', async () => {
   await bad('change_settings', {}, /καμία αλλαγή/);
   await bad('change_settings', { licences: 0 }, /nvalid|mall/);
   const days = async (list: 'quiet' | 'banned') => Object.entries((await settled())[list]).map(([id, t]) => [id, Math.min(366, Math.round((t - Date.now()) / 86400e3))]);
+  const hours = async () => Math.round(((await settled()).quiet[ME] - Date.now()) / 3600e3);
   await good('silence_driver', { driver: '00000000' });
-  assert.deepEqual(await days('quiet'), [[ME, 1]]);
+  assert.equal(await hours(), 1, 'an hour, if nobody says for how long');
+  await good('silence_driver', { driver: '00000000', for: '3 hours' });
+  assert.equal(await hours(), 3);
+  await good('silence_driver', { driver: '00000000', to_protect: true });
+  assert.equal(await hours(), 24, 'a child is off for a day');
+  await bad('ban_player', { driver: '00000000', for: 'hour' }, /nvalid/); // only the radio has such short ones
   await good('silence_driver', { driver: '00000000', for: 'week' }), await good('ban_player', { driver: '00000000', for: 'ever' });
   await seen(ME, '1.2.3.4'), await seen('00000001-0000-4000-8000-000000000001', '1.2.3.4');
   const p = await good('get_player', { driver: '00000000' }), { drivers, kept_out } = await good('get_city');
