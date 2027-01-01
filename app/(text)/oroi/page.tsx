@@ -14,7 +14,7 @@ import { MAIL } from '@/lib/site';
 import { shared } from '@/app/shared';
 import * as FINE from '@/src/game/fine.js';
 import { lasts, says } from '@/src/game/lasts.js';
-import { CHANGED, Us } from '../us';
+import { CHANGED, MOVED, Us } from '../us';
 
 export const metadata: Metadata = shared('Όροι – Ταρίφας', 'Οι όροι του παιχνιδιού: τι επιτρέπεται, τι παίρνετε με το πάσο και πότε παίρνετε πίσω τα χρήματά σας.', '/oroi');
 
@@ -92,6 +92,7 @@ export default async function Page() {
       <p>Αν αλλάξουμε τους όρους, αλλάζει η ημερομηνία εδώ κάτω. {shop && 'Το πάσο που έχετε ήδη πληρώσει μένει όπως το αγοράσατε. '}Ισχύει το ελληνικό δίκαιο. Αν διαφωνούμε, γράψτε μας πρώτα. Μπορείτε να πάτε και στον <a href="https://www.synigoroskatanaloti.gr" rel="noreferrer">Συνήγορο του Καταναλωτή</a> ή στα δικαστήρια.</p>
       <h2>Ποιος φτιάχνει το παιχνίδι</h2>
       <Us />
+      <p>Είναι εταιρεία με έδρα τις ΗΠΑ και έχει το παιχνίδι από τις {MOVED}. {shop && 'Όσα πάσα αγοράσατε νωρίτερα ισχύουν όπως τα αγοράσατε, και επιστροφή χρημάτων ζητάτε με τον ίδιο τρόπο.'}</p>
       <p className="small">Τελευταία αλλαγή: {CHANGED}</p>
     </main>
   );
