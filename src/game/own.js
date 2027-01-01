@@ -13,6 +13,7 @@ const send = async (data) => {
 const NO = { ...WHY, rank: 'Οι κούρσες σας δεν έχουν φτάσει ακόμη όλες σε εμάς. Δοκιμάστε ξανά μετά την επόμενη.', none: WHY.late };
 NO.money = NO.rank;
 
+/** told: the garage says that whatever they put there stands on /pinakides (ui/garage.js, `owned`). A page from before that did not say so does not send it. */
 export class Own {
   /** ask: how our server is asked. */
   constructor(ask = send) {
@@ -48,13 +49,13 @@ export class Own {
   /** With these figures on its plate and this name on its doors. Returns why it did not work, or null. */
   buy(fares, digits, text) {
     if (this.far(fares) || fares.money < PRICE) return Promise.resolve(NO.late);
-    return this.#asks({ buy: true, digits, text }, (is) => is.new && fares.spend(PRICE, `Δικό σας ταξί: −${PRICE} €`));
+    return this.#asks({ buy: true, digits, text, told: true }, (is) => is.new && fares.spend(PRICE, `Δικό σας ταξί: −${PRICE} €`));
   }
   /** Other figures for the plate of one that they have: once, if it came by chance. */
-  pick(digits) { return this.#asks({ digits }); }
+  pick(digits) { return this.#asks({ digits, told: true }); }
   write(text) {
     const is = lettering(text);
-    return is === null ? Promise.resolve(NO.signs) : this.#asks({ text: is });
+    return is === null ? Promise.resolve(NO.signs) : this.#asks({ text: is, told: true });
   }
 }
 /** Why these figures cannot stand on a plate, or ''. */

@@ -106,6 +106,7 @@ const LOOKS = `
 }
 .garage .own h3 { margin: 0 0 8px; font-size: 21px; font-weight: 900; }
 .garage .own p { margin: 0; font-size: 14.5px; line-height: 1.4; font-weight: 500; text-wrap: pretty; }
+.garage .own a { margin: 0; color: inherit; }
 .garage .own .number b { display: inline-block; margin-bottom: 8px; padding: 3px 12px; background: #ffc400; color: #111; border-left: 12px solid #1b4fb5; font-size: 24px; font-weight: 800; letter-spacing: .04em; }
 .garage .own .saved { display: block; position: relative; height: 8px; margin-top: 12px; background: rgba(243,238,224,.18); }
 .garage .own .saved::before { content: ''; position: absolute; inset: 0; background: var(--cab); transform: scaleX(var(--share)); transform-origin: left; }
@@ -314,12 +315,17 @@ export class GaragePage {
     this.fresh = () => bench.decor.forEach(([, , on], i) => ((all[i].tells.textContent = on ? 'Στο ταξί' : 'Στο συρτάρι'), all[i].b.setAttribute('aria-pressed', String(on))));
     return [list];
   }
+  /** They read it before anything of theirs stands there. */
+  lists(text) {
+    const p = make('p', '', text);
+    return p.append(make('a', '', 'Μόνιμες πινακίδες', { href: '/pinakides', target: '_blank' }), make('span', '', '.')), p;
+  }
   /** A cab of their own. Everybody can write on the door and see it, whoever has one can have it stay there. */
   owned() {
     const { bench } = this, { deed } = bench.own, box = make('div', 'own'), field = make('input', '', '', { id: 'garage-door', maxlength: LONG, autocomplete: 'off', spellcheck: 'false', enterkeyhint: 'done' }), label = make('label', '', deed ? 'Τι θα γράφει η πόρτα' : 'Όνομα ή παρατσούκλι', { for: 'garage-door' });
     box.append(make('h3', '', deed ? 'Το ταξί σας' : 'Το δικό σας ταξί'));
-    if (deed) { const p = make('p', 'number'); p.append(make('b', '', deed.plate)), box.append(p, make('p', '', deed.pick ? 'Δική σας για πάντα. Τα ψηφία της μπορείτε να τα διαλέξετε μία φορά.' : 'Η πινακίδα είναι δική σας για πάντα, σε κάθε βάρδια και σε κάθε πόλη.')); }
-    else { const i = make('i', 'saved', '', { 'aria-hidden': 'true' }); box.append(make('p', '', 'Με πινακίδα που μένει για πάντα δική σας, και το όνομα ή το παρατσούκλι σας στην πόρτα.'), i), i.style.setProperty('--share', Math.min(1, bench.fares.money / PRICE).toFixed(3)); }
+    if (deed) { const p = make('p', 'number'); p.append(make('b', '', deed.plate)), box.append(p, this.lists(deed.pick ? 'Διαλέγετε τα ψηφία της μία φορά. Ό,τι βάλετε μπαίνει και στις ' : 'Δική σας για πάντα, σε κάθε πόλη. Ό,τι γράφει η πόρτα μπαίνει και στις ')); }
+    else { const i = make('i', 'saved', '', { 'aria-hidden': 'true' }); box.append(this.lists('Με πινακίδα για πάντα δική σας, και το όνομα ή το παρατσούκλι σας στην πόρτα. Μπαίνουν και στις '), i), i.style.setProperty('--share', Math.min(1, bench.fares.money / PRICE).toFixed(3)); }
     const types = (field, what, does) => {
       field.value = bench[what];
       field.oninput = () => ((bench[what] = field.value), (bench.no = ''), this.tell(), this.shows());
