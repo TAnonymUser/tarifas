@@ -73,3 +73,13 @@ test('sound that has run dry is gathered before it goes on, and what keeps up is
   assert.equal(heard.at(-1), f, 'the end is never lost');
   v.close();
 });
+test('for a page that gathers by itself nothing is held back', async () => {
+  const s = service(), v = patient(s.open, s.count, undefined, false), heard: string[] = [];
+  v.onaudio = (x) => heard.push(x);
+  v.need();
+  s.made[0].v.onaudio!('a');
+  await wait(100);
+  s.made[0].v.onaudio!('b');
+  assert.deepEqual(heard, ['a', 'b']);
+  v.close();
+});
