@@ -44,9 +44,10 @@ function show(pad, note, { some, stick, named }) {
   const anew = el('button', 'home', 'Όλα όπως ήταν');
   anew.onclick = () => (ask(null), pad.forget(!!some), tell(), (says.textContent = 'Όλα είναι όπως στην αρχή.'));
   tell();
-  let next;
+  let next, held = pad.index;
   const look = () => {
     next = requestAnimationFrame(look);
+    if (pad.index !== held) (held = pad.index), tell(); // they have only now touched it
     const on = pad.pressed;
     for (const k in all) all[k].style.setProperty('--down', on[k] > LEAST ? on[k] : 0), all[k].classList.toggle('on', on[k] > LEAST);
   };
