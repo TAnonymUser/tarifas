@@ -319,6 +319,18 @@ export const settings = pgTable('settings', {
   updatedAt: now('updated_at'),
 });
 
+/** What the big sums of the panel came to, so that its pages open at once (lib/counts.ts). Only sums: nothing in here is about one player. */
+export const counts = pgTable('counts', {
+  key: text().notNull(), // which sum, and of what: ["talk",14]
+  version: text().notNull(), // the commit that has counted it: another one may want other things in it
+  value: jsonb().$type<object>(), // null: it is being counted for the first time
+  at: timestamp({ withTimezone: true }), // from when it is
+  took: real().notNull().default(0), // seconds
+  asked: now('asked'), // when somebody last looked at it, to ten minutes
+  begun: now('begun'), // when it was last begun, whatever came of it
+  busy: boolean().notNull().default(false), // and somebody is at it
+}, (t) => [primaryKey({ columns: [t.key, t.version] })]);
+
 /** Everybody who was told how long the queue would take, and then got in: how long it took. See server/eta.ts. */
 export const waits = pgTable('waits', {
   id: uuid().primaryKey().defaultRandom(),

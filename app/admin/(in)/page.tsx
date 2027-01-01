@@ -22,7 +22,7 @@ import { Change, Key, Sofar } from './charts';
 import { CROWD, Crowd, NAMES } from './crowd';
 import { Fresh } from './fresh';
 import { Head } from './head';
-import { earned, soon } from './kept';
+import { asOf, earned, soon } from './kept';
 import { Who } from './player';
 import { CLOCK, MODE, at, cents, euro, n1 } from './say';
 import { KIND, PASSES, ago, long } from './words';
@@ -84,7 +84,7 @@ export default async function Page({ searchParams }: PageProps<'/admin'>) {
   const [today, cash, feed, things, { b, front, cities: crew }, credits, { now: prices }, sets, ...crowds] = await Promise.all([soon(), earned(14), latest(run, ids, 24), heed(all), machines(), left(), onSale(), Promise.all(ids.map((id) => settled(id))), ...ids.map((id) => history(1, id))]);
   const hot = crew.filter((c) => !c.one && c.last.cpu !== null).sort((a, b) => b.last.cpu! - a.last.cpu!)[0]; // the city whose machine has the most to do
   const { radio } = sets[0], held = sets.flatMap((s, i) => (radio && s.speak !== 'open' ? [`${SIGNS[ids[i]].is}: ${MODE[s.speak].toLowerCase()}`] : [])); // where not everybody may speak on the wireless
-  const now = Date.now(), { now: is, then: was, minute: then } = today, [before, day] = cash.list.slice(-2), drive = (t: (typeof all.list)[number]) => (t.now ? t.now.free + t.now.paid : 0), sum = (of: (t: (typeof all.list)[number]) => number) => all.list.reduce((n, t) => n + of(t), 0);
+  const now = Date.now(), counted = asOf(today), { now: is, then: was, minute: then } = today, [before, day] = cash.list.slice(-2), drive = (t: (typeof all.list)[number]) => (t.now ? t.now.free + t.now.paid : 0), sum = (of: (t: (typeof all.list)[number]) => number) => all.list.reduce((n, t) => n + of(t), 0);
   const limit = (t: (typeof all.list)[number]) => (t.now && t.doors === 'all' ? t.now.licences : 0); // how many may drive there in all, 0 where only a pass counts
   const driving = sum(drive), waiting = sum((t) => t.now?.waiting || 0), queued = all.list.filter((t) => t.now && t.now.waiting > 0).sort((a, b) => b.now!.waiting - a.now!.waiting), v = voice(credits, now), sold = feed.find((i) => i.what === 'buy'), ill = things.some((h) => h.what === 'machine' || h.what === 'city');
   const shown = feed.filter((i) => !chip[2].length || chip[2].includes(i.what)).slice(0, SHOWN);
@@ -105,10 +105,10 @@ export default async function Page({ searchParams }: PageProps<'/admin'>) {
         {things.length ? <section className="heed" aria-label="Τι θέλει προσοχή"><ul>{things.map((h, i) => <Heeded key={i} h={h} now={now} />)}</ul></section> : <section className="heed calm">Τίποτα δεν θέλει προσοχή αυτή τη στιγμή.</section>}
         <div className="c8 stack">
           <section>
-            <header><h2>Σήμερα ως τώρα</h2><span className="soft">δίπλα στο χθες, ως την ίδια ώρα</span></header>
-            <p className="lead"><b className="big">{n1(is.players)} {is.players === 1 ? 'παίκτης' : 'παίκτες'}</b><Change now={is.players} was={was.players} /><span className="soft small">χθες ως τις {clock(now)} ήταν {n1(was.players)}</span></p>
+            <header><h2>Σήμερα ως τώρα</h2><span className="soft">ως τις {clock(counted)}, δίπλα στο χθες ως την ίδια ώρα</span></header>
+            <p className="lead"><b className="big">{n1(is.players)} {is.players === 1 ? 'παίκτης' : 'παίκτες'}</b><Change now={is.players} was={was.players} /><span className="soft small">χθες ως τις {clock(counted)} ήταν {n1(was.players)}</span></p>
             <Key of={[['Σήμερα', 'var(--data)', 'line'], ['Χθες', 'var(--pale)', 'line']]} />
-            <Sofar at={today.at} came={today.came} now={is.players} then={was.players} hour={clock(now)} />
+            <Sofar at={today.at} came={today.came} now={is.players} then={was.players} hour={clock(counted)} />
           </section>
           <div className="tiles t3">
             <Tile name="Ώρες παιχνιδιού" now={Math.round(is.hours)} was={Math.round(was.hours)} to="/admin/players" />
