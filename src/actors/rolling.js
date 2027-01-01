@@ -7,12 +7,13 @@ const FILE = new URL('./rolling.mp3', import.meta.url);
 export const PIECES = { roll: [0.3, 6.7], hum: [7.3, 14.3] };
 const REACH = 95; // metres: further away nothing of it gets through the traffic
 const STEP = 0.1; // seconds from one look to the next
+const LOUD = 0.45; // one that goes by at four metres is just under what the cab itself makes at 40 km/h. At twice that it was louder than the horn of another cab at eight
 
 const clamp = (v) => Math.min(1, Math.max(0, v));
 /** How loud each piece is, how fast the rolling is played, and up to which frequency it is heard. v: metres a second, far: metres away. */
 export function mix(v, far) {
   const near = far < REACH ? (1 - far / REACH) / (1 + (far / 14) ** 1.4) : 0, going = clamp(v / 11);
-  return { roll: 0.9 * near * going ** 0.8, hum: 0.3 * near * (1 - 0.7 * going), rate: 0.78 + 0.34 * going, high: 9000 / (1 + Math.min(far, REACH) / 18) };
+  return { roll: LOUD * near * going ** 0.8, hum: (LOUD / 3) * near * (1 - 0.7 * going), rate: 0.78 + 0.34 * going, high: 9000 / (1 + Math.min(far, REACH) / 18) };
 }
 
 let file, clip; // for all trams
