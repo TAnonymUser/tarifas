@@ -50,7 +50,7 @@ import { hear, keyFor, moved } from './ui/keys.js';
 import { leaving } from './going.js';
 import { Hud, PaperMap } from './ui/hud.js';
 import { Door } from './ui/door.js';
-import { APPLE, BELOW, choose, chosen, CONSOLE, earn, FEW, FILMS, found, goesOn, half, HANDS, holds, LEAN, LEVEL, LEVELS, LIGHT, lower, meant, noFilm, PROVED, REAL_CARS, restart, restarted, shed, SMALL, spent, TRIAL, WHY, without, yields } from './level.js';
+import { APPLE, BELOW, choose, chosen, CONSOLE, earn, EDGES, FEW, FILMS, found, goesOn, half, HANDS, holds, LEAN, LEVEL, LEVELS, LIGHT, lower, meant, noFilm, PROVED, REAL_CARS, restart, restarted, shed, SMALL, spent, TRIAL, WHY, without, yields } from './level.js';
 import { joined } from './cab/joined.js';
 import { lighter } from './world/lean.js';
 import { TOUCH, Touch, hold } from './ui/touch.js';
@@ -242,7 +242,7 @@ let card;
   const gl = renderer.getContext(), more = gl.getExtension('WEBGL_debug_renderer_info');
   card = String(gl.getParameter(more ? more.UNMASKED_RENDERER_WEBGL : gl.RENDERER)).slice(0, 90);
   hud.graphics.card = card;
-  record.note('picture', { level: LEVEL, ...(TRIAL && { trial: true }), ...(chosen && { chosen: true }), ...(few && { few: true }), ...(without.length && { without: without.join() }), card });
+  record.note('picture', { level: LEVEL, ...(TRIAL && { trial: true }), ...(chosen && { chosen: true }), ...(few && { few: true }), ...(LIGHT && !APPLE && { edges: EDGES }), ...(without.length && { without: without.join() }), card });
   // Windows draws in place of the card, at less than two pictures a second: better to say what to switch on than to let them load all of it for that
   if (/Basic Render/.test(card)) await stuck('flat', 'picture', new Error('drawn without a graphics card'));
   // The browser of an Xbox says that it is Edge on Windows, and only the card gives it away. It closes a page that takes more memory than it allows, a few seconds after the start, each time again and with the fewest things as well (1 Jan 2027). Whoever asks for a level by name may still try
