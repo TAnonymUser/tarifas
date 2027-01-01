@@ -7,7 +7,9 @@
 // No marks of the city's transport either: not its roundel, its map, its typeface, nor what its loudspeakers say. A river, a queue, the weather, a biscuit and a lost umbrella belong to everybody.
 
 /** Who speaks English: how many of all, and in which voice (lib/talk/voices.ts) whoever would have the Greek one. */
-const english = { share: 0.8, cast: { anna: 'sloane', chrysa: 'harriet', stavros: 'reece', miltiadis: 'grant' } };
+const english = { share: 0.8, cast: { anna: 'sloane', chrysa: 'sloane', stavros: 'reece', miltiadis: 'reece' } };
+/** harriet and grant are chosen, but not recorded: each voice more is some 20,000 letters. Put into `cast`, they bring those of `people` along who speak with them. */
+const heard = (p) => /[α-ω]/i.test(p.name) || Object.values(english.cast).includes(p.is);
 
 /** Lines that all cities share, as everybody says them here (src/game/local.js). */
 const swap = {
@@ -207,5 +209,4 @@ const more = { openers: [], openersEn: [], talks: [], tourist: [] };
 /** What people on the pavement answer to the open palm, which they take for a wave (src/street/greets.js). */
 const greets = ['Hello!', 'Hiya!', 'All right, mate?', 'Oh, hello there!', 'Lovely to see you!', 'Cheers!', 'Bless you!', 'High five!'];
 
-/** draft: while it stands here the server records nothing of this by itself (lib/prompts.ts). Otherwise the first release with London would spend some 84,000 letters, and slow down the voices of those who drive. Out with it once the English voices are made. */
-export default { draft: true, english, finds, greets, swap, dialect, prompt, people, dealers, openers, openersEn, talks, tourist, more, hers, remarks, ranks, shouts, wares, admired, causes, snack, police, walls, shops, posters, radio, places, sights, towns };
+export default { english, finds, greets, swap, dialect, prompt, people: people.filter(heard), dealers, openers, openersEn, talks, tourist, more, hers, remarks, ranks, shouts, wares, admired, causes, snack, police, walls, shops, posters, radio, places, sights, towns };
