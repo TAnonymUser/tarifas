@@ -26,7 +26,7 @@ import { GIFTS, HOLDERS, LEAST, MODES, MONTHS, SECONDS, THIRDS, DAILY as MOST_RE
 import { unpark as giveBack } from '@/lib/rams';
 import { GUARDS } from '@/lib/shield';
 import { tries as tryStory } from '@/lib/story';
-import { type Term, isTerm, until } from '@/lib/terms';
+import { type Term, brief, isTerm, until } from '@/lib/terms';
 import { hold as holdStretch, release as letGo } from '@/lib/tapes';
 import { correct } from '@/lib/thanks';
 import { dropUpdate as eraseUpdate, pinUpdate as holdUpdate, saveUpdate as keepUpdate } from '@/lib/updates';
@@ -171,7 +171,7 @@ export async function silence(id: string, term: Term | null, protect = false): P
 }
 export async function ban(id: string, term: Term | null): Promise<Told> {
   await requireAdmin();
-  if (!player(id) || !(term === null || isTerm(term))) return { error: GONE };
+  if (!player(id) || !(term === null || (isTerm(term) && !brief(term)))) return { error: GONE };
   return await keepOut(id, term ? until(term) : 0), null;
 }
 /** What they had before a new game is theirs again. */
@@ -500,6 +500,7 @@ export async function savePack(_: Told, f: FormData): Promise<Told> {
     id: text(f, 'id', 20) || undefined, ...(has('name') && { name: text(f, 'name', 60) }), ...(has('link') && { link: text(f, 'link', 300) }), ...(has('small') && { small: text(f, 'small', 90) }), ...(has('starts') && { starts: text(f, 'starts', 20) }), ...(has('ends') && { ends: text(f, 'ends', 20) }),
     ...(has('share') && { share: share ? +share : null }), ...(has('adults') && { adults: text(f, 'adults') === 'on' }), ...(has('on') && { on: text(f, 'on') === 'on' }), ...(has('shared') && { shared: text(f, 'shared') === 'on' }),
   }))!;
+  revalidatePath('/admin/radio');
   revalidatePath('/admin/packs');
   return ok ? { ok } : { error };
 }
@@ -508,6 +509,7 @@ export async function packUp(_: Told, f: FormData): Promise<Told> {
   await requireAdmin();
   const what = text(f, 'what', 10);
   const told = what === 'poster' || what === 'radio' || what === 'guest' ? await fillPack(what, text(f, 'id', 40), text(f, 'pack', 20) || null) : { error: GONE };
+  revalidatePath('/admin/radio');
   revalidatePath('/admin/packs');
   return told;
 }
@@ -519,5 +521,6 @@ export async function renewPack(f: FormData) {
 export async function dropPack(f: FormData) {
   await requireAdmin();
   await erasePack(text(f, 'id', 20));
+  revalidatePath('/admin/radio');
   revalidatePath('/admin/packs');
 }

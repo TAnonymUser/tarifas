@@ -3,13 +3,14 @@ import { TUNES } from '../cab/drive.js';
 import { bought, called, DECOR, HORNS, NAMES, PRICES, RIGGED } from '../game/bought.js';
 import { carOf, CHOICE, FITS, fitOf, GIFT, SHOWN } from '../game/cars.js';
 import { DEAR } from '../game/check.js';
+import { CALLED, cost, SIDES, WHAT } from '../game/dents.js';
 
 /** What is for every cab of theirs, and no matter of looks: it stays in bought.js, where the passengers and the sellers in the street put it too. So whoever has something from them has it here. All of it: [id, name, price, what it is good for]. */
 export const GOODS = {
   works: { name: 'Συνεργείο', all: [['brakes', 'Φρένα', PRICES.brakes, 'Σταματάτε σε λιγότερα μέτρα.'], ['tyres', 'Λάστιχα βροχής', PRICES.tyres, 'Στη βροχή γλιστράτε λιγότερο.'], ['gps', 'GPS', PRICES.gps, 'Σας δείχνει τον δρόμο, με πελάτη και χωρίς.'], ['meter', NAMES.meter, PRICES.meter, `Γράφει ${Math.round((RIGGED - 1) * 100)}% παραπάνω. Αν το δουν σε μπλόκο, πρόστιμο ως ${DEAR} €.`]] },
   horn: { name: 'Κόρνα', all: Object.entries(HORNS).map(([id, name]) => [id, name, PRICES[id] || 0, 'Την ακούνε και οι άλλοι γύρω σας.']) },
 };
-export const TABS = [...(CHOICE ? [['car', 'Ταξί']] : []), ['works', GOODS.works.name], ...Object.entries(FITS).filter(([, { later }]) => !later).map(([kind, { name }]) => [kind, name]), ['horn', GOODS.horn.name], ['decor', 'Στολίδια']]; // the last one only for whoever has any
+export const TABS = [...(CHOICE ? [['car', 'Ταξί']] : []), ['works', GOODS.works.name], ['panel', 'Φανοποιός'], ...Object.entries(FITS).filter(([, { later }]) => !later).map(([kind, { name }]) => [kind, name]), ['horn', GOODS.horn.name], ['decor', 'Στολίδια']]; // the last one only for whoever has any
 
 const tuneOf = (car) => car.tune ?? TUNES.fine; // as in cab/better.js
 const BARS = [['Τράβηγμα', (c) => tuneOf(c).pull], ['Φρένα', (c) => tuneOf(c).brake], ['Κράτημα', (c) => tuneOf(c).grip], ['Οικονομία', (c) => -c.thirst]];
@@ -36,6 +37,11 @@ export class Bench {
   /** The things of this side of the page, if they are of GOODS. */
   get wares() { return GOODS[this.tab]?.all; }
   hasWare(id) { return !id || this.goods.has.has(id); }
+  /** What the panel beater can do for the cab on the stage: [side or 'all', its name, how bad it is, price], or nothing. */
+  get panels() {
+    const all = this.garage.dents(this.theirs), hurt = SIDES.filter((_, i) => all[i]).map((side) => [side, CALLED[side], WHAT[all[SIDES.indexOf(side)]], cost(all, side)]);
+    return hurt.length > 1 ? [['all', 'Όλα', `${hurt.length} πλευρές`, cost(all)], ...hurt] : hurt;
+  }
   /** Whether one has to be inside to see what they are choosing. */
   get inside() { return this.tab === 'decor' || (!!this.kind && !FITS[this.kind].seen); }
   /** What they have from the street that only decorates the cab: [id, name, whether it is in there]. */
@@ -53,20 +59,22 @@ export class Bench {
     return this.kind && this.trial ? { ...look, on: { ...look.on, [this.kind]: this.trial } } : look;
   }
   get worn() { return this.garage.look(this.theirs).on[this.kind]; }
-  open(tab) { (this.tab = tab), (this.trial = tab === 'horn' ? this.goods.horn : null); }
+  open(tab) { (this.tab = tab), (this.trial = tab === 'horn' ? this.goods.horn : tab === 'panel' ? this.panels[0]?.[0] ?? null : null); }
   /** The cars on both sides of the one that is shown. */
   get beside() { return [1, -1].map((by) => SHOWN.at((SHOWN.findIndex((c) => c.id === this.shown) + by) % SHOWN.length).id); }
   /** The next one to the right, or to the left: a car, or a thing of this kind. Returns what there is to say about it. */
   step(by) {
     const turn = (all, now) => all[(all.indexOf(now) + by + all.length) % all.length];
     if (this.tab === 'car') return (this.shown = turn(SHOWN.map((c) => c.id), this.shown));
+    if (this.tab === 'panel') { const ids = this.panels.map(([id]) => id); return ids.length ? this.pick(this.trial === null ? ids[0] : turn(ids, this.trial)) : null; }
     if (this.wares) { const ids = this.wares.map(([id]) => id); return this.pick(this.trial === null ? ids.at(by > 0 ? 0 : -1) : turn(ids, this.trial)); }
-    if (this.kind) return this.pick(turn(FITS[this.kind].all.map(([id]) => id), this.trial || this.worn));
+    if (this.kind) return this.pick(turn(this.garage.all(this.kind).map(([id]) => id), this.trial || this.worn));
   }
   /** Tries it on. What is theirs already stays on at once, unless somebody sits in the back. */
   pick(id) {
     const { kind, garage } = this;
     this.trial = id;
+    if (this.tab === 'panel') return null;
     if (this.wares) return this.tries(id);
     if (!garage.owns(kind, id) || this.busy() || id === this.worn) return kind === 'wheels' && id === 'gold' ? 'gold' : null;
     garage.put(this.theirs, kind, id);
@@ -81,7 +89,7 @@ export class Bench {
     return 'fit';
   }
   short(price) { return Math.max(0, Math.ceil(price - this.fares.money)); }
-  /** The one large button: { does, text, price, short, why }, or null where there is nothing to press. does: 'buy', 'take', 'fit', 'part' (one of GOODS), 'stow' (the rigged meter comes out, or goes back in, for nothing) or 'pass'. car: which one 'take' takes. why: what stands over it. */
+  /** The one large button: { does, text, price, short, why }, or null where there is nothing to press. does: 'buy', 'take', 'fit', 'part' (one of GOODS), 'mend' (the panel beater), 'stow' (the rigged meter comes out, or goes back in, for nothing) or 'pass'. car: which one 'take' takes. why: what stands over it. */
   get offer() {
     const { garage, tab, kind, shown, trial } = this, busy = this.busy() && 'Πρώτα η κούρσα: έχετε πελάτη στο ταξί.';
     const sold = (does, price) => { const short = this.short(price); return { does, price, short, text: `Αγορά, ${price} €`, off: !!busy || short > 0, why: busy || (short ? `Σας ${short === 1 ? 'λείπει' : 'λείπουν'} ${short} €.` : 'Πληρώνεται από τις κούρσες σας.') }; };
@@ -92,6 +100,12 @@ export class Bench {
       if (garage.has(shown, this.pass())) return { does: 'take', car: shown, text: 'Το θέλω', off: !!busy, why: busy || 'Δικό σας. Αλλάζετε όποτε θέλετε, δωρεάν.' };
       if (pass) return { does: 'pass', text: 'Δείτε το πάσο' };
       return sold('buy', price);
+    }
+    if (tab === 'panel') {
+      const [, , , price] = this.panels.find(([id]) => id === trial) || [];
+      if (price === undefined) return { why: 'Δεν έχει τίποτα για φτιάξιμο.' };
+      const is = sold('mend', price);
+      return { ...is, text: `Φτιάξτε το, ${price} €`, why: is.off ? is.why : 'Με βαθουλώματα οι πελάτες δίνουν λιγότερο τιπ.' };
     }
     if (tab === 'decor') return { why: busy || 'Βγαίνουν και ξαναμπαίνουν δωρεάν.' };
     if (this.wares) {
@@ -115,6 +129,10 @@ export class Bench {
     if (offer.does === 'take') return garage.take((this.shown = offer.car), this.pass()), this.note({ take: offer.car }), 'take';
     const { price } = offer;
     if (offer.does === 'buy') return this.pay(price, carOf(shown).name), garage.buy(shown, this.pass()), this.note({ buy: shown, euros: price }), 'buy';
+    if (offer.does === 'mend') {
+      this.pay(price, 'Φανοποιός'), garage.mend(this.theirs, trial), this.note({ panel: trial, euros: price });
+      return (this.trial = this.panels[0]?.[0] ?? null), 'mended';
+    }
     if (offer.does === 'part') {
       this.pay(price, NAMES[trial]), this.goods.add(trial), this.note({ part: trial, euros: price });
       return GOODS.works.all.some(([id]) => id === trial) ? trial : 'fit';
