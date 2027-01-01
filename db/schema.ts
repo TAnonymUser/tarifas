@@ -49,6 +49,7 @@ export const sessions = pgTable('sessions', {
   her: integer(), // of those, how many with a ταξιτζού at the wheel (src/game/driver.js). null: from before 29 Dec 2026, when nobody asked
   km: real().notNull().default(0),
   touch: boolean().notNull().default(false),
+  system: text(), // one of SYSTEMS in lib/systems.ts. null: they have switched the notes off, or from before 1 Jan 2027
   quality: text(), // of the picture when the shift began, one of LEVELS in src/level.js
   thinned: jsonb().$type<Partial<Record<string, number>>>(), // of the seconds above, those with less in the picture than that, because it was too slow: how many on which level
   frameMs: real('frame_ms'),
