@@ -66,7 +66,7 @@ export async function start(player: string | null, { fresh: _, ...s }: z.infer<t
 export async function beat(player: string, b: z.infer<typeof Beat>) {
   const less = Object.entries(b.thinned || {}).filter(([, secs]) => secs >= 0.5), old = sql`coalesce(${sessions.thinned}, '{}')`;
   await (await db()).update(sessions).set({
-    seenAt: sql`now()`, x: b.x, z: b.z, km: sql`${sessions.km} + ${b.km}`, ...(b.frameMs && { frameMs: b.frameMs }),
+    seenAt: sql`now()`, ...(Math.round(b.seconds) > 0 && { droveAt: sql`now()` }), x: b.x, z: b.z, km: sql`${sessions.km} + ${b.km}`, ...(b.frameMs && { frameMs: b.frameMs }),
     seconds: sql`least(${sessions.seconds} + ${Math.round(b.seconds)}, extract(epoch from now() - ${sessions.startedAt})::int + 5)`,
     ...(b.her !== undefined && { her: sql`coalesce(${sessions.her}, 0) + ${Math.round(b.her)}` }),
     ...(less.length && { thinned: sql`${old} || jsonb_build_object(${sql.join(less.map(([level, secs]) => sql`${level}::text, coalesce((${sessions.thinned} ->> ${level}::text)::int, 0) + ${Math.round(secs)}::int`), sql`, `)})` }),
