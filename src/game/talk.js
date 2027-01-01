@@ -48,6 +48,8 @@ export const cut = (text, secs) => {
 const reading = (text) => 1.2 + text.length * 0.055; // seconds
 const mute = (text) => text.replace(/\[[a-z ]+\]\s*/gi, ''); // without how the voice is to say it
 let ready = Promise.resolve(); // the shift has been written down, see record.js
+/** How a live voice came, for the log, in milliseconds: how long it is, how long it took from its first piece to the last, how often it stopped in between because the next one was late, and for how long in all. */
+const pieces = (w) => w && [w.secs, w.last - w.from, w.holes, w.dry].map((v, i) => Math.round(i === 2 ? v : v * 1000));
 const post = (path, data, signal) => ready.then(() => fetch('talk/' + path, { method: 'POST', signal, headers: { 'content-type': 'application/json' }, body: JSON.stringify(data) }));
 const json = async (path, data) => {
   const r = await post(path, data), v = await r.json();
@@ -941,7 +943,7 @@ export class Talk {
       const from = Math.max(0, Math.ceil((R.talk.length - 40) / 20) * 20);
       const money = rhythm === 'alone' ? undefined : purse(this.f, R);
       const q = { city: CITY.id, session: this.g.record.session, ride: R.key, prompt: R.topic, who: R.p.voice, english: !!R.tourist, person: R.person, scene: this.ride(R), talk: R.talk.slice(from), asked: R.asked, rumour: R.rumour, map: rhythm === 'alone' ? '' : this.f.facts(R), rhythm, ...(this.f.refusal.on && { fresh: true }), ...(this.f.workshop.sells(R) && { sells: true }), ...(pair && { pair }), ...(R.host && { host: this.f.host.pass ? 'pass' : 'none' }), ...(money && { money }) };
-      const res = await post('turn', q, AbortSignal.any([my.signal, net.signal]));
+      const res = await post('turn', { ...q, gathers: true }, AbortSignal.any([my.signal, net.signal]));
       if (res.status === 429) return this.enough({ message: 'enough', ...(await res.json()) });
       if (!res.ok) throw new Error('talk ' + res.status);
       for await (const m of rows(res)) {
@@ -1021,7 +1023,7 @@ export class Talk {
       else this.note('p', mute(line));
       noted = true;
       log.unheard = sound.deaf;
-      if (voice?.done) voice.end(), await voice.done, (log.unheard ||= voice.lost && 'cut');
+      if (voice?.done) voice.end(), await voice.done, (log.unheard ||= voice.lost && 'cut'), (log.sound = pieces(voice.went));
       else {
         // no live voice: let the reaction finish, then show the words
         while (this.f.hush > 0 && !my.signal.aborted) await wait(100);
@@ -1077,7 +1079,7 @@ export class Talk {
       my.abort();
     }, lines.every((l) => sound.clips(l[i], R.p.voice).length) ? 2500 : 7000);
     try {
-      const res = await post('speak', { who: R.p.voice, english: !!R.tourist, text: lines.map((l) => l[i]).join(' ') }, my.signal);
+      const res = await post('speak', { who: R.p.voice, english: !!R.tourist, text: lines.map((l) => l[i]).join(' '), gathers: true }, my.signal);
       if (!res.ok) throw new Error('speak ' + res.status);
       for await (const m of rows(res)) {
         if (m.t === 'pcm') (voice ??= sound.stream(RATE, R.p.voice, captions, kept)).push(m.a);
