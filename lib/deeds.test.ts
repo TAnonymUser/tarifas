@@ -8,7 +8,7 @@ import type { Kind } from './talk/lettering';
 import { fresh } from './fresh';
 
 Object.assign(process.env, { LOCAL_DB: 'memory://', DATABASE_URL: '' });
-const s = await import('../db/schema'), { buy, deed, pick, plainly, wipe, write } = await import('./deeds'), { near } = await import('./owners'), { rows } = await import('./db'), { CITIES } = await import('../src/cities/all.js');
+const s = await import('../db/schema'), { buy, deed, pick, plainly, wipe, write } = await import('./deeds'), { listed, near } = await import('./owners'), { rows } = await import('./db'), { CITIES } = await import('../src/cities/all.js');
 const id = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
 /** Good rides, and what each of them brought. */
 const WHO = [[VETERAN, 50], [VETERAN - 1, 100], [VETERAN, 1], [VETERAN, 50], [VETERAN, 50], [VETERAN, 50]];
@@ -84,7 +84,12 @@ test('whoever has a plate that came by chance chooses its figures, once', async 
   assert.deepEqual(await pick(OTHER, FREE[3]), { deed: { plate: had.plate.slice(0, 4) + FREE[3], text: 'Εύα' } });
   assert.equal(await no(pick(OTHER, FREE[4])), 'picked');
 });
-test('whoever deletes all that we have of them has no plate any more', async () => {
-  await rows(sql`delete from players where id = ${MORE}`);
-  assert.equal(await deed(MORE), null);
+test('the page shows those who were told, without saying whose they are, and not those who have deleted everything', async () => {
+  const { forget } = await import('./play');
+  assert.deepEqual(await listed(), []);
+  await write(MORE, 'Σούλα Κ', fine, true), await write(RICH, 'Νίκη', fine), await pick(OTHER, FREE[4], true);
+  const [is, ...rest] = await listed();
+  assert.deepEqual([rest, Object.keys(is).sort(), is.text, is.city, is.at instanceof Date], [[], ['at', 'city', 'plate', 'text'], 'Σούλα Κ', 'athens', true]);
+  await wipe(MORE, true), assert.equal((await listed())[0].text, '');
+  await forget(MORE), assert.deepEqual([await listed(), await deed(MORE)], [[], null]);
 });

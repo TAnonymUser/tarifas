@@ -292,6 +292,7 @@ From the last rank on a driver can buy a cab of their own in the garage (`src/ga
 - **What stands on the doors** is written by the driver, up to 18 letters. Nobody can buy a cab without a name or nickname there, and it is checked before any money goes. A small Claude looks at it first (`lib/talk/lettering.ts`, Haiku); what it refuses the large one reads anew, because the small one is sometimes too strict. 88 and 1488 never get through. If nobody answers, the old text stays. Ten tries a day.
 - **An admin can take it off** on the card of a player (`wipe_door`). That driver can write nothing more until an admin lets them.
 - **Of children** (see above) the others see neither plate nor text (`lib/owners.ts`). Whoever has muted somebody does not see their text either.
+- **All of them stand on `/pinakides`** (`listed` in `lib/owners.ts`): plate, text, city and the day it was bought, and nothing that says whose it is. Not those of children, nor of those who have not been told in the garage yet (`deeds.listed`). Search engines are asked to keep away. Whoever deletes what we have of them is gone from there.
 - **It is painted** into one picture for the ten nearest of them (`src/actors/doors.js`), by the shader of whatever else is on a cab (`finery.js`). A page on a machine without real cars or plates shows an ordinary cab.
 - It goes along to another device (`lib/moves.ts`), stays after a new game, and does not go along with the code of a pass.
 
