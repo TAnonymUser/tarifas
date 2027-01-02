@@ -450,9 +450,9 @@ shaders();
 const smoke = (cabin.smoker = new Smoke(game)); // smoking: now and then the driver lights one, and on F
 await breathe();
 const cross = (cabin.crosser = new Cross(game, smoke.fingers));
-const freddo = (cabin.drinker = new Freddo(game, cross.fingers)); // now and then a sip, and on J
-const dial = (cabin.tuning = new Dial(game, cross.fingers)); // the hand on the radio
-const moutza = (game.moutza = new Moutza(game, smoke.fingers, cross.fingers)); // the open palm, on 5
+const freddo = (cabin.drinker = new Freddo(game, cross.inner)); // now and then a sip, and on J
+const dial = (cabin.tuning = new Dial(game, cross.inner)); // the hand on the radio
+const moutza = (game.moutza = new Moutza(game, smoke.fingers, cross.inner)); // the open palm, on 5
 const better = new Better(game, view); // the finer cab, for those with the pass
 const boards = new Inside(game, view, better), seated = boards.first(); // and the dashboard of the car they are in
 const drives = () => better.id || garage.now(better.due);
