@@ -1,7 +1,7 @@
 // The petrol stations in the middle of the city, where nobody has a plot for a roof: the ground floor of a house, open to the street, under a band with the name, as such places are here. The pumps on the
 // pavement before it and the post with the prices are in station.js. Where they are: tools/fuel.mjs.
 import { GROUND } from '#ground';
-import { BRAND, plan } from '../game/stations.js';
+import { BRAND, plan, word } from '../game/stations.js';
 import { stretch } from './cinema.js';
 import { beside } from './houses.js';
 import { type } from './letters.js';
@@ -65,16 +65,16 @@ function inside(g, w, h) {
   // where one pays, to the right
   const px = bx + bw + 12, pw = w - px - 8;
   if (pw > 30) {
-    box(px, 34, pw, 18, '#22262a'), say('ΤΑΜΕΙΟ', px + pw / 2, 48, 'tight', 14, CREAM, pw - 6);
+    box(px, 34, pw, 18, '#22262a'), say(word('ΤΑΜΕΙΟ', 'PAY HERE'), px + pw / 2, 48, 'tight', 14, CREAM, pw - 6);
     box(px, 54, pw, 62, '#8b8f90'), box(px + 3, 57, pw - 6, 56, '#ffe6b0'), box(px + 3, 92, pw - 6, 21, '#8a6a45');
     box(px + pw * 0.3, 78, 15, 16, '#3c4a5c'), box(px + pw * 0.62, 83, 12, 10, '#d8d4c8');
-    say('ΟΧΙ ΒΕΡΕΣΕ', px + pw / 2, 127, 'plain', 10, '#a81e28', pw - 4);
+    say(word('ΟΧΙ ΒΕΡΕΣΕ', 'NO CREDIT'), px + pw / 2, 127, 'plain', 10, '#a81e28', pw - 4);
   }
   // and what else there is, to the left
   const lw = bx - 20;
   if (lw > 30) {
     box(8, 34, lw, 60, TEAL), box(11, 37, lw - 6, 54, CREAM);
-    ['ΛΑΔΙΑ', 'ΠΑΓΟΣ', 'ΑΕΡΑΣ'].forEach((t, k) => say(t, 8 + lw / 2, 52 + k * 17, 'plain', 13, '#22262a', lw - 12));
+    [word('ΛΑΔΙΑ', 'OIL'), word('ΠΑΓΟΣ', 'ICE'), word('ΑΕΡΑΣ', 'AIR')].forEach((t, k) => say(t, 8 + lw / 2, 52 + k * 17, 'plain', 13, '#22262a', lw - 12));
     box(8 + lw / 2 - 12, floor - 52, 24, 52, '#c9ccca'), box(8 + lw / 2 - 9, floor - 48, 18, 20, '#e7f1f5'), box(8 + lw / 2 - 9, floor - 24, 18, 18, '#aeb3b3');
   }
 }

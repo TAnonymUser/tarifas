@@ -194,3 +194,15 @@ test('his tray costs little to draw', () => {
   assert.ok(g.boundingBox.max.y < 0.35 && g.boundingBox.min.y > -0.2);
   assert.ok(THREE.REVISION);
 });
+
+test('where nobody sells in the street, nobody comes, and no passenger says that somebody will', async () => {
+  const { CITY } = await import('#here'), { wonders } = await import('../game/workshop.js');
+  CITY.pedlars = false;
+  try {
+    const s = street({ money: 60 });
+    assert.equal(wonders({ money: 60 }), false);
+    s.go(700);
+    assert.deepEqual([s.seller.why, s.seller.who, s.notes, s.heard], ['not here', [], [], []]);
+  } finally { delete CITY.pedlars; }
+  street(), assert.equal(wonders({ money: 60 }), true);
+});

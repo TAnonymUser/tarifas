@@ -2,7 +2,7 @@
 // Real workshops (tools/garages.mjs), but nobody's name, and all of them alike: they lead to the same place. A room as in inside.js, and not a picture on the wall as at the petrol stations in the middle of the city
 // (garage.js): one drives up to it and stops before it, and from so near a picture is flat.
 import { CHUNK, X0, Z0 } from '../../tools/geo.mjs';
-import { WORKSHOP } from '../game/stations.js';
+import { word, WORKSHOP } from '../game/stations.js';
 import { here } from './grounds.js';
 import { type } from './letters.js';
 import { shapes } from './sites.js';
@@ -189,8 +189,8 @@ export function tall(g, w, h, main, ink, name, path) {
 const stop = (g, w, h) => halt(g, w, h, GOLD, INK);
 export function halt(g, w, h, main, ink) {
   g.fillStyle = main, g.fillRect(0, 0, w, h), g.fillStyle = ink, g.textAlign = 'center';
-  g.font = type('tight', h * 0.36), g.fillText('ΣΤΑΜΑΤΗΣΤΕ', w / 2, h * 0.42, w * 0.92);
-  g.font = type('tight', h * 0.42), g.fillText('ΕΔΩ', w * 0.42, h * 0.88, w * 0.5);
+  g.font = type('tight', h * 0.36), g.fillText(word('ΣΤΑΜΑΤΗΣΤΕ', 'PLEASE STOP'), w / 2, h * 0.42, w * 0.92);
+  g.font = type('tight', h * 0.42), g.fillText(word('ΕΔΩ', 'HERE'), w * 0.42, h * 0.88, w * 0.5);
   const x = w * 0.72, y = h * 0.54, a = h * 0.17;
   g.fillRect(x - a * 0.35, y, a * 0.7, h * 0.18), g.beginPath(), g.moveTo(x - a, y + h * 0.16), g.lineTo(x + a, y + h * 0.16), g.lineTo(x, y + h * 0.36), g.closePath(), g.fill();
 }
