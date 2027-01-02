@@ -10,11 +10,12 @@ import { STEPS, SPAN as WITHIN } from '@/lib/rams';
 import { shop as prices } from '@/lib/prices';
 import { settled } from '@/lib/settings';
 import { CHILD } from '@/lib/shield';
+import { company } from '@/lib/seller';
 import { MAIL } from '@/lib/site';
 import { shared } from '@/app/shared';
 import * as FINE from '@/src/game/fine.js';
 import { lasts, says } from '@/src/game/lasts.js';
-import { CHANGED, Us } from '../us';
+import { CHANGED, MOVED, Us } from '../us';
 
 export const metadata: Metadata = shared('Όροι – Ταρίφας', 'Οι όροι του παιχνιδιού: τι επιτρέπεται, τι παίρνετε με το πάσο και πότε παίρνετε πίσω τα χρήματά σας.', '/oroi');
 
@@ -40,7 +41,7 @@ export default async function Page() {
         <li>Για να παίξετε χρειάζονται <a href="/aporrito#cookies">cookies</a>.</li>
       </ul>
       <h2>Ηλικία</h2>
-      <p>Κάτω από 15 χρονών παίζετε με την άδεια του γονιού σας.{shop && ' Πάσο αγοράζετε από 18 χρονών, ή με την άδεια του γονιού σας.'}{!!radio && ' Ο ασύρματος είναι μόνο για ενήλικες.'}{riders === 'on' && !!radio && moderate && ' Το ίδιο και η θέση του επιβάτη σε ταξί streamer.'}</p>
+      <p>Το παιχνίδι είναι για ενήλικες, από 18 χρονών. Τι έχει μέσα το γράφουμε στη σελίδα <a href="/goneis">Για γονείς</a>.{shop && ' Πάσο αγοράζετε από 18 χρονών.'}{!!radio && ' Ο ασύρματος είναι μόνο για ενήλικες.'}{riders === 'on' && !!radio && moderate && ' Το ίδιο και η θέση του επιβάτη σε ταξί streamer.'}</p>
       <h2>Τι δεν επιτρέπεται</h2>
       <ul>
         <li>Να επιτίθεστε σε άλλους παίκτες, να τους απειλείτε ή να διαδίδετε μίσος.</li>
@@ -94,6 +95,7 @@ export default async function Page() {
       <p>Αν αλλάξουμε τους όρους, αλλάζει η ημερομηνία εδώ κάτω. {shop && 'Το πάσο που έχετε ήδη πληρώσει μένει όπως το αγοράσατε. '}Ισχύει το ελληνικό δίκαιο. Αν διαφωνούμε, γράψτε μας πρώτα. Μπορείτε να πάτε και στον <a href="https://www.synigoroskatanaloti.gr" rel="noreferrer">Συνήγορο του Καταναλωτή</a> ή στα δικαστήρια.</p>
       <h2>Ποιος φτιάχνει το παιχνίδι</h2>
       <Us />
+      {company() && <p>Είναι εταιρεία με έδρα τις ΗΠΑ και τρέχει το παιχνίδι από {MOVED}. {shop && 'Όσα πάσα αγοράσατε νωρίτερα ισχύουν όπως τα αγοράσατε, και επιστροφή χρημάτων ζητάτε με τον ίδιο τρόπο.'}</p>}
       <p className="small">Τελευταία αλλαγή: {CHANGED}</p>
     </main>
   );

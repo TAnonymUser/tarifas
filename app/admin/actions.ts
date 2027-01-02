@@ -13,7 +13,7 @@ import { bring as bringThings, allow as allowPass, drop as dropPass } from '@/li
 import { disconnect } from '@/lib/connect';
 import { forgive as takeBack } from '@/lib/moderate';
 import { DOORS, type Doors } from '@/lib/doors';
-import { GONE, fillPack, removeStreamer, savePack as keepPack, ban as keepOut, breaks as setBreaks, approveStreamer, change as changeCity, dropQuestion, eraseRide, giveCodes as makeCodes, givePass as handPass, headlines as readNews, invent as write, license as setLicences, openCity, playNow, poster, radioAd as saveRadioAd, saveQuestion, shares, silence as setQuiet, speaks as setSpeakers, turnQuestion, type Told } from '@/lib/panel';
+import { GONE, approveStreamer, fillPack, removeStreamer, savePack as keepPack, ban as keepOut, breaks as setBreaks, change as changeCity, dropQuestion, eraseRide, giveCodes as makeCodes, givePass as handPass, headlines as readNews, invent as write, license as setLicences, openCity, playNow, poster, overflow as setOverflow, radioAd as saveRadioAd, saveQuestion, shares, silence as setQuiet, speaks as setSpeakers, turnQuestion, type Told } from '@/lib/panel';
 import { dropPack as erasePack, newKey } from '@/lib/packs';
 import { KINDS, type Prices } from '@/lib/passes';
 import { voiced } from '@/lib/prompts';
@@ -23,7 +23,7 @@ import { bringOut, isApp } from '@/lib/releases';
 import { wipe } from '@/lib/deeds';
 import { UNGIVEN, give, restore } from '@/lib/saves';
 import { keepPass as holdPass } from '@/lib/refunds';
-import { GIFTS, HOLDERS, LEAST, MODES, MONTHS, SECONDS, THIRDS, DAILY as MOST_REWARDS, type Mode, READINGS, STANDS, STORIES, TASTES, TUTORIALS } from '@/lib/settings';
+import { GIFTS, HOLDERS, LEAST, MODES, MONTHS, SECONDS, THIRDS, DAILY as MOST_REWARDS, type Mode, READINGS, STANDS, STORIES, MOST_ANSWERS, TUTORIALS } from '@/lib/settings';
 import { unpark as giveBack } from '@/lib/rams';
 import { GUARDS } from '@/lib/shield';
 import { tries as tryStory } from '@/lib/story';
@@ -207,6 +207,12 @@ export async function license(_: Told, f: FormData): Promise<Told> {
   revalidatePath('/admin', 'layout');
   return told;
 }
+export async function overflow(_: Told, f: FormData): Promise<Told> {
+  await requireAdmin();
+  const [opens, stays] = ['opens', 'stays'].map((n) => (text(f, n) ? +text(f, n) : NaN)), told = await setOverflow(town(f), opens, stays);
+  revalidatePath('/admin', 'layout');
+  return told;
+}
 export async function opens(_: Told, f: FormData): Promise<Told> {
   await requireAdmin();
   const to = text(f, 'to') as Doors, told = DOORS.includes(to) ? await openCity(cityOf(text(f, 'city')), to) : { error: 'Κάτι δεν πάει καλά με τη φόρμα.' };
@@ -352,7 +358,7 @@ export async function greet(_: Told, f: FormData): Promise<Told> {
   await requireAdmin();
   const tutorial = TUTORIALS.find((s) => s === text(f, 'to')), share = Number(text(f, 'share')), answers = Number(text(f, 'answers'));
   if (!tutorial || !Number.isInteger(share) || share < 1 || share > 100) return { error: 'Στη δοκιμή μπαίνουν από 1 ως 100 στους 100.' };
-  if (!text(f, 'answers') || !Number.isInteger(answers) || answers < 0 || answers > TASTES) return { error: `Οι απαντήσεις την ημέρα είναι από 0 ως ${TASTES}.` };
+  if (!text(f, 'answers') || !Number.isInteger(answers) || answers < 0 || answers > MOST_ANSWERS) return { error: `Οι απαντήσεις την ημέρα είναι από 0 ως ${MOST_ANSWERS}.` };
   await changeCity({ tutorial, tutorialShare: share, tutorialAnswers: answers });
   revalidatePath('/admin/players/first');
   return { ok: 'Αποθηκεύτηκε.' };

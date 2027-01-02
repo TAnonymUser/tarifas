@@ -1,5 +1,5 @@
 {
-  "id": "7d7d6c7f-54a7-4663-8733-7cfe0a541922",
+  "id": "63db4170-7484-4a1e-8e26-de0569802e97",
   "prevId": "fe8a3b76-2768-44dd-b92e-334f51b8eb64",
   "version": "7",
   "dialect": "postgresql",
@@ -697,6 +697,12 @@
         "worst": {
           "name": "worst",
           "type": "real",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "heaps": {
+          "name": "heaps",
+          "type": "jsonb",
           "primaryKey": false,
           "notNull": false
         }
@@ -3615,180 +3621,6 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "public.riders": {
-      "name": "riders",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true,
-          "default": "gen_random_uuid()"
-        },
-        "login": {
-          "name": "login",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "twitch_id": {
-          "name": "twitch_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "name": {
-          "name": "name",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "player_id": {
-          "name": "player_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "state": {
-          "name": "state",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'wait'"
-        },
-        "blocked": {
-          "name": "blocked",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": true,
-          "default": false
-        },
-        "joined_at": {
-          "name": "joined_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "seen_at": {
-          "name": "seen_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "rode_at": {
-          "name": "rode_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "ride": {
-          "name": "ride",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "until": {
-          "name": "until",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "city": {
-          "name": "city",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "places": {
-          "name": "places",
-          "type": "jsonb",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "place": {
-          "name": "place",
-          "type": "smallint",
-          "primaryKey": false,
-          "notNull": false
-        }
-      },
-      "indexes": {
-        "riders_one": {
-          "name": "riders_one",
-          "columns": [
-            {
-              "expression": "login",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "twitch_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": true,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "riders_player": {
-          "name": "riders_player",
-          "columns": [
-            {
-              "expression": "player_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "riders_ride": {
-          "name": "riders_ride",
-          "columns": [
-            {
-              "expression": "ride",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "riders_login_streamers_login_fk": {
-          "name": "riders_login_streamers_login_fk",
-          "tableFrom": "riders",
-          "tableTo": "streamers",
-          "columnsFrom": [
-            "login"
-          ],
-          "columnsTo": [
-            "login"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
     "public.rides": {
       "name": "rides",
       "schema": "",
@@ -4647,92 +4479,6 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "public.streamers": {
-      "name": "streamers",
-      "schema": "",
-      "columns": {
-        "login": {
-          "name": "login",
-          "type": "text",
-          "primaryKey": true,
-          "notNull": true
-        },
-        "twitch_id": {
-          "name": "twitch_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "name": {
-          "name": "name",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "player_id": {
-          "name": "player_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "added_at": {
-          "name": "added_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "open_at": {
-          "name": "open_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "looked_at": {
-          "name": "looked_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        }
-      },
-      "indexes": {
-        "streamers_player": {
-          "name": "streamers_player",
-          "columns": [
-            {
-              "expression": "player_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "streamers_player_id_players_id_fk": {
-          "name": "streamers_player_id_players_id_fk",
-          "tableFrom": "streamers",
-          "tableTo": "players",
-          "columnsFrom": [
-            "player_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "set null",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
     "public.takes": {
       "name": "takes",
       "schema": "",
@@ -5270,6 +5016,12 @@
         "worst": {
           "name": "worst",
           "type": "real",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "heaps": {
+          "name": "heaps",
+          "type": "jsonb",
           "primaryKey": false,
           "notNull": false
         }
