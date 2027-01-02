@@ -22,7 +22,7 @@ const EVERY = 5000, REST = 4; // milliseconds between two looks at what is due, 
 const KEPT = 3, GONE = 7; // days after somebody last looked: so long it is counted ahead, and after that it goes
 const LOST = 5; // minutes after which whoever was at it has not come to an end: a copy that was stopped
 const LOOKS = 500, PATIENCE = 65; // milliseconds between two looks whether another copy is done, and seconds in all
-const KEEPER = 'keeper', version = RUNS.commit || 'here';
+const KEEPER = 'keeper', version = RUNS.commit || 'here', NEWEST = JSON.stringify({ version }); // what stands with the keeper: the version that began last, and only that one counts ahead. The copies of the one before stay for an hour after a release, and on 2 January 2027 they went on counting for nobody
 
 const jobs = new Map<string, Job>(), ages = new WeakMap<object, number>();
 /** From when that is, or the oldest of them, in milliseconds since 1970. What was not kept is from now. */
@@ -96,14 +96,14 @@ export async function begin() {
   const before = (await rows<{ key: string; asked: string }>(sql`select key, max(asked)::text as asked from counts where version <> ${version} and version <> '' and asked > now() - ${KEPT}::int * interval '1 day' group by key order by max(took), key`)).filter((r) => jobs.has(JSON.parse(r.key)[0]));
   const first = before.length ? before : FIRST.map((of) => ({ key: JSON.stringify(of), asked: new Date().toISOString() }));
   for (const [i, { key, asked }] of first.entries()) await rows(sql`insert into counts (key, version, asked, begun) values (${key}, ${version}, ${asked}::timestamptz, to_timestamp(${i}::int)) on conflict do nothing`);
-  await rows(sql`insert into counts (key, version, begun) values (${KEEPER}, '', 'epoch') on conflict do nothing`);
+  await rows(sql`insert into counts (key, version, begun, value) values (${KEEPER}, '', 'epoch', ${NEWEST}::jsonb) on conflict (key, version) do update set value = excluded.value`);
 }
 
 const due = async () => (await rows<{ key: string }>(sql`select key from counts where version = ${version} and (not busy or begun < now() - ${LOST}::int * interval '1 minute') and asked > now() - ${KEPT}::int * interval '1 day' and begun < now() - ${MINS}::int * interval '1 minute' order by begun, key limit 1`))[0]?.key;
 /** Counts the one that has waited the longest, if one is due and no other copy is counting ahead. Which one it was. */
 export async function ahead(): Promise<string | null> {
   if (!(await due())) return null;
-  const turn = await rows<{ begun: string }>(sql`update counts set begun = now(), asked = now(), busy = true where key = ${KEEPER} and version = '' and (not busy or begun < now() - ${LOST}::int * interval '1 minute') and (at is null or at + took * ${REST}::int * interval '1 second' <= now()) returning begun::text as begun`);
+  const turn = await rows<{ begun: string }>(sql`update counts set begun = now(), asked = now(), busy = true where key = ${KEEPER} and version = '' and value = ${NEWEST}::jsonb and (not busy or begun < now() - ${LOST}::int * interval '1 minute') and (at is null or at + took * ${REST}::int * interval '1 second' <= now()) returning begun::text as begun`);
   if (!turn.length) return null;
   const from = Date.now();
   let key: string | null = null;

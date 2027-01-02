@@ -75,6 +75,25 @@ test('a new version counts anew what was looked at in the one before, and at the
   assert.equal(await c.ahead(), '["sum",7]');
   assert.equal((await sum(7)).n, 2, 'what another version has counted is never shown');
 });
+test('the copies of the version before do not count ahead any more', async () => {
+  await c.begin(), await rows(sql`delete from counts where key <> 'keeper'`);
+  await sum(7), await older(20);
+  await rows(sql`update counts set value = '{"version":"next"}'::jsonb where key = 'keeper'`);
+  assert.equal(await c.ahead(), null);
+  assert.equal((await sum(7)).n, 1, 'whoever still asks there gets an answer');
+  await pause(), await c.begin(), await rows(sql`delete from counts where key not in ('keeper', '["sum",7]')`), await older(20);
+  assert.equal(await c.ahead(), '["sum",7]', 'after going back to this one it counts again');
+});
+test('a turn that a release has taken stays with the release', async () => {
+  await c.begin(), await rows(sql`delete from counts where key <> 'keeper'`);
+  await sum(7), await older(20);
+  open = () => {};
+  const turn = c.ahead();
+  await pause(200), await rows(sql`update counts set begun = now(), busy = true where key = 'keeper'`), open!(), await turn;
+  assert.equal((await rows<{ busy: boolean }>(sql`select busy from counts where key = 'keeper'`))[0].busy, true);
+  await older(20);
+  assert.equal(await c.ahead(), null);
+});
 test('every sum of the panel says the same when it comes out of the database: no dates, and nothing that is left out', async () => {
   const [b, e, f, m, o, t, p] = await Promise.all([import('./back'), import('./events'), import('./firsttime'), import('./money'), import('./sofar'), import('./stats'), import('./economy')]);
   for (const ask of [() => t.stats(14), () => e.talk(14), () => e.met(14), () => b.came(1), () => b.cohorts(7), () => b.week(14), () => b.reach(14), () => t.wheel(14), () => t.byCity(14), () => p.economy(14), () => f.firsts(14), () => m.money(14), () => o.sofar(), () => t.answered()]) {
