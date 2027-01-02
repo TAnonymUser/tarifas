@@ -1,6 +1,6 @@
 // A small map for whoever sits in the back: the avenues and through streets between the cab and where it goes. Nothing of the game itself is needed for it, only a few of the pieces that the map is cut into (src/game/pieces.js), some twenty kilobytes each.
 import { mapOf } from '@/src/cities/signs.js';
-import { SIZE, rows, square } from '@/src/game/pieces.js';
+import { SIZE, rows, square } from '@/src/game/cut.js';
 
 type Point = { x: number; z: number };
 type Street = { cls: number; name: string; flat: number[] };
