@@ -170,7 +170,9 @@ async function hear(req: Request) {
     return json({ text: await scribe(new Blob([pcm]), { token, city: CITIES[cityOf(how.get('city'))], english: how.has('english'), signal: AbortSignal.timeout(8000) }) });
   } catch (e) {
     console.warn('[talk] hear:', why(e));
-    return json({ error: 'failed' }, 502);
+    // what the page does next hangs on it: with another pass it tries once more, but not after 8 seconds of waiting. We do not fetch that pass here: one that somebody has made up would bring them all they say for nothing
+    const { status = 0, name } = e as { status?: number; name?: string };
+    return json({ error: 'failed', ...(status && { scribe: status }) }, status === 403 ? 403 : name === 'TimeoutError' ? 504 : status === 400 ? 422 : 502);
   }
 }
 export async function DELETE(req: Request, { params }: RouteContext<'/talk/[what]'>) {
