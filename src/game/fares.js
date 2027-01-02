@@ -24,6 +24,7 @@ import { STAR, kick } from './kick.js';
 import { told } from './local.js';
 import { HALT, PUTOUT } from './out.js';
 import { adds, drove } from './proper.js';
+import { leaves } from './tip.js';
 import { remark, words } from './remarks.js';
 import { Pair, SOLEMN } from './pair.js';
 import { Rare } from './rare.js';
@@ -1388,7 +1389,7 @@ export class Fares {
     const round = (n) => Math.max(1, Math.min(5, Math.round(n * 2) / 2)), way = 5 - Math.min(2, late * 1.6) - (R.lost || 0) * 0.4 + Math.max(-0.5, Math.min(0.5, R.mood * 0.25));
     const own = R.p.guest ? this.rare.ends(R) : null, stars = own?.stars ?? round(way - R.hits * dent), kept = round(way); // crashes cost stars too, but what they cost of the tip stands on the receipt by itself
     const honest = Math.max(4, fare / (R.rig || 1)), rig = own?.free ? 0 : Math.round((fare - honest) * 100) / 100; // only the meter lies: tip and story go by what the way was worth
-    let tip = Math.round(honest * Math.max(0, (kept - 2.5) / 2.5) * (0.22 + Math.random() * 0.12) * (R.wet ? 1.3 : 1) * (1 + Math.max(-0.3, Math.min(0.6, R.mood * 0.15))) * 10) / 10;
+    let tip = leaves(honest, kept, R);
     if (own) tip = own.free ? 0 : Math.max(tip, own.tip);
     const card = this.pos.pays(R), short = card === 'none' || card === 'caught' ? tip : 0, given = tip - short; // somebody who wanted to pay by card and could not has no coins for a tip, or no wish to give any
     const worn = own ? 0 : Math.round(given * (R.worn || 0) * 10) / 10; // for a cab that was dented when they got in (dents.js). What this ride has added is already among the crashes
