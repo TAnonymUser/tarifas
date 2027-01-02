@@ -670,7 +670,7 @@ export class Fares {
         if (done) {
           if (value) await pieces.hold('ride', pieces.along(value, this.ways.plan(car, value)?.legs));
           if (value?.clip) this.learn(value), this.g.sound.preload([value.ask[0]], p.voice); // so that it is here when they get in
-          if (p.guest && value?.forms) this.g.sound.preload(value.forms, p.voice);
+          if (p.guest && value) this.g.sound.preload(value.forms ?? [value.ask[1]], p.voice); // who speaks English has one way to say it
           return void (mine.to = value);
         }
         given = await (value.doors ? pieces.doors(value.doors) : pieces.hold('ride', value.flatMap((o) => pieces.along(o))));

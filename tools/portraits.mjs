@@ -34,6 +34,7 @@ scene.add(sun, sun.target);
 eye.position.set(...AT);
 eye.lookAt(...TO);
 Math.random = () => 0.5; // the same picture every time
+const BACK = { tibbs: 1.28, nigel: 1.22, winnie: 1.42, thistlewood: 1.14, faidon: 1.16 }; // a fur hat, a dinosaur or a raven on the arm needs more room
 window.sit = async (id) => {
   const { look, who } = LOOKS[id], c = THREE.Color;
   who.wears = who.wears?.filter((k) => k !== 'belt'); // they stand in this picture
@@ -48,7 +49,8 @@ window.sit = async (id) => {
   p.work = null;
   p.mesh.visible = true;
   p.now.t = p.now.next = 0;
-  for (let i = 0; i < 60; i++) (p.now.blink = 5), p.update(0.033, { voice: 0, heard: true, mood: 0 });
+  for (let i = 0; i < 60; i++) (p.now.blink = 5), p.update(0.033, { voice: 0, heard: true, mood: 0, shows: who.holds === 'palm' });
+  (eye.fov = WIDE * (BACK[id] ?? 1)), eye.updateProjectionMatrix();
   card.render(scene, eye);
   return card.domElement.toDataURL('image/png');
 };

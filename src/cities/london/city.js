@@ -8,6 +8,8 @@ export default {
   left: true,
   /** Everybody's first ride of a shift goes to somewhere famous, no further than so many metres as the crow flies. Until 2 Jan 2027 it was 5 km for whoever had driven for long elsewhere, and most left before its end. */
   tour: 2500,
+  /** One in so many who wait is one of its rare passengers (src/game/rare.js), a few more than elsewhere: the owner wants it so. Those of advertisers are as rare as in every city. */
+  guests: 1 / 7,
   /** Signs and dials are in miles. The game itself counts in km/h everywhere. */
   miles: true,
   /** The names of its streets are written one way only, in English: there is no Greek beside them (tools/planet/raw.mjs). */
