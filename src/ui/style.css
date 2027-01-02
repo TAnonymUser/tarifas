@@ -285,8 +285,7 @@ button.chrome { width: 100%; border: 0; text-align: left; cursor: pointer; } /* 
 /* the small print */
 .more { display: flex; flex-wrap: wrap; gap: 0 20px; margin-top: 12px; }
 .more :is(a, button) { padding: 8px 0; border: 0; background: none; color: inherit; font-size: 14.5px; line-height: 1.4; font-weight: 700; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 5px; cursor: pointer; }
-.foot { gap: 0 14px; font-size: 12.5px; line-height: 1.6; font-weight: 500; } /* three lines: where we meet, whom to write to, the small print */
-.foot p { display: flex; flex-wrap: wrap; gap: inherit; margin: 0; }
+.foot { display: flex; flex-wrap: wrap; gap: 0 14px; font-size: 12.5px; line-height: 1.6; font-weight: 500; }
 .foot a { color: inherit; white-space: nowrap; }
 .foot [hidden], .fresh[hidden] { display: none; }
 

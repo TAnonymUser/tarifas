@@ -130,11 +130,7 @@ export class Menu {
         <p class="nokeys">Η κουβέντα είναι κλειστή προς το παρόν. Μπορείτε όμως να οδηγήσετε.</p>
         <section class="offer"><div class="tickets two">${BLANK}${BLANK}</div></section>
         <nav class="more"><a href="/odigos" data-page="how">Πώς παίζεται</a>${last ? '<a href="/nea" data-page="news">Τα νέα</a>' : ''}<button data-page="code">Έχω κωδικό</button><button data-page="options">Ρυθμίσεις</button></nav>
-        <div class="foot">
-          <p>${watch()} <a class="friends" href="/filoi" target="_blank">Φέρτε φίλους</a> <a class="insta" href="${PAGE}" target="_blank" rel="me noopener">Instagram</a> <a href="https://x.com/${TWITTER}" target="_blank" rel="me noopener">Twitter</a></p>
-          <p><a href="/streamers" target="_blank">Για streamers</a> <a href="/diafimistite" target="_blank">Διαφημιστείτε</a> <a href="mailto:${MAIL}">${MAIL}</a></p>
-          <p><a href="/pinakides" target="_blank">Πινακίδες</a> <a href="/goneis" target="_blank">Για γονείς</a> <a href="/aporrito" target="_blank">Τι κρατάμε</a> <a href="/oroi" target="_blank">Όροι</a></p>
-        </div></div>
+        <p class="foot">${watch()} <a class="friends" href="/filoi" target="_blank">Φέρτε φίλους</a> <a class="insta" href="${PAGE}" target="_blank" rel="me noopener">Instagram</a> <a href="https://x.com/${TWITTER}" target="_blank" rel="me noopener">Twitter</a> <a href="/pinakides" target="_blank">Πινακίδες</a> <a href="/streamers" target="_blank">Για streamers</a> <a href="/diafimistite" target="_blank">Διαφημιστείτε</a> <a href="/goneis" target="_blank">Για γονείς</a> <a href="/aporrito" target="_blank">Τι κρατάμε</a> <a href="/oroi" target="_blank">Όροι</a> <a href="mailto:${MAIL}">${MAIL}</a></p></div>
       </div>
       <div class="city">${DISC}${watch()}</div>`));
     if (CITY.poster) m.classList.add('painted'), m.setAttribute('style', Object.entries(CITY.poster).map(([k, v]) => `--${k}: ${v}`).join('; '));
@@ -433,7 +429,7 @@ export class Menu {
       const { n, cabs, now, streams, towns } = await fetch(CITY.id === FIRST ? 'live' : `live?city=${CITY.id}`).then((r) => r.json()).catch(() => ({ n: 0, cabs: [] })), f = this.at('.others');
       if (now) this.hud.onTime?.(now);
       f.hidden = !n;
-      for (const a of this.streams) tell(a, +streams || 0, !!a.closest('.foot'));
+      for (const a of this.streams) tell(a, +streams || 0, a.parentElement.matches('.foot'));
       this.high();
       crowd(this.links, towns);
       const far = beyond(towns, CITY.id);
