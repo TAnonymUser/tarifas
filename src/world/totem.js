@@ -1,5 +1,5 @@
 // The post at a petrol station with the price of today on it: what is painted once, in the signs of its piece of the map (station.js), and where the red digits go that change (street/petrol.js).
-import { BRAND } from '../game/stations.js';
+import { BRAND, word as sign } from '../game/stations.js';
 import { type } from './letters.js';
 
 /** Its board: half as wide and half as high as it is, how high its middle hangs, and half of how thick it is. */
@@ -34,7 +34,7 @@ export function paintTotem(g, W, H, col, cream) {
   (g.fillStyle = col), g.fillRect(0, 0, W, H), (g.textAlign = 'center'), (g.textBaseline = 'alphabetic');
   say(BRAND.name, 0.98, 'slab', 0.58);
   // the finer one pulls harder, and here is why
-  [['ΑΠΛΗ 95', ROWS[0], 'ΛΙΓΟΤΕΡΟ ΝΕΡΟ'], ['PREMIUM 100', ROWS[1], 'ΧΩΡΙΣ ΝΕΡΟ']].forEach(([word, y, why]) => {
+  [[sign('ΑΠΛΗ 95', 'UNLEADED 95'), ROWS[0], sign('ΛΙΓΟΤΕΡΟ ΝΕΡΟ', 'LESS WATER')], ['PREMIUM 100', ROWS[1], sign('ΧΩΡΙΣ ΝΕΡΟ', 'NO WATER')]].forEach(([word, y, why]) => {
     (g.fillStyle = '#0b0c0d'), g.fillRect(X(-0.71), Y(y + 0.31), 1.42 * m, 0.62 * m);
     say(word, y + 0.375, 'plain', 0.2), say(why, y - 0.47, 'plain', 0.18);
   });
