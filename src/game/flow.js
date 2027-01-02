@@ -1533,6 +1533,8 @@ export class Flow {
         first.most = most;
         // nor does a long one give up its turn as long as the queue beyond moves on and leaves it more and more room. A trolley at Πλατεία Πλαστήρα needed three cars' worth of it, and after 10 s one car came in from the side each time: it stood there for seven minutes, and the whole square behind it (31 Dec 2026)
         if (c.no === 'exit' && first.space > first.room + 0.5) (first.room = first.space), (first.from = this.time);
+        // and while the next light on the avenue is red nobody gets out of the way, so that does not count. The turn of a lorry from Αγίας Μαρίνας ran out just as Αγιάς got green, each time, and it stood there for six minutes and more, and those behind it (Larissa, 1 January 2027)
+        if (small && T.to.sig && this.state(T.to)) first.from += this.dt;
         if (this.time - first.from > (c.no === 'exit' ? (small ? 25 : c.len > 7 ? 20 : 10) : c.no === 'box' ? 40 : 20)) (box.first = null), (c.queued = patience - 4); // did not work out: let somebody else try. Not so soon where it only waits for those in there to get out: of a queue on an avenue the next two came in each time, and whoever wanted to join it stood for minutes
       } else box.first = { c, T, t: this.time, from: this.time, room: -1e9, space: -1e9 };
     } else if (chain && next === 1) box.first = { c, T, t: this.time, from: this.time, room: -1e9, space: -1e9 }; // its turn there as well

@@ -1300,6 +1300,28 @@ test('a long one that waits for room beyond the junction keeps its turn as long 
   }
 });
 
+test('a lorry that comes out of a small street keeps its turn while the next light on the avenue is red', () => {
+  // Αγίας Μαρίνας in Larissa, where it comes into Αγιάς: the turn was over just as the avenue got green, each time, and the lorry stood there for six minutes and more (1 January 2027)
+  const N = [[0, 0], [1000, 0], [1380, 0], [1000, 700], [3000, 0]], street = (a, b, cls) => [a, b, cls, 0, 1, 40, 50, 1, 1, [...N[a], ...N[b]], 15, 0, 0];
+  const town = new Nav().read({ names: [['', '']], boundary: [], nodes: N, edges: [street(0, 1, 2), street(3, 1, 4), street(1, 2, 2), street(2, 4, 2)] }), flow = new Flow(town, 0), [A, B, C, D] = town.edges.map((e) => flow.lane(e, 1, 0));
+  C.sig = { s: C.len - 2, cl: 1, ph: 0 };
+  const ways = [A, B].map((L) => [L, flow.turn(L, C), C, flow.turn(C, D), D]);
+  const put = (m, i, s, kind = 0) => { const R = [...ways[m]], c = flow.make(R[i], s, { kind, think: 0 }); return (c.route = R), (c.i = i), (c.s = s), flow.pose(c, true), flow.add(c), c; };
+  for (let s = C.len - 5; s > 3; s -= 6.5) put(0, 2, s);
+  for (let s = A.len - 5; s > 3; s -= 6.5) put(0, 0, s);
+  const lorry = put(1, 0, B.len - LENS[5] / 2 - 2.5, 5), still = flow.cars.map((c) => [c, c.s]); // nobody on the avenue gets anywhere
+  let red = 0, lost = 0, had = false;
+  for (let k = 0; k < 3000; k++) {
+    flow.time += 0.1;
+    for (const [c, s] of still) if (c !== lorry) (c.v = 0), (c.s = s);
+    flow.step(0.1, [{ x: 100, z: 40, h: 0, v: 0, has: 0, want: 0 }], 0);
+    const has = flow.boxes.get(1)?.first?.c === lorry;
+    if (flow.state(C)) red += has, (lost += had && !has);
+    had = has;
+  }
+  assert.ok(red > 600 && !lost, `next for ${red / 10} s of red, and ${lost} times it was not any more`);
+});
+
 test('where two streets have green in turn and the one that both lead into is full, both get in', () => {
   // Μεσογείων, where Βασιλίσσης Σοφίας comes in: there was only ever room while the same one of them had green, and the other one stood through nine greens (31 December)
   const { got } = together(40, 420, 0);
