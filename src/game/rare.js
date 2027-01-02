@@ -148,7 +148,7 @@ export class Rare {
   /** A line as the rest of the game has them: in Greek, and in English if that is what they speak. */
   both(R, el) {
     const id = R.p.guest;
-    return [el, GUESTS[id].english ? heard(id, el) : ''];
+    return [el, GUESTS[id]?.english ? heard(id, el) : '']; // a couple (pair.js) asks its questions here too, and is none of them
   }
   say(R, line, aside) {
     return this.f.say(...this.both(R, line), undefined, aside);
