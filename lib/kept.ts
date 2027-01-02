@@ -21,6 +21,7 @@ export async function prune(now = Date.now()) {
   const before = (days: number) => sql`now() - ${days}::int * interval '1 day'`;
   await rows(sql`delete from logs where created_at < ${before(NOTES)}`);
   await rows(sql`delete from events where at < ${before(NOTES)}`);
+  await rows(sql`update sessions set system = null where started_at < ${before(NOTES)} and system is not null`); // /aporrito says that it goes with the notes
   await rows(sql`update saves set before = null, before_at = null where before_at < ${before(BACK)}`);
   await rows(sql`delete from webs where at < ${before(KEEP)}`);
   await rows(sql`delete from changes where at < ${before(GONE)}`);
