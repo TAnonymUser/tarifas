@@ -2176,6 +2176,8 @@ export class Flow {
       this.drive(c, this.dt, wet, this.afoot.near(c.x, c.z));
     }
     if (this.pieces.size > this.many) {
+      const here = new Set(cars);
+      for (const box of this.boxes.values()) if (box.first && this.time - box.first.t >= TURN && !here.has(box.first.c)) box.first = null; // or a car that has left stays in memory for as long as nobody else waits there, with its way and all pieces that lie across it
       const keep = new Set([...cars, ...guests].flatMap((c) => c.route));
       for (const [k, p] of this.pieces) if (!keep.has(p)) this.pieces.delete(k);
       for (const p of keep) p.hits?.clear(), p.over?.clear();
