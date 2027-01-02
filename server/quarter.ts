@@ -117,8 +117,8 @@ export class Quarter extends Streets {
   /** The city tells the pages, and all of us, how full the streets may be. */
   protected spare() {}
   /** A number of 16 bits comes from the city. Among us they go by the one that never changes. */
-  protected number(cars: Car[]) {
-    for (const c of cars) c.id = c.n;
+  protected number(cars: Car[], fresh = cars) {
+    for (const c of fresh) c.id = c.n;
   }
 
   go({ now, beat, thin, borders, drivers, late, come, calls, tidy }: Order): Done {
@@ -184,6 +184,7 @@ export class Quarter extends Streets {
       const c = flow.cars[q] as Own, P = c.route[c.i], { e, dir } = P.lane ? P : P.from;
       if (part.mine(e, dir) || (c.boxes?.length && !this.shut(c))) continue;
       for (const p of this.pages.values()) if (p.tail?.c === c) (c.errand = { id: p.id, n: p.tail.n, said: p.tail.said }), (p.tail = null), p.trail.tails.delete(c);
+      flow.settle([c]);
       gone.push([part.whose(e, dir), names(c)]);
       flow.remove(c), this.sent.add(c.n);
     }

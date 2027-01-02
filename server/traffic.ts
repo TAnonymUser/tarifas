@@ -61,9 +61,9 @@ export class Numbers {
     this.used = new Set(cars.map((c) => c.id));
   }
   /** Numbers for whoever is new, and back from whoever has left. */
-  give(cars: Car[]) {
+  give(cars: Car[], fresh = cars) {
     if (this.used.size > 2 * cars.length + 99) this.only(cars), this.used.delete(undefined as never);
-    for (const c of cars) if (c.id === undefined) {
+    for (const c of fresh) if (c.id === undefined) {
       while (this.used.has(this.next)) this.next = (this.next + 1) & 65535;
       this.used.add((c.id = this.next));
       this.next = (this.next + 1) & 65535; // the one just given back is the last to be given again
@@ -206,13 +206,14 @@ export class Streets {
       if (flow.home(p)) p.round.update(dt, p, hour, all);
     }
     this.rubbish.update(hour, all);
-    this.number(flow.cars as Car[]);
+    this.number(flow.cars as Car[], flow.kept?.newcomers());
     if (this.told) this.told.fresh = false;
     this.spent += performance.now() - from;
   }
   /** The whole traffic, for the city that goes on from here. Lights follow from the time alone, trams as well unless they are late, and the streets around a cab (Flow.survey) are quickly found again. */
   save() {
     const { flow, last } = this;
+    flow.settle();
     return { last, next: this.ids.next, trams: this.nav.trams?.save(), flow: { born: flow.born, beat: flow.beat, thin: flow.thin }, cars: flow.cars.map(names), pages: [...this.pages.values()].map((p) => names({ ...p, told: null, streets: null, trail: { taken: p.trail.taken, tails: [...p.trail.tails] }, round: { wait: p.round.wait, truck: p.round.truck ?? null } })) };
   }
   empty() {
@@ -222,8 +223,8 @@ export class Streets {
     this.flow.clear(), this.flow.boxes.clear(), this.pages.clear(), this.nav.trams?.load();
   }
   /** What the pages call them. */
-  protected number(cars: Car[]) {
-    this.ids.give(cars);
+  protected number(cars: Car[], fresh?: Car[]) {
+    this.ids.give(cars, fresh);
   }
   /** Goes on from there. False if hardly any car has found its street again: then everybody gets new ones. */
   load(was: ReturnType<Streets['save']>) {
