@@ -1,7 +1,8 @@
 // The petrol stations in the middle of the city, where nobody has a plot for a roof: the ground floor of a house, open to the street, under a band with the name, as such places are here. The pumps on the
 // pavement before it and the post with the prices are in station.js. Where they are: tools/fuel.mjs.
 import { GROUND } from '#ground';
-import { BRAND, plan, word } from '../game/stations.js';
+import { BRAND, plan } from '../game/stations.js';
+import { NAMES, word } from './written.js';
 import { stretch } from './cinema.js';
 import { beside } from './houses.js';
 import { type } from './letters.js';
@@ -30,7 +31,7 @@ export function forecourt(P, L, s, want, flat) {
   P.quad(p(e0, 0.05, low), p(e1, 0.05, low), p(e1, 0.05, top), p(e0, 0.05, top), [n[0], 0, n[1]], L.plain, 0xd6d2c6);
   flat(want('garage' + pw, pw, tall, (g) => inside(g, pw, tall)), ...p(mid, 0.07, low / 2), r, m / 2, -low / 2, 0.34);
   P.box(p(mid, DEEP / 2, 0), r, n, m / 2, DEEP / 2, HIGH, L.plain, BRAND.paint);
-  flat(want('garage band' + bw, bw, 56, (g) => paintBand(g, bw, 56, BRAND.says)), ...p(mid, DEEP + 0.012, HIGH / 2), r, m / 2, HIGH / 2, 0.42);
+  flat(want('garage band' + bw, bw, 56, (g) => paintBand(g, bw, 56, NAMES.promise)), ...p(mid, DEEP + 0.012, HIGH / 2), r, m / 2, HIGH / 2, 0.42);
   for (const e of [-1, 1]) flat(want('garage side', 80, 56, (g) => paintBand(g, 80, 56)), ...p(mid + e * (m / 2 + 0.012), DEEP / 2, HIGH / 2), side(e), DEEP / 2, HIGH / 2, 0.42);
   // from below, with two rows of lamps
   const down = [0, -1, 0], sheet = (a, b, c, d, v, layer, col) => P.quad(p(a, c, v), p(b, c, v), p(b, d, v), p(a, d, v), down, layer, col);

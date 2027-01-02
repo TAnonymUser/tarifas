@@ -5,7 +5,8 @@ import { test } from 'node:test';
 import { ROADS } from '#here';
 import { CHUNK, X0, Z0 } from '../../tools/geo.mjs';
 import { inPublic } from '../../tools/whole.mjs';
-import { plan, word } from '../game/stations.js';
+import { plan } from '../game/stations.js';
+import { word } from './written.js';
 
 let said = [];
 const ctx = new Proxy({}, { get: (t, k) => (k === 'fillText' ? (s) => said.push(s) : k === 'measureText' ? (s) => ({ width: s.length * 12 }) : String(k).startsWith('create') ? () => ({ addColorStop() {} }) : (t[k] ?? (() => {}))), set: (t, k, v) => ((t[k] = v), true) });

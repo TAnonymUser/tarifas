@@ -196,13 +196,14 @@ test('his tray costs little to draw', () => {
 });
 
 test('where nobody sells in the street, nobody comes, and no passenger says that somebody will', async () => {
-  const { CITY } = await import('#here'), { wonders } = await import('../game/workshop.js');
+  const { CITY } = await import('#here'), { Workshop } = await import('../game/workshop.js');
+  const hinted = (pedlars) => { const R = {}; new Workshop({ pedlars, money: 60, done: 0, g: { clock: { now: 0 } } }).board(R); return R.repair?.part; };
   CITY.pedlars = false;
   try {
     const s = street({ money: 60 });
-    assert.equal(wonders({ money: 60 }), false);
+    assert.equal(hinted(CITY.pedlars), undefined);
     s.go(700);
     assert.deepEqual([s.seller.why, s.seller.who, s.notes, s.heard], ['not here', [], [], []]);
   } finally { delete CITY.pedlars; }
-  street(), assert.equal(wonders({ money: 60 }), true);
+  street(), assert.equal(hinted(CITY.pedlars), 'hint');
 });
