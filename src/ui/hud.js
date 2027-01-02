@@ -19,6 +19,7 @@ import { SWAP } from '../game/remarks.js';
 import { TOP } from '../game/tales.js';
 import { pageOf } from '../game/updates.js';
 import { APPLE } from '../level.js';
+import { flat, turn, way } from '../side.js';
 
 export { FONT };
 const BROKEN = {
@@ -44,9 +45,10 @@ const DOOR = 'M4 3h9v2H6v14h7v2H4zM15.6 7.4 20.2 12l-4.6 4.6-1.4-1.4 2.2-2.2H9v-
 const NEAR = 45; // metres to a turn, from where on the sign is yellow
 const ARROW = 'M12 98V54Q12 32 34 32H56V8L94 42 56 76V54H38Q36 54 36 58V98Z'; // round the corner
 /** An arrow of so many pixels, drawn onto its canvas once more. */
-function sketch(c, turn, size, ink) {
+/** next: the turn, as the map has it. */
+function sketch(c, next, size, ink) {
   c.width = c.height = size;
-  arrow(c.getContext('2d'), turn, size / 2, size / 2, size * 0.94, ink);
+  arrow(flat(c.getContext('2d')), next && { ...next, side: turn() * next.side }, size / 2, size / 2, size * 0.94, ink);
 }
 
 export class Hud {
@@ -66,7 +68,7 @@ export class Hud {
     this.hint = this.kb.lastChild;
     const help = this.kb.firstChild;
     help.onclick = () => (help.blur(), this.onMenu?.(help));
-    this.credit = el('div', 'credit', 'Χάρτης © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>, Overture Maps, Microsoft, ESA WorldCover');
+    this.credit = el('div', CITY.credits ? 'credit sources' : 'credit', 'Χάρτης © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>, Overture Maps, Microsoft, ESA WorldCover' + (CITY.credits || ''));
     this.jb = el('div', 'job'); // the passenger's note: where to, the way out for them, and the button for the lost
     this.ar = el('div', 'arrow', '<canvas aria-hidden="true"></canvas><p><span><b></b><canvas aria-hidden="true"></canvas></span><i></i></p>');
     this.note = el('button', 'note');
@@ -181,10 +183,11 @@ export class Hud {
     b.textContent = dist, i.textContent = s.says;
   }
   /** Over somebody's head. x and y: where on the screen, from -1 to 1. At the edges it stays in view, to say which way to look. */
-  flag(x, y) {
+  flag(x, y, says = 'Ταξί!') {
     const on = x !== null;
     if (on !== this.flOn) this.fl.classList.toggle('on', (this.flOn = on));
     if (!on) return;
+    if (says !== this.flSays) this.fl.firstChild.textContent = this.flSays = says;
     const k = Math.max(-0.94, Math.min(0.94, x)), j = Math.max(-0.2, Math.min(0.62, y));
     this.fl.style.transform = `translate(${((k + 1) * 50).toFixed(2)}vw, ${((1 - j) * 50).toFixed(2)}vh)`;
   }
@@ -288,6 +291,18 @@ export class Hud {
   /** The passenger in the back is an advert: whose, in the same line for all of the ride, except while the radio has one. what: { name, link, small: small print }, or nothing. then: they have opened the link. */
   sponsor(what, then) {
     this.rider = what && { ...what, then };
+    this.slim = false;
+    this.whose();
+  }
+  /** That passenger has got out. Whoever has made the line small is rid of it, and from now on its × takes all of it away. */
+  parted() {
+    if (this.slim) this.sponsor(null);
+    else if (this.rider) this.rider.out = true;
+  }
+  /** Its ×. As long as they sit there the line has to say that it is an advert, whose, their address and the small print: all of that stays, in half the height. */
+  fold() {
+    if (this.rider?.out) return this.sponsor(null);
+    this.slim = true;
     this.whose();
   }
   whose() {
@@ -295,13 +310,15 @@ export class Hud {
     a.hidden = !what;
     if (!what) return this.lines();
     const site = what.link && brief(what.link), name = what.name && site !== what.name ? `<b>${esc(what.name)}</b>` : '', key = site ? kbd('O') : '', url = site ? `<span>${esc(site)}</span>` : '';
-    a.classList.toggle('rider', !spot);
+    a.classList.toggle('rider', !spot), a.classList.toggle('slim', !spot && this.slim);
     site ? (a.href = what.link) : a.removeAttribute('href');
-    a.innerHTML = spot ? `${key}${LOUD}${name}${url}` : `${key}<i><em>Διαφήμιση</em>${name}${url}${what.small ? `<small>${esc(what.small)}</small>` : ''}</i>`;
+    a.innerHTML = spot ? `${key}${LOUD}${name}${url}` : `${key}<i><em>Διαφήμιση</em>${name}${url}${what.small ? `<small>${esc(what.small)}</small>` : ''}</i>${this.slim ? '' : '<button class="less" aria-label="Μικρότερη διαφήμιση">×</button>'}`;
     a.setAttribute('aria-label', `Διαφήμιση: ${what.name}.${site ? ` Ανοίγει το ${site} σε νέα καρτέλα.` : ''}${what.small ? ` ${what.small}` : ''}`);
     this.lines();
     if (site) this.opens(a, spot ? () => this.onVisit?.() : what.then);
     else a.onclick = a.onpointerup = null;
+    const x = a.querySelector('.less'), only = (e) => (e.preventDefault(), e.stopPropagation()); // and not the link that it stands on
+    if (x) (x.onclick = (e) => (only(e), this.fold())), (x.onpointerup = (e) => e.isPrimary || (only(e), this.fold())); // see opens
   }
   /** Our Instagram, after a long drive: a line like that, and the same key. on: whether it stands there. */
   follow(on) {
@@ -372,7 +389,7 @@ export class Hud {
     const row = (a, b) => `<div><span>${a}</span><span>${b}</span></div>`;
     const { story } = r, x = (n) => '×' + n.toFixed(1).replace('.', ',');
     this.rc.innerHTML = `<span class="shut"><button aria-label="Κλείσιμο">×</button></span><section><h2>ΑΠΟΔΕΙΞΗ</h2><p>${esc(r.to)}</p><hr>
-      ${row(r.tour ? 'Κούρσα, χωρίς τις βόλτες' : 'Κούρσα', euro(r.fare - (r.rig || 0)))}${r.rig ? row('Πειραγμένο ταξίμετρο', euro(r.rig)) : ''}${r.tip ? row('Τιπ', euro(r.tip)) : ''}${r.proper ? row('Ούτε πεζοδρόμιο ούτε ανάποδα', euro(r.proper)) : ''}${r.extra ? row('Παζάρι', euro(r.extra)) : ''}${story?.sum ? row(`Κουβέντα ${x(story.times)}<br>στο σύνολο`, euro(story.sum)) : story?.mean ? row('Προσβλητική κουβέντα', '×0') : ''}${r.short ? row(r.lied ? '«Χάλασε το μηχάνημα»' : 'Δεν έχετε POS', '−' + euro(r.short)) : ''}${r.fee ? row('Προμήθεια POS', '−' + euro(r.fee)) : ''}${r.worn ? row('Χτυπημένο ταξί', '−' + euro(r.worn)) : ''}${r.cut ? row('Ρωτήσατε τον δρόμο', '−' + euro(r.cut)) : ''}${r.bumps ? row('Τρακαρίσματα', '−' + euro(r.bumps)) : ''}${r.half ? row('Οι οδηγίες', '−' + euro(r.half)) : ''}${r.swap ? row(SWAP.what, '−' + euro(r.swap)) : ''}
+      ${row(r.tour ? 'Κούρσα, χωρίς τις βόλτες' : 'Κούρσα', euro(r.fare - (r.rig || 0)))}${r.rig ? row('Πειραγμένο ταξίμετρο', euro(r.rig)) : ''}${r.tip ? row('Τιπ', euro(r.tip)) : ''}${r.proper ? row('Ούτε πεζοδρόμιο ούτε ανάποδα', euro(r.proper)) : ''}${r.extra ? row('Παζάρι', euro(r.extra)) : ''}${story?.sum ? row(`Κουβέντα ${x(story.times)}<br>${story.fits ? `+${x(story.fits).slice(1)} γιατί ταίριαζε` : 'στο σύνολο'}`, euro(story.sum)) : story?.mean ? row('Προσβλητική κουβέντα', '×0') : ''}${r.short ? row(r.lied ? '«Χάλασε το μηχάνημα»' : 'Δεν έχετε POS', '−' + euro(r.short)) : ''}${r.fee ? row('Προμήθεια POS', '−' + euro(r.fee)) : ''}${r.worn ? row('Χτυπημένο ταξί', '−' + euro(r.worn)) : ''}${r.cut ? row('Ρωτήσατε τον δρόμο', '−' + euro(r.cut)) : ''}${r.bumps ? row('Τρακαρίσματα', '−' + euro(r.bumps)) : ''}${r.half ? row('Οι οδηγίες', '−' + euro(r.half)) : ''}${r.swap ? row(SWAP.what, '−' + euro(r.swap)) : ''}
       <div class="total"><span>ΣΥΝΟΛΟ</span><span>${euro(r.fare + r.tip + (r.proper || 0) + (r.extra || 0) + (story?.sum || 0) - (r.worn || 0) - r.cut - (r.bumps || 0) - r.half - (r.swap || 0) - (r.fee || 0) - (r.short || 0))}</span></div>${r.swap ? SWAP.seen.map(([a, b]) => row(a, b)).join('') : ''}
       <p class="stars" aria-label="${r.stars} στα 5">${'★'.repeat(Math.floor(r.stars))}${r.stars % 1 ? '<span>★</span>' : ''}</p></section><section>
       ${r.rank ? `<p class="rank"><b>${r.rank.el}</b><br>${r.rank.what}</p>` : ''}${story?.el ? `<div class="tale"><b>«${esc(story.el)}»</b>${story.remark ? `<i>${esc(story.remark)}</i>` : ''}</div>` : r.remark ? `<div class="tale"><b>«${esc(r.remark)}»</b></div>` : ''}
@@ -454,7 +471,7 @@ export const SMALL = 0.17, TINY = 0.05; // pixels to a metre: with fewer the map
 export function chart(g, nav, { x, z, k }, [W, H], { sea, known = [], shut = [], taken = () => [] }) {
   g.fillStyle = '#efe6cf';
   g.fillRect(0, 0, W, H);
-  const X = (a) => (a - x) * k + W / 2, Z = (b) => (b - z) * k + H / 2;
+  const X = (a) => turn() * (a - x) * k + W / 2, Z = (b) => (b - z) * k + H / 2;
   if (sea) {
     g.beginPath();
     for (const ring of sea) for (let i = 0; i < ring.length; i += 2) i ? g.lineTo(X(ring[i]), Z(ring[i + 1])) : g.moveTo(X(ring[i]), Z(ring[i + 1]));
@@ -537,7 +554,7 @@ export function chart(g, nav, { x, z, k }, [W, H], { sea, known = [], shut = [],
   for (const e of [...best.values()].sort((a, b) => a.cls - b.cls || b.len - a.len)) {
     const [mx, mz, dx, dz] = nav.at(e, e.len / 2, 1), a = X(mx), b = Z(mz), t = nav.names[e.name][0], w = g.measureText(t).width;
     if (a < 10 || a > W - 10 || b < 10 || b > H - 10 || !free(a, b, w * 0.42)) continue;
-    let r = Math.atan2(dz, dx);
+    let r = Math.atan2(dz, turn() * dx);
     if (Math.abs(r) > Math.PI / 2) r += Math.PI;
     g.save();
     g.translate(a, b);
@@ -561,7 +578,7 @@ function cab(g, a, b, h, size = 1) {
   g.beginPath();
   g.arc(0, 0, 46, 0, 7);
   g.fill();
-  g.rotate(h);
+  g.rotate(way(h));
   g.fillStyle = '#da2e1c';
   g.strokeStyle = '#fff';
   g.lineWidth = 3;
@@ -621,7 +638,7 @@ export class PaperMap {
     this.pieces = pieces; // who has the whole map, as the one in /admin does, has none
     this.car = car;
     this.c = el('canvas', 'map');
-    this.g = this.c.getContext('2d', WITHOUT);
+    this.g = flat(this.c.getContext('2d', WITHOUT));
     this.spot = el('div', 'spot', '<p></p><b></b><p></p><button>Πάμε</button>');
     this.spot.setAttribute('role', 'dialog');
     this.shut = el('button', 'fold', `✕ Κλείσιμο${cap('b', 'M')}`);
@@ -646,9 +663,9 @@ export class PaperMap {
       down.set(e.pointerId, [e.clientX, e.clientY]);
       const [u, v, now] = grip(), { view } = this, box = this.c.getBoundingClientRect(), cx = box.x + box.width / 2, cy = box.y + box.height / 2;
       // what was under the fingers stays under them
-      const wx = view.x + (x - cx) / view.k, wz = view.z + (y - cy) / view.k;
+      const wx = view.x + (turn() * (x - cx)) / view.k, wz = view.z + (y - cy) / view.k;
       if (far > 20 && now > 20) view.k = Math.min(1.6, Math.max(LEAST, (view.k * now) / far));
-      view.x = wx - (u - cx) / view.k;
+      view.x = wx - (turn() * (u - cx)) / view.k;
       view.z = wz - (v - cy) / view.k;
       this.moved();
     });
@@ -682,7 +699,7 @@ export class PaperMap {
   }
   /** With the sticks of a controller. x and y: pixels over the paper. by: so many times as large. */
   push(x, y, by) {
-    this.view.x += x / this.view.k;
+    this.view.x += (turn() * x) / this.view.k;
     this.view.z += y / this.view.k;
     this.zoom(by);
     this.moved();
@@ -718,7 +735,7 @@ export class PaperMap {
   }
   /** A tap on the paper. With a GPS and nobody in the back that is where it leads to, and a tap on the pin takes it out again. */
   pin(u, v) {
-    const { guide, view } = this, box = this.c.getBoundingClientRect(), x = view.x + (u - box.x - box.width / 2) / view.k, z = view.z + (v - box.y - box.height / 2) / view.k;
+    const { guide, view } = this, box = this.c.getBoundingClientRect(), x = view.x + (turn() * (u - box.x - box.width / 2)) / view.k, z = view.z + (v - box.y - box.height / 2) / view.k;
     if (this.here) return;
     this.note = lost(guide);
     if (this.note) return this.draw();
@@ -809,12 +826,12 @@ export class PaperMap {
   over() {
     const { g } = this, { x, z, k } = this.view, W = this.c.width / this.pr, H = this.c.height / this.pr, { drawn } = this, by = k / drawn.k;
     if (x !== drawn.x || z !== drawn.z || k !== drawn.k) (g.fillStyle = '#efe6cf'), g.fillRect(0, 0, W, H);
-    g.drawImage(this.paper, (drawn.x - x) * k + (W / 2) * (1 - by), (drawn.z - z) * k + (H / 2) * (1 - by), W * by, H * by);
+    g.drawImage(this.paper, turn() * (drawn.x - x) * k + (W / 2) * (1 - by), (drawn.z - z) * k + (H / 2) * (1 - by), W * by, H * by);
     g.textAlign = 'center';
     g.textBaseline = 'middle';
-    for (const m of this.marks || []) if (m.what !== 'closed') this.tells(m, (m.x - x) * k + W / 2, (m.z - z) * k + H / 2); // a closed street is on it already
+    for (const m of this.marks || []) if (m.what !== 'closed') this.tells(m, turn() * (m.x - x) * k + W / 2, (m.z - z) * k + H / 2); // a closed street is on it already
     g.font = `800 13px ${FONT}`;
-    const all = [...(this.cabs?.values() || [])], at = (c) => [(c.x - x) * k + W / 2, (c.z - z) * k + H / 2];
+    const all = [...(this.cabs?.values() || [])], at = (c) => [turn() * (c.x - x) * k + W / 2, (c.z - z) * k + H / 2];
     const plate = (c, pal) => {
       const [a, b] = at(c);
       g.fillStyle = pal ? '#16150f' : PLATE.cab;
@@ -836,7 +853,7 @@ export class PaperMap {
     }
     g.font = `800 13px ${FONT}`;
     for (const c of pals) plate(c, true);
-    if (this.guide && !this.here) cab(g, (this.car.x - x) * k + W / 2, (this.car.z - z) * k + H / 2, this.car.h, 0.7); // it knows where it is
+    if (this.guide && !this.here) cab(g, turn() * (this.car.x - x) * k + W / 2, (this.car.z - z) * k + H / 2, this.car.h, 0.7); // it knows where it is
   }
   /** What the GPS has in mind, in pen: the way, and the pin that the driver has put there. */
   way(g, X, Z) {

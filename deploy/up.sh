@@ -184,7 +184,7 @@ fetch() { # <version>
   local from
   from=$IMAGE:$(git rev-parse HEAD)
   [ "$SITE_URL" = https://www.tarifas.cab ] || return 1 # it is built for one address
-  for _ in {1..20}; do # ten minutes. If GitHub fails it says so before
+  for _ in {1..40}; do # twenty minutes: a new city is packed and sent whole the first time. If GitHub fails it says so before
     if docker pull -q "$from" > /dev/null 2>&1; then
       docker build -q --build-arg SEED="$(seed)" -t "tarifas:$1" - > /dev/null <<< "FROM $from
 USER root
@@ -223,6 +223,17 @@ hall() { # <colour> <version>
 http://:5180 {
 	handle /hall {
 		respond "$2"
+	}
+	handle /hall/well {
+		rewrite * /live
+		reverse_proxy {
+			dynamic a web-$1 5180 {
+				refresh 5s
+			}
+			transport http {
+				keepalive 3s
+			}
+		}
 	}
 	handle_errors 502 503 504 {
 		respond 521
@@ -295,7 +306,7 @@ webpost() {
 # A city server has a version of its own: whatever it is made of, and what it is told, but for what only the web reads
 made() { # <city> <the files of its map>
   { git ls-tree -r HEAD server lib db/schema.ts package-lock.json deploy/Dockerfile deploy/compose.yaml \
-    src/apps.js src/breathe.js src/files.js src/version.js src/game/{adpcm,agenda,asks,bays,blame,breath,cars,check,clock,decks,doors,errands,fine,flow,lasts,lens,lines,nav,onair,out,pairs,quick,rubbish,saved,season,sheets,shut,squares,stands,tales,tram,turns,walls,wire}.js src/world/{halfup,looks}.js src/here/node.js src/cities/signs.js src/cities/"$1"/{city,closed,dark,doors,fuel-map,garages-map,salons-map,lanes-map,lifts,lines,narrow,port,quarters,roads,stands-map}.js tools/{geo,grid}.mjs "${@:2}"; sed -E "/^(TWITCH|STRIPE)_/d" "$SRV/env"; } | sha256sum | cut -c1-12
+    src/apps.js src/breathe.js src/files.js src/version.js src/game/{adpcm,agenda,asks,bascule,bays,blame,breath,cars,check,clock,decks,doors,errands,fine,flow,lasts,lens,lines,nav,onair,out,pairs,quick,riders,rubbish,saved,season,sheets,shut,squares,stands,tales,tram,turns,walls,wire}.js src/world/{halfup,looks}.js src/here/{hand,node}.js src/cities/signs.js src/cities/"$1"/{city,closed,dark,doors,fuel-map,garages-map,salons-map,lanes-map,lifts,lines,narrow,port,quarters,roads,stands-map}.js tools/{geo,grid}.mjs "${@:2}"; sed -E "/^(TWITCH|STRIPE)_/d" "$SRV/env"; } | sha256sum | cut -c1-12
 }
 
 # The other cities, each with a server of its own next to that of Athens. They change after it and by themselves: when one of them does not start, everything else is online already, and it stays as it was.
@@ -354,9 +365,13 @@ each() { local n; for n in $(seq 1 "$COPIES"); do echo "tarifas-$1-$n"; done; }
 # The web on a machine of its own (`webpost` below): $SRV/webs has its place in our private network, <address>:5180. Pages go there first, and to the copies here when it does not answer.
 # It shows the version that `said` names, and no other: what is here is online first, so that whatever a page from there asks for, this machine has it
 AWAY=$([ ! -f "$SRV/webs" ] || tr -s ' \n' ' ' < "$SRV/webs" | sed 's/^ //; s/ $//')
+# $SRV/webs: «<place> [<percent>]». Without a number, or with 100, everybody is served there; with 10 a tenth of what is asked, and the rest here. A second word that is no such number
+# is a slip of the hand, and then it is one in a hundred: never everybody by mistake
+share() { local n; n=$(awk '{ print $2 }' <<< "$1"); if [ -z "$n" ] || [ "$n" = 100 ]; then echo first; elif [[ $n =~ ^[1-9][0-9]?$ ]]; then echo "weighted_round_robin $n $((100 - n))"; else echo 'weighted_round_robin 1 99'; fi; }
 spread() { # `away` and `several` in the Caddyfile
   mkdir -p deploy/caddy/many
-  if [ -n "$AWAY" ]; then echo "import away {args[0]} $AWAY" > deploy/caddy/many/web
+  if [ -n "$AWAY" ] && [ "$(share "$AWAY")" = first ]; then echo "import away {args[0]} ${AWAY%% *}" > deploy/caddy/many/web
+  elif [ -n "$AWAY" ]; then echo "import shared {args[0]} ${AWAY%% *} $(share "$AWAY")" > deploy/caddy/many/web
   elif [ "$COPIES" -gt 1 ]; then echo 'import several {args[0]}' > deploy/caddy/many/web; else rm -f deploy/caddy/many/web; fi
 }
 said() { mkdir -p deploy/caddy/online && echo "$1" > deploy/caddy/online/web.new && mv deploy/caddy/online/web.new deploy/caddy/online/web; } # <version>: what the front's door answers at /online/web
@@ -475,8 +490,9 @@ outpost() { # <city>
     return 1
   fi
   if [ -n "$old" ] && is_city "$near:$(port "$old")"; then from=http://city-$old:5181
-  # Any answer will do, also that nobody is the city. None at all, and we would not know: one that began now might be the second, with the same database
-  elif ! curl -sS -m 5 -o /dev/null "$door/city/open"; then say "the front's door at $gate does not answer: $id not started. It opens with \`deploy/up.sh far\` there"; return 1
+  # Any answer will do, also that nobody is the city. None at all, and we would not know: one that began now might be the second, with the same database. Asked three times over nine seconds:
+  # the front starts its door anew when the settings of that have changed (`far` there), and that takes about a second
+  elif ! { curl -sS -m 5 -o /dev/null "$door/city/open" || { sleep 3; curl -sS -m 5 -o /dev/null "$door/city/open"; } || { sleep 6; curl -sS -m 5 -o /dev/null "$door/city/open"; }; }; then say "the front's door at $gate does not answer: $id not started. It opens with \`deploy/up.sh far\` there"; return 1
   elif curl -fs -m 5 -o /dev/null "$door/city/open"; then from=$door; fi
   say "starting $id, city $tag${from:+, to take over from $from}"
   TAG=$tag CITY_FROM=$from oc up -d --no-deps --force-recreate --wait --wait-timeout 300 "city-$new"
