@@ -425,6 +425,7 @@ const gleam = new Gleam(scene, city), glints = new Glints(scene, city);
 const car = new Car(city, nav);
 car.len = 4.6;
 const sound = new Sound();
+sound.small = TOUCH;
 sound.report = (what, more) => (what === 'fault' ? record.fault(more.where, more.why) : record.note(what, more));
 const map = new PaperMap(root, nav, pieces, car);
 
@@ -1326,7 +1327,7 @@ function tick(dt, now, real = dt) {
   if (fares.ride) {
     people.setRider(fares.ride.p, -car.lateral, winter);
     sound.beside(inFront(fares.ride.p));
-    people.rides(dt, { voice: game.followers?.mouth || sound.mouth(), heard: sound.listening, mood: fares.ride.mood, accel: car.accel, lateral: car.lateral, seat: car.springs.seat, shows: fares.ride.shows > fares.ride.t, kept: cabin.rightBusy }, fares.ride.p.mate && fares.pair.faces(sound.mouth()));
+    people.rides(dt, { voice: game.followers?.mouth || sound.mouth(), heard: sound.listening, mood: fares.ride.mood, accel: car.accel, lateral: car.lateral, seat: car.springs.seat, shows: fares.ride.shows > fares.ride.t, still: fares.ride.frozen, kept: cabin.rightBusy }, fares.ride.p.mate && fares.pair.faces(sound.mouth()));
   }
   weather.update(dt, car, sky);
   sky.set(clock.hour, weather.cover);

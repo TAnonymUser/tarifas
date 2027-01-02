@@ -756,6 +756,13 @@ export const moves = pgTable('moves', {
   usedAt: timestamp('used_at', { withTimezone: true }),
 }, (t) => [index('moves_from').on(t.from), index('moves_to').on(t.to), index('moves_gone').on(t.gone)]);
 
+/** Who had a pass before whoever has it now, if their progress stayed behind when it went on: so that whoever pays can be found again after they have lost their browser. Only the last one, for 30 days, and not any more once that progress has come after the pass. See lib/left.ts. */
+export const left = pgTable('left_behind', {
+  passId: text('pass_id').primaryKey(),
+  playerId: uuid('player_id').notNull(),
+  at: now('at'), // when the pass went on
+}, (t) => [index('left_player').on(t.playerId)]);
+
 /** Who may come into /admin with a letter to their address, and what they may do there: see lib/accounts.ts. */
 export const accounts = pgTable('accounts', {
   id: text().primaryKey(),
