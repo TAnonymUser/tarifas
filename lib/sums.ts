@@ -12,6 +12,7 @@ import { why } from './why';
 const QUARTER = 900, TOP = 12; // seconds, and the highest level: 2^12 quarters are six weeks
 const SETTLE = 120; // seconds after which a quarter that is over is counted: whoever wrote something at its end is through by then
 const EVERY = 10_000, LAG = 300; // milliseconds between two looks, and seconds after which, if nobody has looked, the old way is the better one
+const TIDY = 600_000; // milliseconds between two times that the marks are tidied up while it is switched off
 const PIECE = 16, REST = 4; // quarters of the past that are counted at a time, and how many times as long as that took nobody goes on with it
 const LONGEST = 96; // quarters: no real shift is longer (lib/byhour.ts)
 
@@ -77,7 +78,8 @@ export const catchUp = async (least = (EVERY * 0.8) / 1000) => (await db()).tran
   const marks = await rows<{ what: string; quarter: number }>(sql`with m as (delete from sum_marks returning what, quarter) select distinct what, quarter from m`, t);
   const seen = sql`s.seen_at >= (select looked from sum_state) - ${AGO}`, grown = await rows<{ quarter: number }>(sql`select distinct ${quarterOf(sql`s.started_at`)} as quarter from sessions s where ${seen}`, t);
   await recount(t, SOURCES.map((source) => [source, [...new Set([...fresh, ...kept(marks.filter((m) => m.what === source)), ...(source === 'sessions' ? kept(grown) : [])])]]), lo, hi);
-  await drove(t, seen);
+  // goBack has only what began before `lo`. What began after it and was over before anybody looked is in neither
+  await drove(t, first ? sql`(${seen} or s.started_at >= ${when(sql`${lo}::int`)})` : seen);
   await rows(sql`update sum_state set hi = ${hi}::int, looked = now()`, t);
   return true;
 });
@@ -95,6 +97,12 @@ export const goBack = async (rest = REST) => (await db()).transaction(async (t) 
 });
 /** All of it anew. Until it is there and has been compared, the panel has the old way. */
 export const again = async () => (await db()).transaction(async (t) => { for (const of of ['sum_state', 'sums', 'driven']) await rows(sql`delete from ${sql.identifier(of)}`, t); });
+
+/** While it is switched off nobody reads the marks, and the triggers go on writing them. Before anything was counted they are of no use; after that one of each is enough for whoever switches it on again. */
+export const tidy = async () => (await db()).transaction(async (t) => {
+  await rows(sql`lock table sum_state in share mode`, t); // whoever is just counting for the first time may have missed a change whose mark is there already
+  await rows(sql`with m as (delete from sum_marks returning what, quarter) insert into sum_marks (what, quarter) select distinct what, quarter from m where exists (select 1 from sum_state)`, t);
+});
 
 /** Level and first quarter of the fewest rows that are exactly these quarters. */
 export function buckets(from: number, to: number): [level: number, quarter: number][] {
@@ -114,17 +122,17 @@ export async function mode(): Promise<Mode> {
   const [r] = await rows<{ value: Mode }>(sql`select value from settings where key = 'sums'`);
   return GUARDS.includes(r?.value) ? r.value : 'off';
 }
-export type State = { from: number; to: number; full: boolean; looked: number; compared: number | null; agreed: number | null; differs: Differs[] | null; marks: number };
+export type State = { from: number; to: number; full: boolean; looked: number; compared: number | null; agreed: number | null; differs: Differs[] | null; wrong: number; marks: number };
 export type Differs = { what: string; old: number; now: number };
-/** How far it is, in milliseconds since 1970. agreed: from when on it may be shown. */
+/** How far it is, in milliseconds since 1970. agreed: from when on it may be shown. wrong: how many times in a row the two ways differed. */
 export async function state(): Promise<State | null> {
   const ms = (c: string) => sql`(extract(epoch from ${sql.raw(c)}) * 1000)::float8`;
-  return (await rows<State>(sql`select lo * 900000::float8 as "from", hi * 900000::float8 as "to", "full", ${ms('looked')} as looked, ${ms('compared')} as compared, agreed * 900000::float8 as agreed, differs, (select count(*) from sum_marks)::int as marks from sum_state`))[0] || null;
+  return (await rows<State>(sql`select lo * 900000::float8 as "from", hi * 900000::float8 as "to", "full", ${ms('looked')} as looked, ${ms('compared')} as compared, agreed * 900000::float8 as agreed, differs, wrong, (select count(*) from sum_marks)::int as marks from sum_state`))[0] || null;
 }
 /** Only one copy of the web compares. It says so before it begins: if that goes wrong, the next one waits as long as after any other. */
 export const myTurn = async ({ compared }: State) => !!(await rows(sql`update sum_state set compared = now() where ${compared === null ? sql`compared is null` : sql`compared <= to_timestamp(${(compared + 1) / 1000}::float8)`} returning id`)).length;
 /** What came of comparing. agreed: the first moment from which on both ways say the same, or null. */
-export const settledFrom = (agreed: number | null, differs: Differs[]) => rows(sql`update sum_state set compared = now(), agreed = ${agreed === null ? null : Math.floor(agreed / 1000 / QUARTER)}::int, differs = ${JSON.stringify(differs)}::jsonb`);
+export const settledFrom = (agreed: number | null, differs: Differs[]) => rows(sql`update sum_state set compared = now(), agreed = ${agreed === null ? null : Math.floor(agreed / 1000 / QUARTER)}::int, differs = ${JSON.stringify(differs)}::jsonb, wrong = ${differs.length ? sql`least(wrong + 1, 100)` : sql`0`}`);
 
 const trying = new AsyncLocalStorage<true>();
 /** For comparing: also what has not been found right yet. */
@@ -175,14 +183,17 @@ const indexed = async () => !!(await rows(sql`select 1 from pg_index where index
 export async function keepUp() {
   if (!(await maybeDb())) return;
   const { compareIf } = await import('./quick');
-  let at = false, can = false, said = '';
+  let at = false, can = false, said = '', tidied = 0;
   setInterval(async () => {
     if (at) return;
     at = true;
     try {
       await aside(async () => {
         const is = await mode();
-        if (is === 'off') return;
+        if (is === 'off') {
+          if (Date.now() - tidied > TIDY) tidied = Date.now(), await tidy();
+          return;
+        }
         if (!(can ||= await indexed())) throw new Error('no index answers_created: run tools/db.mjs again');
         await catchUp();
         if ((await goBack()) && (await state())?.full) console.log('[sums] the past is counted');

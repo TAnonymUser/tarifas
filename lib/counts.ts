@@ -86,15 +86,27 @@ export function stored<A extends Arg[], T extends object>(name: string, ask: (..
   };
 }
 
-/** What has been added up (lib/quick.ts), where the switch says so and it is there and right. Otherwise, and if anything goes wrong, null. */
-async function instead<T>(ask: () => Promise<T | null>): Promise<T | null> {
-  if (straight()) return null;
-  try { return await direct(async () => ((await mode()) === 'on' ? await ask() : null)); } catch (e) { console.warn('[sums]', why(e)); return null; }
+/** These go over the connections that the players have too. So only one is asked at a time, and whoever wants the same one meanwhile gets that answer. */
+let last: Promise<unknown> = Promise.resolve();
+const waiting = new Map<string, Promise<unknown>>();
+function inTurn<T>(key: string, ask: () => Promise<T>): Promise<T> {
+  const same = waiting.get(key) as Promise<T> | undefined;
+  if (same) return same;
+  const mine = last.then(ask).finally(() => waiting.delete(key));
+  waiting.set(key, mine);
+  last = mine.catch(() => {});
+  return mine;
 }
-const either = <A extends Arg[], T extends object>(now: (...of: A) => Promise<T | null>, old: (...of: A) => Promise<T>) => async (...of: A): Promise<T> => (await instead(() => now(...of))) || old(...of);
+/** What has been added up (lib/quick.ts), where the switch says so and it is there and right. Otherwise, and if anything goes wrong, null. */
+async function instead<T>(key: string, ask: () => Promise<T | null>): Promise<T | null> {
+  if (straight()) return null;
+  try { return await inTurn(key, () => direct(async () => ((await mode()) === 'on' ? await ask() : null))); } catch (e) { console.warn('[sums]', why(e)); return null; }
+}
+let kinds = 0; // their own names may be gone after the build
+const either = <A extends Arg[], T extends object>(now: (...of: A) => Promise<T | null>, old: (...of: A) => Promise<T>, kind = kinds++) => async (...of: A): Promise<T> => (await instead(JSON.stringify([kind, ...of]), () => now(...of))) || old(...of);
 /** The same where only some of it adds up: the page goes on saying from when the rest is. */
-const within = <A extends Arg[], T extends object, N>(now: (...of: A) => Promise<N | null>, old: (...of: A) => Promise<T>, put: (old: T, now: N) => T) => async (...of: A): Promise<T> => {
-  const [is, has] = await Promise.all([old(...of), instead(() => now(...of))]);
+const within = <A extends Arg[], T extends object, N>(now: (...of: A) => Promise<N | null>, old: (...of: A) => Promise<T>, put: (old: T, now: N) => T, kind = kinds++) => async (...of: A): Promise<T> => {
+  const [is, has] = await Promise.all([old(...of), instead(JSON.stringify([kind, ...of]), () => now(...of))]);
   return has ? dated(put(is, has), asOf(is)) : is;
 };
 

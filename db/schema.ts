@@ -339,7 +339,7 @@ export const sums = pgTable('sums', {
   city: text().notNull(), // empty for what belongs to none
   n: doublePrecision().notNull(), // what came to nothing has no row
 }, (t) => [primaryKey({ columns: [t.level, t.quarter, t.kind, t.city] })]);
-/** Quarters that were over and counted when something in them changed after all. Written by the triggers in db/migrations/0081_sums.sql, which drizzle-kit knows nothing of. The same one may stand here many times: with one row for each, two who change something in it would wait for each other. */
+/** Quarters that were over and counted when something in them changed after all. Written by the triggers in db/migrations/0082_sums.sql, which drizzle-kit knows nothing of. The same one may stand here many times: with one row for each, two who change something in it would wait for each other. */
 export const sumMarks = pgTable('sum_marks', {
   what: text().notNull(), // the table in which it changed
   quarter: integer().notNull(),
@@ -355,6 +355,7 @@ export const sumState = pgTable('sum_state', {
   compared: timestamp({ withTimezone: true }), // with the old way, the last time
   agreed: integer(), // from which quarter on both said the same. null: they have not yet, and the panel has the old way
   differs: jsonb().$type<{ what: string; old: number; now: number }[]>(), // what was not the same
+  wrong: smallint().notNull().default(0), // how many times in a row that was so
 });
 /** On which days of Athens somebody drove in which city: different players do not add up. It goes with the player. */
 export const driven = pgTable('driven', {

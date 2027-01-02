@@ -1,4 +1,4 @@
-// What the panel shows of lib/sums.ts: the same numbers as the questions in lib/stats.ts, lib/money.ts, lib/sofar.ts and lib/economy.ts, as far as they add up. Each says null when the old way has to answer.
+// What the panel shows of lib/sums.ts: the same numbers as the questions in lib/stats.ts, lib/money.ts, lib/sofar.ts and lib/economy.ts, as far as they add up. Each says null when the old way has to answer. One question after the other, never two at once: they go over the connections that the players have too.
 // Not in here, because two halves do not make the whole of it: middles of any kind, shifts (what belongs to one is only known from the rows beside it), who is new, and how many different drivers a sale or a ride had.
 import { type SQL, sql } from 'drizzle-orm';
 import { rows } from './db';
@@ -7,7 +7,7 @@ import { type Day, money as moneyOf } from './money';
 import { LAST24, period } from './period';
 import { START, type SoFar, until } from './sofar';
 import { type ByCity, byCity as byCityOf, daily as dailyOf, totals } from './stats';
-import { type Differs, type Kind, type Mode, added, catchUp, known, myTurn, past, settledFrom, state, untried } from './sums';
+import { type Differs, type Kind, type Mode, type State, added, catchUp, known, myTurn, past, settledFrom, state, untried } from './sums';
 
 const ENDS = sql.raw(`timestamp with time zone`);
 const whole = (a: SQL, b: SQL | null = null, i = 0) => sql`(select ${i}::int as i, ${a}::${ENDS} as a, ${b || sql`null`}::${ENDS} as b)`;
@@ -28,11 +28,9 @@ export async function numbers(days: number): Promise<Numbers | null> {
   if (!all || !(await known(p.from(0)))) return null;
   const [now, before] = all, part = (s: typeof now, less = 0): Part => ({ hours: (s.seconds - less) / 3600, paid: s.paid, answers: s.answers }), over = await past(p.from(1), p.to(1));
   if (p.hourly) return { now: part(now), before: part(before, over), daily: null };
-  const day = START_DAY(p.start), [each, called, drove, [{ players }]] = await Promise.all([
-    added(parts(p), ['seconds', 'paid']), names(p),
-    rows<{ day: string; n: number }>(sql`select to_char(day, 'YYYY-MM-DD') as day, count(distinct player_id)::int as n from driven where day >= ${day} group by 1`),
-    rows<{ players: number }>(sql`select count(distinct player_id)::int as players from driven where day >= ${day}`),
-  ]), of = new Map(drove.map((d) => [d.day, d.n]));
+  const day = START_DAY(p.start), each = await added(parts(p), ['seconds', 'paid']), called = await names(p);
+  const drove = await rows<{ day: string; n: number }>(sql`select to_char(day, 'YYYY-MM-DD') as day, count(distinct player_id)::int as n from driven where day >= ${day} group by 1`);
+  const [{ players }] = await rows<{ players: number }>(sql`select count(distinct player_id)::int as players from driven where day >= ${day}`), of = new Map(drove.map((d) => [d.day, d.n]));
   return each && { now: { ...part(now), players }, before: part(before, over), daily: each.map((e, i) => ({ day: called[i], players: of.get(called[i]) || 0, minutes: Math.round(e.seconds / 60), rides: e.paid })) };
 }
 
@@ -40,17 +38,15 @@ export async function numbers(days: number): Promise<Numbers | null> {
 export async function byCity(days: number): Promise<ByCity | null> {
   const p = period(days);
   if (p.hourly || !(await known(p.start))) return null;
-  const day = START_DAY(p.start), [all, list, [both]] = await Promise.all([
-    added(whole(p.start), ['seconds', 'paid']),
-    rows<{ city: string; players: number }>(sql`select city, count(distinct player_id)::int as players from driven where day >= ${day} group by city order by players desc, city`),
-    rows<Omit<ByCity, 'list'>>(sql`select count(*)::int as players, count(*) filter (where cities > 1)::int as both from (select count(distinct city) as cities from driven where day >= ${day} group by player_id) c`),
-  ]);
+  const day = START_DAY(p.start), all = await added(whole(p.start), ['seconds', 'paid']);
+  const list = await rows<{ city: string; players: number }>(sql`select city, count(distinct player_id)::int as players from driven where day >= ${day} group by city order by players desc, city`);
+  const [both] = await rows<Omit<ByCity, 'list'>>(sql`select count(*)::int as players, count(*) filter (where cities > 1)::int as both from (select count(distinct city) as cities from driven where day >= ${day} group by player_id) c`);
   return all && { list: list.map((c) => { const s = all[0].cities.get(c.city); return { ...c, minutes: Math.round((s?.seconds || 0) / 60), rides: s?.paid || 0 }; }), ...both };
 }
 
 /** As money() in lib/money.ts. */
 export async function money(days: number): Promise<{ list: Day[]; since: string | null } | null> {
-  const hourly = days === LAST24, p = period(hourly ? 2 : days), [all, called] = await Promise.all([added(parts(p), ['sold', 'cents', 'undone', 'were', 'ours', 'less', 'letters']), names(p)]);
+  const hourly = days === LAST24, p = period(hourly ? 2 : days), all = await added(parts(p), ['sold', 'cents', 'undone', 'were', 'ours', 'less', 'letters']), called = await names(p);
   return all && moneyOf(days, { sales: hourly ? [] : all.map((s, i) => ({ ...s, day: called[i] })), letters: all.map((s, i) => ({ day: called[i], n: s.letters })) });
 }
 
@@ -59,7 +55,8 @@ type Until = Pick<SoFar, 'hours' | 'rides' | 'sold' | 'paid'> & { players?: numb
 export async function today(): Promise<{ now: Until; then: Until } | null> {
   const a = sql`(${START} - interval '1 day')`, b = sql`(now() - interval '1 day')`, all = await added(sql`(select * from ${whole(START)} x union all select * from ${whole(a, b, 1)} y)`, ['seconds', 'paid', 'sold', 'ours']);
   if (!all || !(await known(START))) return null;
-  const [now, then] = all, part = (s: typeof now, less = 0): Until => ({ hours: (s.seconds - less) / 3600, rides: s.paid, sold: s.sold, paid: s.ours / 100 }), [over, [{ players }]] = await Promise.all([past(a, b), rows<{ players: number }>(sql`select count(distinct player_id)::int as players from driven where day >= ${START_DAY(START)}`)]);
+  const [now, then] = all, part = (s: typeof now, less = 0): Until => ({ hours: (s.seconds - less) / 3600, rides: s.paid, sold: s.sold, paid: s.ours / 100 }), over = await past(a, b);
+  const [{ players }] = await rows<{ players: number }>(sql`select count(distinct player_id)::int as players from driven where day >= ${START_DAY(START)}`);
   return { now: { ...part(now), players }, then: part(then, over) };
 }
 
@@ -68,7 +65,7 @@ type Earned = Pick<Economy['now'], 'rides' | 'fare' | 'tip' | 'story' | 'brought
 export async function purse(days: number, city?: string): Promise<{ now: Earned; before: Earned; days: { day: string; brought: number; lost: number }[] } | null> {
   const p = period(days), all = await added(sql`(select * from ${whole(p.from(0))} x union all select * from ${whole(p.from(1), p.to(1), 1)} y)`, ['seconds', 'fair', 'fare', 'tip', 'story', 'cut'], city);
   if (!all) return null;
-  const [each, called, over] = await Promise.all([added(parts(p), ['fare', 'tip', 'story', 'cut'], city), names(p), past(p.from(1), p.to(1), city)]);
+  const each = await added(parts(p), ['fare', 'tip', 'story', 'cut'], city), called = await names(p), over = await past(p.from(1), p.to(1), city);
   const part = (s: (typeof all)[0], less = 0): Earned => { const brought = s.fare + s.tip + s.story, hours = (s.seconds - less) / 3600; return { rides: s.fair, fare: s.fare, tip: s.tip, story: s.story, brought, lost: s.cut, each: hours ? (brought - s.cut) / hours : null }; };
   return each && { now: part(all[0]), before: part(all[1], over), days: each.map((e, i) => ({ day: called[i], brought: e.fare + e.tip + e.story, lost: e.cut })) };
 }
@@ -112,11 +109,14 @@ export const compare = (slack = true) => untried(async () => {
   await settledFrom(agreed, differs || []);
   return { agreed, differs: differs || [] };
 });
-const HOUR = 3600e3;
-/** Once an hour while it is being tried, and once a day when it is shown: should they ever drift apart, the panel goes back to the old way by itself. Every ten minutes while something is missing or wrong. */
+const HOUR = 3600e3, FROM = 2, TO = 17; // and the hours of Athens between which the two are compared: the old questions take a minute, and in the evening the machine has the players to look after
+const hour = () => +new Date().toLocaleTimeString('sv', { timeZone: 'Europe/Athens' }).slice(0, 2);
+/** Milliseconds until the two are compared again: an hour while it is being tried, a day when it is shown. Should they ever drift apart, the panel goes back to the old way by itself. Ten minutes while something is missing, and while something is wrong twice as long each time, up to a day. */
+export const pause = (mode: Mode, { agreed, full, wrong }: Pick<State, 'agreed' | 'full' | 'wrong'>) => wrong ? Math.min((HOUR / 6) * 2 ** wrong, 24 * HOUR) : agreed === null ? HOUR / 6 : mode === 'on' && full && agreed === 0 ? 24 * HOUR : HOUR;
 export async function compareIf(mode: Mode) {
+  if (hour() < FROM || hour() >= TO) return;
   const is = await state(), enough = is && (is.full || is.from < Date.now() - 50 * HOUR);
-  if (!is || !enough || (is.compared && Date.now() - is.compared < (is.agreed === null ? HOUR / 6 : mode === 'on' && is.full && is.agreed === 0 ? 24 * HOUR : HOUR)) || !(await myTurn(is))) return;
+  if (!is || !enough || (is.compared && Date.now() - is.compared < pause(mode, is)) || !(await myTurn(is))) return;
   const { agreed, differs } = await compare();
   if (differs.length) console.warn('[sums] not the same as the old way:', JSON.stringify(differs.slice(0, 10)));
   else console.log('[sums] the same as the old way', agreed === 0 ? 'from the beginning' : agreed === null ? 'nowhere yet' : `since ${new Date(agreed).toISOString()}`);

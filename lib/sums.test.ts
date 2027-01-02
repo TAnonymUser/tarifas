@@ -169,6 +169,34 @@ test('the panel shows them only when switched on, and not when they are wrong or
   await settle({ sums: 'off' });
   assert.equal(await minutes(), real);
 });
+test('a shift that was over before anybody had looked for the first time is in the days as well', async () => {
+  const [P, now] = [id(77), Date.now()];
+  await (await db()).insert(s.players).values({ id: P });
+  await (await db()).insert(s.sessions).values({ id: id(made++), playerId: P, city: 'volos', startedAt: new Date(now - 8 * MIN), seenAt: new Date(now - 5 * MIN), droveAt: new Date(now - 5 * MIN), seconds: 170 });
+  await q.again(), await q.catchUp(0);
+  assert.equal((await rows(sql`select 1 from driven where player_id = ${P}`)).length, 1);
+  await all(), await same();
+});
+test('after a difference they are compared more and more rarely', () => {
+  const after = (wrong: number) => quick.pause('watch', { agreed: null, full: true, wrong }) / MIN;
+  assert.deepEqual([0, 1, 2, 3, 20].map(after), [10, 20, 40, 80, 1440]);
+  assert.deepEqual([quick.pause('watch', { agreed: 0, full: true, wrong: 0 }), quick.pause('on', { agreed: 0, full: true, wrong: 0 })], [HOUR, DAY]);
+});
+test('a difference is counted, and forgotten once both say the same', async () => {
+  await rows(sql`update sums set n = n + 60000 where kind = 'seconds'`);
+  await quick.compare(), await quick.compare();
+  assert.equal((await q.state())!.wrong, 2);
+  await q.again(), await q.catchUp(0), await all(), await same();
+  assert.equal((await q.state())!.wrong, 0);
+});
+test('while it is switched off the marks do not pile up, and none is lost for whoever switches it on again', async () => {
+  const mark = (n: number) => rows(sql`insert into sum_marks (what, quarter) select 'rides', g % 3 from generate_series(1, ${n}::int) g`);
+  await mark(30), await q.tidy();
+  assert.equal((await q.state())!.marks, 3);
+  await q.again(), await mark(30), await q.tidy();
+  assert.equal((await rows(sql`select 1 from sum_marks`)).length, 0);
+  await q.catchUp(0), await all(), await same();
+});
 test('only one at a time, and not at once again', async () => {
   await q.catchUp(0);
   assert.equal(await q.catchUp(), false);

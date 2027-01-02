@@ -5797,6 +5797,13 @@
           "type": "jsonb",
           "primaryKey": false,
           "notNull": false
+        },
+        "wrong": {
+          "name": "wrong",
+          "type": "smallint",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 0
         }
       },
       "indexes": {},

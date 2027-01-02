@@ -19,7 +19,8 @@ CREATE TABLE "sum_state" (
 	"next" timestamp with time zone DEFAULT now() NOT NULL,
 	"compared" timestamp with time zone,
 	"agreed" integer,
-	"differs" jsonb
+	"differs" jsonb,
+	"wrong" smallint DEFAULT 0 NOT NULL
 );
 --> statement-breakpoint
 CREATE TABLE "sums" (
