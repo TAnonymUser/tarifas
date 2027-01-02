@@ -96,7 +96,7 @@ export const goBack = async (rest = REST) => (await db()).transaction(async (t) 
   return true;
 });
 /** All of it anew. Until it is there and has been compared, the panel has the old way. */
-export const again = async () => (await db()).transaction(async (t) => { for (const of of ['sum_state', 'sums', 'driven']) await rows(sql`delete from ${sql.identifier(of)}`, t); });
+export const again = async () => (await db()).transaction(async (t) => { for (const table of ['sum_state', 'sums', 'driven']) await rows(sql`delete from ${sql.identifier(table)}`, t); });
 
 /** While it is switched off nobody reads the marks, and the triggers go on writing them. Before anything was counted they are of no use; after that one of each is enough for whoever switches it on again. */
 export const tidy = async () => (await db()).transaction(async (t) => {
