@@ -82,3 +82,31 @@ test('a cyclist has a helmet of their own kind or none, and both hands on the ba
     }
   }
 });
+
+test('a cyclist who waves has one hand on the bar, and the other arm straight up from the shoulder', async () => {
+  const { riderGeometry } = await import('../world/scooters.js'), { cycle, waver } = await import('../cities/london/cycle.js'), seen = (g) => [...new Set(g.index.array)].map((i) => [0, 1, 2].map((k) => g.attributes.position.array[i * 3 + k]));
+  const whole = cycle(false, riderGeometry, true);
+  for (const side of [-1, 1]) {
+    const g = cycle(false, riderGeometry, true, side), { at, arm } = waver(riderGeometry, side), on = (s) => seen(g).filter(([x, y, z]) => z * s > 0.16 && x > 0.3 && x < 0.5 && y > 0.95 && y < 1.1).length;
+    assert.equal(whole.index.count, g.index.count + arm.index.count);
+    assert.ok(on(-side) > on(side) + 10, `${on(-side)} ${on(side)}`);
+    const P = seen(arm), up = P.reduce((a, b) => (b[1] > a[1] ? b : a));
+    assert.ok(up[1] > 0.42 && up[1] < 0.75 && Math.hypot(up[0], up[2]) < 0.22, `${up}`), assert.ok(Math.min(...P.map((p) => p[1])) > -0.3, `${Math.min(...P.map((p) => p[1]))}`);
+    assert.ok(at[1] > 1.3 && at[1] < 1.6, `${at}`);
+  }
+});
+test('a cyclist who is about to turn stretches out the arm on that side, whoever is near enough to see it', async () => {
+  const { Traffic } = await import('./traffic.js'), { Matrix4, Color, Vector3 } = await import('three'), tells = (c, dt = 1, d = 20) => Traffic.prototype.tells(c, dt, d);
+  const pool = () => ({ n: 0, most: 8, paint: { array: new Float32Array(24) }, mesh: { setMatrixAt: (i, m) => (placed = m.clone()), before() {} } });
+  let placed;
+  const full = { waving: [-1, 1].map((side) => ({ side, at: [0, 1.4, side * 0.16], arm: pool(), on: [pool(), pool()] })) };
+  for (const side of [-1, 1]) { // 1: right
+    const c = { x: 0, z: 0, h: 0, look: 0, blink: side, paint: new Color() };
+    assert.ok(tells(c) && Traffic.prototype.waves(full, c, new Matrix4(), { x: -10, z: 0 }));
+    const hand = new Vector3(0, 0.6, 0).applyMatrix4(placed);
+    assert.ok(hand.z * side > 0.7 && Math.abs(hand.y - 1.4) < 0.01, `${hand.toArray()}`);
+    assert.ok(!tells({ blink: side }, 1, 90) && !tells({ blink: 2 }) && !tells({ blink: 0 }));
+    c.blink = 0;
+    assert.ok(tells(c, 0.1) && !tells(c, 1)); // it goes down again, and not at once
+  }
+});

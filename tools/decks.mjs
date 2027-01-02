@@ -227,7 +227,7 @@ export function decksOf(c, ox, oz, H, bed = H) {
   const wide = lid.length ? thick(op(ctDifference, area[PIT], offset(offset(lid, 1, CLOSED), -1, CLOSED)), 0.8, area[PIT]) : area[PIT];
   const roofed = lid.length ? thick(op(ctDifference, area[PIT], [...wide, ...area[CUT]]), 0.6, area[PIT]) : [];
   const pit = roofed.length ? op(ctDifference, area[PIT], roofed) : area[PIT];
-  const holes = [...area[CUT], ...pit, ...area[RAMP]].map(orient);
+  const holes = op(ctUnion, [...area[CUT], ...pit, ...area[RAMP]], []); // as they come: ground that ramps go round stays (between Waterloo Bridge and Somerset House one looked down to the water)
 
   // ---- how high the road is
   /** Metres above the ground of the road in this band. */
@@ -360,6 +360,7 @@ export function decksOf(c, ox, oz, H, bed = H) {
       } else if (u > 0) {
         wall(a, b, ends, plus(y, -0.05), plus(g, -0.3), plus(y, RAIL));
       } else if (band === PIT && inRoof(mid[0] + n[0] * 0.2, mid[1] + n[1] * 0.2)) {
+        if (inTheWay(a, b, Math.min(...y), Math.min(lidAt(...a), lidAt(...b)))) return; // another tunnel joins it there
         const lids = [lidAt(...a), lidAt(...b)], top = plus(lids, 0.05), tiles = y.map((v, k) => Math.min(top[k], v + TILED)), stripe = tiles.map((v, k) => Math.min(top[k], v + STRIPE));
         face(a, b, plus(y, -0.1), tiles, TILE), face(a, b, tiles, stripe, BAND), face(a, b, stripe, top), stop(a, b, Math.min(...y), Math.min(...lids));
       } else {
@@ -381,7 +382,7 @@ export function decksOf(c, ox, oz, H, bed = H) {
     }
     outline(roofed, (a, b, n) => {
       if (!mouth(a, b, n)) return;
-      const g = [H(...a), H(...b)], lids = [lidAt(...a), lidAt(...b)], hi = g.map((v) => v + KERB + RAIL), A = [a[0] + n[0] * WALL, a[1] + n[1] * WALL], B = [b[0] + n[0] * WALL, b[1] + n[1] * WALL];
+      const g = [H(...a), H(...b)], lids = [lidAt(...a), lidAt(...b)], lane = inTheWay(a, b, Math.min(...lids), Math.max(...g) + KERB + RAIL), hi = lane || g.map((v) => v + KERB + RAIL), A = [a[0] + n[0] * WALL, a[1] + n[1] * WALL], B = [b[0] + n[0] * WALL, b[1] + n[1] * WALL];
       back(a, b, lids, hi), face(A, B, g, hi), cap(A, B, b, a, hi);
       stop(a, b, Math.min(...lids), Math.max(...hi));
     });

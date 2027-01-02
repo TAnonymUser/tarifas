@@ -59,7 +59,7 @@ const OFF = { hear: false, speak: false, quick: false, think: false };
 
 const Ear = z.object({});
 const Speak = z.object({ who: Turn.shape.who, english: z.boolean().default(false), text: z.string().min(1).max(500) });
-const Judge = z.object({ city, ride: z.uuid(), talk: z.array(line).max(40), person: Turn.shape.person.optional() });
+const Judge = z.object({ city, ride: z.uuid(), talk: z.array(line).max(40), person: Turn.shape.person.optional(), to: z.string().max(80).optional() });
 
 /** Whether the driver has said something here, and not only the passenger to themselves. */
 const speaks = (t: Turn) => !t.host && t.rhythm !== 'alone' && t.talk.at(-1)?.who === 'd';
@@ -216,8 +216,8 @@ export async function POST(req: Request, { params }: RouteContext<'/talk/[what]'
       }
     }
     if (what === 'judge') {
-      const { ride, talk, person, city: at } = parsed.data as z.infer<typeof Judge>, kept = only ? [] : await said(player, ride);
-      const v = await S.judge(kept.length ? kept : talk, CITIES[at].talk.prompt, person);
+      const { ride, talk, person, to, city: at } = parsed.data as z.infer<typeof Judge>, kept = only ? [] : await said(player, ride);
+      const v = await S.judge(kept.length ? kept : talk, CITIES[at].talk.prompt, person, to);
       after(() => Promise.all([!only && judged(player, ride, v), write()]));
       return json(v);
     }
@@ -242,9 +242,10 @@ export async function POST(req: Request, { params }: RouteContext<'/talk/[what]'
     const t = parsed.data as Turn, voices = t.pair && !t.english ? voicesOf(t.pair) : undefined;
     return lines(req, async (out, gone) => {
       const voice = can.speak ? patient(() => S.voice(voices?.[0] ?? t.who, t.english), spend, { gather: !q.gathers, ...(!mine && { told }) }) : null, kept = only ? null : heard(player, t).catch((e) => (console.warn('[talk] not kept:', why(e)), null)), plain = !mine && !only && !t.host && !t.english && !voices && !ROLES[t.who], [news, { arm, how }, story] = await Promise.all([about(t.prompt).catch(() => undefined), voices ? { arm: null, how: pairs(t.pair!) } : mine || only || t.host ? { arm: null, how: undefined } : writer(player), plain ? carries(player, t.ride, t.person.name, t.city).catch((e) => (console.warn('[story]', why(e)), null)) : null]), city = t.host && (await settled(t.city).catch(() => null)), air = city && city.radio && city.speak === 'open' ? 'open' : 'shut';
-      let quick: Quick = {}, reply = '', failed = '', tells = false, turn: unknown;
+      let quick: Quick = {}, reply = '', failed = '', tells = false, turn: unknown, had: Promise<unknown> | null = null;
       await answer(S, { ...t, at: CITIES[t.city].talk.prompt, ...(t.host ? { guide: host(t.host, air) } : voices ? { guide: TWO, role: both(t.pair!), voices } : { role: ROLES[t.who], pair: undefined }), ride: t.scene, news, ...(story && { story }) }, (m) => {
-        if (m.t === 'words' && m.story && m.line) tells = true;
+        // noted at once, and not once it has been heard: a driver who answered sooner was told it again
+        if (m.t === 'words' && m.story && m.line && story) (tells = true), (had = brought(player, t.ride, story.what).then((first) => first && spend('story:brought', 1), (e) => console.warn('[story]', why(e))));
         if (m.t === 'words' && m.held) spend('story:held', 1);
         if (m.t === 'quick') (quick = m as Quick), m.reply && voice?.need();
         if (m.t === 'say') (reply += (m.n !== turn && m.n ? '\n' + (m.who ? PAIRS[t.pair!].who[1].name + ': ' : '') : '') + m.text), (turn = m.n);
@@ -256,7 +257,7 @@ export async function POST(req: Request, { params }: RouteContext<'/talk/[what]'
         if (m.t === 'end' && m.error) failed = m.error as string;
         else out(m);
       }, gone, voice, how).finally(() => voice?.close());
-      if (tells && story) await brought(player, t.ride, story.what).then((first) => first && spend('story:brought', 1), (e) => console.warn('[story]', why(e)));
+      await had;
       // the page stops reading at the end
       const dried = await empty(failed, voice?.error === failed ? 'voice' : 'claude');
       if (dried) out({ t: 'enough', who: dried });

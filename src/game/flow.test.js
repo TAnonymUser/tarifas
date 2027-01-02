@@ -162,6 +162,39 @@ test('buses and coaches leave a small roundabout as well, and take another way o
     assert.ok(shy < 40, `${shy} of 400 still want to go where they could not get in`);
   }
 });
+/** A street that ends at a junction from which the only way on leads back to it, and somebody who has waited there for long: so far along that the pieces behind are no longer needed when it looks for another way. */
+function round() {
+  const N = [[0, 0], [600, 0], [1200, 0], [1800, 0]], street = (a, b, pts = [N[a], N[b]].flat()) => [a, b, 1, 0, 1, 90, 50, 1, 4, pts, 15, 0, 0];
+  const town = new Nav().read({ names: [['', '']], boundary: [], nodes: N, edges: [street(0, 1), street(1, 2), street(2, 3), street(3, 3, [1800, 0, 2400, -300, 2700, 0, 2400, 300, 1800, 0])] });
+  const flow = new Flow(town, 0), [, B, C, back] = town.edges.map((e) => flow.lane(e, 1, 0)), c = flow.make(C, C.len - 4, {});
+  const T = flow.turn(C, back);
+  (c.route = [flow.turn(flow.lane(town.edges[0], 1, 0), B), B, flow.turn(B, C), C, T, back]), (c.i = 3), (c.balk = T);
+  flow.add(c);
+  const first = { c, T, t: 0, from: 0, room: 0, space: 0 };
+  flow.boxes.set(3, Object.assign(new Map(), { first }));
+  return { flow, c, T, first };
+}
+test('whoever looks for another way where the only one leads back to the same junction keeps its turn there', () => {
+  const { flow, c, T, first } = round();
+  flow.rethink(c);
+  assert.ok(c.i < 3, 'the pieces behind it are gone, or this shows nothing');
+  assert.equal(c.route[c.i + 1].to.e, T.to.e);
+  assert.equal(flow.boxes.get(3).first, first);
+  assert.equal(first.T, c.route[c.i + 1]);
+});
+for (const quick of [false, true]) test(`a car that cannot be driven leaves the street, and the others drive on${quick ? ', with the newer code' : ''}`, () => {
+  const town = lineOf(1, []), flow = new Flow(town, 0), here = [{ x: 0, z: 0, h: 0, has: 0, want: 0 }], [a, b, c] = [20, 50, 80].map((s) => put(flow, town.edges[0], 0, s, 0)), { drive } = flow, heard = [];
+  flow.quick = quick;
+  flow.drive = function (o, ...all) { if (o === b) throw new Error('no way'); return drive.call(this, o, ...all); };
+  const step = () => ((flow.time += 0.1), flow.step(0.1, here, 0));
+  assert.throws(step, /no way/, 'a test hears of it');
+  flow.onFault = (e, o) => heard.push([e.message, o]);
+  const was = [a.s, c.s];
+  for (let k = 0; k < 20; k++) step();
+  assert.deepEqual(flow.cars, [a, c]);
+  assert.deepEqual(heard, [['no way', b]]);
+  assert.ok(a.s > was[0] && c.s > was[1]);
+});
 test('a longer way round is a square only where it is one street all the way', () => {
   // Πλατεία Καραϊσκάκη is 257 metres round, and it filled up until nobody moved. Four one-way streets round a block of houses can be as long, and are none
   const N = [...Array(8)].map((_, k) => [Math.round(410 * Math.cos((-k * Math.PI) / 4)), Math.round(410 * Math.sin((-k * Math.PI) / 4))]);
@@ -443,6 +476,34 @@ test('a page takes streets away one at a time: whoever still drives there goes w
   assert.ok(!flow.cars.includes(c) && !flow.joins(L).length, 'it drives on without a street');
   (town.nodes = nodes), [big, on, slip].forEach((e, i) => town.link((town.edges[i] = e)));
   assert.ok(flow.joins(L).length > 0, 'it was kept from when the junction was not there');
+});
+test('a stop line past the end of its lane still holds: nobody creeps over it at red', () => {
+  // the map joins two pieces there, and nothing on the way from one to the other knew of the light: Ακαδημίας stood at green while those of Βασιλίσσης Σοφίας stood in its way (2 January 2027)
+  const late = nav.edges.filter((e) => e.main && e.stop?.[1] && e.fwd.length && nav.nodes[e.b].deg === 2 && e.stop[1].s > e.len - 1);
+  let tried = 0;
+  for (const e of late) for (const kind of [0, MOTO]) {
+    const flow = new Flow(nav, 0), L = flow.lane(e, 1, 0), { state } = flow, line = nav.at(e, e.stop[1].s, 1);
+    if (L.len < 12 || tried > 30) continue;
+    const c = put(flow, e, 0, Math.max(L.len - 30, 3), kind);
+    tried++;
+    flow.state = (P) => (P === L ? 2 : state.call(flow, P));
+    for (let k = 0; k < 300; k++) (flow.time += 0.1), flow.step(0.1, [{ x: c.x, z: c.z + 40, h: 0, has: 0, want: 0 }], 0);
+    assert.ok((c.x - line[0]) * line[2] + (c.z - line[1]) * line[3] + c.len / 2 < 0.3, `${L.key}: ${kind ? 'a motorcycle' : 'a car'} went over the line at red`);
+  }
+  assert.ok(tried > 9, `only ${tried} of them on this map`);
+});
+test('where the line is a little way before the junction, a car waits at the line for room behind it, and not past it', () => {
+  const e = nav.edges.find((e) => e.main && nav.names[e.name]?.[0] === 'Βασιλίσσης Σοφίας' && e.stop?.[1] && Math.hypot(nav.nodes[e.b].x - 257, nav.nodes[e.b].z + 56) < 2), flow = new Flow(nav, 0), L = flow.lane(e, 1, 1), line = nav.at(e, e.stop[1].s, 1);
+  const c = flow.make(L, 2, { kind: 0, think: 0, free: true });
+  flow.plan(c), flow.add(c);
+  const on = c.route.filter((P) => P.lane)[2]; // beyond the junction
+  flow.state = () => 0; // green for everybody
+  const full = [3, 10, 17, 24].map((s) => { const o = flow.make(on, s, { kind: 0, think: 0, free: true }); return flow.plan(o), flow.add(o), [o, s]; });
+  for (let k = 0; k < 250; k++) {
+    for (const [o, s] of full) (o.s = s), (o.v = 0);
+    (flow.time += 0.1), flow.step(0.1, [{ x: c.x, z: c.z + 40, h: 0, has: 0, want: 0 }], 0);
+  }
+  assert.ok((c.x - line[0]) * line[2] + (c.z - line[1]) * line[3] + c.len / 2 < 0.3, `it stands ${c.why} at ${c.x.toFixed(1)}, past the line`);
 });
 test('who waits at a red light holds nobody up on the slip road beside it', () => {
   const N = [[-200, 0], [0, 0], [200, 0], [-150, 20]], street = (a, b, lanes) => [a, b, 0, 0, 1, lanes * 17 + 3, 80, 1, lanes, [N[a], N[b]].flatMap(([x, z]) => [x * 10, z * 10]), 15, 0, 0];
@@ -1086,6 +1147,22 @@ test('a queue on an avenue stands across a small street, but not where another a
   }
 });
 
+test('who looks for room beyond a junction counts the motorcycles in the line, and the one right ahead that is about to go in', () => {
+  // Αλεξάνδρας at Ασκληπιού, 2 January 2027: they were promised room that others took, and stood in the junction while Ασκληπιού had green
+  const N = [[0, 0], [2000, 0], [4000, 0], [1000, -1500]], street = (a, b) => [a, b, 1, 0, 1, 60, 50, 1, 1, [...N[a], ...N[b]], 15, 0, 0];
+  const may = (more) => {
+    const flow = new Flow(new Nav().read({ names: [['', '']], boundary: [], nodes: N, edges: [street(0, 1), street(1, 2), street(3, 1)] }), 0), [A, B] = [0, 1].map((k) => flow.lane(flow.nav.edges[k], 1, 0));
+    const at = (L, s, kind, v) => { const c = flow.make(L, s, { kind, think: 0, free: true }); return flow.plan(c), flow.pose(c, true), flow.add(c), (c.v = v), c; };
+    at(B, 12, 0, 0), more(at, A, B); // the last one that stands: one car has room behind it, and no more
+    const c = at(A, A.len - 11, 0, 5);
+    flow.step(0.001, [{ x: 190, z: 60, h: 0, has: 0, want: 0 }], 0);
+    return !!flow.boxes.get(1)?.has(c);
+  };
+  assert.equal(may(() => {}), true, 'there is room for it');
+  assert.equal(may((at, A, B) => [2, 5].forEach((s) => at(B, s, MOTO, 3))), false, 'two motorcycles have taken it');
+  assert.equal(may((at, A) => at(A, A.len - 4, 0, 5)), false, 'the one ahead of it will');
+});
+
 test('two motorcycles side by side do not wait for each other at every green light', () => {
   // Αμαλίας, before the tram, 30 December: one had swung in beside the other, a hand's breadth ahead, and pointed across it
   const N = [[0, 0], [4000, 0], [8000, 0], [4000, -4000]], street = (a, b) => [a, b, 1, 0, 1, 90, 50, 1, 2, [...N[a], ...N[b]], 15, 0, 0];
@@ -1254,6 +1331,28 @@ test('a long one that waits for room beyond the junction keeps its turn as long 
     const { head, got } = together(length, 180, every, TROLLEY);
     assert.ok(head.i > 0, `one car every ${every} s, and after three minutes it still waits, ${got[1]} came in from the side: ${head.why}`);
   }
+});
+
+test('a lorry that comes out of a small street keeps its turn while the next light on the avenue is red', () => {
+  // Αγίας Μαρίνας in Larissa, where it comes into Αγιάς: the turn was over just as the avenue got green, each time, and the lorry stood there for six minutes and more (1 January 2027)
+  const N = [[0, 0], [1000, 0], [1380, 0], [1000, 700], [3000, 0]], street = (a, b, cls) => [a, b, cls, 0, 1, 40, 50, 1, 1, [...N[a], ...N[b]], 15, 0, 0];
+  const town = new Nav().read({ names: [['', '']], boundary: [], nodes: N, edges: [street(0, 1, 2), street(3, 1, 4), street(1, 2, 2), street(2, 4, 2)] }), flow = new Flow(town, 0), [A, B, C, D] = town.edges.map((e) => flow.lane(e, 1, 0));
+  C.sig = { s: C.len - 2, cl: 1, ph: 0 };
+  const ways = [A, B].map((L) => [L, flow.turn(L, C), C, flow.turn(C, D), D]);
+  const put = (m, i, s, kind = 0) => { const R = [...ways[m]], c = flow.make(R[i], s, { kind, think: 0 }); return (c.route = R), (c.i = i), (c.s = s), flow.pose(c, true), flow.add(c), c; };
+  for (let s = C.len - 5; s > 3; s -= 6.5) put(0, 2, s);
+  for (let s = A.len - 5; s > 3; s -= 6.5) put(0, 0, s);
+  const lorry = put(1, 0, B.len - LENS[5] / 2 - 2.5, 5), still = flow.cars.map((c) => [c, c.s]); // nobody on the avenue gets anywhere
+  let red = 0, lost = 0, had = false;
+  for (let k = 0; k < 3000; k++) {
+    flow.time += 0.1;
+    for (const [c, s] of still) if (c !== lorry) (c.v = 0), (c.s = s);
+    flow.step(0.1, [{ x: 100, z: 40, h: 0, v: 0, has: 0, want: 0 }], 0);
+    const has = flow.boxes.get(1)?.first?.c === lorry;
+    if (flow.state(C)) red += has, (lost += had && !has);
+    had = has;
+  }
+  assert.ok(red > 600 && !lost, `next for ${red / 10} s of red, and ${lost} times it was not any more`);
 });
 
 test('where two streets have green in turn and the one that both lead into is full, both get in', () => {

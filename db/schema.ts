@@ -1,4 +1,4 @@
-import { type AnyPgColumn, boolean, customType, date, index, integer, jsonb, pgTable, primaryKey, real, serial, smallint, text, timestamp, uniqueIndex, uuid } from 'drizzle-orm/pg-core';
+import { type AnyPgColumn, boolean, customType, date, doublePrecision, index, integer, jsonb, pgTable, primaryKey, real, serial, smallint, text, timestamp, uniqueIndex, uuid } from 'drizzle-orm/pg-core';
 
 const bytes = customType<{ data: Buffer; driverData: Uint8Array }>({ dataType: () => 'bytea', fromDriver: (b) => Buffer.from(b) });
 /** One of src/cities. What is older than the second city was in the first. */
@@ -49,6 +49,7 @@ export const sessions = pgTable('sessions', {
   her: integer(), // of those, how many with a ταξιτζού at the wheel (src/game/driver.js). null: from before 29 Dec 2026, when nobody asked
   km: real().notNull().default(0),
   touch: boolean().notNull().default(false),
+  system: text(), // one of SYSTEMS in lib/systems.ts. null: they have switched the notes off, or from before 1 Jan 2027
   quality: text(), // of the picture when the shift began, one of LEVELS in src/level.js
   thinned: jsonb().$type<Partial<Record<string, number>>>(), // of the seconds above, those with less in the picture than that, because it was too slow: how many on which level
   frameMs: real('frame_ms'),
@@ -156,7 +157,7 @@ export const answers = pgTable('answers', {
   real: real('convincing'),
   taxi: real(),
   createdAt: now('created_at'),
-}, (t) => [index('answers_ride').on(t.rideId), index('answers_player').on(t.playerId), index('answers_prompt').on(t.promptId)]);
+}, (t) => [index('answers_ride').on(t.rideId), index('answers_player').on(t.playerId), index('answers_prompt').on(t.promptId), index('answers_created').on(t.createdAt)] /* made by tools/db.mjs */);
 
 export type Note = [at: number, what: string, more: unknown];
 
@@ -331,6 +332,39 @@ export const counts = pgTable('counts', {
   busy: boolean().notNull().default(false), // and somebody is at it
 }, (t) => [primaryKey({ columns: [t.key, t.version] })]);
 
+/** What adds up, so that no page has to go through all that was ever played: for each aligned stretch of 2^level quarters of an hour, in UTC, and each city, how much of it there was (lib/sums.ts). Only sums: nothing in here is about one player. */
+export const sums = pgTable('sums', {
+  level: smallint().notNull(),
+  quarter: integer().notNull(), // the first one in it, counted from 1970
+  kind: text().notNull(), // one of KINDS in lib/sums.ts
+  city: text().notNull(), // empty for what belongs to none
+  n: doublePrecision().notNull(), // what came to nothing has no row
+}, (t) => [primaryKey({ columns: [t.level, t.quarter, t.kind, t.city] })]);
+/** Quarters that were over and counted when something in them changed after all. Written by the triggers in db/migrations/0084_sums.sql, which drizzle-kit knows nothing of. The same one may stand here many times: with one row for each, two who change something in it would wait for each other. */
+export const sumMarks = pgTable('sum_marks', {
+  what: text().notNull(), // the table in which it changed
+  quarter: integer().notNull(),
+});
+/** How far the sums are. One row. */
+export const sumState = pgTable('sum_state', {
+  id: smallint().primaryKey().default(1),
+  lo: integer().notNull(), // the first quarter that is counted, and the first after them that is not
+  hi: integer().notNull(),
+  full: boolean().notNull().default(false), // there is nothing before lo
+  looked: now('looked'), // shifts that were seen since then may have become longer
+  next: now('next'), // when the next piece of the past may be counted
+  compared: timestamp({ withTimezone: true }), // with the old way, the last time
+  agreed: integer(), // from which quarter on both said the same. null: they have not yet, and the panel has the old way
+  differs: jsonb().$type<{ what: string; old: number; now: number }[]>(), // what was not the same
+  wrong: smallint().notNull().default(0), // how many times in a row that was so
+});
+/** On which days of Athens somebody drove in which city: different players do not add up. It goes with the player. */
+export const driven = pgTable('driven', {
+  playerId: uuid('player_id').notNull().references(() => players.id, { onDelete: 'cascade' }),
+  day: date().notNull(),
+  city: text().notNull(),
+}, (t) => [primaryKey({ columns: [t.playerId, t.day, t.city] }), index('driven_day').on(t.day, t.playerId, t.city)]);
+
 /** Everybody who was told how long the queue would take, and then got in: how long it took. See server/eta.ts. */
 export const waits = pgTable('waits', {
   id: uuid().primaryKey().defaultRandom(),
@@ -438,7 +472,7 @@ export const webs = pgTable('webs', {
   routes: jsonb().$type<Record<string, number[]>>().notNull(), // what it answered: `Did` in lib/webs.ts
 }, (t) => [primaryKey({ columns: [t.at, t.copy] }), index('webs_copy').on(t.copy, t.at)]);
 
-/** What was changed from when on, to hold against how things went: a setting (lib/settings.ts), or a new version. Not by whom, and nothing about a player: see lib/changes.ts. */
+/** What was changed from when on, to hold against how things went: a setting (lib/settings.ts), or a new version. Not by whom, and nothing about a player: see lib/changes.ts. The one thing else in here is `progress code`: for whom an admin has made a code for lost progress, see lib/claims.ts. */
 export const changes = pgTable('changes', {
   id: serial().primaryKey(), // in the order in which they came, which the time alone does not tell
   at: now('at'),
@@ -722,6 +756,13 @@ export const moves = pgTable('moves', {
   usedAt: timestamp('used_at', { withTimezone: true }),
 }, (t) => [index('moves_from').on(t.from), index('moves_to').on(t.to), index('moves_gone').on(t.gone)]);
 
+/** Who had a pass before whoever has it now, if their progress stayed behind when it went on: so that whoever pays can be found again after they have lost their browser. Only the last one, for 30 days, and not any more once that progress has come after the pass. See lib/left.ts. */
+export const left = pgTable('left_behind', {
+  passId: text('pass_id').primaryKey(),
+  playerId: uuid('player_id').notNull(),
+  at: now('at'), // when the pass went on
+}, (t) => [index('left_player').on(t.playerId)]);
+
 /** Who may come into /admin with a letter to their address, and what they may do there: see lib/accounts.ts. */
 export const accounts = pgTable('accounts', {
   id: text().primaryKey(),
@@ -760,3 +801,33 @@ export const tokens = pgTable('tokens', {
   redirect: text(), // of a code: where it was sent, and what its verifier has to match
   challenge: text(),
 }, (t) => [index('tokens_connection').on(t.connectionId)]);
+
+/** The streamers whom an admin has approved to pick up their followers: see lib/riders.ts. */
+export const streamers = pgTable('streamers', {
+  login: text().primaryKey(), // their channel on Twitch, in small letters, as in its address
+  twitchId: text('twitch_id'), // and the number that it has there, once they have logged in themselves
+  name: text(), // as they write it
+  playerId: uuid('player_id').references(() => players.id, { onDelete: 'set null' }), // in whose browser they play: the one in which they have logged in last
+  addedAt: now('added_at'),
+  openAt: timestamp('open_at', { withTimezone: true }), // since when their list is open. null: it is closed
+  lookedAt: timestamp('looked_at', { withTimezone: true }), // when their page last asked who waits. Without it nobody is picked, so the list counts as closed
+}, (t) => [index('streamers_player').on(t.playerId)]);
+
+/** Who waits for one of them, or has been in their cab. Deleted a day after they were last seen, unless the streamer has blocked them. state out: put out of the cab, which alone keeps nobody away. */
+export const riders = pgTable('riders', {
+  id: uuid().primaryKey().defaultRandom(),
+  login: text().notNull().references(() => streamers.login, { onDelete: 'cascade' }),
+  twitchId: text('twitch_id').notNull(), // whoever is blocked does not come back with another browser
+  name: text().notNull(), // what the streamer and those who watch read over their head. '' once they have had everything deleted
+  playerId: uuid('player_id'), // null: the same
+  state: text({ enum: ['mic', 'wait', 'called', 'comes', 'missed', 'rode', 'out'] }).notNull().default('wait'), // mic: their page has not heard them speak yet, and nobody is picked without that. called: picked, and has a few seconds to say that they come. missed: they have not. rode: they have been in the cab
+  blocked: boolean().notNull().default(false), // the streamer does not want them in the cab any more, and can take that back
+  joinedAt: now('joined_at'),
+  seenAt: now('seen_at'), // whose page has gone is not picked
+  rodeAt: timestamp('rode_at', { withTimezone: true }), // whoever has been in the cab comes after all who have not
+  ride: uuid(), // what this one try is called, in the city as well
+  until: timestamp({ withTimezone: true }), // and until when they can say that they come
+  city: text(), // on which city server the cab is
+  places: jsonb().$type<{ name: string; km: number }[]>(), // where they can go from there
+  place: smallint(), // and which of these they have chosen
+}, (t) => [uniqueIndex('riders_one').on(t.login, t.twitchId), index('riders_player').on(t.playerId), index('riders_ride').on(t.ride)]);

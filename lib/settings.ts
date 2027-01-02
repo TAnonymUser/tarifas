@@ -49,6 +49,7 @@ export const Settings = z.object({
   first: z.enum(GUARDS).catch('watch'), // whether the small Claude looks first where the large one is asked most (lib/talk/first.ts). off: the large one is asked every time. watch: both are, and it is only counted what the small one would have missed. on: only if the small one finds something
   friends: z.enum(STANDS).catch('on'), // three friends, a pass (lib/friends.ts). ending: nobody new gets a link, and those that are out there still count. off: nobody hears of it any more; passes that were earned stay good in all three
   mates: z.enum(THIRDS).catch('on'), // whether drivers can be friends in the game (lib/mates.ts). off: nobody sees anything of it, those who are friends stay so, and whoever is blocked too
+  riders: z.enum(THIRDS).catch('off'), // whether the streamers that an admin has approved can pick up their followers (lib/riders.ts), which needs the wireless and its check. off: lists are closed, and whoever is in the back of a cab gets out
   rewards: z.number().int().min(0).max(DAILY).catch(10), // and how many of these passes there are in a day, for all together. Whoever comes later gets theirs the next day
   tutorial: z.enum(TUTORIALS).catch('off'), // the first passenger of somebody new says how things are done (lib/tutorial.ts). off: nobody's. trial: that of one half of those in the trial, and it is counted how both go on. all: everybody's
   tutorialShare: z.number().int().min(1).max(100).catch(100), // how many in a hundred of the new ones are in that trial. With more of them everybody who was in it stays where they were
@@ -72,6 +73,7 @@ export const Settings = z.object({
   quiet: z.record(z.string(), z.number()).catch({}), // players that an admin, or a strike, has taken off the air, and until when. In the database there are passes among them, by their ids: see through()
   banned: z.record(z.string(), z.number()).catch({}), // and those that an admin keeps out of the city
   parked: z.record(z.string(), z.number()).catch({}), // and those who have no cab for a while because they went on driving into others (lib/rams.ts). Not a ban: no money goes back for it
+  sums: z.enum(GUARDS).catch('off'), // whether the panel takes what adds up from `sums` (lib/sums.ts), which tools/sums.ts switches. off, until somebody has chosen a quiet hour for it, as the past has to be counted and the old questions are heavy: nothing is counted there. watch: it is, and compared once an hour with the old way, which the panel still shows. on: the panel shows it
   ramming: z.enum(GUARDS).catch('watch'), // whether the city does something about that (server/rams.ts). off: nothing. watch: two who keep crashing drive through each other, and it is only written down who would have been put out. on: they are warned and put out
 });
 export type Settings = z.infer<typeof Settings>;

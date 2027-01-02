@@ -213,6 +213,8 @@ export default {
   measured: 'heights.json', // the laser survey of the Environment Agency: tools/london-laser.py
   /** The tidal water: the Thames, Bow Creek and the docks. Its walls stand at least so many metres out of it. The canals and the lakes of the parks lie higher, each on its own. */
   trunks: 'both',
+  /** One-way streets beside a ramp whose wall reaches into them: see athens.mjs. Piccadilly twice, at Hyde Park Corner, New Kent Road, Harrow Road, and by Bow Road. */
+  besides: [[-652.8, 726, 0.9], [-750.5, 686.6, 0.5], [-4949.3, 1767.1, 0.9], [1035.5, -1096.5, 2.7], [-9904.2, -2283.7, 0.9]],
   limits: [5.8, 5, 6.6, 4.2], // metres: see tools/decks.mjs. The Westway is so low that the bridges and slip roads beside it would be drawn as one with it
   river: { walls: 3.4, railed: -1.2, /* bridges over ground lower than that have a railing and no wall */ of: (t, e) => (t.water === 'river' && (t.tidal === 'yes' || [59041962].includes(e.id))) || t.waterway === 'dock' || t.dock === 'yes' || /^(Shadwell Basin|Limehouse Basin|South Dock|Greenland Dock|Canada Water)/.test(t.name || '') },
   fast: () => false,
@@ -221,6 +223,11 @@ export default {
   round: true,
   sunk: (t) => t.location === 'underground' || parseInt(t.layer) < 0,
   passable: true,
+  /** Two lights one after the other in the same street, with room for three cars between them, that were never green together: four cars a minute got through at Queensway, and Bayswater Road stood from there to
+      Notting Hill Gate (2 January 2027). Of 35 such pairs in the traffic model these six get clearly better with every seed tried, 8 to 50 % more cars, and no two streets that cross have green together for it. */
+  swaps: [
+    [1977, -26, 'Bayswater Road'], [2449, 56, 'Notting Hill Gate'], [-4963, -1787, 'City Road'], [1376, -4028, 'Finchley Road'], [2164, 5412, 'Swandon Way'], [-1241, -4659, 'Fortess Road'],
+  ],
   /** Nothing stands on a lane. What is left over the streets that run under houses, and what stands in the river. */
   clear: (over, { els, P, H, file, log }) => { const all = JSON.parse(fs.readFileSync(file, 'utf8')).filter((l) => l.name !== 'Blackfriars Station'), /* that one is in london-river.mjs */ more = [...lids(over, H), ...river({ els, P })]; fs.writeFileSync(file, JSON.stringify([...all, ...more])); log('on the water and over the streets', more.length, 'squares'); },
 };

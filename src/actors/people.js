@@ -10,7 +10,9 @@ import { dressed, quarter, theirs } from '../world/quarters.js';
 import { KEEN, LEAN, SMALL } from '../level.js';
 import { Passenger } from '../cab/passenger.js';
 import { inFront } from '../game/guests.js';
+import { FOLK, PURPLE, one } from '../game/folk.js';
 import { far, near, posed, SEAT } from './body.js';
+import { Dressed } from './dressed.js';
 import { together } from './together.js';
 
 const pick = (a, r = Math.random) => a[Math.floor(r() * a.length)];
@@ -30,6 +32,12 @@ export function look(r = Math.random) {
   };
   if (!skirt && who.kind[3] < 4 && (who.size * 1000) % 1 < 0.4) who.kind[2] = 2;
   return who;
+}
+
+/** A follower of a streamer: which of the few they have chosen, and what stands on their shirt. */
+export function folk(n, name) {
+  const { legs, hair, skin, size, kind } = FOLK[one(n)], c = (h) => new THREE.Color(h);
+  return { top: c(PURPLE), legs: c(legs), hair: c(hair), skin: c(skin), size, kind: [...kind], name };
 }
 
 const PARTS = `#include <common>
@@ -78,7 +86,7 @@ const shader = (s) => {
     .replace('#include <beginnormal_vertex>', POSED)
     .replace('#include <begin_vertex>', `${PLACED} vBody = position; vPart = vec4(slot, iKind.w, fat.w, isWoman);
       vec3 iTop = dye(iWear.x), iLegs = dye(iWear.y), iHair = dye(iWear.z), iSkin = dye(iWear.w); float odd = fract(iKind.x * 173.3);
-      vIn = odd < .5 ? vec3(.5, .49, .46) : iLegs.bgr * .7 + .03; // what is under the jacket
+      vIn = iKind.w > 11.5 && iKind.w < 12.5 ? iSkin : odd < .5 ? vec3(.5, .49, .46) : iLegs.bgr * .7 + .03; // what is under the jacket
       vCol = slot < .5 ? iSkin : slot < 1.5 ? iTop : slot < 2.5 ? iLegs : slot < 3.5 ? iHair : slot < 4.5 ? (odd < .22 ? vec3(.36) : odd < .3 ? vec3(.12, .07, .04) : vec3(.03, .025, .022)) : slot < 5.5 ? mix(vec3(.02, .02, .025), iTop, .5) : slot < 6.5 ? vec3(.02) : slot < 7.5 ? iHair : slot < 8.5 ? (iKind.z > 1.5 ? iTop : iLegs * 1.1) : slot < 9.5 ? iLegs.bgr * .8 + .01 : slot < 11.5 ? vec3(.10, .055, .03) : vec3(.62, .6, .57);`);
   s.fragmentShader = s.fragmentShader
     .replace('#include <common>', '#include <common>\nvarying vec3 vCol, vBody, vIn; varying vec4 vPart;')
@@ -91,11 +99,12 @@ const shader = (s) => {
           col = mix(col, vec3(.011, .015, .024), max(front * max(step(z, gape + .0055 + .016 * smoothstep(.8, 1., open)) * step(1.255, b.y), step(abs(b.z + .034 - .08 * max(0., 1.385 - b.y)), .006) * step(1.255, b.y) * step(b.y, 1.385)), step(b.y, z > .185 ? .888 : .858)));
           col = mix(col, vec3(.004), front * step(z, gape));
         }
+        else if (vPart.y > 11.5) col = z > .185 && b.y < 1.2 ? vIn : mix(col, vec3(.86), front * step(abs(b.y - 1.24), .016) * step(z, .095) * step(.3, fract(b.z * 52.))); // a T-shirt, with a name on it that nobody can read from there
         else if (vPart.y > 7.5) col = mix(col, vec3(.86, .88, .87), max(step(abs(abs(b.y - 1.1) - .09), .024), step(1.1, b.y) * step(abs(z - .095), .022))); // the police: bright bands round it and over the shoulders
         else if (vPart.y > 3.5) col *= mix(1., .5, step(.5, fract(b.y * 13.))); // a striped jumper
         else if (vPart.y > 1.5) { float open = .012 + max(b.y - 1.16, 0.) * .2; col = mix(col, vIn, front * step(z, open)), col *= 1. - .45 * front * smoothstep(.012, .004, abs(z - open)); } // an open jacket
         else col *= 1. - .55 * front * step(z, .005); // a zip
-        col *= 1. - .4 * front * smoothstep(.006, .002, abs(b.y - 1.0 - z * .5)) * step(.07, z) * step(z, .14) * step(vPart.y, 15.5); // pockets
+        col *= 1. - .4 * front * smoothstep(.006, .002, abs(b.y - 1.0 - z * .5)) * step(.07, z) * step(z, .14) * step(vPart.y, 11.5); // pockets
       }
       if (part > 7.5 && part < 8.5) col *= 1. - .5 * step(z, .005) * step(0., b.x);
       if (part < .5 && b.y > 1.5) {
@@ -170,6 +179,20 @@ export function flush(pl, n) {
 }
 
 const DETAILED = LEAN ? 17 : 30 * KEEN; // metres: whoever is further away is a simpler figure
+const WIDE = 1.3, LONG = 2.8; // metres from the middle of a cab to either side, and to either end, within which nobody gets past one that stands on the pavement: they are pushed out of it
+/** Does a straight line from p to (x, z) lead through this cab? */
+function across(p, x, z, { x: cx, z: cz, h }) {
+  const c = Math.cos(h), s = Math.sin(h), at = (x, z) => [((x - cx) * c + (z - cz) * s) / LONG, ((z - cz) * c - (x - cx) * s) / WIDE], a = at(p.x, p.z), b = at(x, z);
+  let from = 0, to = 1;
+  for (const k of [0, 1]) {
+    const d = b[k] - a[k];
+    if (Math.abs(d) < 1e-6) { if (Math.abs(a[k]) > 1) return false; continue; }
+    const q = (-1 - a[k]) / d, r = (1 - a[k]) / d;
+    (from = Math.max(from, Math.min(q, r))), (to = Math.min(to, Math.max(q, r)));
+  }
+  return from <= to;
+}
+
 export class People {
   constructor(scene, mats, city, nav, count) {
     Object.assign(this, { city, nav, count });
@@ -177,6 +200,7 @@ export class People {
     this.pool = pool(near(), mat, count + 24);
     this.lite = pool(far(), mat, count + 24, MIDDLE);
     scene.add(this.pool.mesh, this.lite.mesh);
+    this.dressed = new Dressed(scene, mats);
     this.walkers = [];
     this.actors = []; // people the game controls: hailers, passengers getting in and out
     this.others = []; // those who are drawn elsewhere and walk on the same pavements: src/street/evzones.js
@@ -259,7 +283,7 @@ export class People {
 
   // ---------------------------------------------------------------- the way on at a corner
   enter(p, e, sgn, s, dir, crossNow) {
-    Object.assign(p, { e, sgn, s, dir, mode: 'walk', wait: 0, ax: 0, az: 0, slow: p.slow ?? 1 });
+    Object.assign(p, { e, sgn, s, dir, mode: 'walk', back: null, wait: 0, ax: 0, az: 0, slow: p.slow ?? 1 });
     p.link = this.onward(p, dir, crossNow);
     p.stop = p.link ? p.link.s : this.path(e, sgn)[dir > 0 ? 1 : 0];
   }
@@ -364,6 +388,12 @@ export class People {
     }
     return true;
   }
+  /** Turns round in the middle of the road, and goes back to where they came from. If the cab is in the way there as well, they are past it already. */
+  back(p) {
+    if (p.back) return this.enter(p, p.back.e, p.back.sgn, p.back.s2, p.back.dir);
+    const [x, z] = this.spot(p.e, p.sgn, p.s, p.lane);
+    Object.assign(p, { back: p.link, held: 0, ax: 0, az: 0, link: { ...p.link, e: p.e, sgn: p.sgn, s2: p.s, dir: -p.dir, x, z } });
+  }
   /** Is somebody's car in the way of the next step? */
   blocked(x, z) {
     for (const c of this.traffic ? [...this.traffic.cars, ...this.traffic.cabs] : [this.cab]) {
@@ -418,13 +448,14 @@ export class People {
       if (p.mode === 'cross') {
         (tx = p.link.x + p.ax), (tz = p.link.z + p.az);
         const l = Math.hypot(tx - p.x, tz - p.z);
-        if (l < 0.3) this.enter(p, p.link.e, p.link.sgn, p.link.s2, p.link.dir, !p.link.cross && this.zebra(p.link.e, p.link.q) !== null && Math.random() < 0.6);
+        if (l > 0.3 && stands && d < 5 && across(p, tx, tz, player)) this.back(p); // somebody has parked where they were going
+        else if (l < 0.3) this.enter(p, p.link.e, p.link.sgn, p.link.s2, p.link.dir, !p.link.cross && this.zebra(p.link.e, p.link.q) !== null && Math.random() < 0.6);
         else if (p.link.cross && p.held < 25 && this.blocked(p.x + ((tx - p.x) / l) * 0.8, p.z + ((tz - p.z) / l) * 0.8)) (p.held += dt), (going = 0);
         else p.held = Math.max(0, p.held - dt * 0.2);
       } else if (p.mode === 'wait') {
         p.wait += dt;
         going = 0;
-        if (p.wait > 0.5 && ((p.look2 = (p.look2 || 0) + dt) > 0.3) && ((p.look2 = 0), this.clear(p))) p.mode = 'cross';
+        if (p.wait > 0.5 && ((p.look2 = (p.look2 || 0) + dt) > 0.3) && ((p.look2 = 0), !(stands && across(p, p.link.x, p.link.z, player)) && this.clear(p))) p.mode = 'cross';
         else if (p.wait > 75) this.enter(p, p.e, p.sgn, p.s, -p.dir); // thought better of it
         [tx, tz] = this.spot(p.e, p.sgn, p.s, p.lane);
         // room for everybody who waits there
@@ -503,5 +534,6 @@ export class People {
     }
     flush(this.pool, n);
     flush(this.lite, m);
+    this.dressed.update(this.actors.filter((p) => p.look.guest).map((p) => [p, H(p.x, p.z) + (this.nav.offRoad(p.x, p.z) ? 0.14 : 0)]), player);
   }
 }

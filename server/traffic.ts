@@ -10,19 +10,20 @@ import { Nav } from '../src/game/nav.js';
 import { both, SHEETS } from '../src/game/sheets.js';
 import type { Fault, Step } from './city';
 import { names, unload } from './handover';
+import { Heard } from './heard';
 import type { Thing } from './reports';
 import { Sets } from '../src/game/rubbish.js';
-import { MOST, NUMBER, type Own, Sheet, WIDTH } from './sheet';
+import { line, MOST, NUMBER, type Own, Sheet, WIDTH } from './sheet';
 import { Walls } from '../src/game/walls.js';
-import { DECK, LIT, pack, REACH } from '../src/game/wire.js';
+import { DECK, LIT, pack, packed, REACH } from '../src/game/wire.js';
 
 /** Somebody at the wheel, or about to be. here: their cab stands in the street, and is in the way. horn: they are honking. */
 export type Driver = { id: string; x: number; z: number; h: number; v: number; gaze?: number; here: boolean; horn?: boolean; deck?: number };
 export type Car = { id: number; n: number; beat: number; deck?: number; kind: number; look: number; len: number; hw: number; x: number; z: number; h: number; v: number; brake: number; blink: number; struck: number; honk?: number; tail?: boolean; gone?: boolean; hops?: number; away?: boolean };
 type Told = { id: number; x: number; z: number; h: number; v: number; lit: number; turn: number };
-type Walker = { x: number; z: number; h: number; v: number; on: true };
+type Walker = { x: number; z: number; h: number; v: number; on: boolean; from: [x: number, z: number, since: number] };
 /** A page, as far as it is only told where the cars are. */
-export type Ear = { x: number; z: number; told: Map<number, Told> | null; turn: number; beat?: number };
+export type Ear = { x: number; z: number; told: Map<number, Told> | Heard | null; turn: number; beat?: number };
 export type Page = Driver & Ear & { fresh: boolean; begun: boolean; has: number; trail: Trail; round: Round; tail: { n: number; c: Car; said: string } | null; walkers: Walker[]; walked: number };
 
 const JUMP = 150; // metres at once: somewhere else altogether
@@ -32,6 +33,7 @@ const WIDE = 3, SQUARE = (REACH + 10) / WIDE; // squares on either side that any
 const ACROSS = 256, square = (at: number) => Math.min(ACROSS - 1, Math.max(0, Math.floor(at / SQUARE) + ACROSS / 2)); // squares in either direction: 35 km
 const TOUCH = 12; // metres: nobody runs into a car whose end is further away
 const CROSSING = 700; // milliseconds that we believe in somebody on a zebra without hearing of them again
+const STOOD = 45_000, SPOT = 1.5, STRIDE = 1; // milliseconds after which cars no longer wait for somebody who stands on the road, metres within which that is standing, and how far one gets between two words from a page. People who could not get past a parked cab held up everybody on Ακτή Καλιμασσιώτη for an hour (2 January 2027)
 const HONK = 300; // milliseconds that a horn is passed on
 // Milliseconds that a tick may take on average, with everything that is told about it. Above that there are fewer cars for everybody, and below the second number slowly more again.
 // Above OVER it is late at most of its steps, as when others on the same host want the processors all at once: then three times as quickly.
@@ -61,9 +63,9 @@ export class Numbers {
     this.used = new Set(cars.map((c) => c.id));
   }
   /** Numbers for whoever is new, and back from whoever has left. */
-  give(cars: Car[]) {
+  give(cars: Car[], fresh = cars) {
     if (this.used.size > 2 * cars.length + 99) this.only(cars), this.used.delete(undefined as never);
-    for (const c of cars) if (c.id === undefined) {
+    for (const c of fresh) if (c.id === undefined) {
       while (this.used.has(this.next)) this.next = (this.next + 1) & 65535;
       this.used.add((c.id = this.next));
       this.next = (this.next + 1) & 65535; // the one just given back is the last to be given again
@@ -71,12 +73,17 @@ export class Numbers {
   }
 }
 
+const more = (a: Int32Array<ArrayBuffer>) => { const b = new Int32Array(2 * a.length); b.set(a); return b; };
 /** Tells pages about the cars around them, from the sheets where those are. */
 export class Telling {
   private first = new Int32Array(ACROSS * ACROSS * 4); // for each square, and each of the four beats at which the turn of the far ones comes: a car there, and in `next` the one after it. As numbers, for to make an object of every car of a full city, in every thread and ten times a second, took longer than all the telling
   private next = new Int32Array(0);
   private beat = -1;
-  constructor(private sheets: Sheet[]) {}
+  private gone = new Int32Array(1024);
+  private fresh = new Int32Array(1024);
+  private moved = new Int32Array(1024); // where the car is, as in `next`, and then what goes into `lit`
+  /** quick: the newer code (src/game/flow.js). It says the same. */
+  constructor(private sheets: Sheet[], readonly quick = false) {}
 
   private sort(beat: number) {
     const { first, sheets } = this;
@@ -94,7 +101,8 @@ export class Telling {
       It looks at all cars in its square and the eight around it, and of those further away at the ones whose turn it is. With a hundred pages in the middle of the city, even looking at where a car is, for every page ten times a second, was most of what the main thread did (29 Dec 2026). */
   frame(p: Ear, beat: number, now: number): Uint8Array {
     if (this.beat !== beat) this.sort(beat);
-    const { first, next, sheets } = this, all = !p.told, told = (p.told ??= new Map()), turn = ++p.turn, whole = all || p.beat !== beat - 1; // whole: it has missed a beat, and with it the turn of some
+    if (this.quick) return this.news(p, beat, now);
+    const { first, next, sheets } = this, all = !p.told, told = (p.told ??= new Map()) as Map<number, Told>, turn = ++p.turn, whole = all || p.beat !== beat - 1; // whole: it has missed a beat, and with it the turn of some
     p.beat = beat;
     const gone: number[] = [], fresh: { id: number; kind: number; look: number }[] = [], moved: Told[] = [], i = square(p.x), j = square(p.z), its = (4 - (beat & 3)) & 3;
     for (let g = Math.max(0, i - WIDE); g <= Math.min(ACROSS - 1, i + WIDE); g++) for (let b = Math.max(0, j - WIDE); b <= Math.min(ACROSS - 1, j + WIDE); b++) {
@@ -127,6 +135,42 @@ export class Telling {
     for (const c of told.values()) if (c.turn < turn && !(turn - c.turn <= LATER && Math.max(Math.abs(c.x - p.x), Math.abs(c.z - p.z)) > CLOSE - EDGE)) told.delete(c.id), gone.push(c.id);
     return pack(now, p.x, p.z, gone, fresh, moved, all);
   }
+  /** `frame`, as the newer code does it: the same bytes. */
+  private news(p: Ear, beat: number, now: number): Uint8Array {
+    const { first, next, sheets } = this, all = !p.told, told = (p.told ??= new Heard()) as Heard, turn = ++p.turn, whole = all || p.beat !== beat - 1, { x: px, z: pz } = p;
+    p.beat = beat;
+    let { fresh, moved } = this, f = 0, m = 0;
+    const i = square(px), j = square(pz), its = (4 - (beat & 3)) & 3, g1 = Math.min(ACROSS - 1, i + WIDE), b0 = Math.max(0, j - WIDE), b1 = Math.min(ACROSS - 1, j + WIDE);
+    for (let g = Math.max(0, i - WIDE); g <= g1; g++) for (let b = b0; b <= b1; b++) {
+      const near = whole || (Math.abs(g - i) < 2 && Math.abs(b - j) < 2);
+      for (let t = near ? 0 : its, to = near ? 3 : its; t <= to; t++) for (let r = first[(g * ACROSS + b) * 4 + t]; r >= 0; r = next[r]) {
+        const s = (r / MOST) | 0, a = sheets[s].sheets[beat & 1], o = 1 + (r - s * MOST) * WIDTH, x = a[o + 1], z = a[o + 2], d = Math.max(Math.abs(x - px), Math.abs(z - pz));
+        if (d > REACH + 5) continue;
+        const far = d > CLOSE, due = t === its;
+        if (far && !due && !whole) continue;
+        const id = a[o + NUMBER];
+        let q = told.find(id);
+        if (q < 0 && d > REACH) continue;
+        const v = a[o + 4], blink = a[o + 9], honk = a[o + 10], deck = a[o + 7];
+        if (q >= 0) {
+          told.turn[q] = far ? turn + LATER : turn;
+          if (far && v && !due) continue;
+        }
+        const lit = (a[o + 8] && LIT.brake) | (blink === BOTH ? LIT.left | LIT.right : blink < 0 ? LIT.left : blink > 0 ? LIT.right : 0) | (honk && now - honk < HONK ? LIT.horn : 0) | (deck ? toBits(deck) << DECK : 0);
+        if (q < 0) {
+          (q = told.add(id)), (told.turn[q] = far ? turn + LATER : turn);
+          if (f === fresh.length) this.fresh = fresh = more(fresh);
+          fresh[f++] = r;
+        } else if (told.x[q] === x && told.z[q] === z && told.v[q] === v && told.lit[q] === lit) continue;
+        (told.x[q] = x), (told.z[q] = z), (told.v[q] = v), (told.lit[q] = lit);
+        if (m === moved.length) this.moved = moved = more(moved);
+        (moved[m++] = r), (moved[m++] = lit);
+      }
+    }
+    if (this.gone.length < told.n) this.gone = new Int32Array(2 * told.n);
+    const gone = told.drop(turn, LATER, px, pz, CLOSE - EDGE, this.gone);
+    return packed(now, px, pz, this.gone, gone, fresh, f, moved, m, (r: number) => sheets[(r / MOST) | 0].sheets[beat & 1], (r: number) => 1 + (r % MOST) * WIDTH, all);
+  }
 }
 
 /** Is the main road at this place closed (src/game/shut.js), or will it be before somebody has got going there? */
@@ -144,8 +188,11 @@ type Way = { lane: boolean; e: { i: number }; dir: number; to: Way };
 export const streetOf = ({ route, i }: { route: Way[]; i: number }) => { const P = route[i], { e, dir } = P.lane ? P : P.to; return e.i * 2 + (dir > 0 ? 1 : 0); };
 /** How many of these cars stand still around a place. */
 export const standing = (cars: Car[], x: number, z: number) => cars.reduce((n, c) => n + +(c.v < 1 && Math.abs(c.x - x) < AROUND && Math.abs(c.z - z) < AROUND), 0);
-/** Those of them, as a page tells it, who are crossing the road there. */
-export const crossing = (p: { x: number; z: number }, at: unknown[]): Walker[] => at.slice(0, 8).filter((w): w is number[] => Array.isArray(w) && w.length === 4 && w.every(Number.isFinite) && Math.hypot(w[0] - p.x, w[1] - p.z) < 90).map(([x, z, h, v]) => ({ x, z, h, v, on: true }));
+/** Those of them, as a page tells it, who are crossing the road there. p.walkers: who did when it last said so. Those whom the city before has left behind may come without `from`. */
+export const crossing = (p: { x: number; z: number; walkers: Walker[] }, at: unknown[], now: number): Walker[] => at.slice(0, 8).filter((w): w is number[] => Array.isArray(w) && w.length === 4 && w.every(Number.isFinite) && Math.hypot(w[0] - p.x, w[1] - p.z) < 90).map(([x, z, h, v]) => {
+  const was = p.walkers.find((o) => o.from && Math.hypot(o.x - x, o.z - z) < STRIDE && Math.hypot(o.from[0] - x, o.from[1] - z) < SPOT), from = was?.from ?? [x, z, now];
+  return { x, z, h, v, on: now - from[2] < STOOD, from };
+});
 /** Is this car close enough for somebody to have run into it? */
 export const touches = (p: { x: number; z: number }, c: Car) => Math.hypot(c.x - p.x, c.z - p.z) < TOUCH + c.len / 2;
 
@@ -164,9 +211,12 @@ export class Streets {
   constructor(readonly nav: Nav, protected say: (id: string, m: object) => void = () => {}) {
     this.flow = new Flow(nav, USUAL);
     this.flow.thrift = true;
+    (this.flow.writes = line), (this.flow.numbers = WIDTH);
     this.rubbish = new Rubbish(this.flow);
     this.flow.rush = RUSH;
     this.flow.onHonk = (c: Car) => (c.honk = this.last);
+    let told = 0;
+    this.flow.onFault = (e: Error) => void (told++ < 20 && console.warn('[city] a car could not be driven and has left the street:', e.stack)); // the first ones say it all, and the log is not endless
   }
 
   /** Whose fault it is that two cabs have run into each other. */
@@ -206,13 +256,14 @@ export class Streets {
       if (flow.home(p)) p.round.update(dt, p, hour, all);
     }
     this.rubbish.update(hour, all);
-    this.number(flow.cars as Car[]);
+    this.number(flow.cars as Car[], flow.kept?.newcomers());
     if (this.told) this.told.fresh = false;
     this.spent += performance.now() - from;
   }
   /** The whole traffic, for the city that goes on from here. Lights follow from the time alone, trams as well unless they are late, and the streets around a cab (Flow.survey) are quickly found again. */
   save() {
     const { flow, last } = this;
+    flow.settle();
     return { last, next: this.ids.next, trams: this.nav.trams?.save(), flow: { born: flow.born, beat: flow.beat, thin: flow.thin }, cars: flow.cars.map(names), pages: [...this.pages.values()].map((p) => names({ ...p, told: null, streets: null, trail: { taken: p.trail.taken, tails: [...p.trail.tails] }, round: { wait: p.round.wait, truck: p.round.truck ?? null } })) };
   }
   empty() {
@@ -222,8 +273,8 @@ export class Streets {
     this.flow.clear(), this.flow.boxes.clear(), this.pages.clear(), this.nav.trams?.load();
   }
   /** What the pages call them. */
-  protected number(cars: Car[]) {
-    this.ids.give(cars);
+  protected number(cars: Car[], fresh?: Car[]) {
+    this.ids.give(cars, fresh);
   }
   /** Goes on from there. False if hardly any car has found its street again: then everybody gets new ones. */
   load(was: ReturnType<Streets['save']>) {
@@ -267,9 +318,9 @@ export class Streets {
   frame(id: string): Uint8Array | null {
     const p = this.pages.get(id), from = performance.now();
     if (!p) return null;
-    if (!this.told) { const sheet = new Sheet(new ArrayBuffer(Sheet.bytes)); this.told = { sheet, telling: new Telling([sheet]), fresh: false }; }
+    if (!this.told) { const sheet = new Sheet(new ArrayBuffer(Sheet.bytes)); this.told = { sheet, telling: new Telling([sheet], this.flow.quick), fresh: false }; }
     const { told } = this;
-    if (!told.fresh) told.sheet.write(this.flow.beat, this.flow.cars as Own[]), (told.fresh = true);
+    if (!told.fresh) told.sheet.write(this.flow.beat, this.flow.cars as Own[], this.flow.kept as never), (told.fresh = true);
     const said = told.telling.frame(p, this.flow.beat, this.last);
     this.spent += performance.now() - from;
     return said;
@@ -319,7 +370,7 @@ export class Streets {
   walk(id: string, at: unknown) {
     const p = this.pages.get(id);
     if (!p || !Array.isArray(at)) return;
-    (p.walked = this.last), (p.walkers = crossing(p, at));
+    (p.walkers = crossing(p, at, this.last)), (p.walked = this.last);
   }
 
   // ---- the black saloon: a story of one passenger, but everybody sees it

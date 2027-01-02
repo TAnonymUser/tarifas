@@ -21,6 +21,7 @@ import { copy, prune } from '@/lib/kept';
 import { type Asked, DOES, answer, ask as befriend, call, hide, list as mates } from '@/lib/mates';
 import { ask, behind, look, take } from '@/lib/moves';
 import { Beat, Board, Ride, Start, beat, board, finish, forget, start, unlog } from '@/lib/play';
+import { streams } from '@/lib/riders';
 import { Save, save } from '@/lib/saves';
 import { settled } from '@/lib/settings';
 import { Code, Sent, came, share, slip } from '@/lib/share';
@@ -91,7 +92,8 @@ export async function POST(req: Request, { params }: RouteContext<'/play/[what]'
       const friend = friendly(String(q.by?.friend || ''));
       await (friend ? bind(s.player, friend, 'link', req.headers) : Promise.resolve()).then(() => began(s.player)).catch((e) => console.warn('[play] friend:', why(e)));
       const theirs = await sponsors(s.player).catch((e) => (console.warn('[play] sponsors:', why(e)), [])); // passengers of advertisers whom they have not met yet
-      return ok({ session: s.session, ...(theirs.length && { sponsors: theirs }), ...(tutorial && { tutorial }), ...(tutorial === 'on' && { drivers: await driving() }) });
+      const channel = await streams(s.player).catch((e) => (console.warn('[play] followers:', why(e)), null));
+      return ok({ session: s.session, ...(channel && { streams: { login: channel.login, name: channel.name } }), ...(theirs.length && { sponsors: theirs }), ...(tutorial && { tutorial }), ...(tutorial === 'on' && { drivers: await driving() }) });
     }
     const known = (id: string) => jar.set(PLAYER, seal(id, 'player'), { ...cookie, maxAge: 365 * 86400 });
     if (what === 'save') { // what they have, src/game/save.js
@@ -104,7 +106,7 @@ export async function POST(req: Request, { params }: RouteContext<'/play/[what]'
     }
     if (what === 'move') { // the same goes to another device, src/ui/move.js. A code is typed in twice: to see what it brings, and to take it
       const to = z.object({ code: z.string().max(40), take: z.literal(true).optional() }).safeParse(q).data, pass = z.object({ pass: z.string().max(40) }).safeParse(q).data?.pass;
-      if (pass !== undefined) { // the code of a pass, in a browser that has nothing: whether more than the pass could come with it
+      if (pass !== undefined) { // the code of a pass: whether more than the pass could come with it
         if (await crowded(req.headers, 'code', 0)) return Response.json({ error: 'enough' }, { status: 429 });
         const is = await behind(pass, player || randomUUID());
         if (is.is === 'unknown') await crowded(req.headers, 'code');
