@@ -98,6 +98,8 @@ test('a new version goes on showing what the one before has counted, if it is ma
   assert.equal((await sum(7)).n, 2);
   await next('{"sum":"another"}');
   assert.equal((await sum(7)).n, 2, 'one that may have other things in it is not shown');
+  await rows(sql`delete from counts where version <> ''`), (asked = 0), await sum(7), await rows(sql`update counts set version = 'before', value = case when key = 'keeper' then '{"version":"before"}'::jsonb else value end where key = 'keeper' or version <> ''`), await rows(sql`update counts set version = '' where key = 'keeper'`), await c.begin();
+  assert.deepEqual([(await sum(7)).n, asked], [1, 1], 'the very first time there is no mark yet, and the one that began last is taken');
   delete c.HOME.sum;
 });
 test('of every sum it is known which file says what is in it', () => {
