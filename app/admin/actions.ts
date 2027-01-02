@@ -12,8 +12,10 @@ import { moment } from '@/lib/crowd';
 import { bring as bringThings, allow as allowPass, drop as dropPass } from '@/lib/codes';
 import { disconnect } from '@/lib/connect';
 import { forgive as takeBack } from '@/lib/moderate';
+import { type Claim, type Claimed, claim } from '@/lib/claims';
 import { DOORS, type Doors } from '@/lib/doors';
-import { GONE, fillPack, savePack as keepPack, ban as keepOut, breaks as setBreaks, change as changeCity, dropQuestion, eraseRide, giveCodes as makeCodes, givePass as handPass, headlines as readNews, invent as write, license as setLicences, openCity, playNow, poster, overflow as setOverflow, radioAd as saveRadioAd, saveQuestion, shares, silence as setQuiet, speaks as setSpeakers, turnQuestion, type Told } from '@/lib/panel';
+import { named } from '@/lib/player';
+import { GONE, approveStreamer, fillPack, removeStreamer, savePack as keepPack, ban as keepOut, breaks as setBreaks, change as changeCity, dropQuestion, eraseRide, giveCodes as makeCodes, givePass as handPass, headlines as readNews, invent as write, license as setLicences, openCity, playNow, poster, overflow as setOverflow, radioAd as saveRadioAd, saveQuestion, shares, silence as setQuiet, speaks as setSpeakers, turnQuestion, type Told } from '@/lib/panel';
 import { dropPack as erasePack, newKey } from '@/lib/packs';
 import { KINDS, type Prices } from '@/lib/passes';
 import { voiced } from '@/lib/prompts';
@@ -180,6 +182,15 @@ export async function bringBack(id: string): Promise<Told> {
   await requireAdmin();
   return player(id) && (await restore(id)) ? null : { error: GONE };
 }
+/** A code for the progress of somebody whose browser is gone, if what they say fits. mine: the player that they are now, by the first letters. */
+export async function claimProgress(c: Claim): Promise<Claimed> {
+  await requireAdmin();
+  const day = (d: unknown) => typeof d === 'string' && /^\d{4}-\d\d-\d\d$/.test(d) && !Number.isNaN(Date.parse(d)), n = (v: unknown) => v === undefined || (typeof v === 'number' && v >= 0 && v < 1e7), [old, mine] = await Promise.all([c?.old, c?.mine].map((w) => named(String(w || '').trim().toLowerCase())));
+  if (!old || !mine) return { error: 'Δεν βρέθηκε παίκτης με αυτόν τον κωδικό.' };
+  if (!day(c.last) || (c.first !== undefined && !day(c.first)) || !n(c.rides) || !n(c.euros) || !Array.isArray(c.things)) return { error: 'Γράψτε ποια μέρα οδήγησε τελευταία φορά, και ό,τι άλλο σας είπε.' };
+  const who = await me();
+  return claim({ old, mine, city: cityOf(c.city), last: c.last, first: c.first, rides: c.rides, euros: c.euros, things: c.things.map(String) }, who?.email || 'κωδικός διαχείρισης');
+}
 /** What stands on the doors of their own cab comes off and they can write nothing more, or they may again. */
 export async function shutDoor(id: string, shut: boolean): Promise<Told> {
   await requireAdmin();
@@ -324,6 +335,25 @@ export async function third(f: FormData) {
   const to = THIRDS.find((s) => s === text(f, 'to'));
   if (to) await changeCity({ third: to });
   revalidatePath('/admin/wireless');
+}
+/** Whether streamers can pick up their followers. */
+export async function followers(f: FormData) {
+  await requireAdmin();
+  const to = THIRDS.find((s) => s === text(f, 'to'));
+  if (to) await changeCity({ riders: to });
+  revalidatePath('/admin/wireless/followers');
+}
+/** One more streamer who can. */
+export async function addStreamer(_: Told, f: FormData): Promise<Told> {
+  await requireAdmin();
+  const told = await approveStreamer(text(f, 'channel'));
+  revalidatePath('/admin/wireless/followers');
+  return told;
+}
+export async function dropStreamer(f: FormData) {
+  await requireAdmin();
+  await removeStreamer(text(f, 'login'));
+  revalidatePath('/admin/wireless/followers');
 }
 /** Whether players can bring three friends for a pass, and how many of these there are in a day. */
 export async function bring(_: Told, f: FormData): Promise<Told> {
