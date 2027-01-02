@@ -224,6 +224,7 @@ const SCRAPE = 0.1; // metres that a motorcycle leaves between itself and the ca
 const ASIDE = 5; // seconds that a motorcycle waits beside somebody for room to get back into its lane
 const BERTH = 0.35; // metres that whoever moves over leaves between itself and a cab
 const NEWS = 0.5; // seconds: we hear a moment late where a cab is, and its driver sees the others where they were a moment ago. So for them it is that much further on than for us, and who comes in half a length ahead of it here comes in on top of it there
+const BETWEEN = 2.5; // metres from one that stands in a queue to the next
 const RED = 30; // seconds: nobody stands at a light for longer, unless its green did not do them any good
 const LOST = 50, LAPSES = 50, KEEPS = 24; // seconds that somebody has queued at a light who has had green and could not go, for how long they are remembered after that, a little more than from one green to the next, and how many metres are kept for them at most
 const DRAW = 10; // so much counts a lane with an alcohol test in it, whatever its street: about as much as five hundred metres of an avenue
@@ -1544,10 +1545,11 @@ export class Flow {
       const P = c.route[i];
       for (let q = 0; q < P.cars.length; q++) {
         const o = P.cars[q], rear = s + (o.halt === PULL ? Math.max(o.spot, P.on[q]) : P.on[q]) - o.len / 2;
-        if (o === c || o.kind === MOTO || rear > wall) continue;
+        if (o === c || rear > wall) continue;
+        if (o.kind === MOTO) { if (c.kind !== MOTO && Math.abs(o.side) < 0.5) (rears[m++] = rear), (rears[m++] = o.len + 1); continue; } // they get past a queue, but those in the line stand in it like everybody else. Nobody counted them, and at Ασκληπιού two to five of them took the room of a car, which then stood in the junction while the others had green (2 January 2027)
         if (o.quay && !o.halt) for (let j = i, u = s; j < c.route.length && j < i + 3; u += c.route[j++].len) if (c.route[j] === o.quay.on) wall = Math.min(wall, u + o.quay.s - o.len / 2); // a bus that is going to stop there
         if (o.v < 2.5 || o.halt) wall = rear;
-        else (rears[m++] = rear), (rears[m++] = o.len + 2);
+        else (rears[m++] = rear), (rears[m++] = o.len + BETWEEN);
       }
       if (P.sig && this.state(P) && s + P.sig.s < wall) wall = s + P.sig.s;
     }
@@ -1562,7 +1564,8 @@ export class Flow {
     if (sure) for (let i = from, s = 0; i < c.route.length && s < clear + 60; s += c.route[i].len, i++) { const { sig } = c.route[i]; if (sig && s + sig.s > clear + c.len + 1.5) { wall = Math.min(wall, s + sig.s); break; } } // as in `beyond`
     let space = wall - clear - c.len - 1.5;
     if (space < 60) for (let k = 0; k < m; k += 2) if (rears[k] < wall) space -= rears[k + 1];
-    for (const [o, P] of box) if (P !== T && P.to === T.to && o !== c && o.kind !== MOTO && o.route.indexOf(P) >= o.i) space -= o.len + 2; // whoever goes in there before it from another street
+    for (const [o, P] of box) if (P !== T && P.to === T.to && o !== c && o.kind !== MOTO && o.route.indexOf(P) >= o.i) space -= o.len + BETWEEN; // whoever goes in there before it from another street
+    for (const o of T.from.cars) if (o !== c && o.kind !== MOTO && o.route[o.i + 1] === T && (T.from !== c.route[c.i] || o.s > c.s)) space -= o.len + BETWEEN; // and those ahead of it in its own lane, who are not in there yet
     if (!chain && box.first?.c === c) box.first.space = space; // not on the car: one more field that only some of them have made every step 10% slower
     space -= this.due(c, T);
     if (space < 0 && !(next < 2 && (this.over(N, T) || (first?.c === c && this.juttingIn(N, T))))) return chain || this.claim(c, T), (c.no = 'exit'), false; // an avenue queues past a small street as if it were not there

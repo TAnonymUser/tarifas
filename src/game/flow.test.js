@@ -1114,6 +1114,22 @@ test('a queue on an avenue stands across a small street, but not where another a
   }
 });
 
+test('who looks for room beyond a junction counts the motorcycles in the line, and the one right ahead that is about to go in', () => {
+  // Αλεξάνδρας at Ασκληπιού, 2 January 2027: they were promised room that others took, and stood in the junction while Ασκληπιού had green
+  const N = [[0, 0], [2000, 0], [4000, 0], [1000, -1500]], street = (a, b) => [a, b, 1, 0, 1, 60, 50, 1, 1, [...N[a], ...N[b]], 15, 0, 0];
+  const may = (more) => {
+    const flow = new Flow(new Nav().read({ names: [['', '']], boundary: [], nodes: N, edges: [street(0, 1), street(1, 2), street(3, 1)] }), 0), [A, B] = [0, 1].map((k) => flow.lane(flow.nav.edges[k], 1, 0));
+    const at = (L, s, kind, v) => { const c = flow.make(L, s, { kind, think: 0, free: true }); return flow.plan(c), flow.pose(c, true), flow.add(c), (c.v = v), c; };
+    at(B, 12, 0, 0), more(at, A, B); // the last one that stands: one car has room behind it, and no more
+    const c = at(A, A.len - 11, 0, 5);
+    flow.step(0.001, [{ x: 190, z: 60, h: 0, has: 0, want: 0 }], 0);
+    return !!flow.boxes.get(1)?.has(c);
+  };
+  assert.equal(may(() => {}), true, 'there is room for it');
+  assert.equal(may((at, A, B) => [2, 5].forEach((s) => at(B, s, MOTO, 3))), false, 'two motorcycles have taken it');
+  assert.equal(may((at, A) => at(A, A.len - 4, 0, 5)), false, 'the one ahead of it will');
+});
+
 test('two motorcycles side by side do not wait for each other at every green light', () => {
   // Αμαλίας, before the tram, 30 December: one had swung in beside the other, a hand's breadth ahead, and pointed across it
   const N = [[0, 0], [4000, 0], [8000, 0], [4000, -4000]], street = (a, b) => [a, b, 1, 0, 1, 90, 50, 1, 2, [...N[a], ...N[b]], 15, 0, 0];
