@@ -79,7 +79,7 @@ function line({ money, done, stars, pass }) {
 /** The page of the device that gets it, once the code is known to be good. is: what the server says of it. here: the pass has come before. only(): they have typed in the code of a pass, and want nothing but that; says what is wrong, or nothing. */
 export function gets(sheets, from, moves, note, code, { has, mine, here }, only) {
   const risky = !!(only && mine), less1 = only ? `<button class="only">${here && mine ? 'Κρατήστε αυτά που έχετε εδώ' : 'Μόνο το πάσο'}</button>` : ''; // somebody typed in a pass, and may not know that anything could go
-  const e = sheets.show('move', from, `<div class="page"><h2>Να έρθουν εδώ;</h2>
+  const e = sheets.show('move', from, `<div class="page${risky ? ' risky' : ''}"><h2>Να έρθουν εδώ;</h2>
     <p>Από την άλλη συσκευή έρχονται ${line(has)}. Εκεί ξεκινάτε από την αρχή.</p>
     ${mine ? `<p class="goes">${mine.money || mine.done ? `Εδώ έχετε ${line({ ...mine, stars: 0, pass: false })}. Θα σβηστούν, δεν προστίθενται.` : 'Οι δρόμοι που μάθατε εδώ θα σβηστούν.'}${mine.pass ? ' Το πάσο που έχετε εδώ μένει.' : ''}</p>` : ''}
     ${has.quiet && !mine?.quiet ? '<p class="goes">Στην άλλη συσκευή δεν μπορείτε να μιλήσετε στον ασύρματο. Θα ισχύει και εδώ.</p>' : ''}
