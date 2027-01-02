@@ -129,8 +129,8 @@ export async function state(): Promise<State | null> {
   const ms = (c: string) => sql`(extract(epoch from ${sql.raw(c)}) * 1000)::float8`;
   return (await rows<State>(sql`select lo * 900000::float8 as "from", hi * 900000::float8 as "to", "full", ${ms('looked')} as looked, ${ms('compared')} as compared, agreed * 900000::float8 as agreed, differs, wrong, (select count(*) from sum_marks)::int as marks from sum_state`))[0] || null;
 }
-/** Only one copy of the web compares. It says so before it begins: if that goes wrong, the next one waits as long as after any other. */
-export const myTurn = async ({ compared }: State) => !!(await rows(sql`update sum_state set compared = now() where ${compared === null ? sql`compared is null` : sql`compared <= to_timestamp(${(compared + 1) / 1000}::float8)`} returning id`)).length;
+/** Only one copy of the web compares. It says so before it begins: if that goes wrong, the next one waits as long as after any other. The hundredth of a millisecond is for what the time loses on its way through a float; with a whole one, two who came at once both had their turn. */
+export const myTurn = async ({ compared }: State) => !!(await rows(sql`update sum_state set compared = now() where ${compared === null ? sql`compared is null` : sql`compared <= to_timestamp(${(compared + 0.01) / 1000}::float8)`} returning id`)).length;
 /** What came of comparing. agreed: the first moment from which on both ways say the same, or null. */
 export const settledFrom = (agreed: number | null, differs: Differs[]) => rows(sql`update sum_state set compared = now(), agreed = ${agreed === null ? null : Math.floor(agreed / 1000 / QUARTER)}::int, differs = ${JSON.stringify(differs)}::jsonb, wrong = ${differs.length ? sql`least(wrong + 1, 100)` : sql`0`}`);
 
