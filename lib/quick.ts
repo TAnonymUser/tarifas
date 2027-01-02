@@ -46,7 +46,7 @@ export async function byCity(days: number): Promise<ByCity | null> {
 
 /** As money() in lib/money.ts. */
 export async function money(days: number): Promise<{ list: Day[]; since: string | null } | null> {
-  const hourly = days === LAST24, p = period(hourly ? 2 : days), all = await added(parts(p), ['sold', 'cents', 'undone', 'were', 'ours', 'less', 'letters']), called = await names(p);
+  const hourly = days === LAST24, p = period(hourly ? 2 : days), all = await added(parts(p), ['sold', 'cents', 'undone', 'were', 'ours', 'less', 'fees', 'lost', 'letters']), called = await names(p);
   return all && moneyOf(days, { sales: hourly ? [] : all.map((s, i) => ({ ...s, day: called[i] })), letters: all.map((s, i) => ({ day: called[i], n: s.letters })) });
 }
 

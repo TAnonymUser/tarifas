@@ -23,10 +23,10 @@ const FROM: Record<'sessions' | 'rides' | 'answers' | 'passes', { from: SQL; at:
   sessions: { from: sql`sessions s`, at: sql`s.started_at`, city: sql`s.city`, kinds: { seconds: sql`sum(s.seconds)` } },
   rides: { from: sql`rides r join sessions s on s.id = r.session_id`, at: sql`r.started_at`, city: sql`s.city`, kinds: { paid: sql`count(*) filter (where r.outcome = 'paid')`, fair: sql`count(*) filter (where ${FAIR})`, fare: fair(sql`r.fare`), tip: fair(sql`r.tip`), story: fair(sql`r.story`), cut: fair(CUT) } },
   answers: { from: sql`answers a`, at: sql`a.created_at`, city: sql`''::text`, kinds: { answers: sql`count(*) filter (where a.theme is distinct from 'way')`, letters: sql`sum(length(a.text)) filter (where not a.typed)` } },
-  passes: { from: sql`(select created_at, ${SUMS} from passes where kind = 'paid' group by created_at) p`, at: sql`p.created_at`, city: sql`''::text`, kinds: { sold: sql`sum(p.sold)`, cents: sql`sum(p.cents)`, undone: sql`sum(p.undone)`, were: sql`sum(p.were)`, ours: sql`sum(p.ours)`, less: sql`sum(p.less)` } },
+  passes: { from: sql`(select created_at, ${SUMS} from passes where kind = 'paid' group by created_at) p`, at: sql`p.created_at`, city: sql`''::text`, kinds: { sold: sql`sum(p.sold)`, cents: sql`sum(p.cents)`, undone: sql`sum(p.undone)`, were: sql`sum(p.were)`, ours: sql`sum(p.ours)`, less: sql`sum(p.less)`, fees: sql`sum(p.fees)`, lost: sql`sum(p.lost)` } },
 };
 type Source = keyof typeof FROM;
-export type Kind = 'seconds' | 'paid' | 'fair' | 'fare' | 'tip' | 'story' | 'cut' | 'answers' | 'letters' | 'sold' | 'cents' | 'undone' | 'were' | 'ours' | 'less';
+export type Kind = 'seconds' | 'paid' | 'fair' | 'fare' | 'tip' | 'story' | 'cut' | 'answers' | 'letters' | 'sold' | 'cents' | 'undone' | 'were' | 'ours' | 'less' | 'fees' | 'lost';
 const SOURCES = Object.keys(FROM) as Source[], KINDS = SOURCES.flatMap((s) => Object.keys(FROM[s].kinds));
 const array = (of: (number | string)[], type: 'int' | 'text' | 'float8') => sql`${`{${of.join(',')}}`}::${sql.raw(type)}[]`;
 const when = (quarter: SQL) => sql`to_timestamp((${quarter})::float8 * ${QUARTER}::int)`, quarterOf = (at: SQL) => sql`floor(extract(epoch from ${at}) / ${QUARTER}::int)::int`;
