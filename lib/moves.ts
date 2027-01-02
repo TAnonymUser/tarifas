@@ -14,6 +14,7 @@ import { type Settings, hold, settled } from './settings';
 import { MINOR } from './terms';
 
 export const LIFE = 10; // minutes that a code is good for
+export const HANDED = 24 * 60; // and one from the panel, for somebody whose old browser is gone: it goes to them in a letter, which they may read hours later
 export const MOST = 3; // times in 24 hours that it goes to another device, as often as a pass does by its code (OFTEN in lib/pay.ts). src/ui/move.js says so too
 const DAY = 24 * 3600e3;
 const SIGNS = 6; // of a code. That of a friend has five and that of a pass eight, so one field takes all three
@@ -49,8 +50,10 @@ async function rests(players: string[], now: number, t?: Tx) {
 const out = ({ banned }: Settings, now: number, ...players: string[]) => players.some((p) => banned[p] > now);
 
 export type Asked = { is: 'ok'; code: string; left: number } | { is: 'wait'; at: number } | { is: 'none' | 'out' };
-/** A code for all that this player has, and the milliseconds that are left to it. The one before it is good for nothing any more. none: they have nothing yet. out: they are kept out of the city. */
-export async function ask(player: string): Promise<Asked> {
+/** What this player has with us and could take along, or null. */
+export const holds = async (player: string) => has((await (await db()).select().from(saves).where(eq(saves.playerId, player)))[0]);
+/** A code for all that this player has, and the milliseconds that are left to it. The one before it is good for nothing any more. none: they have nothing yet. out: they are kept out of the city. life: minutes that it is good for. */
+export async function ask(player: string, life = LIFE): Promise<Asked> {
   const d = await db(), now = Date.now(), [mine] = await d.select().from(saves).where(eq(saves.playerId, player));
   if (!has(mine)) return { is: 'none' };
   if (out(await settled(), now, player)) return { is: 'out' };
@@ -58,8 +61,8 @@ export async function ask(player: string): Promise<Asked> {
   if (at) return { is: 'wait', at };
   await d.delete(moves).where(and(eq(moves.from, player), isNull(moves.usedAt)));
   for (let i = 0; i < 5; i++) {
-    const code = make(SIGNS), until = new Date(now + LIFE * 60e3);
-    if ((await d.insert(moves).values({ hash: hashed(code), from: player, until }).onConflictDoNothing().returning({ id: moves.id })).length) return await count({ 'move:code': 1 }), { is: 'ok', code: shownAs(code), left: LIFE * 60e3 };
+    const code = make(SIGNS), until = new Date(now + life * 60e3);
+    if ((await d.insert(moves).values({ hash: hashed(code), from: player, until }).onConflictDoNothing().returning({ id: moves.id })).length) return await count({ 'move:code': 1 }), { is: 'ok', code: shownAs(code), left: life * 60e3 };
   }
   throw new Error('no code');
 }

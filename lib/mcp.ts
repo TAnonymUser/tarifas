@@ -56,7 +56,7 @@ import { ROOM, ROOMS } from '../server/turns';
 import { CUTS, DOUBT, HASTY, KEEP, KNOWN, GRAVE, ONLY, RUDE, SOON, SPAN, SURE, type Talk, WORST, chatter, forgive as takeBack, grave, quarrel, quarters, transcript, wireless } from './moderate';
 import { kept } from './minute';
 import { COPIES, type Day, EMAILS, FEE, LATELY, MAKING, PLAN, RATE, SERVER, VAT, answer, purposes, spent, total } from './money';
-import { GONE, approveStreamer, ban, behindCloudflare, removeStreamer, breaks, change, dropQuestion, eraseRide, everyQuestion, fillPack, giveCodes, givePass, headlines, invent, license, newsroom, openCity, ownDoor, overflow, quickTraffic, playNow, poster, radioAd, savePack, saveQuestion, shares, silence, speaks, stories, turnQuestion, type Told } from './panel';
+import { GONE, approveStreamer, ban, behindCloudflare, removeStreamer, breaks, change, dropQuestion, eraseRide, everyQuestion, fillPack, giveCodes, givePass, headlines, invent, license, moveCode, newsroom, openCity, ownDoor, overflow, quickTraffic, playNow, poster, radioAd, savePack, saveQuestion, shares, silence, speaks, stories, turnQuestion, type Told } from './panel';
 import { allPacks, called as rider, dropPack, newKey, sponsored, typed } from './packs';
 import { results } from './results';
 import { runs, state } from './runs';
@@ -65,6 +65,7 @@ import { CALM, again as retry, changes, onSale, setPrices } from './prices';
 import { holding, sales, sells, testing } from './pay';
 import { LAST24 } from './period';
 import { BACK } from './kept';
+import { HANDED } from './moves';
 import { bringOut, now as releasedNow, said } from './releases';
 import { APPS, NEWS } from '../src/apps.js';
 import { wipe } from './deeds';
@@ -541,6 +542,7 @@ database: what it is at this very moment: connections, questions at work, those 
         ...(p.friends.brought && { brought_friends: p.friends.brought }), ...(p.friends.by && { sent_by: { driver: p.friends.by.player.slice(0, 8), code: p.friends.by.code } }),
         ...(p.ties && { friends_in_the_game: { friends: p.ties.friends.map((f) => ({ driver: f.id.slice(0, 8), since: when(f.since), met_in: f.city })), requests_sent: p.ties.asked, take_no_request_from_them: p.ties.refused, ...(p.ties.by.length && { blocked_by: p.ties.by.map((id) => id.slice(0, 8)) }), ...(p.ties.blocks.length && { has_blocked: p.ties.blocks.map((id) => id.slice(0, 8)) }), ...(p.ties.shy && { takes_no_requests: true }) } }),
         ...(p.moves.length && { moved: { means: 'Everything they have went to another device by a code from the menu, and there they got a new short name (lib/moves.ts)', times: p.moves.map((m) => ({ at: when(m.at), ...brief({ came_from: m.from?.slice(0, 8), went_to: m.gone ? undefined : m.to?.slice(0, 8), wiped_for: m.gone ? m.to?.slice(0, 8) : undefined }) })) } }),
+        ...(p.progress && { progress_kept: { euros: n1(p.progress.money, 2), rides: p.progress.done } }),
         ...(p.before && { before_a_new_game: { euros: n1(p.before.money, 2), rides: p.before.done, until: when(p.before.at) } }),
         ...(p.cab && { in_the_cab: p.cab }),
         ...(p.deed && { own_taxi: { plate: p.deed.plate, ...brief({ from_player_on_the_doors: p.deed.text, may_not_write_there: p.deed.shut }) } }),
@@ -1083,6 +1085,18 @@ And how many credits of the plan are left at ElevenLabs (the voices go on from t
     async run({ driver: name }) {
       if (!(await restore(await anybody(name)))) throw new Refused('Δεν υπάρχει τίποτα από πριν γι’ αυτόν τον παίκτη.');
       return { ok: 'Τα έχει μόλις ανοίξει ξανά τη σελίδα.' };
+    },
+  }),
+  move_progress: tool({
+    title: 'Give a code for lost progress', does: ['moveCode'], ends: true,
+    about: `For a player whose old browser is gone (a new computer, cookies deleted) and who never had a pass: gives the code that «Συνέχεια σε άλλη συσκευή» in the menu shows, for the old player. They type it in on the first page of the game in the new browser, under «Έχω κωδικό», and there they get all that the old player had: money, rides, stars, things, friends and passes. What the new browser had until then is gone, except for passes. Time off the radio, strikes and time without a taxi come along, and nothing goes from or to whoever is kept out of the city. With a pass this is not needed: its code does the same. driver is the OLD player. Whoever types the code in takes everything from that player, so first make sure that it is theirs: ask for the city, the number of the taxi and when they last drove, without telling them what you see here, and compare. Who came from the same address (same_address in get_player) is a hint and no proof. Call it first without really: then it makes no code and says what to compare. If something does not fit, ask the owner. The code is good once and for ${HANDED / 60} hours, and a new one ends the one before. Give it only to that person, in private. Once it has been typed in it cannot be undone from here.`,
+    takes: z.strictObject({ driver: Driver.describe('The short name of the old player, from get_player or list_players'), really: z.boolean().default(false).describe('true: what they say fits, make the code') }),
+    async run({ driver: name, really }) {
+      const id = await anybody(name);
+      if (really) return (await moveCode(id))!;
+      const p = await player(id);
+      if (!p?.progress) throw new Refused('Δεν έχουμε πρόοδο αυτού του παίκτη, ή έχει πάει ήδη σε άλλη συσκευή.');
+      return { changed: false, compare: { ...cab({ player: p.id, licence: p.taxi }), cities: p.cities.map((c) => c.city), first_seen: when(p.first), last_seen: when(p.last), ...brief({ drives_now: !!p.here, last_shift_on: p.touch === null ? null : p.touch ? 'a phone or tablet' : 'a computer' }), euros: n1(p.progress.money, 2), rides: p.progress.done, in_the_cab: p.cab }, comes_along: brief({ may_not_speak_until: p.quiet && ends(p.quiet), without_a_taxi_until: p.parked && when(p.parked), strikes: p.strikes }), ...brief({ kept_out_until: p.banned && ends(p.banned) }) };
     },
   }),
   give_pass: tool({

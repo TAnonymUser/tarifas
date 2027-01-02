@@ -13,7 +13,7 @@ import { bring as bringThings, allow as allowPass, drop as dropPass } from '@/li
 import { disconnect } from '@/lib/connect';
 import { forgive as takeBack } from '@/lib/moderate';
 import { DOORS, type Doors } from '@/lib/doors';
-import { GONE, approveStreamer, fillPack, removeStreamer, savePack as keepPack, ban as keepOut, breaks as setBreaks, change as changeCity, dropQuestion, eraseRide, giveCodes as makeCodes, givePass as handPass, headlines as readNews, invent as write, license as setLicences, openCity, playNow, poster, overflow as setOverflow, radioAd as saveRadioAd, saveQuestion, shares, silence as setQuiet, speaks as setSpeakers, turnQuestion, type Told } from '@/lib/panel';
+import { GONE, approveStreamer, fillPack, removeStreamer, savePack as keepPack, ban as keepOut, breaks as setBreaks, change as changeCity, dropQuestion, eraseRide, giveCodes as makeCodes, givePass as handPass, headlines as readNews, invent as write, license as setLicences, moveCode as codeToMove, openCity, playNow, poster, overflow as setOverflow, radioAd as saveRadioAd, saveQuestion, shares, silence as setQuiet, speaks as setSpeakers, turnQuestion, type Told } from '@/lib/panel';
 import { dropPack as erasePack, newKey } from '@/lib/packs';
 import { KINDS, type Prices } from '@/lib/passes';
 import { voiced } from '@/lib/prompts';
@@ -179,6 +179,11 @@ export async function ban(id: string, term: Term | null): Promise<Told> {
 export async function bringBack(id: string): Promise<Told> {
   await requireAdmin();
   return player(id) && (await restore(id)) ? null : { error: GONE };
+}
+/** A code that takes all they have to another browser, because the old one is gone. */
+export async function moveCode(id: string): Promise<Told & { code?: string }> {
+  await requireAdmin();
+  return typeof id === 'string' && /^[\da-f]{8}(-[\da-f]{4}){3}-[\da-f]{12}$/.test(id) ? codeToMove(id) : { error: GONE };
 }
 /** What stands on the doors of their own cab comes off and they can write nothing more, or they may again. */
 export async function shutDoor(id: string, shut: boolean): Promise<Told> {

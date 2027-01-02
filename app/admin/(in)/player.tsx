@@ -9,7 +9,7 @@ import { FIRST, SIGNS } from '@/src/cities/signs.js';
 import { EVER, EXTREME, MINOR, TERMS, type Term, brief, shelter, sheltered, until } from '@/lib/terms';
 import { NAME } from '@/src/game/fine.js';
 import { GIVES, called } from '@/src/game/bought.js';
-import { ban, bringBack, expel, givePass, giveThings, shutDoor, silence } from '../actions';
+import { ban, bringBack, expel, givePass, giveThings, moveCode, shutDoor, silence } from '../actions';
 import { Columns, Gauge } from './charts';
 import { useEdits } from './only';
 import { CLOCK, at, cents, dayName, n1 } from './say';
@@ -224,6 +224,7 @@ function About({ p, many: towns, none, small, again }: { p: Player; many: boolea
           {p.ties.shy && <><dt>Αιτήματα φίλων</dt><dd>δεν δέχεται</dd></>}
         </>}
         {p.moves.map((m) => <Fragment key={m.at}><dt>{m.from ? 'Ήρθε από' : m.gone ? 'Σβήστηκε' : 'Πήγε σε'}</dt><dd>{m.gone ? 'για όσα έφερε ο ' : 'άλλη συσκευή, '}<Who id={(m.from || m.to)!}>{(m.from || m.to)!.slice(0, 8)}</Who>, {when(m.at)}</dd></Fragment>)}
+        {p.progress && <><dt>Πρόοδος</dt><dd><span className="coins">{cents(p.progress.money)}</span>, {many(p.progress.done, 'κούρσα', 'κούρσες')} {!p.here && !p.banned && <Move key={p.id} id={p.id} />}</dd></>}
         {p.before && <><dt>Πριν το νέο παιχνίδι</dt><dd><span className="coins">{cents(p.before.money)}</span>, {many(p.before.done, 'κούρσα', 'κούρσες')}, ως {when(p.before.at)} <Before id={p.id} done={again} /></dd></>}
         {p.deed && <><dt>Δικό του ταξί</dt><dd>{p.deed.plate}{p.deed.text && `, «${p.deed.text}»`} <Door id={p.id} deed={p.deed} done={again} /></dd></>}
         <dt>Κωδικός παίκτη</dt><dd>{p.id.slice(0, 8)}</dd>
@@ -249,6 +250,23 @@ function Before({ id, done }: { id: string; done: () => void }) {
     done();
   };
   return is ? <span role="status">{is}</span> : <button type="button" className="plain" onClick={go}>Δώστε τα πίσω</button>;
+}
+/** A code with which they get all this in a new browser, when the old one is gone and they have no pass whose code could do it. It asks first whether it is really them: whoever types it in takes everything. */
+function Move({ id }: { id: string }) {
+  const edits = useEdits(), [asks, ask] = useState(false), [is, set] = useState<{ ok?: string; error?: string; code?: string } | null>(null);
+  if (!edits) return null;
+  const go = async () => {
+    ask(false), set({ ok: 'Μια στιγμή…' });
+    set((await moveCode(id).catch((e) => ({ error: failed(e) }))) || null);
+  };
+  if (asks) return (
+    <fieldset className="act">
+      <legend>Ταιριάζουν η πόλη, ο αριθμός του ταξί και η τελευταία βάρδια με όσα σας είπε; Όποιος γράψει τον κωδικό τα παίρνει όλα, και εδώ δεν μένει τίποτα.</legend>
+      <button type="button" className="plain" onClick={go}>Ταιριάζουν, βγάλτε κωδικό</button>
+      <button type="button" className="plain" autoFocus onClick={() => ask(false)}>Άκυρο</button>
+    </fieldset>
+  );
+  return is ? <span role="status">{is.code && <><br /><b>{is.code}</b><br /></>}{is.error || is.ok}</span> : <button type="button" className="plain" onClick={() => ask(true)}>Χάθηκε ο browser του…</button>;
 }
 /** Takes what stands on the doors of their own cab off, for everybody at once, or lets them write there again. */
 function Door({ id, deed: { text, shut }, done }: { id: string; deed: NonNullable<Player['deed']>; done: () => void }) {

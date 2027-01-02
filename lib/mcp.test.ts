@@ -586,6 +586,12 @@ test('what drivers said on the radio, and what came of it', async () => {
   const { before_a_new_game: { until: ____, ...had } } = await good('get_player', { driver: '11111111' });
   await good('bring_progress_back', { driver: '11111111' });
   assert.deepEqual([had, (await d.select().from(s.saves).where(whose))[0].items], [{ euros: 87.4, rides: 12 }, own(87.4, 12)]);
+  const { changed, compare } = await good('move_progress', { driver: '11111111' });
+  assert.deepEqual([changed, compare.driver, compare.euros, compare.rides, (await d.select().from(s.moves)).length, (await good('get_player', { driver: '11111111' })).progress_kept], [false, '11111111', 87.4, 12, 0, { euros: 87.4, rides: 12 }], 'it only says what to compare');
+  assert.match((await good('move_progress', { driver: '11111111', really: true })).code, /^\w{3}-\w{3}$/);
+  assert.deepEqual((await d.select().from(s.moves)).map((m) => [m.from, m.to]), [[YOU, null]]);
+  await d.delete(s.moves);
+  await bad('move_progress', { driver: '00000000', really: true }, /Οδηγεί τώρα/), await bad('move_progress', { driver: '11111112' }, /Δεν/);
   const before = (await d.select().from(s.passes)).length;
   await bad('give_pass', { driver: '11111112', hours: 168 }, /Δεν/), await bad('give_pass', { driver: '11111111', hours: 5 }, /./);
   assert.match((await good('give_pass', { driver: '11111111', hours: 168 })).ok, /^Έχει πάσο ως [^.]+ στις \d+:\d\d\.$/), await bad('give_pass', { driver: '11111111', hours: 24 }, /Έχει ήδη πάσο/);

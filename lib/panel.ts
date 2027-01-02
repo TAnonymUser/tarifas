@@ -8,7 +8,7 @@ import { MOMENTS } from '../src/game/moments.js';
 import { EVERY } from '../src/game/onair.js';
 import { MOST as PANELS } from '../src/world/posters.js';
 import { divide, hangUp } from './ads';
-import { type Id, broadcast, built, cityOf, headcount } from './city';
+import { type Id, broadcast, built, cityOf, everywhere, headcount } from './city';
 import { KINDS, SPANS, give, shown, type Kind } from './codes';
 import { db } from './db';
 import type { Doors } from './doors';
@@ -18,6 +18,7 @@ import { count } from './guard';
 import { key } from './keys';
 import { EVERY as FRESH, latest, refresh, state, wanted } from './news';
 import { pardon } from './moderate';
+import { HANDED, ask } from './moves';
 import { owe } from './owed';
 import { type Change as Wrap, type What, instant, keepPack, putIn } from './packs';
 import { keep, type Change } from './radio';
@@ -126,7 +127,17 @@ export async function givePass(player: string, hours: number): Promise<Told> {
   if (!Object.hasOwn(SPANS, hours)) return { error: 'Δεν δίνεται για τόσες ώρες.' };
   const is = await hand(player, hours);
   if (typeof is === 'string') return { error: { has: 'Έχει ήδη πάσο. Δεν άλλαξε τίποτα.', gone: 'Έχει πάει σε άλλη συσκευή, με άλλον κωδικό παίκτη.', banned: 'Δεν μπαίνει στην πόλη, οπότε το πάσο θα πήγαινε χαμένο.' }[is] };
-  return { ok: `Έχει πάσο ως ${new Date(is).toLocaleString('el', { timeZone: 'Europe/Athens', day: 'numeric', month: 'long', hour: 'numeric', minute: '2-digit', hourCycle: 'h23' })}.` };
+  return { ok: `Έχει πάσο ως ${clock(is)}.` };
+}
+
+const clock = (at: number) => new Date(at).toLocaleString('el', { timeZone: 'Europe/Athens', day: 'numeric', month: 'long', hour: 'numeric', minute: '2-digit', hourCycle: 'h23' });
+/** The code of «Συνέχεια σε άλλη συσκευή» for somebody whose old browser is gone, so that they cannot ask for it there. Nothing moves until they type it in, and what they are kept out of goes along (take() in lib/moves.ts). Whoever calls this has made sure that it is theirs.
+ * Not while that player drives: then the browser is there, and it is somebody else who asks. */
+export async function moveCode(player: string): Promise<Told & { code?: string }> {
+  if ((await everywhere()).some(({ now }) => now.drivers.some((d) => d.id === player))) return { error: 'Οδηγεί τώρα, άρα ο browser του υπάρχει. Ας βγάλει κωδικό εκεί, στο «Συνέχεια σε άλλη συσκευή».' };
+  const is = await ask(player, HANDED);
+  if (is.is === 'ok') return { ok: `Ισχύει ως ${clock(Date.now() + is.left)}, για μία φορά. Τον γράφει στην αρχική σελίδα, στο «Έχω κωδικό».`, code: is.code };
+  return { error: is.is === 'wait' ? `Η πρόοδός του άλλαξε συσκευή πολλές φορές. Γίνεται ξανά ${clock(is.at)}.` : is.is === 'out' ? 'Έχει αποκλειστεί από την πόλη. Ως τότε η πρόοδός του δεν αλλάζει συσκευή.' : 'Δεν έχουμε πρόοδο αυτού του παίκτη, ή έχει πάει ήδη σε άλλη συσκευή.' };
 }
 
 // ---- the city
