@@ -75,8 +75,8 @@ export class Loose {
   }
   /** For the right hand: the other one has the wheel, or lies on it with a cigarette, and stays there for so many seconds. */
   steady(secs) {
-    const { smoker, palms } = this.g.cabin, s = smoker.steps?.[smoker.step];
-    return !palms?.[0].on && (!s || (s.to === 'rest' && s.at + s.secs - smoker.t > secs));
+    const { smoker, palms, crosser } = this.g.cabin, s = smoker.steps?.[smoker.step];
+    return !palms?.[0].on && !(crosser?.on && !crosser.k) && (!s || (s.to === 'rest' && s.at + s.secs - smoker.t > secs));
   }
   left(R) {
     const { car } = this.g;
@@ -158,7 +158,7 @@ export class Loose {
   remark(lines) {
     const { fares, sound } = this.g, R = fares.ride, T = fares.talk;
     if (!R || R.p.guest || R.host || fares.state !== 'ride' || T.busy || sound.listening || fares.hush > -0.7 || fares.queue.length || fares.asking || fares.turning || R.waiting || R.t < 12 || this.left(R) < 170 || !this.free()) return false;
-    const fits = lines.filter((l) => !this.told.includes(l) && (!l.when || l.when(this.g))), now = fits.filter((l) => l.when), l = pick(now.length && Math.random() < 0.5 ? now : fits.length ? fits : lines.filter((q) => !q.when));
+    const fits = lines.filter((l) => !this.told.includes(l) && (!l.when || l.when(this.g))), now = fits.filter((l) => l.when && !l.often), l = pick(now.length && Math.random() < 0.5 ? now : fits.length ? fits : lines.filter((q) => !q.when));
     this.told = [...this.told, l].slice(-9);
     R.still = 0;
     if (R.openAt) R.openAt = Math.max(R.openAt, R.t + 20);

@@ -10,6 +10,7 @@ import { Line } from './line.js';
 import { here } from './room.js';
 import { Towns, hold, place, twin } from './towns.js';
 import { trams } from './tram.js';
+import { RIDER } from './riders.js';
 import { CARS, PLACES, unpack, unpackCabs } from './wire.js';
 
 const EVERY = 95; // milliseconds: how often the city hears where the cab is
@@ -121,6 +122,7 @@ export class Licence {
   bytes(b) {
     const [what] = new Uint8Array(b, 0, 1);
     if (what === PLACES) return this.hear(unpackCabs(b));
+    if (what === RIDER) return this.g.followers?.sound(b.slice(1));
     if (what !== CARS) return this.extra?.sound(b.slice(1));
     if (this.state !== 'offer' && this.state !== 'drive') return;
     const news = unpack(b);
@@ -230,10 +232,12 @@ export class Licence {
     }
     if (m.t === 'offer') return this.offer(m);
     if (m.t === 'ad') return g.onair.hear(m);
+    if (m.t === 'rider') return g.followers?.hear(m);
     if (m.t === 'new') return g.updates.hear(m.list), this.queued();
     if (m.t === 'seat' || m.t === 'back') {
       (this.dial = false), (this.goal = this.rated = null), (this.looks = undefined); // whoever has just let us in knows nothing of our radio, nor of our passenger and our stars
       if (m.t === 'seat') g.top?.begin();
+      g.followers?.again();
       g.mates?.begin(m.t === 'seat');
       if (g.fares.talk.can.paid) g.fares.talk.changed(); // or what they have
       if (m.t === 'back' && this.state !== 'drive' && !this.moved) this.go(this.at || (m.at ? { x: m.at[0], z: m.at[1], h: m.at[2] } : null)); // the page was loaded again meanwhile
@@ -245,13 +249,14 @@ export class Licence {
       this.state = 'out';
       g.fares.talk.check(null);
       if (m.why === 'old') void g.newer?.look(); // its page says more, and has the button
-      return door.out(m.why === 'refund' && this.g.fares.talk.can.paid?.free ? 'code' : m.why, m.until, m.kept, m.next);
+      return door.out(m.why === 'refund' && this.g.fares.talk.can.paid?.free ? 'code' : m.why, m.until, m.kept, m.next, m.who);
     }
     if (m.t === 'map') return this.streets(m.streets);
     if (m.t === 'tail') return g.street.wheels.hear(m);
     if (m.t === 'stands') return g.street.piatsa.hear(m);
     if (m.t === 'top') return g.top.hear(m);
     if (m.t === 'fits') return g.others.dress(m);
+    if (m.t === 'deeds') return g.others.letter(m);
     if (m.t === 'mates') return g.mates.hear(m), this.extra?.show(); // the friend who speaks may have a name now
     if (m.t === 'bump') return this.bumped(m);
     if (m.t === 'fault') return g.fares.blamed(m);
@@ -407,7 +412,8 @@ export class Licence {
   look(now) {
     this.looked = now;
     const looks = this.g.looks?.() ?? 'null';
-    if (looks !== this.looks) (this.looks = looks), this.line.say({ t: 'fit', fit: JSON.parse(looks) });
+    const dents = this.g.dents?.told || 0;
+    if (looks !== this.looks || dents !== this.dents) (this.looks = looks), (this.dents = dents), this.line.say({ t: 'fit', fit: JSON.parse(looks), ...(dents && { dents }) });
   }
   get away() {
     const { clock, record } = this.g;

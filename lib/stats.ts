@@ -8,6 +8,7 @@ import { LEVELS, type Level } from './levels';
 import { heard, spent } from './money';
 import { opened, period } from './period';
 import { parts, shifts } from './shifts';
+import type { System } from './systems';
 
 const day = (col: string) => sql.raw(`(${col} at time zone 'Europe/Athens')::date`);
 
@@ -17,9 +18,9 @@ type Totals = { players: number; fresh: number; shifts: number; hours: number; m
 async function totals(days: number, back: 0 | 1): Promise<Totals> {
   const p = period(days), inside = (col: string) => p.inside(col, back);
   const [r] = await rows<Totals>(sql`
-    with s as (select * from sessions where ${inside('started_at')}), w as (${shifts(inside('started_at'))}),
+    with s as (select * from sessions where ${inside('started_at')}), m as (select distinct player_id from sessions where ${p.played(back)}), w as (${shifts(inside('started_at'))}),
          r as (select * from rides where ${inside('started_at')})
-    select (select count(distinct player_id) from s)::int as players,
+    select (select count(*) from m)::int as players,
            (select count(*) from players where ${inside('created_at')} and id in (select player_id from s))::int as fresh,
            (select count(*) from w)::int as shifts,
            (select coalesce(sum(${p.secs(back)}), 0) from s)::float / 3600 as hours,
@@ -27,18 +28,19 @@ async function totals(days: number, back: 0 | 1): Promise<Totals> {
            (select count(*) from r where outcome = 'paid')::int as paid,
            (select count(*) from answers where ${inside('created_at')} and theme is distinct from 'way')::int as answers,
            (select avg(score) from r where score is not null)::float as score,
-           (select avg((days > 1)::int) from (select count(distinct ${day('started_at')}) as days from sessions where player_id in (select player_id from s) group by player_id) d)::float as back`);
+           (select avg((days > 1)::int) from (select count(distinct ${day('started_at')}) as days from sessions where player_id in (select player_id from m) group by player_id) d)::float as back`);
   return r;
 }
 
 /** How many played on each of the last days, for how long, and how many rides they brought to their end. */
 export function daily(days: number) {
-  const { inside, each, of, name } = period(days);
+  const { inside, played, during, each, of, name } = period(days);
   return rows<{ day: string; players: number; minutes: number; rides: number }>(sql`
     with r as (select ${of('started_at')} as at, count(*)::int as n from rides where outcome = 'paid' and ${inside('started_at')} group by 1),
-         s as (select ${of('started_at')} as at, count(distinct player_id)::int as players, sum(seconds) as secs from sessions where ${inside('started_at')} group by 1)
-    select ${name('g.at')} as day, coalesce(s.players, 0)::int as players, round(coalesce(s.secs, 0) / 60.0)::int as minutes, coalesce(r.n, 0)::int as rides
-    from ${each} g left join s on s.at = g.at left join r on r.at = g.at order by g.at`);
+         s as (select ${of('started_at')} as at, sum(seconds) as secs from sessions where ${inside('started_at')} group by 1),
+         m as (select at, count(distinct player_id)::int as players from sessions, ${during} at where ${played()} group by 1)
+    select ${name('g.at')} as day, coalesce(m.players, 0)::int as players, round(coalesce(s.secs, 0) / 60.0)::int as minutes, coalesce(r.n, 0)::int as rides
+    from ${each} g left join m on m.at = g.at left join s on s.at = g.at left join r on r.at = g.at order by g.at`);
 }
 
 export type Done = { all: number; today: number };
@@ -78,16 +80,33 @@ export function shares(list: Drawn[]) {
   };
 }
 
+/** What they played on: how many players and how many hours on each system, in all of the days and on each of them. Whoever plays on two is in both. known: how many players we know it of; of: how many there were. */
+export type Systems = { list: { system: System; players: number; hours: number }[]; days: { day: string; players: Partial<Record<System, number>> }[]; known: number; of: number };
+export async function systems(days: number): Promise<Systems> {
+  const { inside, played, during, each, name } = period(days);
+  const [list, byDay, [all]] = await Promise.all([
+    rows<Systems['list'][number]>(sql`
+      select system, count(distinct player_id)::int as players, coalesce(sum(seconds) filter (where ${inside('started_at')}), 0)::float / 3600 as hours
+      from sessions where ${played()} and system is not null group by system order by players desc, system`),
+    rows<{ day: string; system: System; players: number }>(sql`
+      with m as (select at, system, count(distinct player_id)::int as players from sessions, ${during} at where ${played()} and system is not null group by 1, 2)
+      select ${name('g.at')} as day, m.system, m.players from ${each} g join m on m.at = g.at order by g.at`),
+    rows<{ known: number; of: number }>(sql`select count(distinct player_id) filter (where system is not null)::int as known, count(distinct player_id)::int as of from sessions where ${played()}`),
+  ]);
+  const on = [...Map.groupBy(byDay, (r) => r.day)].map(([day, l]) => ({ day, players: Object.fromEntries(l.map((r) => [r.system, r.players])) }));
+  return { list, days: on, ...all };
+}
+
 /** The same days city by city, for all that somebody drove in: how many players, for how long, and the rides that they brought to their end. players: in all of them, everybody once. both: of those, how many drove in more than one. */
 export type ByCity = { list: { city: string; players: number; minutes: number; rides: number }[]; players: number; both: number };
 export async function byCity(days: number): Promise<ByCity> {
-  const { inside: recent } = period(days);
+  const { inside: recent, played } = period(days);
   const [list, [all]] = await Promise.all([
     rows<ByCity['list'][number]>(sql`
       with r as (select s.city, count(*)::int as n from rides r join sessions s on s.id = r.session_id where r.outcome = 'paid' and ${recent('r.started_at')} group by 1)
-      select s.city, count(distinct s.player_id)::int as players, round(sum(s.seconds) / 60.0)::int as minutes, coalesce(max(r.n), 0)::int as rides
-      from sessions s left join r on r.city = s.city where ${recent('s.started_at')} group by s.city order by players desc, s.city`),
-    rows<Omit<ByCity, 'list'>>(sql`select count(*)::int as players, count(*) filter (where cities > 1)::int as both from (select count(distinct city) as cities from sessions where ${recent('started_at')} group by player_id) p`),
+      select s.city, count(distinct s.player_id)::int as players, round(coalesce(sum(s.seconds) filter (where ${recent('s.started_at')}), 0) / 60.0)::int as minutes, coalesce(max(r.n), 0)::int as rides
+      from sessions s left join r on r.city = s.city where ${played()} group by s.city order by players desc, s.city`),
+    rows<Omit<ByCity, 'list'>>(sql`select count(*)::int as players, count(*) filter (where cities > 1)::int as both from (select count(distinct city) as cities from sessions where ${played()} group by player_id) p`),
   ]);
   return { list, ...all };
 }
@@ -107,7 +126,7 @@ export async function wheel(days: number, city?: string): Promise<Wheel> {
 
 export async function stats(days: number) {
   const { inside: recent } = period(days);
-  const [now, before, byDay, steps, hours, machines, asked, talks, played, quality] = await Promise.all([
+  const [now, before, byDay, steps, hours, machines, asked, talks, played, quality, on] = await Promise.all([
     totals(days, 0), totals(days, 1),
     daily(days),
     rows<{ opened: number | null; started: number; boarded: number; spoke: number; paid: number }>(sql`
@@ -130,11 +149,12 @@ export async function stats(days: number) {
              (select percentile_cont(0.5) within group (order by m) from p)::float as median, (select percentile_cont(0.9) within group (order by m) from p)::float as long
       from p group by 1`),
     drawn(days).then(shares),
+    systems(days),
   ]);
   const time = ['Κάτω από 1 λεπτό', '1–2 λεπτά', '2–5 λεπτά', '5–10 λεπτά', '10–20 λεπτά', '20–40 λεπτά', 'Πάνω από 40 λεπτά'].map((at, i) => ({ at, n: played.find((r) => r.bin === i)?.n || 0 }));
   return {
     now, before, daily: byDay, steps: steps[0], hours, machines, asked, time: { bins: time, median: played[0]?.median || 0, long: played[0]?.long || 0 },
-    today: talks, quality,
+    today: talks, quality, systems: on,
   };
 }
 

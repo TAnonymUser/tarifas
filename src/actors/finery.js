@@ -1,10 +1,13 @@
-// The coat of the real cars (models.js) with all that the garage sells drawn on it: rims, signs, stickers and dark glass. Nothing here moves a corner of the car: it is all in the shader.
+// The coat of the real cars (models.js) with all that the garage sells drawn on it: rims, signs, stickers and dark glass, and what crashes leave on it until somebody puts it right there. It is all in the shader, and only dents move a corner of the car.
 // Fetched, and made by the card, only once somebody is in the street who has been there (`tailor` in vehicles.js). The number comes from fits.js, and is 0 for a cab as it left the factory, which then looks as in the plain coat.
 import * as THREE from 'three';
 import { U } from '../world/materials.js';
 import { spent } from '../world/photo.js';
 import { FITS } from '../game/cars.js';
+import { DOOR_GLSL, OWN, tDoor } from './doors.js';
 import { LOGO, logo, TIP, tip } from './brand.js';
+import { CAB, MANY, REAR } from './plates.js';
+import { turn } from '../side.js';
 import { BLURRED, FINER, WHEEL } from './sway.js';
 
 /** The places in the lists of cars.js by name, so that a number in the shader says what it is. */
@@ -14,6 +17,9 @@ const { wheels: W, sign: S, sticker: K, tint: T } = NO;
 /** The Greek key: a line below, and on it a hook that turns in on itself, six squares wide and five high, the lowest row first. */
 const HOOK = ['######', '#.....', '#.###.', '#...#.', '#####.'].join('');
 const KEY = [...HOOK].reduce((n, c, i) => n + (c === '#' ? 2 ** i : 0), 0);
+
+/** For what the shader itself writes, and where it has to know which end of a word it is at: where the game is turned round (side.js) that is read from the other side. Words and logos in a picture are turned already (turned.js, facing.js). */
+const FLIP = (q) => (turn() < 0 ? ` ${q}.x = -${q}.x;` : '');
 
 const PAD = 1.04, WIDE = 1024; // the picture of the logo has a little room all round it, or its edge would be cut off where it is small
 let brand = null;
@@ -30,7 +36,11 @@ function picture() {
   return brand;
 }
 
-export const FINERY_GLSL = /* glsl */ `
+/** Where the text of the owner stands on the front doors, and how large: metres along the car and up, and the size of the whole place. Where a sticker fills the doors it is small and under the window, and with flames it is on the back doors, which they do not reach. Πατατούλης has his head on the left front door, so on that side it is on the back one, over his name. */
+const DOORS = { all: [0.55, 0.755, 0.76, 0.285], small: [0.62, 0.845, 0.4, 0.15], back: [-0.52, 0.8, 0.6, 0.225], right: [0.62, 0.87, 0.4, 0.15], left: [-0.42, 0.87, 0.4, 0.15] }, LEAVE = ['none', 'stripe', 'eyes', 'waves'];
+const place4 = (l) => `vec4(${l.map((n) => n.toFixed(3)).join(', ')})`;
+
+export const FINERY_GLSL = /* glsl */ `${DOOR_GLSL}
   uniform sampler2D tBrand; uniform vec2 uFitAt; uniform vec3 uFitRim; uniform float uFitClock;
   // d: metres to an edge, less than 0 inside. w: how many metres of it there are in a dot
   float fitOver(float d, float w){ return 1. - smoothstep(-.5, .5, d / max(w, 1e-4)); }
@@ -125,10 +135,10 @@ export const FINERY_GLSL = /* glsl */ `
     if (abs(u.x - .5) > .5 || abs(u.y - .5) > .5) return 0.;
     return smoothstep(.2, .8, textureGrad(tBrand, u, vec2(px.x / s.x, 0.), vec2(0., px.y / s.y)).r);
   }
-  /** The mark alone, which stands at the left end of it. */
+  /** The mark alone, which stands at the left end of it as one reads. */
   float fitMark(vec2 q, vec2 px, float wide){
     float all = wide * ${(LOGO.w / LOGO.mark).toFixed(5)};
-    return abs(q.x) > wide * .53 ? 0. : fitLogo(q - vec2(.5 * (all - wide), 0.), px, all);
+    return abs(q.x) > wide * .53 ? 0. : fitLogo(q ${turn() < 0 ? '+' : '-'} vec2(.5 * (all - wide), 0.), px, all);
   }
   /** Metres to the edge of one of the leaves that the mark is made of: two of its corners are round. */
   float fitLeaf(vec2 q, vec2 b, float r){ if (q.x * q.y < 0.) r = .012; vec2 d = abs(q) - b + r; return length(max(d, 0.)) + min(max(d.x, d.y), 0.) - r; }
@@ -151,7 +161,7 @@ export const FINERY_GLSL = /* glsl */ `
 
   /** TipSoolCS, who plays Counter-Strike and this: all but the roof dark, with splinters towards the back, his name on the doors and the bumper, and a crosshair on the bonnet. */
   float fitTipName(vec2 q, vec2 px, float wide){
-    q.x -= .16 * q.y; // leaning forward
+    q.x -= .16 * q.y;${FLIP('q')} // leaning forward
     vec2 s = vec2(wide, wide * ${(LOGO.h / LOGO.w).toFixed(5)}) * ${PAD.toFixed(3)}, u = q / s + .5;
     if (abs(u.x - .5) > .5 || abs(u.y - .5) > .5) return 0.;
     return smoothstep(.2, .8, textureGrad(tBrand, u, vec2(px.x / s.x, 0.), vec2(0., px.y / s.y)).g);
@@ -164,7 +174,7 @@ export const FINERY_GLSL = /* glsl */ `
   vec3 fitTip(vec3 p, vec3 n, vec3 px, float side, float up, vec3 c){
     const vec3 HOT = vec3(.95, .2, .012), ICE = vec3(.02, .5, .56), WHITE = vec3(.88);
     float s = p.z > 0. ? 1. : -1., w = max(px.x, px.y);
-    vec2 q = vec2(s * p.x - .02 * s, p.y - .635), e = vec2(-p.z, uFitAt.y - .62 - p.x);
+    vec2 q = vec2(s * p.x - .02 * s, p.y - .635), e = vec2(-p.z, uFitAt.y - .62 - p.x), b = vec2(p.z, p.y - .56);${FLIP('q')}${FLIP('b')}
     vec3 all = mix(vec3(.012, .013, .017), vec3(.045, .048, .058), smoothstep(-.02, .02, sin(p.x * 5.2 + p.y * 7.) + sin(p.x * 3.1 - p.y * 9. + 1.)) * step(w, .08));
     // splinters: the edge of each goes up and down in straight lines
     float z = abs(fract((p.y + .3 * abs(p.z)) * 3.1) - .5) * 2., y = abs(fract((p.y + .3 * abs(p.z)) * 2.3 + .35) - .5) * 2.;
@@ -173,10 +183,10 @@ export const FINERY_GLSL = /* glsl */ `
     all = mix(all, vec3(.012, .013, .017), fitOver(back + .1, 3. * w));
     all = mix(all, ICE, fitOver(abs(blue + .2) - .06, 3. * w));
     c = mix(all, c, fitOver(max(1.07 - p.y, max(abs(p.z) - .82, -1.72 - p.x)), w)); // as fitWealthy
-    float doors = fitTipName(q, px.xy, 1.5) * side, bumper = fitTipName(vec2(p.z, p.y - .56), px.zy, .8) * smoothstep(-.6, -.75, n.x) * step(p.x, -1.5);
+    float doors = fitTipName(q, px.xy, 1.5) * side, bumper = fitTipName(b, px.zy, .8) * smoothstep(-.6, -.75, n.x) * step(p.x, -1.5);
     float cs = ${(TIP.cs / TIP.w - 0.5).toFixed(4)};
     c = mix(c, q.x - .16 * q.y > 1.5 * cs ? HOT : WHITE, doors);
-    c = mix(c, p.z - .16 * (p.y - .56) > .8 * cs ? HOT : WHITE, bumper);
+    c = mix(c, b.x - .16 * b.y > .8 * cs ? HOT : WHITE, bumper);
     return mix(c, HOT, fitOver(fitCross(e, .3), max(px.x, px.z)) * up * step(.5, p.x));
   }
 
@@ -238,7 +248,7 @@ export const FINERY_GLSL = /* glsl */ `
     }
     if (which == ${K.potato}) {
       vec2 q = vec2(p.z > 0. ? p.x - .05 : .05 - p.x, p.y - .625); // on the doors, to be read from either side
-      if (abs(q.x) > 1. || abs(q.y) > .36) return c;
+      if (abs(q.x) > 1. || abs(q.y) > .36) return c;${FLIP('q')}
       return mix(c, fitPotato(q, max(px.x, px.y), c), side);
     }
     if (which == ${K.wealthy}) return fitWealthy(0, p, n, px, side, up, c);
@@ -302,6 +312,33 @@ export const FINERY_GLSL = /* glsl */ `
     base = mix(vec3(.9), hue, .75) * t * mix(1., .4, taken); light = hue * t * full * (.35 + glow);
   }`;
 
+/** What crashes leave on a cab (game/dents.js), n: front, back, left and right, 0 to 2 each. The same few places on every cab: low on the doors and at the corners of the bumpers, so that a name, an advert and the plate can still be read. */
+export const DENTS_GLSL = /* glsl */ `
+  float dentIn(vec3 p, vec3 at, vec3 r){ vec3 d = (p - at) / r; float k = max(1. - dot(d, d), 0.); return k * k; }
+  vec4 dentOf(float no){ return mod(floor(vec4(no, no / 3., no / 9., no / 27.) + .01), 3.); }
+  /** Metres inwards, and how far the bonnet has come up. tip: half the car. */
+  vec2 dentAt(vec3 p, vec4 n, float tip){
+    vec4 on = step(1.5, n); float d = 0., folds = 1. + .2 * sin(p.x * 23. + p.y * 31.) * sin(p.z * 27. - p.y * 17.);
+    if (on.x > .5) d += .17 * dentIn(p, vec3(tip - .04, .5, .56), vec3(.5, .42, .38));
+    if (on.y > .5) d += .19 * dentIn(p, vec3(-tip + .04, .6, -.68), vec3(.42, .4, .4));
+    if (p.z < 0. ? on.z > .5 : on.w > .5) { float s = sign(p.z); d += .13 * dentIn(p, vec3(-.52, .34, s * .86), vec3(.46, .2, .34)) + .07 * dentIn(p, vec3(.42, .34, s * .86), vec3(.4, .18, .3)); }
+    float at = tip - .36 + .16 * p.z, x = (p.x - at) / (p.x < at ? .2 : .1), z = (p.z - .22) / .42;
+    return vec2(d * folds, on.x * .055 * exp(-x * x - z * z) * step(.62, p.y) * step(.6, p.x));
+  }`;
+/** And where the paint is gone. */
+const SCUFFS_GLSL = /* glsl */ `
+  float dentLow(vec2 q, vec2 r){ return 1. - smoothstep(.45, 1., length(q / r)); }
+  void dentScuff(vec3 p, vec3 n, vec4 no, float tip, inout vec3 c, inout float rough, inout float coat){
+    float side = step(.5, abs(n.z)), l = p.z < 0. ? no.z : no.w, s = side * step(.5, l), e = p.x > 0. ? no.x : no.y, ends = step(.5, e) * smoothstep(tip - .75, tip - .4, abs(p.x));
+    float where = max(s * max(dentLow(vec2(p.x + .5, p.y - .41), vec2(.62, .13)), .9 * dentLow(vec2(p.x - .45, p.y - .36), vec2(.42, .1))), ends * dentLow(vec2(abs(p.z - (p.x > 0. ? .6 : -.66)), p.y - .5), vec2(.36, .22)) * smoothstep(1.4, .5, abs(n.y) * 2.));
+    float level = max(s * l, ends * e), along = side > .5 ? p.x : p.z;
+    float lines = texture2D(tNoise, vec2(along * .4 + p.y * .7, p.y * 13. - along * .25)).g, spots = texture2D(tNoise, vec2(along, p.y) * 1.7).g;
+    float deep = lines * .8 + spots * .2 + where * .12, at = mix(.68, .625, level - 1.), bare = where * mix(smoothstep(at - .04, at + .04, deep), .1 + .15 * level, smoothstep(.02, .12, fwidth(deep))); // further away the lines run together, and do not crawl
+    vec3 under = mix(vec3(.27, .26, .25), vec3(.09), smoothstep(.55, .8, lines));
+    c = mix(c, under, bare * .85); rough = mix(rough, .75, bare); coat *= 1. - bare;
+    c *= 1. - .18 * where * step(1.5, level) * (1. - bare); // dirt from what it was
+  }`;
+
 const change = (text, from, to) => {
   if (!(typeof from === 'string' ? text.includes(from) : from.test(text))) throw Error(`finery: nothing like ${from} in the coat of the cars`); // somebody has changed models.js, and finery.test.js says so first
   return text.replace(from, typeof to === 'string' ? () => to : to);
@@ -311,12 +348,18 @@ export function refine(s, [front, long, rim, ahead, behind]) {
   s.uniforms.uFitAt = { value: [front, long] };
   s.uniforms.uFitRim = { value: [rim, ahead, behind] };
   s.uniforms.uFitClock = U.time;
+  s.uniforms.tDoor = tDoor;
   s.uniforms.tBrand = { value: picture() };
   const V = [
     ['varying vec3 vSurf;', 'varying vec4 vSurf;'], // the number goes where there is room: a browser need not take a row more, see grain.js
-    ['vec3 transformed = position;', 'vec3 transformed = position; float fitA = floor(iPaint.y * .5);'],
-    ['vSurf = surf;', 'vSurf = vec4(surf, fitA);'],
-    ['iPaint.yz);', 'iPaint.y - 2. * fitA, iPaint.z);'],
+    ['vec3 transformed = position;', `vec3 transformed = position; float fitA = floor(iPaint.y * .5), dents = floor(iPaint.z * .5);
+        if (dents > .5 && !rolls) {
+          vec2 dent = dentAt(position, dentOf(dents), uFitAt.y); float end = smoothstep(uFitAt.y - .75, uFitAt.y - .35, abs(position.x));
+          transformed += vec3(-sign(position.x) * end * dent.x, dent.y, -sign(position.z) * (1. - end) * dent.x);
+        }`],
+    ['void main() {', `uniform vec2 uFitAt; ${DENTS_GLSL}\nvoid main() {`],
+    ['vSurf = surf;', 'vSurf = vec4(surf, fitA + 4096. * dents);'], // all of ROOM in fits.js, and the dents above that
+    ['iPaint.yz);', 'iPaint.y - 2. * fitA, iPaint.z - 2. * dents);'],
     ['// glass has no paint and no number', `// where the eye is, as seen from the wheel while it turns: how far to the side for each metre outwards. A rim needs only the red of its colour, so that goes in the other two
         if (rolls && mod(fitA, 8.) > .5) {
           mat4 stands = modelMatrix * instanceMatrix;
@@ -329,23 +372,39 @@ export function refine(s, [front, long, rim, ahead, behind]) {
   ];
   const F = [
     ['varying vec3 vSurf;', 'varying vec4 vSurf;'],
-    ['void main() {', `${FINERY_GLSL}\nvoid main() {`],
+    ['void main() {', `${FINERY_GLSL}\n${DENTS_GLSL}\n${SCUFFS_GLSL}\nvoid main() {`],
     ['vec3 base = mix(vColor.rgb, vPaint, vSurf.x);', `
-        int fitA = int(vSurf.w + .5), wheelNo = fitA & 7, signNo = (fitA >> 3) & 7, stickerNo = (fitA >> 6) & 15, tintNo = (fitA >> 10) & 3;
+        float dents = floor((vSurf.w + .5) / 4096.); int fitA = int(vSurf.w - 4096. * dents + .5), wheelNo = fitA & 7, signNo = (fitA >> 3) & 7, stickerNo = (fitA >> 6) & 15, tintNo = (fitA >> 10) & 3;
         vec3 fitPx = max(abs(dFdx(p)) + abs(dFdy(p)), vec3(1e-4)), fitPaint = vPaint; vec2 fitBend = vec2(0.);
         if (kind == 0 && stickerNo > 0 && vSurf.x > .01) fitPaint = fitStuck(stickerNo, p, n, fitPx, vPaint);
+        int deedNo = kind == 0 || kind == 12 ? int(vLin.z + .5) - ${OWN * MANY} : -1; bool fitOwned = false;
+        if (kind == 0 && deedNo >= 0 && vSurf.x > .01) {
+          vec4 where = ${LEAVE.map((id) => `stickerNo == ${K[id]}`).join(' || ')} ? ${place4(DOORS.all)} : stickerNo == ${K.flames} ? ${place4(DOORS.back)} : stickerNo == ${K.potato} ? (p.z > 0. ? ${place4(DOORS.right)} : ${place4(DOORS.left)}) : ${place4(DOORS.small)};
+          vec2 u = vec2((p.z > 0. ? 1. : -1.) * (p.x - where.x), p.y - where.y) / where.zw + .5;
+          fitOwned = abs(u.x - .5) < .5 && abs(u.y - .5) < .5 && abs(n.z) > .45;
+          float ink = fitDoor(deedNo, 0, u, vec2(fitPx.x / where.z, 0.), vec2(0., fitPx.y / where.w)) * smoothstep(.45, .6, abs(n.z));
+          fitPaint = mix(fitPaint, dot(fitPaint, vec3(.3, .6, .1)) < .22 ? vec3(.85) : vec3(.008), ink);
+        }
+        if (dents > .5 && kind != ${WHEEL}) {
+          vec4 each = dentOf(dents); vec2 dent = dentAt(p, each, uFitAt.y);
+          float high = dent.y * smoothstep(.3, .7, n.y) - dent.x * smoothstep(1., .6, abs(n.y));
+          fitBend = vec2(dFdx(high), dFdy(high));
+          if (kind == 0 && vSurf.x > .5) dentScuff(p, n, each, uFitAt.y, fitPaint, fR, fCoat);
+        }
         vec3 base = mix(vColor.rgb, fitPaint, vSurf.x);
         if (kind == ${WHEEL} && wheelNo > 0) base = vec3(vColor.r);`],
+    [`base = plateOf(tSign, SIGNS.y, vLin.z${REAR}, q, qx, qy);`, `base = plateOf(tSign, SIGNS.y, (deedNo < 0 ? vLin.z : ${CAB * MANY}.)${REAR}, q, qx, qy);
+          if (deedNo >= 0${REAR ? '' : ' && q.x > -.222'} && max(abs(q.x) - .2565, abs(q.y) - .0525) < 0.) base = mix(${REAR ? 'p.x < 0. ? vec3(.8, .5, .02) : vec3(.74)' : 'vec3(.8, .5, .02)'}, vec3(.015), fitDoor(deedNo, 1, (q - vec2(${REAR ? '0.' : '.017'}, 0.)) / vec2(.46, .1725) + .5, qx / vec2(.46, .1725), qy / vec2(.46, .1725)));`],
     // rubber is known by how dull it is, as in wheelOf
     [/wheelOf\((vLin\.xy[^;]*fMetal)\);/, (_, all) => `{
           if (wheelNo > 0 && abs(fR - .9) > .05) fitRim(wheelNo, vLin.xy, vPaint.xy, vColor.gb, p.z, p.x > 0. ? uFitRim.y : uFitRim.z, vPaint.z, texture2D(tNoise, vLin.xy * .9 + vState.w * .37).g, base, fR, fMetal, fitBend);
           else wheelOf(${all});
         }`],
-    ['fR = .04; fCoat = .6;', `fR = .04; fCoat = .6;
+    ['fR = .04; fCoat = .15; fMetal = 0.;', `fR = .04; fCoat = .15; fMetal = 0.;
           if (tintNo > 0) base *= mix(tintNo == ${T.smoke} ? .38 : .07, 1., p.x > 0. && n.x > .25 ? .5 : 0.); // less in front: they still have to see the road`],
     ['.05 * uNight : .12 + 1.5 * uNight);', `.05 * uNight : .12 + 1.5 * uNight);
           if (signNo > 0) fitSign(signNo, p, n, fitPx, vLin.x, t, licence > .5 ? (1. - taken) * (.3 + .3 * uNight) + .05 * uNight : .12 + 1.5 * uNight, licence > .5 ? taken : 0., licence > .5 ? mix(vec3(.9, .9, .86), vec3(.34, .34, .32), taken) : vec3(.95, .68, .04), vLin.z, base, fE);`],
-    [`if (${FINER} && vSurf.x > .5)`, `if (${FINER} && vSurf.x > .5 && (stickerNo == 0 || stickerNo == ${K.stripe} || stickerNo == ${K.eyes}))`], // the line of the finer cab runs where the other stickers are
+    [`if (${FINER} && vSurf.x > .5)`, `if (${FINER} && vSurf.x > .5 && !fitOwned && (stickerNo == 0 || stickerNo == ${K.stripe} || stickerNo == ${K.eyes}))`], // the line of the finer cab runs where the other stickers are
     // as in grain.js. The lacquer has a surface of its own
     ['#include <clearcoat_normal_fragment_maps>', `#include <clearcoat_normal_fragment_maps>
       {
