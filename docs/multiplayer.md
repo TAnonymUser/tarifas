@@ -485,9 +485,19 @@ An answer goes only to whoever has written to us, within 24 hours of their last 
 
 **Streams on Twitch** (`app/live/twitch.ts`, since 29 December 2026): while anybody streams the game, the first page and the queue have a link to [the category](https://www.twitch.tv/directory/category/tarifas). The web asks Twitch every two minutes at most, for all visitors together, and nobody waits for the answer. If Twitch says nothing there is no link. For a key:
 
-1. At dev.twitch.tv/console, with an account that has two-factor authentication, «Register Your Application»: any name, `https://www.tarifas.cab` as the redirect address (it is not used), «Website Integration», and «Confidential» if it asks for the type.
+1. At dev.twitch.tv/console, with an account that has two-factor authentication, «Register Your Application»: any name, `https://www.tarifas.cab/twitch/back` as the redirect address (followers as passengers need exactly this one), «Website Integration», and «Confidential» if it asks for the type.
 2. Under «Manage», copy the Client ID, press «New Secret» and copy that too.
 3. On the server they are `TWITCH_CLIENT_ID` and `TWITCH_CLIENT_SECRET` in `/srv/env`. The next release reads them. The cities do not read them and do not change over for these two lines (`made` in `deploy/up.sh`).
+
+**Followers as passengers** (`lib/riders.ts`, `server/riders.ts`, `src/game/followers.js`, `app/s`, `app/twitch`, since January 2027). A streamer whom an admin has approved picks up those who follow them on Twitch, and the two talk with their own voices. It is off until somebody switches it on at `/admin/wireless/followers`, and it needs the wireless, its check and the key above.
+
+- The streamer opens `/s/<channel>` once, in the browser in which they drive, and logs in with that channel. From then on they have a list in the game. It can only be opened while they are live, and closes by itself when their page is gone for a minute and a half.
+- A follower opens the same address, says that they are 18 and that they know who hears them, and logs in with Twitch (`user:read:follows`). Twitch says who they are and whether they follow. We keep neither its token nor an email. Up to 500 wait for one streamer, and their pages only ask the web now and then: none of them has a line to the city.
+- The game picks by lot, first among those who have not been in the cab. Whoever is picked has 15 seconds to say that they come and where to, one of five places that the page of the streamer has sent. Then they get a sealed pass for the city, which is good for that ride alone.
+- In the city the message `rider` goes both ways between the page of the streamer and the server, and the page of the follower has a line of its own that says and hears nothing else. The page of the streamer is right about how the ride stands, so after a change of the city nothing is handed over. The voices are the pieces of the wireless with another first byte (`RIDER` in `src/game/riders.js`), only to the other one of the two.
+- Nobody checks a line before it is heard. Each is checked afterwards like one on the wireless, by the same rules and with the same penalties. Whoever is taken off the air in the back stays silent for the rest of the ride.
+- `Y` puts them out: the voice and the name are gone at once, they get out where the cab stops, and they never come back to this streamer. It costs no stars, and no ride with a follower counts for the average.
+- To try it without Twitch: `npx tsx tools/twitch.ts` and the lines that it prints.
 
 ## Off Vercel
 

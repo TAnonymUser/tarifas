@@ -5,7 +5,7 @@ import { sql } from 'drizzle-orm';
 import { fresh } from './fresh';
 
 Object.assign(process.env, { LOCAL_DB: 'memory://', DATABASE_URL: '', SESSION_SECRET: 'for the tests '.repeat(3) });
-const { db, rows } = await import('./db'), { players, riders, streamers } = await import('../db/schema'), { hold, settle } = await import('./settings'), R = await import('./riders');
+const { db, rows } = await import('./db'), { riders, streamers } = await import('../db/schema'), { hold, settle } = await import('./settings'), R = await import('./riders');
 
 const PLACES = [{ name: 'Ομόνοια', km: 1.6 }, { name: 'Σύνταγμα', km: 2.1 }];
 before(async () => {
@@ -21,7 +21,6 @@ beforeEach(async () => {
 });
 /** Somebody who has come by the link, or why not. */
 async function follower(twitch: string, player = randomUUID()) {
-  await (await db()).insert(players).values({ id: player }).onConflictDoNothing();
   return { player, no: await R.enter('kanali', { id: twitch, name: 'f' + twitch }, player) };
 }
 
@@ -58,6 +57,11 @@ test('one of those who wait is picked, says where to, and the city knows the pas
   assert.deepEqual([p.ride, p.driver, p.rider, p.place], [got.ride, driver, f.player, 1]);
   assert.equal(R.passed(comes.pass + 'x'), null), assert.equal(R.passed(comes.pass, p.until + 1), null), assert.equal(R.passed(undefined), null);
   assert.equal((await R.look('kanali', got.ride)).picked?.state, 'comes');
+});
+
+test('who has never played is a player all the same: what they say is checked, and only of a player', async () => {
+  const { player } = await follower('7');
+  assert.equal((await rows(sql`select id from players where id = ${player}`)).length, 1);
 });
 
 test('whoever does not answer in time is passed over, and may wait again', async () => {

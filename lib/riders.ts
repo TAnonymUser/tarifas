@@ -14,7 +14,7 @@ export const SEEN = 45; // seconds after which whoever has not asked is no longe
 const WATCHED = 90; // the same for the page of the streamer: then the list is closed
 export const PLACES = 5; // they choose between so many
 const PASS = 60 * 60e3; // milliseconds that they can come back to the cab with the same pass, if their line is cut
-const KEPT = 365; // days that it is kept who was thrown out
+export const KEPT = 365; // days that it is kept who was thrown out
 
 /** The name of a channel on Twitch, from whatever somebody types or pastes, or null. */
 export function channel(text: string) {
@@ -100,6 +100,7 @@ export async function enter(login: string, twitch: { id: string; name: string },
   if (s.n >= MOST) return 'full';
   await rows(sql`update riders set player_id = null where player_id = ${player} and login = ${login} and twitch_id <> ${twitch.id} and not blocked returning id`); // somebody else has logged in here
   const name = shown(twitch.name) || 'follower';
+  await (await db()).insert(players).values({ id: player }).onConflictDoNothing(); // they may never have played, and what somebody says is only written down and checked if there is such a player (lib/moderate.ts)
   await rows(sql`
     insert into riders (login, twitch_id, name, player_id) values (${login}, ${twitch.id}, ${name}, ${player})
     on conflict (login, twitch_id) do update set name = excluded.name, player_id = excluded.player_id, seen_at = now(), joined_at = now(), state = case when riders.state in ('called', 'comes') and riders.until > now() then riders.state else 'wait' end returning id`);

@@ -37,7 +37,7 @@ const LOOKS = `
 .folk .out { background: #c8261b; }
 .folk .say { background: #ffc400; color: #16150f; }
 .folk .say[data-on] { background: #fff; box-shadow: 0 0 0 3px #c8261b; }
-.folk .who { display: flex; align-items: center; gap: 9px; padding: 8px 13px; border-radius: 4px; background: var(--panel); font-weight: 750; overflow-wrap: anywhere; }
+.folk .who { display: flex; justify-content: flex-start; text-align: left; align-items: center; gap: 9px; padding: 8px 13px; border-radius: 4px; background: var(--panel); font-weight: 750; overflow-wrap: anywhere; }
 .folk .who::before { content: ''; flex: none; width: 10px; height: 10px; border-radius: 50%; background: #6d7480; }
 .folk .who[data-on] { background: #ffc400; color: #16150f; }
 .folk .who[data-on]::before { background: #c8261b; }
@@ -46,8 +46,8 @@ const LOOKS = `
 .touch .folk strong { font-size: 19px; }
 .touch .folk kbd { display: none; }
 .touch .playing:has(.job.on) > .folk { top: 104px; }
-@media (orientation: portrait) { .touch .folk { top: 120px; } .touch .playing:has(.job.on) > .folk { top: 232px; } }
-@media (orientation: landscape) and (max-height: 430px) { .touch .folk > div { padding: 8px 10px; gap: 4px; } .touch .folk .in { padding: 0; gap: 6px; } .touch .folk .in button { min-height: 40px; } .touch .folk h3, .touch .folk .more { display: none; } }
+@media (orientation: portrait) { .touch .folk, .touch .playing:has(.job.on) > .folk { top: 300px; } }
+@media (orientation: landscape) and (max-height: 430px) { .touch .folk > div { padding: 8px 10px; gap: 4px; } .touch .folk .in { padding: 0; gap: 4px; } .touch .folk .in button { min-height: 36px; padding: 5px 12px; } .touch .folk .who { padding: 3px 12px; } .touch .folk h3, .touch .folk .more { display: none; } }
 `;
 const pick = (l) => l[Math.floor(Math.random() * l.length)];
 const euros = (n) => Math.round(n * 100) / 100;
@@ -65,7 +65,7 @@ export class Followers {
     Object.assign(this, { g: game, me, look: { open: false, waiting: 0 }, picked: null, ride: null, mine: false, asking: false, theirs: false, left: 0 });
     // picked: { ride, name, places }, of whom we have heard from the web. ride: { id, name, f, dest, p, R, over }, of whom the city says that they are there. R: once they are in the cab
     document.head.append(Object.assign(document.createElement('style'), { textContent: LOOKS }));
-    const e = (this.e = el('div', 'folk', `<div class="list"><h3>Κούρσες με followers</h3><strong></strong><p class="more"></p><button class="go"></button><button class="plain copy">Αντιγραφή του link για το chat</button><button class="plain shut">Κλείστε τη λίστα</button></div>
+    const e = (this.e = el('div', 'folk', `<div class="list"><h3>Κούρσες με followers</h3><strong></strong><p class="more"></p><button class="go"></button><button class="plain copy">Αντιγραφή του link</button><button class="plain shut">Κλείστε τη λίστα</button></div>
       <div class="in" hidden><span class="who"></span><button class="out">${cap('a', 'Y')}<span>Κατεβάστε τώρα</span></button><button class="say">${cap('lb', 'Space')}<span>Κρατήστε και μιλήστε</span></button></div>`));
     game.hud.root.append(e);
     const $ = (q) => e.querySelector(q);
@@ -145,6 +145,8 @@ export class Followers {
     this.drawing = false;
     if (said?.picked && !this.ride) this.picked = { ride: said.picked.ride, name: said.picked.name, places: some }; // the city may have been quicker
     else if (said?.nobody) hud.toast('Δεν περιμένει κανείς αυτή τη στιγμή', 4);
+    const { early } = this;
+    if ((this.early = null), early) void this.here(early);
     this.show();
     void this.poll();
   }
@@ -181,6 +183,7 @@ export class Followers {
   async here({ ride: id, name, place }) {
     const { picked, ride } = this;
     if (ride?.id === id) return this.again();
+    if (this.drawing) return void (this.early = { ride: id, name, place }); // the city was quicker than the web: who it is stands in the answer that is on its way
     if (ride || !picked || picked.ride !== id) return this.g.licence.line.say({ t: 'rider', ride: id, is: 'end', why: 'lost' });
     const mine = (this.ride = { id, name, f: picked.places[place] ?? pick(picked.places) });
     this.picked = null;
@@ -259,7 +262,7 @@ export class Followers {
   line(at) {
     const { ride, picked } = this;
     if (picked) return ['Περιμένουμε απάντηση', picked.name];
-    return [ride.p ? `Σας περιμένει: ${ride.name}` : `Έρχεται: ${ride.name}`, ride.p ? at : ''];
+    return [ride.p ? `Σας περιμένει: ${ride.name},` : `Έρχεται: ${ride.name}`, ride.p ? at : ''];
   }
   board(p) {
     const { car, sound, hud, people, weather, map, fares, record, pieces } = this.g, { ride } = this, { dest } = ride;

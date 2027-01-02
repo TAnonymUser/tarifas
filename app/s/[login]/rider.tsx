@@ -85,7 +85,7 @@ export function Rider({ login, name, no, mine }: { login: string; name: string; 
     <ul>
       <li><b>Σας ακούει ζωντανά όλο το stream</b> και μένει στο βίντεό του, που εμείς δεν μπορούμε να σβήσουμε.</li>
       <li>Μην πείτε ονόματα, τηλέφωνα ή διευθύνσεις.</li>
-      <li>Όσα λέτε ελέγχονται αυτόματα και τα κρατάμε 48 ώρες, όπως στον ασύρματο. Όποιος βρίζει χάνει τη φωνή του.</li>
+      <li>Όσα λέτε ελέγχονται αυτόματα και τα κρατάμε 48 ώρες, όπως στον ασύρματο. Όποιος επιτίθεται σε άλλους χάνει τη φωνή του.</li>
     </ul>
     <div className="foot">
       <label className="agree"><input type="checkbox" checked={agreed} onChange={(e) => setAgreed(e.target.checked)} /><span>Είμαι 18 και πάνω, και δέχομαι τους <a href="/oroi" target="_blank">όρους</a></span></label>
