@@ -598,7 +598,10 @@ body:not(.touch) .thumbs { display: none; }
 .move .go { display: block; width: 100%; max-width: 440px; min-height: 58px; margin-top: 22px; padding: 8px 18px; border: 0; background: var(--cab); color: var(--ink); font: 900 20px/1.2 var(--text); letter-spacing: -.02em; text-wrap: balance; cursor: pointer; }
 .move .only { display: block; width: 100%; max-width: 440px; min-height: 50px; margin-top: 12px; padding: 8px 18px; border: 2px solid currentColor; background: none; color: inherit; font: 700 17px/1.2 var(--text); cursor: pointer; }
 .move .go:disabled { opacity: .7; }
-.move .go:hover:not(:disabled) { background: #fffdf4; }
+.move .risky .only { min-height: 58px; margin-top: 22px; border: 0; background: var(--cab); color: var(--ink); font-weight: 900; font-size: 20px; letter-spacing: -.02em; } /* here the yellow one is the one that deletes nothing */
+.move .risky .go { min-height: 50px; margin-top: 12px; border: 2px solid currentColor; background: none; color: inherit; font-weight: 700; font-size: 17px; letter-spacing: 0; }
+.move .risky .only:hover:not(:disabled) { background: #fffdf4; }
+.move .page:not(.risky) .go:hover:not(:disabled) { background: #fffdf4; }
 .move .goes { padding: 10px 14px; background: var(--red); color: #fff; }
 .move .hand { display: flex; align-items: center; gap: 20px; max-width: 520px; margin: 20px 0 14px; }
 .move .hand > div { flex: 1; }

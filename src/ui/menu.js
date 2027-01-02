@@ -340,7 +340,7 @@ export class Menu {
     if (is.is === 'ok' && sheets.e === was && !this.gone) hud.onUse?.('move see'), gets(sheets, from, hud.moves, (what) => hud.onUse?.(what), code, is);
     return why(is);
   }
-  /** The code of a pass. In a browser that has nothing it can bring all that goes with the pass, and then a page asks. Says what is wrong, or nothing. */
+  /** The code of a pass. If it can bring all that goes with the pass, a page asks. Says what is wrong, or nothing. */
   async types(from, text) {
     const { hud, sheets } = this, was = sheets.e;
     await hud.heard;
