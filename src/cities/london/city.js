@@ -10,6 +10,9 @@ export default {
   tour: 2500,
   /** One in so many who wait is one of its rare passengers (src/game/rare.js), a few more than elsewhere: the owner wants it so. Those of advertisers are as rare as in every city. */
   guests: 1 / 7,
+  scrap: false, // no «παλιατζής» with his loudspeaker
+  /** Nobody comes to the window at a red light with a tray or a sponge (street/seller.js, street/washer.js). */
+  pedlars: false,
   /** Signs and dials are in miles. The game itself counts in km/h everywhere. */
   miles: true,
   /** The names of its streets are written one way only, in English: there is no Greek beside them (tools/planet/raw.mjs). */
