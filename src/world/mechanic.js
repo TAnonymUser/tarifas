@@ -2,7 +2,8 @@
 // Real workshops (tools/garages.mjs), but nobody's name, and all of them alike: they lead to the same place. A room as in inside.js, and not a picture on the wall as at the petrol stations in the middle of the city
 // (garage.js): one drives up to it and stops before it, and from so near a picture is flat.
 import { CHUNK, X0, Z0 } from '../../tools/geo.mjs';
-import { word, WORKSHOP } from '../game/stations.js';
+import { WORKSHOP } from '../game/stations.js';
+import { NAMES, word } from './written.js';
 import { here } from './grounds.js';
 import { type } from './letters.js';
 import { shapes } from './sites.js';
@@ -20,7 +21,7 @@ const SPANNER = WORKSHOP.spanner.match(/[\d.]+/g).map(Number);
 
 /** One of the `sites` of a city, see src/cities/<id>/ground.js. */
 export const workshops = (list) => frontage(list, {
-  key: 'garage', main: YELLOW, dark: BLACK, wide: WIDE, deep: DEEP, high: HIGH, wall: WALL, floor: FLOOR, gate: 2.75, name: () => WORKSHOP.name, furnish: () => furnish, glows, column, stop,
+  key: 'garage', main: YELLOW, dark: BLACK, wide: WIDE, deep: DEEP, high: HIGH, wall: WALL, floor: FLOOR, gate: 2.75, name: () => NAMES.garage, furnish: () => furnish, glows, column, stop,
   spots: (s) => [...s.at(-2.7, s.back - 0.45), 0.55], // the tyres before the shutter
 });
 /** A room at the foot of a house before which one stops, with its tall sign and its place at the kerb: the garages, and the nail salons (salon.js).
@@ -173,11 +174,11 @@ export function outline(g, path, x, y, size, ink) {
 const spanner = (g, ...at) => outline(g, SPANNER, ...at);
 function band(g, w, h) {
   g.fillStyle = INK, g.fillRect(0, 0, w, h), g.fillStyle = GOLD, g.fillRect(0, h * 0.9, w, h * 0.1);
-  g.textAlign = 'center', g.font = type('fat', h * 0.82), g.fillText(WORKSHOP.name, w / 2, h * 0.76, w * 0.6);
+  g.textAlign = 'center', g.font = type('fat', h * 0.82), g.fillText(NAMES.garage, w / 2, h * 0.76, w * 0.6);
   for (const x of [w * 0.1, w * 0.9]) spanner(g, x - h * 0.55, h * -0.1, h * 1.1, GOLD);
 }
 /** The tall sign: the spanner in its disc, and the name under it, letter by letter. */
-const column = (g, w, h) => tall(g, w, h, GOLD, INK, WORKSHOP.name, SPANNER);
+const column = (g, w, h) => tall(g, w, h, GOLD, INK, NAMES.garage, SPANNER);
 export function tall(g, w, h, main, ink, name, path) {
   g.fillStyle = main, g.fillRect(0, 0, w, h);
   g.fillStyle = ink, g.beginPath(), g.arc(w / 2, w * 0.5, w * 0.42, 0, 7), g.fill(), outline(g, path, w * 0.02, w * 0.02, w * 0.96, main);

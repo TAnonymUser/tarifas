@@ -165,7 +165,7 @@ export class Fares {
     this.answers = new Answers(this);
     this.refusal = new Refusal(this);
     this.host = new Host(this);
-    this.workshop = new Workshop(this);
+    this.workshop = new Workshop(this), (this.pedlars = CITY.pedlars); // nobody hints at the seller where there is none
     this.treat = new Treat(this);
     this.admire = new Admire(this);
     this.smell = new Smell(this);

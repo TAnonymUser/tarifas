@@ -1,7 +1,6 @@
 // Now and then a passenger owns a workshop, hears what is wrong with the cab and offers to put it right: brakes that hold better. Not since there are garages (PARTS). Whoever says yes
 // pays when they get there, and drives with it from then on (cab/drive.js). They only offer what the driver can pay.
 // Another one sells a GPS, in the same way: who that is and what they say is in dealer.js.
-import { CITY } from '#here';
 import { means } from './answers.js';
 import { bought, NAMES, PRICES } from './bought.js';
 import * as dealer from './dealer.js';
@@ -54,7 +53,7 @@ export function could({ money, done, now, tourist, luck }, has = bought, parts =
   return has.next(parts, money);
 }
 
-export const wonders = ({ money, tourist }, has = bought) => CITY.pedlars !== false && !tourist && money >= FULL && !has.has.size && !['hint', 'seller', 'mechanic', 'dealer', 'gps'].some((who) => has.called[who]);
+export const wonders = ({ money, tourist }, has = bought) => !tourist && money >= FULL && !has.has.size && !['hint', 'seller', 'mechanic', 'dealer', 'gps'].some((who) => has.called[who]);
 
 /** Whether a passenger may bring something up now: nobody speaks or is about to, and nothing else is going on. */
 export const open = (f, R) => f.hush <= -1 && !(f.asking || f.queue.length || f.turning || f.refusal.step || R.quits || R.out || R.waiting || f.talk.busy || f.g.onair?.soon);
@@ -80,7 +79,7 @@ export class Workshop {
   board(R) {
     const { f } = this, { clock } = f.g, is = () => ({ money: f.money, done: f.done, now: clock.now, tourist: R.tourist, luck: Math.random() }), gps = dealer.sells(is()), part = !gps && could(is());
     if (gps || part) R.repair = gps || { part };
-    else if (wonders(is())) R.repair = { part: 'hint' };
+    else if (f.pedlars !== false && wonders(is())) R.repair = { part: 'hint' };
   }
   /** Whether this passenger still has that to say: small talk comes after it. However long it takes: whoever talks with them leaves them few quiet moments. d: metres to the destination. */
   waits(R, d) {
