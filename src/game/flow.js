@@ -789,6 +789,11 @@ export class Flow {
     if (!this.open) atOnce(this.opening());
     return this.open.has(id(e, dir)) && !this.dead?.[0].has(id(e, dir));
   }
+  /** Works out now what is asked of the whole city sooner or later: where one can drive on for ever, where a bus can, and which streets have traffic. For a city server, before anybody drives there: in London all cars stood still for a second when the first driver came into a quarter. */
+  prepare() {
+    const [e] = this.nav.edges;
+    if (e) this.leads(e, 1), this.reach(e, 1, false), this.mains(0, 0, 0, 0);
+  }
   *opening() {
     if (this.nav.open) return void Object.assign(this, { open: this.nav.open, far: this.nav.far }); // worked out when the map was cut into pieces: no page has all of it
     const on = new Map(), open = new Set();
