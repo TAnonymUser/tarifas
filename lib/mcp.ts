@@ -22,6 +22,7 @@ import { ails, crews, filled, full, lent, look, mark, meter, past, stood, ticks,
 import { FIRST, mapOf, twins } from '../src/cities/signs.js';
 import { byHour as cityHours } from './byhour';
 import { since as changed } from './changes';
+import { AWAY, FAR, ONCE, TRIES, WEEK, claim, claims } from './claims';
 import { IDS, type Id, RUNS, brief as inShort, built, count as heads, everywhere, onAir, putOut, room, streets, traffic } from './city';
 import { SPANS, allow as allowPass, bring as bringThings, codeSums, codesOn, drop as dropPass, holders, link, shown } from './codes';
 import { CLAUDE, HOME, connected, disconnect, holder, stranger, type Who } from './connect';
@@ -56,7 +57,7 @@ import { ROOM, ROOMS } from '../server/turns';
 import { CUTS, DOUBT, HASTY, KEEP, KNOWN, GRAVE, ONLY, RUDE, SOON, SPAN, SURE, type Talk, WORST, chatter, forgive as takeBack, grave, quarrel, quarters, transcript, wireless } from './moderate';
 import { kept } from './minute';
 import { COPIES, type Day, EMAILS, FEE, LATELY, MAKING, PLAN, RATE, SERVER, VAT, answer, purposes, spent, total } from './money';
-import { GONE, approveStreamer, ban, behindCloudflare, removeStreamer, breaks, change, dropQuestion, eraseRide, everyQuestion, fillPack, giveCodes, givePass, headlines, invent, license, moveCode, newsroom, openCity, ownDoor, overflow, quickTraffic, playNow, poster, radioAd, savePack, saveQuestion, shares, silence, speaks, stories, turnQuestion, type Told } from './panel';
+import { GONE, approveStreamer, ban, behindCloudflare, removeStreamer, breaks, change, dropQuestion, eraseRide, everyQuestion, fillPack, giveCodes, givePass, headlines, invent, license, newsroom, openCity, ownDoor, overflow, quickTraffic, playNow, poster, radioAd, savePack, saveQuestion, shares, silence, speaks, stories, turnQuestion, type Told } from './panel';
 import { allPacks, called as rider, dropPack, newKey, sponsored, typed } from './packs';
 import { results } from './results';
 import { runs, state } from './runs';
@@ -1088,16 +1089,29 @@ And how many credits of the plan are left at ElevenLabs (the voices go on from t
     },
   }),
   move_progress: tool({
-    title: 'Give a code for lost progress', does: ['moveCode'], ends: true,
-    about: `For a player whose old browser is gone (a new computer, cookies deleted) and who never had a pass: gives the code that «Συνέχεια σε άλλη συσκευή» in the menu shows, for the old player. They type it in on the first page of the game in the new browser, under «Έχω κωδικό», and there they get all that the old player had: money, rides, stars, things, friends and passes. What the new browser had until then is gone, except for passes. Time off the radio, strikes and time without a taxi come along, and nothing goes from or to whoever is kept out of the city. With a pass this is not needed: its code does the same. driver is the OLD player. Whoever types the code in takes everything from that player, so first make sure that it is theirs: ask for the city, the number of the taxi and when they last drove, without telling them what you see here, and compare. Who came from the same address (same_address in get_player) is a hint and no proof. Call it first without really: then it makes no code and says what to compare. If something does not fit, ask the owner. The code is good once and for ${HANDED / 60} hours, and a new one ends the one before. Give it only to that person, in private. Once it has been typed in it cannot be undone from here.`,
-    takes: z.strictObject({ driver: Driver.describe('The short name of the old player, from get_player or list_players'), really: z.boolean().default(false).describe('true: what they say fits, make the code') }),
-    async run({ driver: name, really }) {
-      const id = await anybody(name);
-      if (really) return (await moveCode(id))!;
-      const p = await player(id);
-      if (!p?.progress) throw new Refused('Δεν έχουμε πρόοδο αυτού του παίκτη, ή έχει πάει ήδη σε άλλη συσκευή.');
-      return { changed: false, compare: { ...cab({ player: p.id, licence: p.taxi }), cities: p.cities.map((c) => c.city), first_seen: when(p.first), last_seen: when(p.last), ...brief({ drives_now: !!p.here, last_shift_on: p.touch === null ? null : p.touch ? 'a phone or tablet' : 'a computer' }), euros: n1(p.progress.money, 2), rides: p.progress.done, in_the_cab: p.cab }, comes_along: brief({ may_not_speak_until: p.quiet && ends(p.quiet), without_a_taxi_until: p.parked && when(p.parked), strikes: p.strikes }), ...brief({ kept_out_until: p.banned && ends(p.banned) }) };
+    title: 'Give a code for lost progress', does: ['claimProgress'], ends: true,
+    about: `For a player whose old browser is gone (a new computer, cookies deleted) and who never had a pass: makes a code for all that the old player had (money, rides, stars, things, friends), if what they say fits. With a pass this is not needed: its code brings everything. This is the rule for every such claim, by email, on Instagram or anywhere else.
+1. Ask them, all at once: in which city they drove, on which day they last did, on which day they first did, how many rides and how much money they had about, and what was in the cab. Also to start a shift in the browser that they have now and to say when that was: that is how you find their new player. Never say or hint what you see here, nor that some player fits.
+2. Put in only what they wrote themselves, and leave out what they do not know. Never put in what you read in get_player, and never help them along or let them guess again. The number of their taxi, their city and what they earned today prove nothing: others see them on the street, in the leaderboard, on the radio and in streams.
+3. The tool decides. City and last shift have to fit, by a day. If the new browser came from an address of the old player, and began after the old one was last there, one more thing has to fit: rides, money, first day, or two things in the cab. Otherwise ${FAR} of these, and the old player must not have been there for ${AWAY} hours. At most ${TRIES} claims in ${WEEK} days for one player or from one browser, and one code that is used in ${ONCE} days.
+4. If it refuses, say only that we could not confirm it, never which part was wrong. Do not work around it with give_things or give_pass, and do not ask the owner about single cases.
+5. The code works once, for ${HANDED / 60} hours, and only in that one new browser, so it is worth nothing to anybody else. Send it in private, where they wrote. They type it in on the first page under «Έχω κωδικό». It stops working if somebody plays in the old browser meanwhile. Say that what the new browser had until now is gone for it, and that it cannot be undone.
+Time off the radio, strikes and time without a taxi come along. Nobody gets a code who is kept out of the city, or at whose address somebody is, or is off the radio for longer. Every claim is written down with who made it: list_progress_codes.`,
+    takes: z.strictObject({
+      old: Driver.describe('The short name of the player whose browser is gone'), now: Driver.describe('The short name of the player that they are in the browser that they have now'), city: z.enum(IDS as [Id, ...Id[]]).describe('In which city they say they drove'),
+      last_shift: z.iso.date().describe('The day on which they say they last drove, as 2026-12-31'), first_day: z.iso.date().optional().describe('And first'), rides: z.number().int().min(0).max(1e6).optional(), euros: z.number().min(0).max(1e7).optional(),
+      things: z.array(z.enum(GIVES as [string, ...string[]])).max(GIVES.length).optional().describe(`What they say was in the cab. ${GIVES.map((id) => `${id}: ${called(id)}`).join(', ')}`),
+    }),
+    async run({ old, now, last_shift: last, first_day: first, ...said }, { who }) {
+      const email = who.account && (await everybody()).find((a) => a.id === who.account)?.email, { fits, home, ...is } = await claim({ old: await anybody(old), mine: await anybody(now), last, first, ...said }, `${email || 'κωδικός διαχείρισης'} (${who.name})`);
+      return { ...is, ...(fits && { same_address: home, fits }) };
     },
+  }),
+  list_progress_codes: tool({
+    title: 'Who got lost progress back', reads: true, admins: true,
+    about: 'Every claim on lost progress of the last year (move_progress, or the card of a player), the newest first: for which old and which new player, which admin made it, whether there was a code, whether it was used, and what had fitted. Look here when somebody complains that their progress is gone.',
+    takes: z.strictObject({}),
+    run: async () => ({ claims: (await claims()).map((c) => ({ at: when(c.at), old: c.old.slice(0, 8), now: c.mine.slice(0, 8), by: c.by, code_made: c.ok, used: c.used, same_address: c.home, fits: c.fits })) }),
   }),
   give_pass: tool({
     title: 'Give somebody a pass', does: ['givePass'], ends: true,

@@ -65,28 +65,6 @@ test('a code is good once, for ten minutes, for somebody else, and only the last
   assert.deepEqual([(await M.take(c, b.id)).is, (await M.look(c, b.id)).is, await money(a.id), await money(b.id)], ['over', 'over', 50, 20]);
   assert.deepEqual([await M.ask(randomUUID()), await M.ask((await driver(0)).id)], [{ is: 'none' }, { is: 'none' }]);
 });
-test('a code from the panel, for whoever has lost their browser, is good for a day, and takes along what they are kept out of', async () => {
-  const { moveCode } = await import('./panel'), a = await driver(87), b = await driver(3), until = Date.now() + 5 * 3600e3, d = await db();
-  assert.deepEqual([(await M.holds(a.id))?.money, await M.holds(randomUUID())], [87, null]);
-  await quieten(a.id, until), await d.insert(talks).values({ playerId: a.id, at: new Date(), secs: 2, strike: 'attack' } as never);
-  const first = await moveCode(a.id), is = await moveCode(a.id);
-  assert.match(is.ok!, /^Ισχύει ως .+«Έχω κωδικό»\.$/);
-  const [m] = await d.select().from(moves).where(eq(moves.from, a.id));
-  assert.ok(Math.abs(+m.until - Date.now() - 24 * 3600e3) < 60e3);
-  assert.deepEqual([(await M.look(first.code!, b.id)).is, await money(a.id)], ['unknown', 87], 'the last one counts, and nothing has happened yet');
-  const got = await M.take(is.code!, b.id);
-  assert.ok(got.is === 'ok');
-  assert.deepEqual([await money(got.to), await money(a.id), (await settled()).quiet[got.to], (await strikes(got.to)).length], [87, null, until, 1]);
-  assert.match((await moveCode(a.id)).error!, /άλλη συσκευή/), assert.match((await moveCode(randomUUID())).error!, /Δεν έχουμε/);
-  await ban(got.to, until);
-  const no = await moveCode(got.to);
-  assert.ok(!no.code && /αποκλειστεί/.test(no.error!));
-});
-test('a ban after the panel has given the code stops it all the same', async () => {
-  const { moveCode } = await import('./panel'), a = await driver(40), b = await driver(0), { code: c } = await moveCode(a.id);
-  await ban(a.id, Date.now() + 3600e3);
-  assert.deepEqual([(await M.take(c!, b.id)).is, await money(a.id)], ['out', 40]);
-});
 test('of two who type it in at the same moment one gets it', async () => {
   const a = await driver(70), who = await Promise.all([1, 2, 3, 4].map(() => driver(0))), c = await code(a.id);
   const got = await Promise.all(who.map((w) => M.take(c, w.id)));
