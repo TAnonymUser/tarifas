@@ -284,10 +284,10 @@ http://localhost:5999 {
 			import nearby
 		}
 	}
-	# Nobody left to ask, neither there nor at the door here: then the web here answers as it does without all this, and nothing of what was sent is lost, for nobody had been given it yet.
+	# Nobody left to ask, neither there nor at the door here, or nobody there who opens: then the web here answers as it does without all this, and nothing of what was sent is lost or done twice, for nobody had been given it yet.
 	# A page gets the one of `come-back`, which stands before this and tries again by itself.
-	handle_errors 503 {
-		@nobody expression `{err.message}.contains("no upstreams")`
+	handle_errors 502 503 {
+		@nobody expression `{err.message}.contains("no upstreams") || {err.message}.startsWith("dial ")`
 		handle @nobody {
 			reverse_proxy {
 				import visitor
