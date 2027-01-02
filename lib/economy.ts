@@ -21,10 +21,12 @@ const PURSE = 100, SHORT = 15, SHIFT = 60; // euros and seconds: a page can say 
 export const price = (ware: Exclude<Ware, 'car' | 'looks' | 'panel' | 'salon' | 'check' | 'patrol' | 'petrol' | 'premium' | 'can'>) => (ware === 'kalanta' || ware === 'washer' ? 1 : PRICES[ware]);
 
 const there = (city?: string) => (city ? sql`and s.city = ${city}` : sql``);
+/** Which of the rides `r` count here, and what the passenger kept of one. */
+export const FAIR = sql.raw(`(r.outcome = 'paid' and r.fare + r.tip + r.story <= ${PURSE} and coalesce(extract(epoch from r.ended_at - r.started_at) >= ${SHORT}, true))`), CUT = sql.raw('least(coalesce(r.cut, 0), r.fare + r.tip + r.story)');
 /** Rides that were paid: who, at, city, shift, stars, fare, tip, story, and cut, which is what the passenger kept. */
 const rides = (city?: string) => sql`(
-  select r.player_id as who, r.started_at as at, s.city, r.session_id as shift, r.stars, r.fare, r.tip, r.story, least(coalesce(r.cut, 0), r.fare + r.tip + r.story) as cut from rides r join sessions s on s.id = r.session_id
-  where r.outcome = 'paid' and r.fare + r.tip + r.story <= ${PURSE} and coalesce(extract(epoch from r.ended_at - r.started_at) >= ${SHORT}, true) ${there(city)})`;
+  select r.player_id as who, r.started_at as at, s.city, r.session_id as shift, r.stars, r.fare, r.tip, r.story, ${CUT} as cut from rides r join sessions s on s.id = r.session_id
+  where ${FAIR} ${there(city)})`;
 /** What was paid for something: who, at, ware, euros. */
 const buys = (city?: string) => sql`(
   select s.who, e.at, case when e.what in ('seller', 'repair', 'garage', 'petrol') then e.how when e.what = 'check' and e.how = 'crash' then 'patrol' else e.what end as ware, e.euros from events e join lateral (select player_id as who, city from sessions where visit = e.visit limit 1) s on true
