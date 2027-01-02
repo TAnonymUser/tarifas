@@ -112,7 +112,7 @@ export class Quarter extends Streets {
     super(nav, (id, m) => this.heard.push([id, m]));
     this.part = this.flow.part = new Part(at, aim, endless(nav, aim));
     this.flow.born = at * RANGE;
-    this.teller = new Teller(sheets);
+    this.teller = new Teller(sheets, () => this.flow.quick);
   }
   /** The city tells the pages, and all of us, how full the streets may be. */
   protected spare() {}
@@ -130,7 +130,7 @@ export class Quarter extends Streets {
     this.invite(beat - 1, new Set(come.map((c) => (c as Own).n)));
     calls.forEach((c, k) => this.call(c) && tails.push(k));
     this.tick(now, drivers);
-    this.sheets[this.at].write(beat, cars);
+    this.sheets[this.at].write(beat, cars, flow.kept as never);
     const gone = this.leave();
     if (tidy) this.tidy();
     const told = this.teller.spent; // it is this thread's time as well, and whoever tells more pages has less left for cars
