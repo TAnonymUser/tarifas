@@ -158,9 +158,11 @@ export async function begin() {
   await rows(sql`delete from counts where asked < now() - ${GONE}::int * interval '1 day' or (version <> ${version} and version <> '' and begun < now() - interval '1 day')`);
   const before = (await rows<{ key: string; asked: string }>(sql`select key, max(asked)::text as asked from counts where version <> ${version} and version <> '' and asked > now() - ${KEPT}::int * interval '1 day' group by key order by max(took), key`)).filter((r) => jobs.has(JSON.parse(r.key)[0]));
   const first = before.length ? before : FIRST.map((of) => ({ key: JSON.stringify(of), asked: new Date().toISOString() }));
+  const [was] = await rows<{ version: string | null }>(sql`select value ->> 'version' as version from counts where key = ${KEEPER} and version = ''`); // the one that began last
   const mine = made(), name = (key: string) => JSON.parse(key)[0] as string;
   await rows(sql`insert into counts (key, version, value) values (${MADE}, ${version}, ${JSON.stringify(mine)}::jsonb) on conflict (key, version) do update set value = excluded.value`);
   const theirs = new Map((await rows<{ version: string; value: Record<string, string> }>(sql`select version, value from counts where key = ${MADE} and version <> ${version}`)).map((r) => [r.version, r.value]));
+  if (!theirs.size && was?.version && was.version !== version) theirs.set(was.version, mine); // the very first time nobody has left a mark yet. The release of 2 January 2027 that brings this changes none of these sums
   const there = await rows<{ key: string; version: string }>(sql`select key, version from counts where version <> ${version} and version <> '' and key <> ${MADE} and value is not null and at > now() - ${OLD}::int * interval '1 minute' order by at desc`);
   for (const [i, { key, asked }] of first.entries()) {
     const from = mine[name(key)] && there.find((r) => r.key === key && theirs.get(r.version)?.[name(key)] === mine[name(key)]);
