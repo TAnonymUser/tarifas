@@ -325,13 +325,14 @@ export class Followers {
   }
   /** They are there. The fare is that of any ride, and is paid at once. What they leave on top is theirs to say, while both can still talk about it: up to what the best of ordinary passengers would leave. */
   arrive(fare) {
-    const { ride, g: { fares, sound, record } } = this, { R } = ride;
+    const { ride, g: { fares, hud, sound, record } } = this, { R } = ride;
     fare = euros(Math.max(4, Math.min(fare, R.most)));
     const top = most(Math.max(4, fare / (R.rig || 1)), R);
     fares.money = euros(fares.money + fare);
     fares.save();
     record.note('follower', { paid: fare, secs: Math.round(R.t) });
     ride.pays = { fare, most: top, tip: Math.round(top * 5) / 10, left: PAYS, done: false }; // tip: where the slider stands at first, in the middle
+    R.arrow = false, (fares.signFor = 0), hud.prompt(''); // nobody has to find the way any more
     this.bill();
     sound.cash();
     this.show();
@@ -452,10 +453,10 @@ export class Followers {
     return { name: 'Κούρσες με followers', says: open ? many(waiting) : 'Η λίστα είναι κλειστή', parts: () => [this.sheet()] };
   }
   sheet() {
-    const e = (this.page = el('div', 'folks', `<p class="says" role="status"></p><p class="what"></p><button class="go"></button><h3></h3><div class="names"></div><div class="rest"><button class="copy">Αντιγραφή του link</button><button class="shut">Κλείστε τη λίστα</button></div>`)), $ = (q) => e.querySelector(q);
+    const e = (this.page = el('div', 'folks', `<p class="says" role="status"></p><p class="what"></p><button class="go"></button><h3></h3><div class="names"></div><div class="rest"><button class="url">Αντιγραφή του link</button><button class="shut">Κλείστε τη λίστα</button></div>`)), $ = (q) => e.querySelector(q);
     this.told = '';
     $('.go').onclick = () => (this.look.open ? this.draw() : this.open());
-    $('.copy').onclick = () => navigator.clipboard.writeText(this.link).then(() => '✓ Αντιγράφηκε', () => this.link).then((t) => ($('.copy').textContent = t));
+    $('.url').onclick = () => navigator.clipboard.writeText(this.link).then(() => '✓ Αντιγράφηκε', () => this.link).then((t) => ($('.url').textContent = t));
     $('.shut').onclick = () => this.close();
     e.tell = () => this.fill();
     return e;

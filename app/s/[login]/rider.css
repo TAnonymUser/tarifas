@@ -43,3 +43,4 @@ button:disabled { opacity: .4; cursor: default; }
 .level b { height: 8px; background: var(--cab); box-shadow: inset 0 0 0 1px rgba(22,21,15,.25); }
 .which { display: grid; gap: 6px; font-weight: 650; }
 .which select { width: 100%; min-height: 48px; padding: 10px 12px; border: 2px solid var(--ink); border-radius: 5px; background: #fff; color: var(--ink); font: 600 16px/1.25 Commissioner, sans-serif; }
+.map[hidden] { display: none; }

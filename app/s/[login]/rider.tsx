@@ -165,7 +165,7 @@ function InCab({ ride, name, city, to, line }: { ride: Ride; name: string; city:
   }, [city]);
   const { phase, mic, quiet, mine, theirs, pays } = ride, seated = phase === 'in';
   return <main>
-    <div className="map"><canvas ref={canvas} role="img" aria-label="Χάρτης με το ταξί και τον προορισμό" /></div>
+    <div className="map" hidden={!!pays}><canvas ref={canvas} role="img" aria-label="Χάρτης με το ταξί και τον προορισμό" /></div>
     <h1>{pays ? 'Φτάσατε! Πόσο φιλοδώρημα;' : to}</h1>
     <p role="status"><i className="live" data-on={theirs || undefined} />{phase === 'dial' ? 'Σύνδεση…' : !seated ? `Περιμένετε στο πεζοδρόμιο. Έρχεται το ταξί ${ride.licence || ''}`.trim() : theirs ? `Μιλάει: ${name}` : `Ακούτε: ${name}. Κλείστε τον ήχο του stream.`}</p>
     {ride.swap && !quiet && <p className="no" role="alert">Προσέξτε τι λέτε: με το επόμενο χάνετε τη φωνή σας.</p>}
