@@ -170,6 +170,7 @@ test('the panel shows them only when switched on, and not when they are wrong or
   assert.equal(await minutes(), real);
 });
 test('a shift that was over before anybody had looked for the first time is in the days as well', async () => {
+  ahead += 15 * MIN - (Date.now() % (15 * MIN)) + 12 * MIN; // so that it began in the quarter at which the first look starts: one from before that is found with the past
   const [P, now] = [id(77), Date.now()];
   await (await db()).insert(s.players).values({ id: P });
   await (await db()).insert(s.sessions).values({ id: id(made++), playerId: P, city: 'volos', startedAt: new Date(now - 8 * MIN), seenAt: new Date(now - 5 * MIN), droveAt: new Date(now - 5 * MIN), seconds: 170 });
