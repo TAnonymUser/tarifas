@@ -166,7 +166,7 @@ function InCab({ ride, name, city, to, line }: { ride: Ride; name: string; city:
   const { phase, mic, quiet, mine, theirs, pays } = ride, seated = phase === 'in';
   return <main>
     <div className="map" hidden={!!pays}><canvas ref={canvas} role="img" aria-label="Χάρτης με το ταξί και τον προορισμό" /></div>
-    <h1>{pays ? 'Φτάσατε! Πόσο φιλοδώρημα;' : to}</h1>
+    <h1>{pays ? 'Φτάσατε! Πόσο τιπ;' : to}</h1>
     <p role="status"><i className="live" data-on={theirs || undefined} />{phase === 'dial' ? 'Σύνδεση…' : !seated ? `Περιμένετε στο πεζοδρόμιο. Έρχεται το ταξί ${ride.licence || ''}`.trim() : theirs ? `Μιλάει: ${name}` : `Ακούτε: ${name}. Κλείστε τον ήχο του stream.`}</p>
     {ride.swap && !quiet && <p className="no" role="alert">Προσέξτε τι λέτε: με το επόμενο χάνετε τη φωνή σας.</p>}
     {pays && <Tip pays={pays} line={line} />}
@@ -190,9 +190,9 @@ function Tip({ pays: { fare, most, secs }, line }: { pays: Pays; line: Line }) {
   };
   return <div className="tip">
     <output>{euro(n)}</output>
-    <input type="range" min={0} max={most} step={0.1} value={n} disabled={done} onChange={(e) => move(Number(e.target.value))} aria-label="Φιλοδώρημα" aria-valuetext={euro(n)} style={{ '--at': `${most ? (n / most) * 100 : 0}%` } as React.CSSProperties} />
+    <input type="range" min={0} max={most} step={0.1} value={n} disabled={done} onChange={(e) => move(Number(e.target.value))} aria-label="Τιπ" aria-valuetext={euro(n)} style={{ '--at': `${most ? (n / most) * 100 : 0}%` } as React.CSSProperties} />
     <div className="ends"><span>{euro(0)}</span><span>{euro(most)}</span></div>
-    <button className="dark" disabled={done} onClick={() => (clearTimeout(later.current), setDone(true), line.tip(n, true))}>{n ? `Δώστε ${euro(n)}` : 'Χωρίς φιλοδώρημα'} · {secs}</button>
+    <button className="dark" disabled={done} onClick={() => (clearTimeout(later.current), setDone(true), line.tip(n, true))}>{n ? `Δώστε ${euro(n)}` : 'Χωρίς τιπ'} · {secs}</button>
     <small>Η κούρσα έκανε {euro(fare)}. Είναι χρήματα του παιχνιδιού, και ο streamer βλέπει το ποσό όσο το αλλάζετε.</small>
   </div>;
 }
