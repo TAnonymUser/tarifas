@@ -1060,8 +1060,8 @@ const worlds = () => [[view.current, scene, camera], [view.cab, cabin.scene, cab
 let bringRest; // brings what the first picture did without
 const mirror = {
   before: (front, rear) => city.eyes.look(front, rear),
-  beforeRear: () => (cabin.hideRear.forEach((o) => (o.visible = false)), city.eyes.mirror(true)),
-  afterRear: () => (cabin.hideRear.forEach((o) => (o.visible = true)), city.eyes.mirror(false)),
+  beforeRear: () => (cabin.hideRear.forEach((o) => (o.visible = false)), people.passenger.mirrored(true), city.eyes.mirror(true)),
+  afterRear: () => (cabin.hideRear.forEach((o) => (o.visible = true)), people.passenger.mirrored(false), city.eyes.mirror(false)),
 };
 
 /** Nothing has got on for a while, with the page in sight. It would say 43% for ever: we write down where it stands, and tell them what they can do. */
